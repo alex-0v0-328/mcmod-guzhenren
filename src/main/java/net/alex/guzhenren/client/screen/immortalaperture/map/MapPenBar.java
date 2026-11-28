@@ -223,7 +223,7 @@ final class MapPenBar extends MapObjectBar {
                 MapPopup.title(graphics, font, box, Component.translatable(UI + "slaughter_title",
                         animal == null ? Component.empty() : name(animal)), Component.empty());
                 int y = MapPopup.rowY(box, 0);
-                graphics.drawString(font, Component.translatable(UI + "floor"), box.innerX(), y + 3, ModPalette.TEXT,
+                graphics.drawString(font, Component.translatable(EarthSpiritScreen.UI + "floor"), box.innerX(), y + 3, ModPalette.TEXT,
                         false);
                 Widgets.label(graphics, font, Component.literal("−"), minusX(box), y, STEP, STEP,
                         Widgets.Look.GHOST, floor() > 0);
@@ -251,7 +251,7 @@ final class MapPenBar extends MapObjectBar {
             MapPopup.Box box = popup();
             int y = MapPopup.rowY(box, 0);
             if (page.tipAt(graphics, minusX(box), y, plusX(box) + STEP - minusX(box), STEP, mouseX, mouseY,
-                    Component.translatable(TIP + "floor", SHIFT_STEP))) {
+                    Component.translatable(EarthSpiritScreen.TIP + "floor", SHIFT_STEP))) {
                 return true;
             }
         }

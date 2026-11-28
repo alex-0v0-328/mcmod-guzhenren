@@ -159,7 +159,7 @@ final class CedePanel {
                 false);
         Widgets.label(graphics, font, Component.translatable(UI + "map.close"), column, top + 142, BUTTON_W,
                 BUTTON_H, true);
-        Widgets.label(graphics, font, Component.translatable(UI + "cede"), column + 56, top + 142, BUTTON_W,
+        Widgets.label(graphics, font, Component.translatable(UI + "map.tool.cede"), column + 56, top + 142, BUTTON_W,
                 BUTTON_H, Widgets.Look.DANGER, canCede());
         Component preview = canCede()
                 ? Component.translatable(UI + "cede_preview", sideName(), clampedWidth(), pendingAcres())

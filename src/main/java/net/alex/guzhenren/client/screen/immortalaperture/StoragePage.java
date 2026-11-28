@@ -9,6 +9,7 @@ import net.alex.guzhenren.client.screen.Widgets;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.EarthSpiritMenu;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.StoragePart;
 import net.alex.guzhenren.gameplay.immortalaperture.storage.StorageBrowser;
+import net.alex.guzhenren.gameplay.immortalaperture.state.LandNoticeEvent;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -228,7 +229,7 @@ final class StoragePage extends PanelPage {
                     VAULT_KEY_W, Widgets.BUTTON_H, fillLive());
             Widgets.label(graphics, font(), Component.translatable(UI + "vault_empty"), emptyX(x), keyY(y),
                     VAULT_KEY_W, Widgets.BUTTON_H, emptyLive());
-        }, () -> graphics.drawString(font(), Component.translatable(UI + "no_vault"), x + VAULT_X, y + STRIP_Y + 9,
+        }, () -> graphics.drawString(font(), LandNoticeEvent.text("no_vault"), x + VAULT_X, y + STRIP_Y + 9,
                 ModPalette.TEXT_DEAD, false));
         Widgets.label(graphics, font(), Component.translatable(UI + SORT_KEYS[sort().ordinal()]), x + SORT_X,
                 y + SEARCH_Y, SORT_W, Widgets.BUTTON_H, true);

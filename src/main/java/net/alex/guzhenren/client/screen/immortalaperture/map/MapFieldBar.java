@@ -212,7 +212,7 @@ final class MapFieldBar extends MapObjectBar {
         switch (pop) {
             case CROPS -> {
                 MapPopup.title(graphics, font, box, Component.translatable(UI + "pick_title"),
-                        Component.translatable(UI + "pick_count", CropKeys.count()));
+                        Component.translatable(EarthSpiritScreen.UI + "kinds", CropKeys.count()));
                 CropKeys.texts(graphics, font, box.innerX(), box.innerY(), pickRow, pickRows(), land::seeds);
             }
             case FERTILIZE -> {
