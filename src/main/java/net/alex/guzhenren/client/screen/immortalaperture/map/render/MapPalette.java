@@ -13,7 +13,7 @@ import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.MapTerrain;
  *       1/{@value #GLINT_EVERY} 的列点一道波光。服务端不发水深，离岸距离是近似。</li>
  *   <li>崖面分层：草土类顶下 1 格、沙与树冠顶下 2 格用本色带，再往下换土层或树冠暗影（{@link #cap}、{@link #strata}）；
  *       石、木、栅栏、水与秘境石不分层。</li>
- *   <li>荡魂山石保留主题粉一系但降饱和，胆石用灰肉红一系；{@link MapTerrain#UNKNOWN} 与 {@link MapTerrain#OTHER}
+ *   <li>荡魂山石保留主题粉一系但降饱和；{@link MapTerrain#UNKNOWN} 与 {@link MapTerrain#OTHER}
  *       同用石色带，{@link MapTerrain#VOID} 不画（透明）。</li>
  *   <li>昼夜色调不烘进这里，贴图时由 {@link MapTint} 统一相乘。</li>
  * </ul>

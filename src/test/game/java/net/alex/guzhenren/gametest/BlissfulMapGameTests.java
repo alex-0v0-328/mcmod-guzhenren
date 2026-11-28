@@ -5,6 +5,7 @@ import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.MapScanner;
 import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.MapTerrain;
 import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.MapTile;
 import net.alex.guzhenren.gameplay.immortalaperture.state.Territory;
+import net.alex.guzhenren.registry.block.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -192,6 +193,21 @@ public final class BlissfulMapGameTests {
         assertRun(helper, tile, pillar, 0, pillar.getY() + 4, MapTerrain.STONE, "the pillar head");
         helper.assertValueEqual(tile.runBottom(tile.run(index, 0)), pillar.getY() + 3, "two blocks over the hole");
         assertRun(helper, tile, pillar, 1, pillar.getY() + 1, MapTerrain.STONE, "the pillar foot under the hole");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9", skyAccess = true)
+    public static void gutsStonesAreLeftOffTheMap(GameTestHelper helper) {
+        GameTestPlayers.ground(helper);
+        for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(4, y, 4), ModBlocks.SOULSUNDER_STONE.get());
+        helper.setBlock(new BlockPos(4, 4, 4), ModBlocks.GUTS_STONE.get());
+
+        BlockPos mountain = helper.absolutePos(new BlockPos(4, 3, 4));
+        MapTile tile = tileAt(helper, new BlockPos(4, 3, 4));
+        assertRun(helper, tile, mountain, 0, mountain.getY(), MapTerrain.SOULSUNDER_STONE,
+                "a guts stone lies flat, the mountain under it tops the column");
+        helper.assertValueEqual(tile.groundAt(mountain.getX(), mountain.getZ()), mountain.getY(),
+                "a guts stone is not the ground");
         helper.succeed();
     }
 

@@ -17,8 +17,9 @@ import org.jetbrains.annotations.NotNull;
  * 福地地图[Land Map]的地貌号：地图片每列表面方块归到一类，客户端按类上色；序号即线上字节，只许在末尾追加。
  * <ul>
  *   <li>{@link #UNKNOWN} 只作客户端缺省值（迷雾），服务端从不发；{@link #VOID} 是已割弃或疆域外的整片；
- *       {@link #CROP_GROWING}、{@link #CROP_MATURE}、{@link #FLOWER} 也不再发，只为保住后面各类的序号。</li>
- *   <li>{@link #of} 先按方块与标签判：流体、荡魂山石与胆石、耕地（含黑土耕地）与作物（原版 {@link CropBlock} 与
+ *       {@link #CROP_GROWING}、{@link #CROP_MATURE}、{@link #FLOWER}、{@link #GUTS_STONE}（胆石进了
+ *       {@code #guzhenren:not_ground}，压平不画，Alex 定）也不再发，只为保住后面各类的序号。</li>
+ *   <li>{@link #of} 先按方块与标签判：流体、荡魂山石、耕地（含黑土耕地）与作物（原版 {@link CropBlock} 与
  *       {@code #crops} 都并进耕地，田只画一种，熟度看卡片，Alex 定）、栅栏与栅栏门与墙、树叶、木头、土径、花（并进草，
  *       Alex 定）、冰、雪、沙、沙砾、泥、草与草丛、泥土、石；都不中再用 {@link #ofMapColor} 按原版地图色归类，仍不中为
  *       {@link #OTHER}。</li>
@@ -44,7 +45,6 @@ public enum MapTerrain {
         if (state.is(Blocks.WATER) || state.is(Blocks.BUBBLE_COLUMN)) return WATER;
         if (state.is(Blocks.LAVA)) return LAVA;
         if (state.is(ModBlocks.SOULSUNDER_STONE)) return SOULSUNDER_STONE;
-        if (state.is(ModBlocks.GUTS_STONE)) return GUTS_STONE;
         if (state.getBlock() instanceof FarmBlock) return FARMLAND;
         if (state.getBlock() instanceof CropBlock || state.is(BlockTags.CROPS)) return FARMLAND;
         if (state.is(BlockTags.FENCES) || state.is(BlockTags.FENCE_GATES) || state.is(BlockTags.WALLS)) return FENCE;

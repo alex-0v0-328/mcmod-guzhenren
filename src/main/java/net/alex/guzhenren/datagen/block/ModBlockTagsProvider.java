@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
  *       山如故、江如故跳过它们。</li>
  *   <li>{@link ModBlockTags#NOT_GROUND}：福地地图与选址找真实地面时，没有碰撞箱的方块本就跳过，这里补上碰撞箱很小的薄件
  *       （地毯、雪层、灯笼、蜡烛、花盆、头颅、锁链、梯子、末地烛、避雷针、中继器、比较器、海泡菜、紫水晶芽簇、滴水石锥、
- *       海龟蛋），整合包可再扩充。</li>
+ *       海龟蛋、胆石），整合包可再扩充；胆石进来是为了福地地图不画它（Alex 定）。</li>
  * </ul>
  */
 
@@ -73,7 +73,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 Blocks.SKELETON_WALL_SKULL, Blocks.WITHER_SKELETON_SKULL, Blocks.WITHER_SKELETON_WALL_SKULL,
                 Blocks.ZOMBIE_HEAD, Blocks.ZOMBIE_WALL_HEAD, Blocks.PLAYER_HEAD, Blocks.PLAYER_WALL_HEAD,
                 Blocks.CREEPER_HEAD, Blocks.CREEPER_WALL_HEAD, Blocks.DRAGON_HEAD, Blocks.DRAGON_WALL_HEAD,
-                Blocks.PIGLIN_HEAD, Blocks.PIGLIN_WALL_HEAD)
+                Blocks.PIGLIN_HEAD, Blocks.PIGLIN_WALL_HEAD, ModBlocks.GUTS_STONE.get())
                 .addTags(BlockTags.WOOL_CARPETS, BlockTags.CANDLES, BlockTags.CANDLE_CAKES, BlockTags.FLOWER_POTS);
         tag(BlockTags.MAINTAINS_FARMLAND).add(ModBlocks.INTIMATE_GRASS_CROP.get());
         tag(UNAFFECTED_BY_RICH_SOIL).add(ModBlocks.INTIMATE_GRASS_CROP.get());
