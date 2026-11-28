@@ -6,7 +6,7 @@ import net.alex.guzhenren.gameplay.aperture.Stage;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 真元海配色表：B 面板空窍插图与 HUD 真元主珠共用。
+ * 真元海配色表：B 面板空窍插图与 HUD 真元条共用。
  * <ul>
  *   <li>共 20 种境界配色，色号按 {@code (转 - 1) × 4 + 阶} 计算（初 0、中 1、高 2、巅峰 3）；每种配色四阶由暗到亮为
  *       深、中、浅、浪尖。未开窍或六转及以上没有配色（{@link #getColors} 返回 {@code null}）。</li>
@@ -17,7 +17,6 @@ public final class ApertureSea {
 
     public static final int DEEP = 0;
     public static final int MID = 1;
-    public static final int LIGHT = 2;
     public static final int CREST = 3;
     private static final int STAGES = 4;
     private static final int[][] COLORS = {
