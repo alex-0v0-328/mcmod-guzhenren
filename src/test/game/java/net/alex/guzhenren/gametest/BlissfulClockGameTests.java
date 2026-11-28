@@ -30,7 +30,7 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
 
 /**
  * 福地时钟：非主世界维度没挂钟时昼夜写入被丢（「福地睡一觉仍是黑夜」的根因）、挂钟后睡醒那一写落到自己的钟上且主世界不动；
- * 多跑的那遍跳过玩家与载着玩家的坐骑；托管轮按福地刻计、狐仙福地一轮折 12 现实秒。
+ * 福地只在有主且主人不在里面时跑 5 遍；多跑的那遍跳过玩家与载着玩家的坐骑；托管轮按福地刻计，倒计时按此刻速度折现实秒。
  * <ul>
  *   <li>GameTestServer 不实例化 Gu World 维度，昼夜钟挂在下界上验（同为 {@code DerivedLevelData}），验完摘掉；睡醒那一写照
  *       {@code ServerLevel#tick} 的算式直接调 {@code setDayTime}，不摆真床。</li>
@@ -61,11 +61,13 @@ public final class BlissfulClockGameTests {
         nether.setDayTime(overworld + MIDNIGHT);
         helper.assertValueEqual(nether.getDayTime(), overworld, "without a clock the write is dropped");
 
-        helper.assertTrue(LevelClocks.attach(nether, clock, BlissfulLand.FOX_IMMORTAL.timeSpeed()), "it attaches");
+        helper.assertTrue(LevelClocks.attach(nether, clock), "it attaches");
         try {
             nether.setDayTime(MIDNIGHT);
             helper.assertValueEqual(nether.getDayTime(), MIDNIGHT, "the dimension keeps the midnight it was given");
-            helper.assertValueEqual(nether.getDayTimePerTick(), 5.0F, "clients advance its day five ticks a tick");
+            helper.assertValueEqual(nether.getDayTimePerTick(), -1.0F, "at normal speed clients step as vanilla");
+            clock.setSpeed(BlissfulLand.FOX_IMMORTAL.timeSpeed());
+            helper.assertValueEqual(nether.getDayTimePerTick(), 5.0F, "sped up, they advance five ticks a tick");
 
             long next = nether.getDayTime() + Ticks.DAY;
             nether.setDayTime(next - next % Ticks.DAY);
@@ -76,7 +78,7 @@ public final class BlissfulClockGameTests {
             LevelClocks.detach(nether);
         }
         helper.assertValueEqual(nether.getDayTime(), overworld, "detached, it reads the overworld again");
-        helper.assertFalse(LevelClocks.attach(server.overworld(), clock, 1.0F), "the overworld takes no clock");
+        helper.assertFalse(LevelClocks.attach(server.overworld(), clock), "the overworld takes no clock");
         helper.succeed();
     }
 
@@ -111,6 +113,23 @@ public final class BlissfulClockGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
+    public static void theLandSpeedsUpOnlyWhileItsOwnerIsAway(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerLevel nether = level.getServer().getLevel(Level.NETHER);
+        helper.assertTrue(nether != null, "the test server has a nether to stand in for another dimension");
+        BlissfulLandData data = BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL);
+        helper.assertValueEqual(BlissfulLand.FOX_IMMORTAL.timeSpeed(), 5, "the Fox land's away speed is five");
+        ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-clock-owner-mock").onGround();
+        helper.assertValueEqual(BlissfulLands.getSpeed(level, data, owner), 1, "an unowned land runs once a tick");
+
+        data.setOwner(owner.getUUID(), owner.getGameProfile().getName());
+        helper.assertValueEqual(BlissfulLands.getSpeed(level, data, null), 5, "an offline owner counts as away");
+        helper.assertValueEqual(BlissfulLands.getSpeed(level, data, owner), 1, "the owner inside: normal speed");
+        helper.assertValueEqual(BlissfulLands.getSpeed(nether, data, owner), 5, "the owner elsewhere: five");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
     public static void aHostingRoundFiresEverySixtyLandSeconds(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         helper.setBlock(CENTER_POS.below(), Blocks.STONE);
@@ -119,9 +138,9 @@ public final class BlissfulClockGameTests {
         data.setTerritory(Territory.whole(2_000_000, 32));
         data.setOwner(UUID.randomUUID(), "gzr-clock-owner");
         SpringState.of(data).add(helper.absolutePos(CENTER_POS));
-        helper.assertValueEqual(BlissfulLand.FOX_IMMORTAL.timeSpeed(), 5, "the Fox land runs five passes a tick");
-        helper.assertValueEqual(LandHostingJob.roundSeconds(BlissfulLand.FOX_IMMORTAL), 12, "a round is 12 real s");
-        helper.assertValueEqual(LandHostingJob.secondsUntilNext(data), 12, "a fresh land waits a whole round");
+        helper.assertValueEqual(LandHostingJob.secondsUntilNext(data), 60, "at normal speed a round is a minute");
+        LandClock.of(data).setSpeed(BlissfulLand.FOX_IMMORTAL.timeSpeed());
+        helper.assertValueEqual(LandHostingJob.secondsUntilNext(data), 12, "five times as fast it is 12 real seconds");
 
         for (int tick = 1; tick < LandHostingJob.INTERVAL_TICKS; tick++) {
             BlissfulLands.advanceClock(level.getServer(), level, data);

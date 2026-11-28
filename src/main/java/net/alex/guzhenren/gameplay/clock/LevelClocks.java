@@ -18,7 +18,7 @@ import org.jetbrains.annotations.NotNull;
  *       刻（水流、红石）不会多跑，它们按与主世界共用的 {@code gameTime} 到期，而玩家身上的时间戳也都按它记，不能改。多跑
  *       的那遍不发 NeoForge 的 {@code LevelTickEvent}。</li>
  *   <li>⚠ 多跑的那遍跳过玩家与载着玩家的实体（{@link #skipsEntity}，由 {@code ServerLevelMixin} 在
- *       {@code tickNonPassenger} 开头问）：玩家本体只能按 20 刻走，其时间倍率归 {@link TimeFlow}。{@link #asExtraPass}
+ *       {@code tickNonPassenger} 开头问）：玩家本体只按 20 刻走，其自身时间倍率归 {@link TimeFlow}。{@link #asExtraPass}
  *       只立这面旗，测试用它单喂一个实体。</li>
  *   <li>{@link #markTickStart} 在服务端刻开头记时刻，{@link #hasBudget} 在本刻已用满 {@value #BUDGET_MILLIS} 毫秒后为
  *       假，调用方据此不再多跑（该维度的时间相应慢下来）；只在服务端线程调。</li>
@@ -35,14 +35,14 @@ public final class LevelClocks {
     private static boolean extraPass;
 
     //region The day clock [昼夜钟]
-    public static boolean attach(@NotNull ServerLevel level, @NotNull DayClock clock, float dayTimePerTick) {
+    public static boolean attach(@NotNull ServerLevel level, @NotNull DayClock clock) {
         if (!(level.getLevelData() instanceof DayClockHost host)) return false;
-        host.guzhenren$setDayClock(clock, dayTimePerTick);
+        host.guzhenren$setDayClock(clock);
         return true;
     }
 
     public static void detach(@NotNull ServerLevel level) {
-        if (level.getLevelData() instanceof DayClockHost host) host.guzhenren$setDayClock(null, -1.0F);
+        if (level.getLevelData() instanceof DayClockHost host) host.guzhenren$setDayClock(null);
     }
     //endregion
 

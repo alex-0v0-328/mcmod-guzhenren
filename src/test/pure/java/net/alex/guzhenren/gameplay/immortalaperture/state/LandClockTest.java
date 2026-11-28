@@ -49,6 +49,20 @@ class LandClockTest {
     }
 
     @Test
+    @DisplayName("the speed starts at one, never drops below it, and tells clients the day step only when sped up")
+    void speedDrivesTheClientDayStep() {
+        LandClock clock = new LandClock(() -> {});
+        assertEquals(1, clock.speed());
+        assertEquals(-1.0F, clock.getDayTimePerTick());
+
+        clock.setSpeed(5);
+        assertEquals(5.0F, clock.getDayTimePerTick());
+
+        clock.setSpeed(0);
+        assertEquals(1, clock.speed());
+    }
+
+    @Test
     @DisplayName("the clock survives a save and load, a save without it starts at zero")
     void savesAndLoads() {
         LandClock clock = new LandClock(() -> {});

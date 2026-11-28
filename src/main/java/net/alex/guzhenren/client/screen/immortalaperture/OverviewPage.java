@@ -138,8 +138,8 @@ final class OverviewPage extends PanelPage {
     private Component statTip(int stat) {
         if (stat != SPRING_STAT) return Component.translatable(TIP + "open_page", statTarget(stat));
 
-        return Component.translatable(TIP + "springs", SpringRules.stonesPerMinute(1, screen.land().timeSpeed()),
-                data().springs(), statTarget(stat));
+        return Component.translatable(TIP + "springs", SpringRules.stonesPerMinute(1), data().springs(),
+                statTarget(stat));
     }
 
     @Override
@@ -182,7 +182,7 @@ final class OverviewPage extends PanelPage {
                 Component.translatable(UI + "animals_value", data.animals()).getString(),
                 Component.translatable(UI + "crops_value", data.crops()).getString(),
                 Component.translatable(UI + "springs_value", data.springs(),
-                        SpringRules.stonesPerMinute(data.springs(), screen.land().timeSpeed())).getString()};
+                        SpringRules.stonesPerMinute(data.springs())).getString()};
         for (int i = 0; i < values.length; i++) {
             Widgets.statText(graphics, font(), statLabel(i), values[i], statX(i), statY(i), STAT_H);
         }

@@ -244,14 +244,6 @@ public final class EarthSpiritScreen {
         show(Page.INFO);
     }
 
-    BlissfulLand land() {
-        String key = this.menu.getSnapshot().landNameKey();
-        for (BlissfulLand land : BlissfulLand.ALL) {
-            if (land.nameKey().equals(key)) return land;
-        }
-        return BlissfulLand.ALL.getFirst();
-    }
-
     Component realmName() {
         String key = this.menu.getSnapshot().landNameKey();
         for (BlissfulLand land : BlissfulLand.ALL) {

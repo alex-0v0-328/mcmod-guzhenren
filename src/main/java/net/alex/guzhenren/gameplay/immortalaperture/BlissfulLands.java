@@ -63,8 +63,9 @@ import org.jetbrains.annotations.Nullable;
  *       （{@link FieldPlans}），给开着面板的主人补满一块田的空格（{@link FarmWork#topUp}，只取库藏）并刷新快照（只算他正在
  *       看的页）；每刻最后驱动地图管线（{@link LandMaps#tick}，
  *       订阅门与标记来源由本类传入，地图视口载荷也经 {@link #mapView} 转进去）。</li>
- *   <li>福地时钟（Alex 定「福地内全部 5 倍速」）：{@link #attachClocks} 开服时给每块福地维度挂上自己的昼夜钟
- *       （{@link LandClock}）；每个服务端刻福地共跑 {@link BlissfulLand#timeSpeed} 遍，原版已跑的那遍之外由本类经
+ *   <li>福地时钟（Alex 定）：{@link #attachClocks} 开服时给每块福地维度挂上自己的昼夜钟（{@link LandClock}）。
+ *       {@link #getSpeed}（传在线的主人，离线传空）：有主且主人不在这块福地里（在别的维度或离线）时每个服务端刻共跑
+ *       {@link BlissfulLand#timeSpeed} 遍，主人在内或无主只跑 1 遍；原版已跑的那遍之外由本类经
  *       {@link LevelClocks#runExtraPass} 补跑，本刻超时就少跑（{@link LevelClocks#hasBudget}），{@code /tick freeze} 时不
  *       走。每跑一遍时钟进一刻，刻数逢 {@value LandHostingJob#INTERVAL_TICKS} 的整倍且有主时按 {@link #HOSTING_JOBS}
  *       的顺序（种植、养殖、牧场产物、元泉）跑各功能的托管任务，各用各的预算，都没有开关（Alex 定）。</li>
@@ -148,7 +149,7 @@ public final class BlissfulLands {
         for (BlissfulLand land : BlissfulLand.ALL) {
             ServerLevel level = BlissfulLandLookup.level(server, land);
             if (level == null) continue;
-            LevelClocks.attach(level, LandClock.of(BlissfulLandData.get(server, land)), land.timeSpeed());
+            LevelClocks.attach(level, LandClock.of(BlissfulLandData.get(server, land)));
         }
     }
 
@@ -178,12 +179,21 @@ public final class BlissfulLands {
                                   BooleanSupplier hasTime) {
         if (!server.tickRateManager().runsNormally()) return;
 
+        UUID owner = data.owner();
+        int speed = getSpeed(level, data, owner == null ? null : server.getPlayerList().getPlayer(owner));
+        LandClock.of(data).setSpeed(speed);
         advanceClock(server, level, data);
-        for (int pass = 1; pass < data.land().timeSpeed() && LevelClocks.hasBudget(); pass++) {
+        for (int pass = 1; pass < speed && LevelClocks.hasBudget(); pass++) {
             LevelClocks.runExtraPass(level, hasTime);
             LandCensus.invalidate(level);
             advanceClock(server, level, data);
         }
+    }
+
+    public static int getSpeed(@NotNull ServerLevel level, @NotNull BlissfulLandData data,
+                               @Nullable ServerPlayer owner) {
+        if (!data.hasOwner()) return 1;
+        return owner != null && owner.level() == level ? 1 : data.land().timeSpeed();
     }
 
     public static void advanceClock(@NotNull MinecraftServer server, @NotNull ServerLevel level,
