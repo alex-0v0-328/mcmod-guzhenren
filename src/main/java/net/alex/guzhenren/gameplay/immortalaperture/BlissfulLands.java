@@ -2,8 +2,10 @@ package net.alex.guzhenren.gameplay.immortalaperture;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
+import net.alex.guzhenren.gameplay.clock.LevelClocks;
 import net.alex.guzhenren.gameplay.dimension.DimensionTravelService;
 import net.alex.guzhenren.gameplay.immortalaperture.farm.FarmWork;
 import net.alex.guzhenren.gameplay.immortalaperture.farm.FieldPlans;
@@ -24,6 +26,7 @@ import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandData;
 import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandLookup;
 import net.alex.guzhenren.gameplay.immortalaperture.state.EarthSpiritEntity;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandCensus;
+import net.alex.guzhenren.gameplay.immortalaperture.state.LandClock;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandHostingJob;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandMembership;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandOwnerChangeEvent;
@@ -46,7 +49,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 福地[Blissful Land]的调度入口：认主与失主时机、地灵补生成、托管轮、割弃区块清空、虚空拉回、免震荡判定。
+ * 福地[Blissful Land]的调度入口：认主与失主时机、地灵补生成、福地时钟与托管轮、割弃区块清空、虚空拉回、免震荡判定。
  * <ul>
  *   <li>⚠ 福地维度不存在（没装 Gu World）时 {@link BlissfulLandLookup#level} 为空，以下全部不做；秘境未解出时
  *       {@link BlissfulLandLookup#siteOf} 为空，认主与地灵补生都不做。{@link #checkBorders} 在开服时核对每块福地维度的
@@ -56,11 +59,15 @@ import org.jetbrains.annotations.Nullable;
  *       的克隆也会走重置，重复失主无副作用）。易主后 {@link #onOwnerChanged} 替各功能收尾：认主重挂田与牧场的强加载，
  *       失主撤强加载（托管只在有主时跑，没有开关可关）。</li>
  *   <li>{@link #tickServer} 每刻：清 1 个割弃区块；每 {@value #SPIRIT_CHECK_TICKS} 刻：行宫区块与其实体都已加载时，地灵
- *       不在就先认领附近现有的、没有才补生成（多余的移除）；每 {@value LandHostingJob#INTERVAL_TICKS} 刻：有主时按
- *       {@link #HOSTING_JOBS} 的顺序（种植、养殖、牧场产物、元泉）跑各功能的托管任务，各用各的预算，都没有开关（Alex 定）；每秒推进一步标准田规划队列
+ *       不在就先认领附近现有的、没有才补生成（多余的移除）；推进福地时钟（见下条）；每秒推进一步标准田规划队列
  *       （{@link FieldPlans}），给开着面板的主人补满一块田的空格（{@link FarmWork#topUp}，只取库藏）并刷新快照（只算他正在
  *       看的页）；每刻最后驱动地图管线（{@link LandMaps#tick}，
  *       订阅门与标记来源由本类传入，地图视口载荷也经 {@link #mapView} 转进去）。</li>
+ *   <li>福地时钟（Alex 定「福地内全部 5 倍速」）：{@link #attachClocks} 开服时给每块福地维度挂上自己的昼夜钟
+ *       （{@link LandClock}）；每个服务端刻福地共跑 {@link BlissfulLand#timeSpeed} 遍，原版已跑的那遍之外由本类经
+ *       {@link LevelClocks#runExtraPass} 补跑，本刻超时就少跑（{@link LevelClocks#hasBudget}），{@code /tick freeze} 时不
+ *       走。每跑一遍时钟进一刻，刻数逢 {@value LandHostingJob#INTERVAL_TICKS} 的整倍且有主时按 {@link #HOSTING_JOBS}
+ *       的顺序（种植、养殖、牧场产物、元泉）跑各功能的托管任务，各用各的预算，都没有开关（Alex 定）。</li>
  *   <li>元泉收集（{@link SpringWork}）排在最后；蛊虫不自动捕获（Alex 定）；区块加载时（{@link #onChunkLoad}）顺带登记
  *       区块里的元泉泉位。</li>
  *   <li>{@link #storageHere}：人在自己当主人的福地里时给出那块福地的库藏，蛊粮直供（{@code GuHunger}）用它；别处、
@@ -137,7 +144,15 @@ public final class BlissfulLands {
     //endregion
 
     //region Ticks [调度]
-    public static void tickServer(@NotNull MinecraftServer server) {
+    public static void attachClocks(@NotNull MinecraftServer server) {
+        for (BlissfulLand land : BlissfulLand.ALL) {
+            ServerLevel level = BlissfulLandLookup.level(server, land);
+            if (level == null) continue;
+            LevelClocks.attach(level, LandClock.of(BlissfulLandData.get(server, land)), land.timeSpeed());
+        }
+    }
+
+    public static void tickServer(@NotNull MinecraftServer server, @NotNull BooleanSupplier hasTime) {
         int tick = server.getTickCount();
         for (BlissfulLand land : BlissfulLand.ALL) {
             ServerLevel level = BlissfulLandLookup.level(server, land);
@@ -146,7 +161,7 @@ public final class BlissfulLands {
             TerritoryWork.tick(level);
             BlissfulLandData data = BlissfulLandData.get(server, land);
             if (tick % SPIRIT_CHECK_TICKS == 0) keepSpirit(level, land, data);
-            if (tick % LandHostingJob.INTERVAL_TICKS == 0 && data.hasOwner()) host(server, level, data);
+            tickClock(server, level, data, hasTime);
             if (tick % Ticks.SECOND == 0) FieldPlans.tick(level, data, () -> MapPart.plot(level, data));
         }
         if (tick % Ticks.SECOND == 0) {
@@ -157,6 +172,25 @@ public final class BlissfulLands {
             }
         }
         LandMaps.tick(server, MAP_VIEWER_GATE, MAP_MARK_SOURCES);
+    }
+
+    private static void tickClock(MinecraftServer server, ServerLevel level, BlissfulLandData data,
+                                  BooleanSupplier hasTime) {
+        if (!server.tickRateManager().runsNormally()) return;
+
+        advanceClock(server, level, data);
+        for (int pass = 1; pass < data.land().timeSpeed() && LevelClocks.hasBudget(); pass++) {
+            LevelClocks.runExtraPass(level, hasTime);
+            LandCensus.invalidate(level);
+            advanceClock(server, level, data);
+        }
+    }
+
+    public static void advanceClock(@NotNull MinecraftServer server, @NotNull ServerLevel level,
+                                    @NotNull BlissfulLandData data) {
+        LandClock clock = LandClock.of(data);
+        clock.advance(level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT));
+        if (clock.ticks() % LandHostingJob.INTERVAL_TICKS == 0 && data.hasOwner()) host(server, level, data);
     }
 
     private static void topUpFields(ServerPlayer player) {

@@ -18,7 +18,9 @@ import net.minecraft.world.phys.Vec3;
  *       World 侧修改任意维度 ID，本类必须同步修改，否则维度传送将失效。</li>
  *   <li>{@link AnchoredDimension} 描述 {@code /guworld enter} 的合法目标（进入后应通过 {@code /guworld exit} 沿记录点返
  *       回）：{@link #spawn} 为固定目标坐标，{@link #rank} 标明转数（6–7 为福地、8–9 为洞天，凡间记 0），
- *       {@link #timeRate} 为相对主世界的时间流速倍率（乘入 {@code TimeFlow#getRate}，暂均为 1.0）。</li>
+ *       {@link #timeRate} 为相对主世界的时间流速倍率（{@link #getTimeRate} 给未登记的维度回 1.0）：乘入
+ *       {@code TimeFlow#getRate}，福地还按它每服务端刻多跑几遍（{@code BlissfulLand#timeSpeed}）；狐仙福地 5.0（原著五倍，
+ *       Alex 定），其余 1.0。</li>
  *   <li>{@link #allowsSelfExit}：站在宝黄天或狐仙福地里的玩家可以不要权限，对自己用不带参数的 {@code /guworld exit} 离
  *       开（宝黄天的守卫不给别的出路；福地没有门户，Alex 定与宝黄天一致）；四域仍要权限 2。</li>
  *   <li>{@link Arrival#FLIGHT} 降落在固定坐标并授予区域飞行权限，{@link Arrival#SURFACE} 则忽略坐标 y 值、降落在该柱面
@@ -59,10 +61,15 @@ public final class ModDimensions {
             EASTERN_SEA, new AnchoredDimension(EASTERN_SEA, REGION_ORIGIN, Arrival.SURFACE, 0, 1.0),
             NORTHERN_PLAINS, new AnchoredDimension(NORTHERN_PLAINS, REGION_ORIGIN, Arrival.SURFACE, 0, 1.0),
             BLISSFUL_LAND_FOX_IMMORTAL, new AnchoredDimension(BLISSFUL_LAND_FOX_IMMORTAL,
-                    BLISSFUL_LAND_FOX_IMMORTAL_SPAWN, Arrival.REALM, 6, 1.0));
+                    BLISSFUL_LAND_FOX_IMMORTAL_SPAWN, Arrival.REALM, 6, 5.0));
 
     private static ResourceKey<Level> createGuWorldLevel(String path) {
         return ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("guworld", path));
+    }
+
+    public static double getTimeRate(ResourceKey<Level> level) {
+        AnchoredDimension dimension = ANCHORED_DIMENSIONS.get(level);
+        return dimension == null ? 1.0 : dimension.timeRate();
     }
 
     public static boolean allowsSelfExit(ResourceKey<Level> level) {

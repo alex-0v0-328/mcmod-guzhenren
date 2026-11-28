@@ -14,7 +14,8 @@ import org.jetbrains.annotations.NotNull;
  *   <li>总时间倍率 = 自身时间倍率 × 所处维度时间倍率（下限为 {@link #MIN_RATE}，防止低速维度把冷却无限拉长）。
  *       {@link #getSelfRate} 遍历玩家身上的活动药水效果并累加 {@link TimeRateContributor}（如两更蛊[Second Watch Gu]、
  *       三更蛊[Third Watch Gu]），保底为 {@link #NORMAL_RATE}；未来宙道造诣加成也在此处唯一接入。</li>
- *   <li>维度时间倍率取自玩家所在维度的 {@link ModDimensions.AnchoredDimension#timeRate()}（可小于 {@code 1}）。</li>
+ *   <li>维度时间倍率取自玩家所在维度的 {@link ModDimensions#getTimeRate}（可小于 {@code 1}）：人在狐仙福地里冷却、真元、
+ *       念头、寿元一律按 5 倍结算（Alex 定「福地内全部 5 倍速」）；维度自身多跑的刻归 {@link LevelClocks}。</li>
  *   <li>⚠ 业务调用处只允许按语义选用以下三个换算方法之一，切勿自行读取倍率手写乘除（仅界面 {@code InfoModel} 可直接读
  *       {@link #getSelfRate} 展示）：</li>
  *   <li>⚠ {@link #shortenWait}：缩短蓄力、冷却或仪式等等待时长，结果下限锁为 {@code 1} tick，防止高倍率下除成
@@ -51,8 +52,7 @@ public final class TimeFlow {
     }
 
     private static double getWorldRate(@NotNull Level level) {
-        ModDimensions.AnchoredDimension dimension = ModDimensions.ANCHORED_DIMENSIONS.get(level.dimension());
-        return dimension == null ? NORMAL_RATE : dimension.timeRate();
+        return ModDimensions.getTimeRate(level.dimension());
     }
 
     public static double getRate(@NotNull Player player) {

@@ -4,9 +4,11 @@
   "package": "net.alex.guzhenren.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "DerivedLevelDataMixin",
     "EntityMixin",
     "LivingEntityAccessor",
-    "PlayerMixin"
+    "PlayerMixin",
+    "ServerLevelMixin"
   ],
   "client": [
     "CameraAccessor",

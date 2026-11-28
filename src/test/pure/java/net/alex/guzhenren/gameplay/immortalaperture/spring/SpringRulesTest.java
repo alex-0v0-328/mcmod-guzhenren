@@ -15,12 +15,13 @@ class SpringRulesTest {
     }
 
     @Test
-    @DisplayName("stones scale with the spring count, the round is one minute so both totals agree")
+    @DisplayName("stones scale with the spring count; a minute holds one round, five in a five-fold land")
     void totalsScaleWithSprings() {
         assertEquals(0L, SpringRules.stonesPerRound(0));
         assertEquals(768L, SpringRules.stonesPerRound(1));
         assertEquals(15_360L, SpringRules.stonesPerRound(20));
-        assertEquals(SpringRules.stonesPerRound(20), SpringRules.stonesPerMinute(20));
+        assertEquals(SpringRules.stonesPerRound(20), SpringRules.stonesPerMinute(20, 1));
+        assertEquals(3_840L, SpringRules.stonesPerMinute(1, 5));
     }
 
     @Test

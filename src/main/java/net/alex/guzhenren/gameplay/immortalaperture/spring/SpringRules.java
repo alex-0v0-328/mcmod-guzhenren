@@ -9,7 +9,8 @@ import net.alex.guzhenren.gameplay.immortalaperture.state.LandHostingJob;
  *   <li>产石节拍 {@link #PRODUCTION_INTERVAL_TICKS} 与每次 {@link #STONES_PER_PRODUCTION} 颗是元泉方块的原值，由方块沿用；
  *       福地里每眼泉每轮托管折算同样的产量：{@link #PRODUCTIONS_PER_ROUND} 次 × 每次颗数 =
  *       {@link #STONES_PER_SPRING_PER_ROUND}，不设上限。</li>
- *   <li>{@link #stonesPerRound} 按眼数算一轮的总颗数，{@link #stonesPerMinute} 同一轮折成每分钟（托管轮正好 60 秒）。</li>
+ *   <li>{@link #stonesPerRound} 按眼数算一轮的总颗数，{@link #stonesPerMinute} 折成现实每分钟：托管轮是 60 福地秒，福地
+ *       每服务端刻跑 {@code timeSpeed} 遍，现实一分钟就是这么多轮。</li>
  * </ul>
  */
 
@@ -24,7 +25,7 @@ public final class SpringRules {
 
     public static long stonesPerRound(int springs) { return (long) Math.max(0, springs) * STONES_PER_SPRING_PER_ROUND; }
 
-    public static long stonesPerMinute(int springs) {
-        return stonesPerRound(springs) * Ticks.MINUTE / LandHostingJob.INTERVAL_TICKS;
+    public static long stonesPerMinute(int springs, int timeSpeed) {
+        return stonesPerRound(springs) * timeSpeed * Ticks.MINUTE / LandHostingJob.INTERVAL_TICKS;
     }
 }

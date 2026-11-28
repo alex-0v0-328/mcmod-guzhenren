@@ -4,7 +4,6 @@ import java.util.List;
 import net.alex.guzhenren.client.ModPalette;
 import net.alex.guzhenren.client.SpriteBatch;
 import net.alex.guzhenren.client.screen.Widgets;
-import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.immortalaperture.farm.FarmRules;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.FarmPart;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.Page;
@@ -178,7 +177,7 @@ final class FarmPage extends PanelPage {
 
     @Override
     protected void tooltip(GuiGraphics graphics, int x, int y, int mouseX, int mouseY) {
-        int hostingSeconds = LandHostingJob.INTERVAL_TICKS / Ticks.SECOND;
+        int hostingSeconds = LandHostingJob.roundSeconds(screen.land());
         int fieldsW = font().width(fields());
         if (tip(graphics, this.x + w - Widgets.PAD - fieldsW, this.y, fieldsW, Widgets.TITLE_H, mouseX,
                 mouseY, Component.translatable(TIP + "fields"))) {

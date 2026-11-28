@@ -1,6 +1,7 @@
 package net.alex.guzhenren.gameplay.immortalaperture;
 
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.gameplay.clock.LevelClocks;
 import net.alex.guzhenren.gameplay.immortalaperture.farm.FarmWork;
 import net.alex.guzhenren.gameplay.immortalaperture.herd.PastureWork;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.EarthSpiritMenu;
@@ -29,8 +30,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * 福地[Blissful Land]的事件入口，只做转交：服务端刻、玩家刻、玩家死亡、区块加载、荡魂山震荡、地灵右键、易主、福地提示、关面板、
- * 牧场栏内的自然刷新、田区工单登记、开服核对边界、停服清理。
+ * 福地[Blissful Land]的事件入口，只做转交：服务端刻（刻初记时刻给多跑预算用）、玩家刻、玩家死亡、区块加载、荡魂山震荡、地灵右键、易主、福地提示、关面板、
+ * 牧场栏内的自然刷新、田区工单登记、开服挂福地时钟并核对边界、停服清理。
  * <ul>
  *   <li>⚠ 自然刷新在 {@code MobSpawnEvent.PositionCheck} 判失败（{@link PastureWork#blocksSpawn}）：此时生物还没生成、没做
  *       最终化，原版只当这个落点不合格。</li>
@@ -46,8 +47,11 @@ public final class BlissfulLandEvents {
     private BlissfulLandEvents() {}
 
     @SubscribeEvent
+    public static void onServerTickStart(ServerTickEvent.Pre event) { LevelClocks.markTickStart(); }
+
+    @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        BlissfulLands.tickServer(event.getServer());
+        BlissfulLands.tickServer(event.getServer(), event::hasTime);
         PastureWork.tickExpulsions(event.getServer());
     }
 
@@ -103,7 +107,10 @@ public final class BlissfulLandEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onServerStarted(ServerStartedEvent event) { BlissfulLands.checkBorders(event.getServer()); }
+    public static void onServerStarted(ServerStartedEvent event) {
+        BlissfulLands.attachClocks(event.getServer());
+        BlissfulLands.checkBorders(event.getServer());
+    }
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {

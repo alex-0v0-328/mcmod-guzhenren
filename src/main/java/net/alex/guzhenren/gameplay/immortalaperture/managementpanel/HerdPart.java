@@ -308,7 +308,7 @@ public final class HerdPart implements PanelSectionSource<HerdPart.Section> {
         int inside = PastureWork.count(PastureWork.penned(census, PastureWork.pastures(data)));
         Pen pen = new Pen(rows.size(), inside, PastureWork.count(census) - inside);
         HerdState state = HerdState.of(data);
-        return new Section(rows, pen, LandHostingJob.secondsUntilNext(level.getServer()), state.lastSlaughtered(),
+        return new Section(rows, pen, LandHostingJob.secondsUntilNext(data), state.lastSlaughtered(),
                 state.lastBred());
     }
 

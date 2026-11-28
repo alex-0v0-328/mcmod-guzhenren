@@ -72,6 +72,10 @@ class ModDimensionsTest {
         assertEquals(160.5, entry.spawn().z);
         assertEquals(ModDimensions.Arrival.REALM, entry.arrival());
         assertEquals(6, entry.rank());
+        assertEquals(5.0, entry.timeRate());
+        assertEquals(5.0, ModDimensions.getTimeRate(ModDimensions.BLISSFUL_LAND_FOX_IMMORTAL));
+        assertEquals(1.0, ModDimensions.getTimeRate(ModDimensions.SOUTHERN_BORDER));
+        assertEquals(1.0, ModDimensions.getTimeRate(Level.OVERWORLD));
         assertFalse(ModDimensions.isFlightGranted(ModDimensions.BLISSFUL_LAND_FOX_IMMORTAL));
     }
 

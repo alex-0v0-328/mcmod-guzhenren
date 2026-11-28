@@ -22,6 +22,7 @@ import org.jetbrains.annotations.NotNull;
  *   <li>疆域边长 {@code 2 * half} 区块（Gu World 那边的世界边界须同为 {@code half × 32} 格，开服时核对），中心
  *       {@code 2 * core} 见方不可割弃（{@link Territory}）；标准田与牧场在疆域里自由选址，不另划区（{@code plot.Siting}）。</li>
  *   <li>{@code spirit} 延迟取地灵实体类型：实体注册表按 {@link #ALL} 逐地注册，构造时不能直接取。</li>
+ *   <li>{@link #timeSpeed}：福地每个服务端刻跑几遍，取锚定维度时间倍率的整数部分（狐仙福地 5，即 100 刻每秒），至少 1。</li>
  *   <li>英文名福地在前：{@code name} 只存福地自己的名字，完整 ID 由 {@link #id()} 加 {@code blissful_land_} 前缀（实体、
  *       存档数据都用它），翻译键 {@link #nameKey()} 放在 {@code guzhenren.blissful_land.} 下。</li>
  * </ul>
@@ -41,6 +42,8 @@ public record BlissfulLand(@NotNull String name, @NotNull ResourceKey<Level> dim
     public @NotNull String id() { return "blissful_land_" + name; }
 
     public @NotNull String nameKey() { return "guzhenren.blissful_land." + name; }
+
+    public int timeSpeed() { return Math.max(1, (int) ModDimensions.getTimeRate(dimension)); }
 
     public @NotNull Territory wholeTerritory() { return Territory.whole(half, core); }
 }

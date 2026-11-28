@@ -339,7 +339,7 @@ public final class FarmPart implements PanelSectionSource<FarmPart.Section> {
         }
         BlissfulStorage storage = BlissfulStorage.of(data);
         return new Section(rows, state.fields().size(), state.plans().size(), Siting.FIELD_CAP,
-                LandHostingJob.secondsUntilNext(level.getServer()), state.lastReaped(), state.lastSown(),
+                LandHostingJob.secondsUntilNext(data), state.lastReaped(), state.lastSown(),
                 storage.count(FarmWork::isSeed), storage.count(FarmWork::isBoneMeal), storage.count(FarmWork::isMud));
     }
 }

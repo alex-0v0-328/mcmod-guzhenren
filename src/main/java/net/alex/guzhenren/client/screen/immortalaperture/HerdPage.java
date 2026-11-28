@@ -5,7 +5,6 @@ import java.util.stream.Collectors;
 import net.alex.guzhenren.client.ModPalette;
 import net.alex.guzhenren.client.SpriteBatch;
 import net.alex.guzhenren.client.screen.Widgets;
-import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.immortalaperture.herd.HerdRules;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.HerdPart;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandHostingJob;
@@ -126,7 +125,7 @@ final class HerdPage extends PanelPage {
                 mouseY, Component.translatable(TIP + "pen"))) {
             return;
         }
-        Component hosting = Component.translatable(TIP + "herd_hosting", LandHostingJob.INTERVAL_TICKS / Ticks.SECOND,
+        Component hosting = Component.translatable(TIP + "herd_hosting", LandHostingJob.roundSeconds(screen.land()),
                 HerdRules.HOSTING_ANIMALS);
         if (tip(graphics, list.insetX(), list.statusY() - 2, list.insetW(), 12, mouseX, mouseY, hosting)) return;
         for (int i = 0; i < list.rows() && offset + i < rows.size(); i++) {
