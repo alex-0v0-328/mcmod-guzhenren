@@ -15,8 +15,8 @@ import net.minecraft.network.chat.Component;
 
 /**
  * 秘境页（页签写秘境地名，即荡魂山）：上下两张卡排成一列（Alex 定，宽至多 {@value InfoPage#COLUMN_W}、居中）。上卡
- * （标题 = 地名）一行：「胆石 N / 上限」、{@value #BAR_W} 宽的胆石条（魂魄色）、右侧「挪生物上山」「胆识蛊催动」；下卡
- * 「荡魂山白名单」（右侧人数）按名字添加、凹槽里逐行移出。
+ * （标题 = 地名）一行：「胆石 N / 上限」、至多 {@value #BAR_W} 宽的胆石条（魂魄色，四位数挤占时收窄，不压按钮）、
+ * 右侧「挪生物上山」「胆识蛊催动」；下卡「荡魂山白名单」（右侧人数）按名字添加、凹槽里逐行移出。
  * <ul>
  *   <li>挪生物冷却中按钮失效，文字换成剩余秒数。</li>
  *   <li>名字输入框是 {@link EarthSpiritScreen} 持有的 {@code EditBox}（灰字补全在线玩家名、Tab 补全），本页只画它的底图、
@@ -69,6 +69,8 @@ final class SecretRealmPage extends PanelPage {
 
     private int barX() { return columnX + Widgets.PAD + font().width(gutsValue()) + 6; }
 
+    private int barW() { return Math.clamp(moveX() - 6 - barX(), 0, BAR_W); }
+
     //region Geometry [几何]
     private int buttonW() { return BUTTON_W; }
 
@@ -109,9 +111,10 @@ final class SecretRealmPage extends PanelPage {
     protected void sprites(SpriteBatch sprites, int x, int y, int mouseX, int mouseY) {
         SecretRealmPart.Section data = data();
         Widgets.card(sprites, columnX, TOP, columnW, REALM_H);
-        int filled = data.gutsCap() <= 0 ? 0
-                : (BAR_W - 2) * Math.min(data.gutsStones(), data.gutsCap()) / data.gutsCap();
-        sprites.blit(Widgets.BAR_BACKGROUND, barX(), TOP + 25, BAR_W, 8);
+        int barW = barW();
+        int filled = data.gutsCap() <= 0 || barW < 2 ? 0
+                : (barW - 2) * Math.min(data.gutsStones(), data.gutsCap()) / data.gutsCap();
+        if (barW >= 2) sprites.blit(Widgets.BAR_BACKGROUND, barX(), TOP + 25, barW, 8);
         sprites.blit(Widgets.BAR_FILL, barX() + 1, TOP + 26, filled, 6, ModPalette.SOUL);
         Widgets.button(sprites, moveX(), buttonY(), buttonW(), BUTTON_H, data.moveCooldown() == 0, mouseX, mouseY);
         Widgets.button(sprites, driveX(), buttonY(), buttonW(), BUTTON_H, true, mouseX, mouseY);

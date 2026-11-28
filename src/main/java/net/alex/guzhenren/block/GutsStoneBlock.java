@@ -24,7 +24,7 @@ import org.jetbrains.annotations.NotNull;
  *       块数变；模型改尺寸时同步改它。</li>
  *   <li>玩家每次敲只碎 1 块（{@link #onDestroyedByPlayer}）：多于 1 块时块数减 1，并按 1 块的状态掷一次战利品表（50% 一
  *       只一转胆识蛊[Guts Gu]）；爆炸等整格移除按块数掷，每块各自 50%。</li>
- *   <li>⚠ {@link #onRemove} 在块数变化时把新块数写回本维度 {@link GutsStones}，换成别的方块时删去该格，128 块上限才会
+ *   <li>⚠ {@link #onRemove} 在块数变化时把新块数写回本维度 {@link GutsStones}，换成别的方块时删去该格，全山块数上限才会
  *       腾出名额；只更新已登记的格子，不跟踪 {@code /setblock} 放下的胆石。</li>
  * </ul>
  */

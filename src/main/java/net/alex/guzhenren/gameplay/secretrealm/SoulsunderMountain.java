@@ -78,7 +78,7 @@ public final class SoulsunderMountain implements SecretRealm {
     public static final float MOB_DAMAGE = 2.0F;
     public static final float MIN_MAX_HEALTH = 20.0F;
     public static final int GUTS_STONE_RADIUS = 80;
-    public static final int GUTS_STONE_CAP = 128;
+    public static final int GUTS_STONE_CAP = 1024;
     public static final int GROW_ATTEMPTS = 8;
     public static final int GUTS_GU_SOUL_BONUS = 10;
     public static final String MSG_GUTS_GU_DISSOLVED = "guzhenren.item.gu.dissolved_outside_soulsunder";

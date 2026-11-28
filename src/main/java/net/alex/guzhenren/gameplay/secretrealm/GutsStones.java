@@ -24,8 +24,8 @@ import org.jetbrains.annotations.Nullable;
  *       调 {@link #set} 或 {@link #remove}。</li>
  *   <li>{@link #STONES} 是胆石方块的块数属性；定义在这里而非方块类，因为长胆石要写它，而 gameplay 包不能反向依赖 block
  *       包。</li>
- *   <li>⚠ 性能：至多 128 格，存为一个 {@link LongArrayTag} 加一个 {@link ByteArrayTag}；{@link #pickStackable} 遍历全
- *       部格子，只在生物死亡长胆石时调用。</li>
+ *   <li>⚠ 性能：至多 {@value SoulsunderMountain#GUTS_STONE_CAP} 格，存为一个 {@link LongArrayTag} 加一个
+ *       {@link ByteArrayTag}；{@link #pickStackable} 遍历全部格子，只在生物死亡长胆石时调用。</li>
  * </ul>
  */
 
