@@ -2,7 +2,6 @@ package net.alex.guzhenren.client.input;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.alex.guzhenren.Guzhenren;
-import net.alex.guzhenren.client.hud.SonicBoomHud;
 import net.alex.guzhenren.gameplay.flight.SecondStageService;
 import net.alex.guzhenren.network.payload.ToggleSecondStagePayload;
 import net.minecraft.client.Minecraft;
@@ -23,8 +22,7 @@ import org.lwjgl.glfw.GLFW;
  *       法区分），打开界面时忽略输入；{@link #DOUBLE_TAP_TICKS} 与原版双击（前进疾跑、跳跃飞行）窗口一致，按本类客户端
  *       tick 时钟（{@link #ticks}）计。</li>
  *   <li>处于二段飞行时双击直接发送退出请求；否则先由客户端校验 {@link SecondStageService#canEnter}（飞行中且已在疾
- *       跑，按住前进时第一下即起跑）才发送进入请求并交服务端再判，同时通过 {@link SonicBoomHud#noteRequested} 登记待
- *       播放的第一人称音爆环。</li>
+ *       跑，按住前进时第一下即起跑）才发送进入请求并交服务端再判。</li>
  *   <li>唯一可变静态字段 {@code ticks} 是本客户端用于双击计时的单调时钟，登出时清除待配对的首次按下记录。</li>
  * </ul>
  */
@@ -62,10 +60,7 @@ public final class SecondStageInput {
         if (player == null || minecraft.screen != null || !minecraft.options.keySprint.isActiveAndMatches(key)) return;
 
         if (!DOUBLE_TAP.press(ticks)) return;
-        if (SecondStageService.isActive(player)) {
-            PacketDistributor.sendToServer(ToggleSecondStagePayload.INSTANCE);
-        } else if (SecondStageService.canEnter(player)) {
-            SonicBoomHud.INSTANCE.noteRequested(player.tickCount);
+        if (SecondStageService.isActive(player) || SecondStageService.canEnter(player)) {
             PacketDistributor.sendToServer(ToggleSecondStagePayload.INSTANCE);
         }
     }

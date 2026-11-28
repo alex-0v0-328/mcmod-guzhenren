@@ -42,6 +42,7 @@ public abstract class GameRendererMixin {
         if (combat != null) {
             accessor.guzhenren$setPosition(combat.position());
             accessor.guzhenren$setRotation(combat.yaw(), combat.pitch(), combat.roll());
+            accessor.guzhenren$setDetached(combat.detached());
         }
         CultivationCamera.Frame frame = CultivationCamera.getFrame(mainCamera);
         if (frame == null) return;

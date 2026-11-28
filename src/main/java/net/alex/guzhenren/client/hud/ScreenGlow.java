@@ -8,8 +8,8 @@ import net.minecraft.client.gui.GuiGraphics;
 /**
  * 全屏辉光渲染状态辅助类：启用按 Alpha 加法混合（如同世界环般提亮下方画面）并关闭深度测试以避免被前景遮挡。
  * <ul>
- *   <li>{@link ShieldGlowHud} 与 {@link SonicBoomHud} 在 {@link #begin} 与 {@link #end} 之间执行绘制，并共用
- *       {@link #getEffectScale} 读取原版「屏幕扭曲效果」滑条缩放系数。</li>
+ *   <li>{@link ShieldGlowHud} 在 {@link #begin} 与 {@link #end} 之间执行绘制，并经 {@link #getEffectScale} 读取原版
+ *       「屏幕扭曲效果」滑条缩放系数。</li>
  * </ul>
  */
 

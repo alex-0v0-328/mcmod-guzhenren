@@ -7,8 +7,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 /**
- * 仅客户端访问器，供 {@link GameRendererMixin} 在温养[Nourish]运镜生效时直接改写 {@link Camera} 的位置、旋转角与离体标
- * 记。
+ * 仅客户端访问器，供 {@link GameRendererMixin} 写回战斗构图帧与温养[Nourish]运镜帧时直接改写 {@link Camera} 的位置、旋
+ * 转角与离体标记。
  * <ul>
  *   <li>⚠ 不使用事件或 API：NeoForge 21.1.265 的 {@code ViewportEvent.ComputeCameraAngles} 仅提供角度修改且触发于
  *       {@code setup} 设置位置之前，而 Epic Fight 第三人称镜头会取消原版 {@code setup} 导致该事件根本不触发。</li>

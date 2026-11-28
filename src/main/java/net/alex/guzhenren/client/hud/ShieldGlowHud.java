@@ -18,8 +18,8 @@ import org.jetbrains.annotations.Nullable;
  *       和）；受击削减某层且护盾未尽时瞬时提亮 {@link #FLASH_ALPHA} 并在 {@link #FLASH_TICKS} 内回落；单层到期仅按比
  *       例降低亮度，末层结束时从当前亮度经 {@link #FADE_OUT_TICKS} 淡出。</li>
  *   <li>{@link #tick} 每个客户端 tick 读取同步的 {@code ShieldData} 并按游戏时间记录节点，本地玩家实体重建（重生或换
- *       维度）时重置并在下次同步后重新淡入；{@link #render} 以白色加法混合绘制原版暗角贴图，与 {@link SonicBoomHud}
- *       同受「屏幕扭曲效果」滑条缩放，注册在原版镜头叠层之上（{@code ClientEvents}）。</li>
+ *       维度）时重置并在下次同步后重新淡入；{@link #render} 以白色加法混合绘制原版暗角贴图，受「屏幕扭曲效果」滑条
+ *       缩放，注册在原版镜头叠层之上（{@code ClientEvents}）。</li>
  * </ul>
  */
 

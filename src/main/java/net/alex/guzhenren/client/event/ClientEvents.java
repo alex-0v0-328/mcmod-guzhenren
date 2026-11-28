@@ -13,7 +13,6 @@ import net.alex.guzhenren.client.hud.PlaceTitleHud;
 import net.alex.guzhenren.client.hud.PlayerStatsHud;
 import net.alex.guzhenren.client.hud.ShieldGlowHud;
 import net.alex.guzhenren.client.hud.ShieldHud;
-import net.alex.guzhenren.client.hud.SonicBoomHud;
 import net.alex.guzhenren.client.input.DashInput;
 import net.alex.guzhenren.client.input.QiWaveInput;
 import net.alex.guzhenren.client.input.StoreStrengthInput;
@@ -111,7 +110,6 @@ public final class ClientEvents {
     private static final ResourceLocation NOURISH = Guzhenren.id("nourish");
     private static final ResourceLocation SHIELD = Guzhenren.id("shield");
     private static final ResourceLocation SHIELD_GLOW = Guzhenren.id("shield_glow");
-    private static final ResourceLocation SONIC_BOOM = Guzhenren.id("sonic_boom");
     private static final ResourceLocation KILLING_MOVE_TOOLTIP = Guzhenren.id("killing_move_tooltip");
     private static final ResourceLocation RADIAL_MENU = Guzhenren.id("radial_menu");
     private static final ResourceLocation HOLD_SLIDER = Guzhenren.id("hold_slider");
@@ -125,7 +123,6 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
         event.registerBelowAll(CINEMATIC, CinematicHud.INSTANCE::render);
-        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, SONIC_BOOM, SonicBoomHud.INSTANCE::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, SHIELD_GLOW, ShieldGlowHud.INSTANCE::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, PLAYER_STATS, (g, delta) -> PlayerStatsHud.INSTANCE.render(g));
         event.registerAbove(VanillaGuiLayers.HOTBAR, KILLING_MOVE_TOOLTIP,

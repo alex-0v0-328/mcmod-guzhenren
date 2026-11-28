@@ -17,8 +17,8 @@ import net.minecraft.world.phys.Vec3;
  * 渲染），在进入、高速巡航与撞击时向可见范围内的玩家发送纯视觉反馈。
  * <ul>
  *   <li>{@link #sonicBoom} 响应 {@link SecondStageStartedEvent}：在玩家身体中部（{@link #RING_HEIGHT}）沿视线后方
- *       {@link #BOOM_BEHIND} 格生成一枚面向视线的 {@code sonic_boom_ring}（在第一人称视角后方绽开，飞行者本机改看屏幕
- *       环），以 {@link #BOOM_VOLUME} 音量播放约 32 格可闻的监守者音爆声，并初始化 {@link BarrierRingTrail}。</li>
+ *       {@link #BOOM_BEHIND} 格生成一枚面向视线的 {@code sonic_boom_ring}，以 {@link #BOOM_VOLUME} 音量播放约 32 格可
+ *       闻的监守者音爆声，并初始化 {@link BarrierRingTrail}。</li>
  *   <li>{@link #tick} 由 {@link SecondStageRingEvents} 在玩家刻末尾调用：在 {@link SecondStageService#isActive} 期间推
  *       进轨迹并沿身体中部发射 {@code barrier_ring}（前 2 秒静默，之后达到 3 倍普通飞行速度时约每 16 格 1 环、满速约每
  *       秒 4 环且每个粒子存活 15 刻并扩散至 4 倍后淡出）；若因切换维度导致轨迹缺失但仍处于飞行态，则就地重建轨迹并重新

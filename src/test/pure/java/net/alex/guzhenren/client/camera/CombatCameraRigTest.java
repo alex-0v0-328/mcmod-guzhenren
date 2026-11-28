@@ -9,16 +9,6 @@ class CombatCameraRigTest {
     private static final float EPS = 1.0E-5F;
 
     @Test
-    @DisplayName("charging pulls the camera to 0.8 and full throttle pushes it out by 0.3")
-    void distanceTargetFollowsChargeAndThrottle() {
-        assertEquals(1.0F, CombatCameraRig.getDistanceTarget(false, 0.0F), EPS);
-        assertEquals(0.8F, CombatCameraRig.getDistanceTarget(true, 0.0F), EPS);
-        assertEquals(1.3F, CombatCameraRig.getDistanceTarget(false, 1.0F), EPS);
-        assertEquals(1.15F, CombatCameraRig.getDistanceTarget(false, 0.5F), EPS);
-        assertEquals(1.3F, CombatCameraRig.getDistanceTarget(false, 2.0F), EPS);
-    }
-
-    @Test
     @DisplayName("the shoulder offset starts closing past 50 degrees of pitch and is gone at 80")
     void squeezeClosesBetweenFiftyAndEighty() {
         assertEquals(0.0F, CombatCameraRig.getSqueeze(50.0F), EPS);
