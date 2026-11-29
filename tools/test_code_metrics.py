@@ -82,6 +82,13 @@ class GraphTests(unittest.TestCase):
         self.assertEqual('a', cm.node_of(f'{ROOT}.a.Impl', ROOT, 2))
         self.assertEqual('(root)', cm.node_of(f'{ROOT}.Main', ROOT, 2))
 
+    def test_deep_packages_keep_their_own_level_from_depth_two(self):
+        deep = ('c.sub.deep',)
+        self.assertEqual('c.sub.deep', cm.node_of(f'{ROOT}.c.sub.deep.Deep', ROOT, 2, deep))
+        self.assertEqual('c.sub.deep', cm.node_of(f'{ROOT}.c.sub.deep.more.Deeper', ROOT, 2, deep))
+        self.assertEqual('c', cm.node_of(f'{ROOT}.c.sub.deep.Deep', ROOT, 1, deep))
+        self.assertEqual('c.sub', cm.node_of(f'{ROOT}.c.sub.deeper.Other', ROOT, 2, deep))
+
     def test_metrics_count_distinct_other_packages_and_ignore_inner_edges(self):
         with tempfile.TemporaryDirectory() as scratch:
             classes = sample_classes(scratch)
@@ -111,7 +118,7 @@ class GraphTests(unittest.TestCase):
             write_class(scratch, f'{ROOT}.w.W', strings=refs_to('z.Z1'))
             write_class(scratch, f'{ROOT}.Boot', strings=refs_to('w.W'))
             classes = cm.load_classes(scratch, ROOT)
-        report = cm.analyze_graph(classes, ROOT, ('registry',))
+        report = cm.analyze_graph(classes, ROOT, ('registry',), ())
         full = report['cycles']['depth1']['full']
         self.assertEqual([['registry', 'w', 'x', 'y', 'z']], [c['members'] for c in full])
         clean = report['cycles']['depth1']['without_hubs']
@@ -126,6 +133,8 @@ class GraphTests(unittest.TestCase):
         self.assertTrue(cm.is_hub(f'{ROOT}.registry.item.ModItems', ROOT, ('registry',)))
         self.assertFalse(cm.is_hub(f'{ROOT}.registryx.Thing', ROOT, ('registry',)))
         self.assertFalse(cm.is_hub(f'{ROOT}.a.Thing', ROOT, ()))
+        self.assertTrue(cm.is_hub(f'{ROOT}.gameplay.data.PlayerData', ROOT, ('registry', 'gameplay.data')))
+        self.assertFalse(cm.is_hub(f'{ROOT}.gameplay.path.Thing', ROOT, ('registry', 'gameplay.data')))
 
 
 class SourceScanTests(unittest.TestCase):
@@ -240,9 +249,19 @@ class C {
 class HistoryTests(unittest.TestCase):
 
     LOG = '\n'.join([
-        '\x01c3', 'M\tsrc/b.java', 'R100\tsrc/old/a.java\tsrc/a.java',
-        '\x01c2', 'M\tsrc/old/a.java', 'M\tsrc/b.java', 'D\tsrc/gone.java',
-        '\x01c1', 'A\tsrc/old/a.java', 'A\tsrc/b.java', 'A\tsrc/gone.java', ''])
+        '\x01c3\x02refactor(a): move a', 'M\tsrc/b.java', 'R100\tsrc/old/a.java\tsrc/a.java',
+        '\x01c2\x02fix: b', 'M\tsrc/old/a.java', 'M\tsrc/b.java', 'D\tsrc/gone.java',
+        '\x01c1\x02feat: start', 'A\tsrc/old/a.java', 'A\tsrc/b.java', 'A\tsrc/gone.java', ''])
+
+    def test_log_entries_carry_their_subject(self):
+        self.assertEqual(['refactor(a): move a', 'fix: b', 'feat: start'],
+                         [subject for _, subject, _ in cm.parse_log(self.LOG)])
+
+    def test_docs_and_style_commits_are_told_apart(self):
+        for subject in ('docs: wiki', 'docs(gu): javadoc', 'style!: format', 'style(ui): wrap'):
+            self.assertTrue(cm.is_style_commit(subject), subject)
+        for subject in ('feat(docs): page', 'fix: style the bar', 'refactor: docs', 'documentation: x'):
+            self.assertFalse(cm.is_style_commit(subject), subject)
 
     def test_renames_are_followed_back_and_a_pure_move_is_not_a_touch(self):
         commits = cm.touched_files(cm.parse_log(self.LOG), {'src/a.java', 'src/b.java'})
@@ -320,7 +339,8 @@ class EndToEndTests(unittest.TestCase):
             subprocess.run(['git', 'add', '.'], cwd=root, check=True)
             subprocess.run([*git, 'commit', '-q', '-m', 'init'], cwd=root, check=True)
             os.utime(package / 'Impl.java', (0, 0))
-            with mock.patch.dict(cm.MODS, {'tiny': {'root_package': ROOT, 'hub_packages': ('registry',)}}):
+            with mock.patch.dict(cm.MODS, {'tiny': {'root_package': ROOT, 'hub_packages': ('registry',),
+                                                    'deep_packages': ()}}):
                 report = cm.analyze_project('tiny', root)
             json_path, markdown_path = cm.write_reports(report, Path(scratch) / 'out', False)
             data = json.loads(json_path.read_text(encoding='utf-8'))

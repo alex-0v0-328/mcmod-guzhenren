@@ -2,11 +2,13 @@
 
 Per project (--project guzhenren|guworld, default both) it measures:
   1. the package dependency graph at depth 1 and depth 2 under the mod root: Ce, Ca, instability I, abstractness A
-     and distance from the main sequence D per package (edges inside one package ignored);
+     and distance from the main sequence D per package (edges inside one package ignored); depth 2 slices the deep
+     packages one level further, as ArchitectureTest does (`gameplay.path.strength` apart);
   2. dependency cycles (Tarjan SCCs): full, and with the registration hubs left out the way ArchitectureTest does
-     (root package classes plus `registry..`), each with the edges that close it;
+     (root package classes plus `registry..` and `gameplay.data..`), each with the edges that close it;
   3. size: lines per file, files over 300 lines, methods over 40 lines, mutable (non-final) static fields;
-  4. Git hotspots (commits in the last 180 days x current lines) and change coupling between src/main files;
+  4. Git hotspots (commits in the last 180 days x current lines) and change coupling between src/main files, the
+     coupling without `docs`/`style` commits (Javadoc and formatting sweeps couple files that do not depend);
   5. test annotations and test source size.
 
     python -B tools/code_metrics.py --out DIR                       # both mods
@@ -37,8 +39,9 @@ from pathlib import Path
 import project_runtime as env
 
 MODS = {
-    'guzhenren': {'root_package': 'net.alex.guzhenren', 'hub_packages': ('registry',)},
-    'guworld': {'root_package': 'net.alex.guzhenrenworld', 'hub_packages': ()},
+    'guzhenren': {'root_package': 'net.alex.guzhenren', 'hub_packages': ('registry', 'gameplay.data'),
+                  'deep_packages': ('gameplay.path.strength',)},
+    'guworld': {'root_package': 'net.alex.guzhenrenworld', 'hub_packages': (), 'deep_packages': ()},
 }
 ROOT_NODE = '(root)'
 LONG_FILE_LINES = 300
@@ -127,10 +130,17 @@ def load_classes(classes_dir, root_package):
 
 
 #region Package graph [包依赖图]
-def node_of(class_name, root_package, depth):
+def node_of(class_name, root_package, depth, deep_packages=()):
+    """The class's package cut to depth parts; at depth 2 and more a deep package keeps its own parts."""
     package = class_name.rsplit('.', 1)[0]
     relative = package[len(root_package) + 1:] if package != root_package else ''
-    return '.'.join(relative.split('.')[:depth]) if relative else ROOT_NODE
+    if not relative:
+        return ROOT_NODE
+    if depth >= 2:
+        for deep in deep_packages:
+            if relative == deep or relative.startswith(deep + '.'):
+                depth = max(depth, deep.count('.') + 1)
+    return '.'.join(relative.split('.')[:depth])
 
 
 def is_hub(class_name, root_package, hub_packages):
@@ -141,7 +151,7 @@ def is_hub(class_name, root_package, hub_packages):
                for hub in hub_packages)
 
 
-def build_graph(classes, root_package, depth, hub_packages=None):
+def build_graph(classes, root_package, depth, hub_packages=None, deep_packages=()):
     """(nodes, edges): nodes {node: [class names]}, edges {(src node, dst node): {(src class, dst class)}} with
     classes shortened to their outermost class relative to the root. With hub_packages (a tuple) the registration
     hubs are left out of both ends of every edge, as ArchitectureTest ignores them."""
@@ -151,12 +161,12 @@ def build_graph(classes, root_package, depth, hub_packages=None):
     for name, info in classes.items():
         if skip and is_hub(name, root_package, hub_packages):
             continue
-        source = node_of(name, root_package, depth)
+        source = node_of(name, root_package, depth, deep_packages)
         nodes[source].append(name)
         for target in info['refs']:
             if target not in classes or (skip and is_hub(target, root_package, hub_packages)):
                 continue
-            destination = node_of(target, root_package, depth)
+            destination = node_of(target, root_package, depth, deep_packages)
             if destination != source:
                 edges[(source, destination)].add((short(outermost(name), root_package),
                                                   short(outermost(target), root_package)))
@@ -266,11 +276,11 @@ def cycle_report(nodes, edges):
     return report
 
 
-def analyze_graph(classes, root_package, hub_packages):
+def analyze_graph(classes, root_package, hub_packages, deep_packages):
     result = {'packages': {}, 'cycles': {}, 'edges': {}}
     for depth in (1, 2):
-        nodes, edges = build_graph(classes, root_package, depth)
-        no_hub_nodes, no_hub_edges = build_graph(classes, root_package, depth, hub_packages)
+        nodes, edges = build_graph(classes, root_package, depth, deep_packages=deep_packages)
+        no_hub_nodes, no_hub_edges = build_graph(classes, root_package, depth, hub_packages, deep_packages)
         key = f'depth{depth}'
         result['packages'][key] = package_metrics(classes, nodes, edges)
         result['edges'][key] = [[a, b, len(pairs)] for (a, b), pairs in sorted(edges.items())]
@@ -472,14 +482,15 @@ def analyze_sources(source_root, project_root):
 
 #region Git history [提交历史]
 def parse_log(text):
-    """[(sha, [(status, paths)])] newest first, from `git log --name-status --format=%x01%H`."""
+    """[(sha, subject, [(status, paths)])] newest first, from `git log --name-status --format=%x01%H%x02%s`."""
     commits = []
     for line in text.splitlines():
         if line.startswith('\x01'):
-            commits.append((line[1:].strip(), []))
+            sha, _, subject = line[1:].partition('\x02')
+            commits.append((sha.strip(), subject.strip(), []))
         elif line.strip() and commits:
             fields = line.split('\t')
-            commits[-1][1].append((fields[0], fields[1:]))
+            commits[-1][2].append((fields[0], fields[1:]))
     return commits
 
 
@@ -488,7 +499,7 @@ def touched_files(commits, current):
     pure rename (100% similar) is a move, not a touch."""
     alias = {}
     result = []
-    for sha, changes in commits:
+    for sha, _, changes in commits:
         touched = set()
         for status, paths in changes:
             if status[0] in 'RC' and len(paths) == 2:
@@ -511,6 +522,11 @@ def hotspots(commits, lines):
     rows = [{'file': name, 'commits': count, 'lines': lines[name], 'score': count * lines[name]}
             for name, count in counts.items()]
     return sorted(rows, key=lambda row: (-row['score'], row['file']))
+
+
+def is_style_commit(subject):
+    """A `docs` or `style` Conventional Commit, scoped or breaking or not."""
+    return re.match(r'(docs|style)(\([^)]*\))?!?:', subject) is not None
 
 
 def change_coupling(commits, max_files):
@@ -543,12 +559,14 @@ def change_coupling(commits, max_files):
 
 def git_history(project_root, days, max_files, lines):
     since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime('%Y-%m-%d')
-    _, output, _ = env.git('log', f'--since={since}', '--no-merges', '-M', '--name-status', '--format=%x01%H',
-                           '--', 'src/main/java', cwd=project_root)
-    commits = touched_files(parse_log(output), set(lines))
-    coupling, used = change_coupling(commits, max_files)
-    return {'since': since, 'commits': len(commits), 'commits_in_coupling': used, 'max_commit_files': max_files,
-            'hotspots': hotspots(commits, lines)[:HOTSPOT_ROWS], 'coupling': coupling}
+    _, output, _ = env.git('log', f'--since={since}', '--no-merges', '-M', '--name-status',
+                           '--format=%x01%H%x02%s', '--', 'src/main/java', cwd=project_root)
+    log = parse_log(output)
+    commits = touched_files(log, set(lines))
+    style = {sha for sha, subject, _ in log if is_style_commit(subject)}
+    coupling, used = change_coupling([commit for commit in commits if commit[0] not in style], max_files)
+    return {'since': since, 'commits': len(commits), 'style_commits': len(style), 'commits_in_coupling': used,
+            'max_commit_files': max_files, 'hotspots': hotspots(commits, lines)[:HOTSPOT_ROWS], 'coupling': coupling}
 #endregion
 
 
@@ -603,12 +621,13 @@ def analyze_project(name, root, days=DEFAULT_DAYS, max_commit_files=DEFAULT_MAX_
     root_package = config['root_package']
     warnings = freshness(main_sources / root_package.replace('.', '/'), classes_dir / root_package.replace('.', '/'))
     classes = load_classes(classes_dir, root_package)
-    graph = analyze_graph(classes, root_package, config['hub_packages'])
+    graph = analyze_graph(classes, root_package, config['hub_packages'], config['deep_packages'])
     size, lines = analyze_sources(main_sources, root)
     _, head, _ = env.git('rev-parse', 'HEAD', cwd=root)
     return {
         'meta': {'project': name, 'root_package': root_package, 'head': head.strip(),
                  'hub_packages': ['(root package classes)'] + [f'{h}..' for h in config['hub_packages']],
+                 'deep_packages': list(config['deep_packages']),
                  'class_files': len(classes), 'source_files': size['files'],
                  'thresholds': {'file_lines': LONG_FILE_LINES, 'method_lines': LONG_METHOD_LINES,
                                 'outlier_min_classes': OUTLIER_MIN_CLASSES, 'outlier_distance': OUTLIER_D},
@@ -683,7 +702,7 @@ def render_markdown(report, full):
                  [(h['file'], h['commits'], h['lines'], h['score']) for h in limited(git['hotspots'], full)])
     out += ['', f'Change coupling: {len(git["coupling"])} pairs (>= {COUPLING_MIN_COMMITS} co-changes, confidence >= '
             f'{COUPLING_MIN_CONFIDENCE}; {git["commits_in_coupling"]} commits of at most {git["max_commit_files"]} '
-            'files)', '']
+            f'files, {git["style_commits"]} docs/style commits left out)', '']
     out += table(['a', 'b', 'together', 'a->b', 'b->a'],
                  [(c['a'], c['b'], c['together'], c['confidence_a_to_b'], c['confidence_b_to_a'])
                   for c in limited(git['coupling'], full)])
