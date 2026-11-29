@@ -6,7 +6,6 @@ import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.gameplay.dimension.TossStashData;
 import net.alex.guzhenren.gameplay.dimension.TreasureYellowHeavenGuard;
-import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -53,7 +52,6 @@ public final class TreasureYellowHeavenStashGameTests {
         helper.assertValueEqual(nearby(helper, player, Items.EMERALD) + nearby(helper, player, Items.DIAMOND), 0,
                 "a stashed toss left an item entity");
 
-        player.discard();
         helper.succeed();
     }
 
@@ -75,7 +73,6 @@ public final class TreasureYellowHeavenStashGameTests {
             drop.discard();
         }
 
-        player.discard();
         helper.succeed();
     }
 
@@ -83,10 +80,10 @@ public final class TreasureYellowHeavenStashGameTests {
     public static void deathCloneCarriesTheStashOut(GameTestHelper helper) {
         ServerPlayer from = GameTestPlayers.survival(helper, "gzr-tyh-stash").build();
         PlayerData.get(from).setTossStash(TossStashData.DEFAULT.with(new ItemStack(Items.EMERALD, 3)));
-        ServerPlayer to = GameTestPlayers.survival(helper, "gzr-tyh-stash").onGround();
 
-        to.copyAttachmentsFrom(from, true);
-        PlayerDataService.onClone(from, to, true, false);
+        ServerPlayer to = GameTestPlayers.respawn(helper, from, true, false);
+        GameTestPlayers.ground(helper);
+        GameTestPlayers.place(to, helper, GameTestPlayers.CENTER);
 
         List<ItemStack> stash = PlayerData.get(to).getTossStash().stacks();
         helper.assertValueEqual(stash.size(), 1, "a wiping death lost the stash");
@@ -96,8 +93,6 @@ public final class TreasureYellowHeavenStashGameTests {
 
         helper.assertValueEqual(nearby(helper, to, Items.EMERALD), 3, "the respawned player got no drop");
         drops(helper, to).forEach(ItemEntity::discard);
-        from.discard();
-        to.discard();
         helper.succeed();
     }
 
@@ -115,8 +110,6 @@ public final class TreasureYellowHeavenStashGameTests {
         List<ItemStack> stash = PlayerData.get(loaded).getTossStash().stacks();
         helper.assertValueEqual(stash.size(), 1, "the stash was not saved");
         helper.assertTrue(ItemStack.matches(stash.getFirst(), named), "the saved stack changed");
-        saved.discard();
-        loaded.discard();
         helper.succeed();
     }
 

@@ -125,7 +125,6 @@ public final class AnchoredTravelGameTests {
                 "exit did not return to the start level");
         helper.assertValueEqual(player.getX(), start.x, "return x");
         helper.assertValueEqual(player.getZ(), start.z, "return z");
-        player.discard();
         helper.succeed();
     }
 }

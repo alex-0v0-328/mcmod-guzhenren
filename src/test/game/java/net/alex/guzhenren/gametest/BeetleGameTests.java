@@ -208,26 +208,22 @@ public final class BeetleGameTests {
         List<RestingFlyingGuEntity> entities = List.of(
                 helper.spawn(ModEntityTypes.WHITE_BOAR_GU_ENTITY.get(), CENTER_POS),
                 spawn(helper, variants().getFirst().entityType(), CENTER_POS));
-        try {
-            for (RestingFlyingGuEntity gu : entities) {
-                gu.setNoAi(true);
-                gu.setOnGround(true);
-                LandRestGoal rest = new LandRestGoal(gu);
-                rest.start();
-                rest.tick();
-                helper.assertValueEqual(gu.getPhase(), RestingFlyingGuEntity.FlightPhase.RESTING,
-                        "normal landing did not enter resting");
-                helper.assertTrue(!gu.isWantingToLand(), "normal rest retained a landing request");
-                player.moveTo(gu.position().add(3.0D, 0.0D, 0.0D));
-                helper.assertTrue(!rest.canContinueToUse(), "nearby threat did not interrupt rest");
-                rest.stop();
-                player.moveTo(gu.position().add(20.0D, 0.0D, 0.0D));
-                helper.assertValueEqual(gu.getPhase(), RestingFlyingGuEntity.FlightPhase.FLYING,
-                        "interrupted rest stayed stuck when escape did not start");
-                helper.assertTrue(!gu.isWantingToLand(), "interrupted rest retained a landing request");
-            }
-        } finally {
-            player.discard();
+        for (RestingFlyingGuEntity gu : entities) {
+            gu.setNoAi(true);
+            gu.setOnGround(true);
+            LandRestGoal rest = new LandRestGoal(gu);
+            rest.start();
+            rest.tick();
+            helper.assertValueEqual(gu.getPhase(), RestingFlyingGuEntity.FlightPhase.RESTING,
+                    "normal landing did not enter resting");
+            helper.assertTrue(!gu.isWantingToLand(), "normal rest retained a landing request");
+            player.moveTo(gu.position().add(3.0D, 0.0D, 0.0D));
+            helper.assertTrue(!rest.canContinueToUse(), "nearby threat did not interrupt rest");
+            rest.stop();
+            player.moveTo(gu.position().add(20.0D, 0.0D, 0.0D));
+            helper.assertValueEqual(gu.getPhase(), RestingFlyingGuEntity.FlightPhase.FLYING,
+                    "interrupted rest stayed stuck when escape did not start");
+            helper.assertTrue(!gu.isWantingToLand(), "interrupted rest retained a landing request");
         }
         helper.succeed();
     }

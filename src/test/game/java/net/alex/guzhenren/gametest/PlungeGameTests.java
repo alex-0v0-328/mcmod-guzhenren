@@ -69,8 +69,6 @@ public final class PlungeGameTests {
 
         ServerPlayer spectator = plunger(helper).spectator(() -> true).at(TOP);
         assertFalse(PlungeService.start(spectator), "a spectator started a plunge");
-        player.discard();
-        spectator.discard();
         helper.succeed();
     }
 
@@ -93,7 +91,6 @@ public final class PlungeGameTests {
         assertEquals(0.0D, player.getDeltaMovement().length(), 1.0E-9D);
         assertEquals(BASE_GRAVITY * PlungeService.GRAVITY_MULTIPLIER, player.getAttributeValue(Attributes.GRAVITY),
                 1.0E-9D);
-        player.discard();
         helper.succeed();
     }
 
@@ -107,7 +104,6 @@ public final class PlungeGameTests {
 
         assertFalse(player.getAbilities().flying, "flight came back mid-plunge");
         assertTrue(PlungeService.isActive(player), "turning flight on called the plunge off");
-        player.discard();
         helper.succeed();
     }
 
@@ -123,7 +119,6 @@ public final class PlungeGameTests {
         assertEquals(BASE_GRAVITY, player.getAttributeValue(Attributes.GRAVITY), 1.0E-9D);
         assertEquals(before - FIVE_BLOCK_PLUNGE_DAMAGE, player.getHealth(), 0.001D);
         assertTrue(helper.getBlockState(BELOW).isAir(), "the landing left no crater");
-        player.discard();
         helper.succeed();
     }
 
@@ -139,7 +134,6 @@ public final class PlungeGameTests {
         assertFalse(PlungeService.isActive(player), "the plunge outlived the landing");
         assertEquals(before, player.getHealth(), 0.001D);
         assertTrue(helper.getBlockState(BELOW).is(Blocks.DIRT), "a three-block drop left a crater");
-        player.discard();
         helper.succeed();
     }
 
@@ -155,7 +149,6 @@ public final class PlungeGameTests {
 
         assertEquals(before - 3.0F, player.getHealth(), 0.001D);
         assertTrue(helper.getBlockState(BELOW).is(Blocks.DIRT), "a three-and-a-half-block drop left a crater");
-        player.discard();
         helper.succeed();
     }
 
@@ -173,7 +166,6 @@ public final class PlungeGameTests {
         assertTrue(PlungeService.isActive(player), "the plunge landed before the client's fall was handled");
         assertEquals(before, player.getHealth(), 0.001D);
         assertTrue(helper.getBlockState(BELOW).is(Blocks.DIRT), "the server's own step left a crater");
-        player.discard();
         helper.succeed();
     }
 
@@ -185,7 +177,6 @@ public final class PlungeGameTests {
         PlungeService.tick(player);
 
         assertEquals(-PlungeService.MAX_FALL_SPEED, player.getDeltaMovement().y, 1.0E-9D);
-        player.discard();
         helper.succeed();
     }
 
@@ -203,7 +194,6 @@ public final class PlungeGameTests {
         assertFalse(PlungeService.isActive(player), "the plunge outlived the ladder");
         assertEquals(BASE_GRAVITY, player.getAttributeValue(Attributes.GRAVITY), 1.0E-9D);
         assertEquals(before, player.getHealth(), 0.001D);
-        player.discard();
         helper.succeed();
     }
 
@@ -216,7 +206,6 @@ public final class PlungeGameTests {
 
         assertFalse(PlungeService.isActive(player), "the plunge outlived its player");
         assertEquals(BASE_GRAVITY, player.getAttributeValue(Attributes.GRAVITY), 1.0E-9D);
-        player.discard();
         helper.succeed();
     }
 
@@ -236,7 +225,6 @@ public final class PlungeGameTests {
 
         assertTrue(helper.getBlockState(BELOW).is(Blocks.DIRT), "mobGriefing off still left a crater");
         assertEquals(before - FIVE_BLOCK_PLUNGE_DAMAGE, player.getHealth(), 0.001D);
-        player.discard();
         helper.succeed();
     }
 
@@ -257,7 +245,6 @@ public final class PlungeGameTests {
         assertTrue(pig.getDeltaMovement().lengthSqr() > 1.0E-4D, "the crater did not knock the pig back");
         assertTrue(item.isAlive(), "the crater destroyed a dropped item");
         assertEquals(0.0D, player.getDeltaMovement().length(), 1.0E-9D);
-        player.discard();
         item.discard();
         helper.succeed();
     }
@@ -276,7 +263,6 @@ public final class PlungeGameTests {
         assertTrue(helper.getBlockState(tnt).isAir(), "the crater kept the TNT block");
         assertEquals(1, primed.size(), "primed TNT in the crater");
         primed.forEach(PrimedTnt::discard);
-        player.discard();
         helper.succeed();
     }
 
@@ -288,7 +274,6 @@ public final class PlungeGameTests {
         assertFalse(player.causeFallDamage(20.0F, 1.0F, player.damageSources().fall()),
                 "vanilla's fall damage landed mid-plunge");
         assertEquals(before, player.getHealth(), 0.001D);
-        player.discard();
         helper.succeed();
     }
 
@@ -311,7 +296,6 @@ public final class PlungeGameTests {
         assertEquals(before, player.getHealth(), 0.001D);
         assertTrue(helper.getBlockState(BELOW).is(Blocks.DIRT), "an interrupted plunge left a crater");
         player.stopRiding();
-        player.discard();
         cart.discard();
         helper.succeed();
     }
@@ -324,7 +308,6 @@ public final class PlungeGameTests {
         PlungeService.tick(player);
 
         assertEquals(BASE_GRAVITY, player.getAttributeValue(Attributes.GRAVITY), 1.0E-9D);
-        player.discard();
         helper.succeed();
     }
 

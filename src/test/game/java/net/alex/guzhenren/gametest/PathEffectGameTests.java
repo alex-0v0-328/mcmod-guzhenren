@@ -185,7 +185,7 @@ public final class PathEffectGameTests {
         BodyService.setExtremePhysique(player, ExtremePhysique.VERDANT_GREAT_SUN);
         PathEffectService.removeType(player, ModPathEffectTypes.EXTREME_PHYSIQUE);
 
-        PlayerDataService.onJoin(player);
+        player = GameTestPlayers.relog(helper, player);
 
         assertEquals(PathMarks.ofMarks(10L), PathService.getMarks(player, GuPath.ENSLAVEMENT));
         assertEquals(PathMarks.ofMarks(1_200L), PathService.getMarks(player, GuPath.SPACE));

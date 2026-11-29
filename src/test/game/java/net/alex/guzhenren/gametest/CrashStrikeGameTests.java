@@ -200,12 +200,8 @@ public final class CrashStrikeGameTests {
 
         CrashStrike.start(player, EAST, CrashSources.of(player));
         GameTestPlayers.place(player, helper, FAR_WEST);
-        try {
-            GameTestPlayers.serverTicks(player, 4);
-            assertFalse(CrashStrike.isCooling(player), "the strike fired where the teleport landed");
-        } finally {
-            player.discard();
-        }
+        GameTestPlayers.serverTicks(player, 4);
+        assertFalse(CrashStrike.isCooling(player), "the strike fired where the teleport landed");
         helper.succeed();
     }
 

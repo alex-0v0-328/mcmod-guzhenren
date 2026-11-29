@@ -75,7 +75,6 @@ public final class RankReachedGameTests {
             helper.assertTrue(isDone(helper, player, name), name + " not awarded at Rank III Peak");
         }
         helper.assertTrue(!isDone(helper, player, "rank_four"), "Rank IV awarded at Rank III Peak");
-        player.discard();
         helper.succeed();
     }
 
@@ -92,7 +91,6 @@ public final class RankReachedGameTests {
         helper.assertValueEqual(ApertureService.getRank(player), Rank.FOUR, "converted rank");
         helper.assertTrue(isDone(helper, player, "rank_four"), "Rank IV not awarded on conversion");
         helper.assertTrue(!isDone(helper, player, "rank_five"), "Rank V awarded at Rank IV");
-        player.discard();
         helper.succeed();
     }
 
@@ -104,7 +102,6 @@ public final class RankReachedGameTests {
         helper.assertValueEqual(ApertureService.getStage(player), Stage.PEAK, "second at peak");
         helper.assertTrue(!isDone(helper, player, "rank_two"), "a second aperture awarded Rank II");
         helper.assertTrue(!isDone(helper, player, "rank_three_peak"), "a second aperture awarded Rank III Peak");
-        player.discard();
         helper.succeed();
     }
 

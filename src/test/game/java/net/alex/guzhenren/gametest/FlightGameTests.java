@@ -64,7 +64,6 @@ public final class FlightGameTests {
         helper.assertTrue(SecondStageService.start(player), "a sprint-flying creative player was refused");
         helper.assertTrue(SecondStageService.isActive(player), "second-stage mark missing after the entry");
         helper.assertTrue(!SecondStageService.start(player), "a second start entered twice");
-        player.discard();
         helper.succeed();
     }
 
@@ -79,7 +78,6 @@ public final class FlightGameTests {
         helper.assertTrue(!SecondStageService.start(player), "a hovering player entered the second stage");
         SecondStageService.toggle(player);
         helper.assertTrue(!SecondStageService.isActive(player), "a toggle entered without a sprint");
-        player.discard();
         helper.succeed();
     }
 
@@ -90,7 +88,6 @@ public final class FlightGameTests {
         helper.assertTrue(FlightService.getGrant(player) == FlightGrant.NONE, "survival without a Gu got a grant");
         helper.assertTrue(!SecondStageService.start(player), "survival without a Gu entered the second stage");
         helper.assertTrue(!FlightAbility.canFly(player), "a survival player without a Gu may fly");
-        player.discard();
         helper.succeed();
     }
 
@@ -101,7 +98,6 @@ public final class FlightGameTests {
 
         helper.assertTrue(!SecondStageService.start(player), "a spectator entered the second stage");
         helper.assertTrue(!SecondStageService.isActive(player), "a spectator carries the second-stage mark");
-        player.discard();
         helper.succeed();
     }
 
@@ -118,7 +114,6 @@ public final class FlightGameTests {
 
         helper.assertTrue(!SecondStageService.start(player), "a rider entered the second stage");
         player.stopRiding();
-        player.discard();
         cart.discard();
         helper.succeed();
     }
@@ -136,7 +131,6 @@ public final class FlightGameTests {
         helper.assertTrue(!SecondStageService.isActive(player), "the second stage outlived the drained throttle");
         helper.assertTrue(PlayerData.get(player).getSecondStageThrottle() == 0.0D, "the throttle outlived the stage");
         helper.assertTrue(player.getAbilities().flying, "leaving the second stage ended the flight");
-        player.discard();
         helper.succeed();
     }
 
@@ -152,7 +146,6 @@ public final class FlightGameTests {
         double sprinted = PlayerData.get(player).getSecondStageThrottle();
         helper.assertTrue(Math.abs(sprinted - entry - 1.0D / SecondStageCruise.RAMP_TICKS) < 1.0E-9D,
                 "a sprinting tick moved the throttle to " + sprinted);
-        player.discard();
         helper.succeed();
     }
 
@@ -173,7 +166,6 @@ public final class FlightGameTests {
                         && Math.abs(player.getDeltaMovement().z) < 1.0E-6D,
                 "the cruise velocity was " + player.getDeltaMovement());
         helper.assertTrue(Math.abs(player.getX() - startX - step) < 1.0E-6D, "the cruise did not move the player");
-        player.discard();
         helper.succeed();
     }
 
@@ -195,7 +187,6 @@ public final class FlightGameTests {
         helper.assertTrue(!SecondStageService.isActive(player), "the crash did not end the stage");
         helper.assertTrue(player.getDeltaMovement().equals(Vec3.ZERO), "the crash did not stop the flier");
         helper.assertTrue(player.getAbilities().flying, "the crash ended the flight");
-        player.discard();
         helper.succeed();
     }
 
@@ -209,7 +200,6 @@ public final class FlightGameTests {
         SecondStageService.travel(player);
 
         helper.assertTrue(helper.getBlockState(STRUCK).isAir(), "the crash left the wall whole");
-        player.discard();
         helper.succeed();
     }
 
@@ -234,7 +224,6 @@ public final class FlightGameTests {
         helper.assertTrue(helper.getBlockState(STRUCK).is(Blocks.DIRT), "mobGriefing off still cratered the wall");
         helper.assertTrue(player.getHealth() < player.getMaxHealth(), "mobGriefing off spared the wall damage");
         helper.assertTrue(!SecondStageService.isActive(player), "the crash did not end the stage");
-        player.discard();
         helper.succeed();
     }
 
@@ -255,7 +244,6 @@ public final class FlightGameTests {
         helper.assertTrue(!SecondStageService.isActive(player), "the dive did not end the stage");
         helper.assertTrue(player.getDeltaMovement().equals(Vec3.ZERO), "the dive did not stop the flier");
         helper.assertTrue(helper.getBlockState(BELOW).isAir(), "the dive left the floor whole");
-        player.discard();
         helper.succeed();
     }
 
@@ -271,7 +259,6 @@ public final class FlightGameTests {
 
         helper.assertTrue(!SecondStageService.isActive(player), "the climb did not end the stage");
         helper.assertTrue(helper.getBlockState(ABOVE).isAir(), "the climb left the ceiling whole");
-        player.discard();
         helper.succeed();
     }
 
@@ -289,7 +276,6 @@ public final class FlightGameTests {
         helper.assertTrue(player.getHealth() == player.getMaxHealth(), "the glass hurt the flier");
         helper.assertTrue(SecondStageService.isActive(player), "the glass ended the stage");
         helper.assertTrue(Math.abs(player.getDeltaMovement().x - CRASH_SPEED) < 1.0E-6D, "the glass slowed the flier");
-        player.discard();
         helper.succeed();
     }
 
@@ -305,7 +291,6 @@ public final class FlightGameTests {
         helper.assertTrue(helper.getBlockState(STRUCK).is(Blocks.GLASS), "a flight below the barrier broke glass");
         helper.assertTrue(player.getHealth() == player.getMaxHealth(), "stopping against glass hurt the flier");
         helper.assertTrue(SecondStageService.isActive(player), "stopping against glass ended the stage");
-        player.discard();
         helper.succeed();
     }
 
@@ -329,7 +314,6 @@ public final class FlightGameTests {
         helper.assertTrue(SecondStageService.isActive(player), "stopping against glass counted as a crash");
         helper.assertTrue(PlayerData.get(player).getSecondStageThrottle() > 0.0D,
                 "stopping against glass emptied the throttle");
-        player.discard();
         helper.succeed();
     }
 
@@ -358,7 +342,6 @@ public final class FlightGameTests {
         cruiseAt(player, CRASH_SPEED);
         SecondStageService.travel(player);
         helper.assertTrue(Math.abs(pig.getHealth() - expected) < 1.0E-3F, "the same body was rammed twice");
-        player.discard();
         pig.discard();
         helper.succeed();
     }
@@ -378,7 +361,6 @@ public final class FlightGameTests {
 
         helper.assertTrue(wolf.getHealth() == wolf.getMaxHealth(), "the flier rammed its own wolf");
         helper.assertTrue(wolf.getDeltaMovement().lengthSqr() < 1.0E-6D, "the flier shoved its own wolf");
-        player.discard();
         wolf.discard();
         helper.succeed();
     }
@@ -397,7 +379,6 @@ public final class FlightGameTests {
 
         helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "an invulnerable body took the ram");
         helper.assertTrue(pig.getDeltaMovement().lengthSqr() < 1.0E-6D, "a refused ram still shoved the body");
-        player.discard();
         pig.discard();
         helper.succeed();
     }
@@ -414,7 +395,6 @@ public final class FlightGameTests {
         SecondStageService.travel(player);
 
         helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "a flight below the barrier rammed");
-        player.discard();
         pig.discard();
         helper.succeed();
     }
@@ -428,7 +408,6 @@ public final class FlightGameTests {
         SecondStageService.tick(player);
 
         helper.assertTrue(!SecondStageService.isActive(player), "the second stage outlived the flight");
-        player.discard();
         helper.succeed();
     }
 
@@ -443,7 +422,6 @@ public final class FlightGameTests {
 
         helper.assertTrue(!SecondStageService.isActive(player), "the second toggle did not leave");
         helper.assertTrue(player.getAbilities().flying && player.isSprinting(), "leaving dropped the sprint flight");
-        player.discard();
         helper.succeed();
     }
 
@@ -457,7 +435,6 @@ public final class FlightGameTests {
         player.setSprinting(true);
         helper.assertTrue(SecondStageService.start(player), "a stopped player could not enter again");
         helper.assertTrue(SecondStageService.isActive(player), "the second entry left no mark");
-        player.discard();
         helper.succeed();
     }
 
@@ -471,7 +448,6 @@ public final class FlightGameTests {
         SecondStageService.tick(player);
 
         helper.assertTrue(!SecondStageService.isActive(player), "the second stage outlived its grant");
-        player.discard();
         helper.succeed();
     }
 

@@ -54,7 +54,6 @@ public final class TerrainGameTests {
         } finally {
             griefing.set(was, helper.getLevel().getServer());
         }
-        player.discard();
         helper.succeed();
     }
 

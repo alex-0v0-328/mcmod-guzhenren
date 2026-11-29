@@ -137,7 +137,6 @@ public final class BodyOverloadGameTests {
         assertTrue(Punches.land(player, punched, 1.0F), "the punch did no damage");
         assertEquals(max - recoil(max, 12, 12), player.getHealth(), DELTA);
         ComboRound.clear(player);
-        player.discard();
         helper.succeed();
     }
     //endregion

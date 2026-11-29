@@ -86,7 +86,6 @@ public final class TreasureYellowHeavenGameTests {
         ServerPlayer player = survivalMock(helper);
         helper.assertTrue(!DimensionTravelService.isInside(player, ModDimensions.TREASURE_YELLOW_HEAVEN),
                 "overworld player reported as inside TYH");
-        player.discard();
         helper.succeed();
     }
 
@@ -102,7 +101,6 @@ public final class TreasureYellowHeavenGameTests {
         helper.assertTrue(!entered, "enter must return false when the target ServerLevel is absent");
         helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
                 "return record must stay empty when enter fails");
-        player.discard();
         helper.succeed();
     }
 
@@ -118,7 +116,6 @@ public final class TreasureYellowHeavenGameTests {
         helper.assertTrue(!used, "exit must report fallback when no record exists");
         helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
                 "empty record must stay empty");
-        player.discard();
         helper.succeed();
     }
 
@@ -135,7 +132,6 @@ public final class TreasureYellowHeavenGameTests {
         helper.assertTrue(!player.getAbilities().mayfly,
                 "ensureFlight must not write the raw mayfly field");
         helper.assertTrue(!player.getAbilities().flying, "ensureFlight must not force flying");
-        player.discard();
         helper.succeed();
     }
 
@@ -155,7 +151,6 @@ public final class TreasureYellowHeavenGameTests {
         helper.assertTrue(!FlightAbility.canFly(player), "record exit left flight granted");
         helper.assertTrue(!player.getAbilities().flying, "a survival player resumed flying without a grant");
         helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(), "record not cleared");
-        player.discard();
         helper.succeed();
     }
 
@@ -172,7 +167,6 @@ public final class TreasureYellowHeavenGameTests {
         helper.assertTrue(!used, "exit must report fallback when no record exists");
         helper.assertTrue(!FlightAbility.canFly(player), "fallback exit left flight granted");
         helper.assertTrue(!player.getAbilities().flying, "fallback exit left the player flying");
-        player.discard();
         helper.succeed();
     }
 
@@ -186,7 +180,6 @@ public final class TreasureYellowHeavenGameTests {
 
         helper.assertTrue(!FlightAbility.canFly(player), "a player outside TYH kept the flight grant");
         helper.assertTrue(!player.getAbilities().flying, "a player outside TYH was left flying");
-        player.discard();
         helper.succeed();
     }
 
@@ -205,7 +198,6 @@ public final class TreasureYellowHeavenGameTests {
         helper.assertValueEqual(player.getY(), spawn.y(), "rescue y");
         helper.assertValueEqual(player.getZ(), spawn.z(), "rescue z");
         helper.assertValueEqual(player.fallDistance, 0.0F, "rescue did not reset fall distance");
-        player.discard();
         helper.succeed();
     }
 
@@ -219,7 +211,6 @@ public final class TreasureYellowHeavenGameTests {
 
         helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
                 "clear did not remove record");
-        player.discard();
         helper.succeed();
     }
 
@@ -233,7 +224,6 @@ public final class TreasureYellowHeavenGameTests {
 
         helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
                 "resetAll did not clear record");
-        player.discard();
         helper.succeed();
     }
 
@@ -242,16 +232,11 @@ public final class TreasureYellowHeavenGameTests {
         ServerPlayer from = survivalMock(helper);
         PlayerData.get(from).setDimensionReturn(DimensionReturnData.of(
                 helper.getLevel().dimension(), 1.0, 2.0, 3.0, 0.0F, 0.0F, false));
-        ServerPlayer to = survivalMock(helper);
 
-        // The inherited player data is copied before PlayerDataEvents.onClone runs.
-        to.copyAttachmentsFrom(from, true);
-        PlayerDataService.onClone(from, to, true, true);
+        ServerPlayer to = GameTestPlayers.respawn(helper, from, true, true);
 
         helper.assertTrue(!PlayerData.get(to).getDimensionReturn().isPresent(),
                 "death clone did not clear record");
-        from.discard();
-        to.discard();
         helper.succeed();
     }
 
@@ -276,7 +261,6 @@ public final class TreasureYellowHeavenGameTests {
                 "item stack restored outside TYH");
 
         pig.discard();
-        player.discard();
         helper.succeed();
     }
 
@@ -292,7 +276,6 @@ public final class TreasureYellowHeavenGameTests {
         helper.assertTrue(parses(dispatcher, player, 2, "guworld exit"), "an admin cannot exit");
         helper.assertTrue(parses(dispatcher, player, 2, "guworld exit @s"), "an admin cannot exit others");
 
-        player.discard();
         helper.succeed();
     }
 
@@ -337,7 +320,6 @@ public final class TreasureYellowHeavenGameTests {
         helper.assertTrue(TossedItems.stow(player, fits), "a fitting toss was not stowed");
         helper.assertValueEqual(bag.countItem(Items.DIAMOND), 5, "the stowed diamonds");
 
-        player.discard();
         helper.succeed();
     }
 

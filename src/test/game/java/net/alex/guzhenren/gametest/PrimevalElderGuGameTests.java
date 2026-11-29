@@ -152,14 +152,14 @@ public final class PrimevalElderGuGameTests {
         ServerPlayer player = holder(helper, "gzr-elder-offhand");
         ItemStack elder = elder(500);
         player.setItemInHand(InteractionHand.OFF_HAND, elder);
-        player.getInventory().setItem(BAG_SLOT, stones(100));
+        player.getInventory().setItem(BAG_SLOT, stones(64));
 
         InteractionResult result = elder.use(helper.getLevel(), player, InteractionHand.OFF_HAND).getResult();
         assertEquals(InteractionResult.PASS, result, "an offhand click passes");
         ClientIntents.primevalElder(player, PrimevalElderAction.DEPOSIT, 0);
         ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
         assertEquals(500L, PrimevalElderGuItem.getStored(elder), "neither intent reaches an offhand one");
-        assertEquals(100, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()));
+        assertEquals(64, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()));
         helper.succeed();
     }
 

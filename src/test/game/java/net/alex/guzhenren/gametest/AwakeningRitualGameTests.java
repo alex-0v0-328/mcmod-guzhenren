@@ -78,7 +78,6 @@ public final class AwakeningRitualGameTests {
         assertEquals(helper.getLevel().getGameTime(), ritual.startTick(), "the ritual did not start on the click");
         assertTrue(ritual.base() >= 20 && ritual.base() <= 100, "the rolled base is outside the grades");
         assertTrue(ritual.anchor().distanceTo(expected) < 1.0E-6, "the Gu does not hover before the eyes");
-        player.discard();
         helper.succeed();
     }
 
@@ -120,7 +119,6 @@ public final class AwakeningRitualGameTests {
         assertFalse(AwakeningRitualService.isInRitual(player), "the ritual outlived its end");
         assertEquals(SECOND_GRADE_BASE, ApertureService.getAperture(player).baseEssence(),
                 "the end opened the aperture again");
-        player.discard();
         helper.succeed();
     }
 
@@ -142,8 +140,6 @@ public final class AwakeningRitualGameTests {
         AwakeningRitualService.start(graded, SECOND_GRADE_BASE);
         assertEquals(ExtremePhysique.NONE, AwakeningRitualService.get(graded).physique(),
                 "a graded ritual carries a physique");
-        player.discard();
-        graded.discard();
         helper.succeed();
     }
 
@@ -155,13 +151,11 @@ public final class AwakeningRitualGameTests {
         assertFalse(AwakeningRitualService.isInRitual(traveler), "a dimension change left the ritual running");
         assertTrue(ApertureService.isAwakened(traveler), "a dimension change did not awaken");
 
-        ServerPlayer returning = holder(helper);
-        AwakeningRitualService.start(returning, SECOND_GRADE_BASE);
-        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(returning));
+        ServerPlayer crashed = holder(helper);
+        AwakeningRitualService.start(crashed, SECOND_GRADE_BASE);
+        ServerPlayer returning = GameTestPlayers.rejoinAfterCrash(helper, crashed);
         assertFalse(AwakeningRitualService.isInRitual(returning), "a login left a crashed ritual running");
         assertTrue(ApertureService.isAwakened(returning), "a login did not awaken a crashed ritual");
-        traveler.discard();
-        returning.discard();
         helper.succeed();
     }
 
@@ -179,8 +173,6 @@ public final class AwakeningRitualGameTests {
         assertFalse(AwakeningRitualService.isInRitual(reset), "a reset left the ritual running");
         AwakeningRitualService.tick(reset);
         assertFalse(ApertureService.isAwakened(reset), "a reset ritual still awakened");
-        dying.discard();
-        reset.discard();
         helper.succeed();
     }
 
@@ -200,8 +192,6 @@ public final class AwakeningRitualGameTests {
         second.use(helper.getLevel(), inRitual, InteractionHand.MAIN_HAND);
         assertEquals(first, AwakeningRitualService.get(inRitual), "a second Hope Gu restarted the ritual");
         assertEquals(1, second.getCount(), "a second Hope Gu was taken mid-ritual");
-        awakened.discard();
-        inRitual.discard();
         helper.succeed();
     }
 
@@ -229,8 +219,6 @@ public final class AwakeningRitualGameTests {
                 .at(STAND);
         creative.setLastHurtByMob(helper.spawnWithNoFreeWill(EntityType.ZOMBIE, STAND.add(0.0D, 0.0D, 3.0D)));
         assertFalse(AwakeningRitualService.isInDanger(creative), "creative met the danger gate");
-        hit.discard();
-        creative.discard();
         helper.succeed();
     }
 
@@ -244,7 +232,6 @@ public final class AwakeningRitualGameTests {
         assertFalse(ApertureNourishService.canNourish(player, 0), "nourishing started inside the stance");
         startAgo(player, AwakeningTimeline.RELEASE_TICKS);
         assertTrue(ApertureNourishService.canNourish(player, 0), "nourishing still waits after the stance lifted");
-        player.discard();
         helper.succeed();
     }
 
@@ -259,7 +246,6 @@ public final class AwakeningRitualGameTests {
         AwakeningRitual ritual = AwakeningRitualService.get(player);
         assertTrue(ritual != null, "the click started no ritual");
         assertEquals(LEGACY_BASE, ritual.base(), "the ritual re-rolled a stack's old roll");
-        player.discard();
         helper.succeed();
     }
 

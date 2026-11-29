@@ -276,7 +276,7 @@ public final class JadeSkinGameTests {
         double baseKnockback = to.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
         BodyService.temperBone(to, Bone.IRON_BONE_4);
 
-        PlayerDataService.onJoin(to);
+        to = GameTestPlayers.relog(helper, to);
         assertEquals(baseHealth + 10.0D, to.getMaxHealth(), 0.001D);
         assertEquals(baseKnockback + 0.6D, to.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.001D);
 

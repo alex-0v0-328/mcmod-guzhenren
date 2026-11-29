@@ -147,7 +147,7 @@ public final class StateEffectGameTests {
                 .withTemporaryZombieEndTick(now + 1_200L).withZombieTier(3));
         assertNull(PathEffectService.find(player, ModPathEffectTypes.ZOMBIE));
 
-        PlayerDataService.onJoin(player);
+        player = GameTestPlayers.relog(helper, player);
 
         PathEffect<Unit> zombie = PathEffectService.find(player, ModPathEffectTypes.ZOMBIE);
         assertNotNull(zombie, () -> "login lost the temp zombie effect");
@@ -163,7 +163,7 @@ public final class StateEffectGameTests {
                 Guzhenren.id("heavenly_demon_zombie_gu_5"), Map.of(GuPath.TRANSFORMATION, PathMarks.ofPoints(768L)),
                 PathEffect.PERMANENT, Unit.INSTANCE));
 
-        PlayerDataService.onJoin(player);
+        player = GameTestPlayers.relog(helper, player);
 
         assertTrue(BodyService.isZombie(player), "login ended the form");
         assertNull(PathEffectService.find(player, ModPathEffectTypes.ZOMBIE));
