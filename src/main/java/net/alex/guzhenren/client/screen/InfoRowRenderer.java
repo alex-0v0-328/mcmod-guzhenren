@@ -117,103 +117,110 @@ final class InfoRowRenderer {
 
     static @Nullable ScreenRow draw(int indent, InfoModel.Entry entry) {
         return switch (entry) {
-            case InfoModel.ApertureEntry e -> drawAperture(indent, e);
-            case InfoModel.BodyEntry e -> drawBody(indent, e);
-            case InfoModel.PathEntry e -> drawPath(indent, e);
-            case InfoModel.MindEntry e -> drawMind(indent, e);
+            case InfoModel.ApertureEntry aperture -> drawAperture(indent, aperture);
+            case InfoModel.BodyEntry body -> drawBody(indent, body);
+            case InfoModel.PathEntry path -> drawPath(indent, path);
+            case InfoModel.MindEntry mind -> drawMind(indent, mind);
         };
     }
 
     private static ScreenRow drawAperture(int indent, InfoModel.ApertureEntry entry) {
         return switch (entry) {
-            case InfoModel.ApertureIndex e ->
-                    new ScreenRow(indent, ModDisplayText.formatApertureName(e.number()), null);
+            case InfoModel.ApertureIndex index ->
+                    new ScreenRow(indent, ModDisplayText.formatApertureName(index.number()), null);
             case InfoModel.Blank ignored -> new ScreenRow(indent, Component.empty(), null);
-            case InfoModel.Realm e ->
-                    new ScreenRow(indent, formatLabel("realm"), ModDisplayText.formatRealmTitle(e.aperture()));
-            case InfoModel.Status e ->
-                    new ScreenRow(indent, formatLabel("aperture_status"), formatName(e.status().getTranslationKey()));
-            case InfoModel.TalentRow e -> new ScreenRow(indent, formatLabel("talent"),
-                    ModDisplayText.formatTalentLine(e.aperture(), e.awakened()));
-            case InfoModel.Essence e -> new ScreenRow(indent, formatLabel("essence"), Component.literal(
-                    ModDisplayText.formatPool(e.aperture().currentEssence(), e.aperture().getMaxEssence())));
-            case InfoModel.Distilled e -> new ScreenRow(indent, formatLabel("distilled"), Component.literal(
-                    ModDisplayText.formatPool(e.aperture().distilledEssence(), e.aperture().getMaxEssence())));
-            case InfoModel.Pressure e -> new ScreenRow(indent, formatLabel("aperture_pressure"),
-                    Component.literal(e.aperture().pressure() + "%"));
-            case InfoModel.PathChoice e -> e.primary()
-                    ? new ScreenRow(indent, formatLabel("primary_path"), ModDisplayText.formatPath(e.path()))
-                    : new ScreenRow(indent, formatLabel("secondary_path"), formatSecondaryPath(e),
-                    new Click(e.aperture()));
+            case InfoModel.Realm realm ->
+                    new ScreenRow(indent, formatLabel("realm"), ModDisplayText.formatRealmTitle(realm.aperture()));
+            case InfoModel.Status status -> formatNamed(indent, "aperture_status", status.status().getTranslationKey());
+            case InfoModel.TalentRow talent -> new ScreenRow(indent, formatLabel("talent"),
+                    ModDisplayText.formatTalentLine(talent.aperture(), talent.awakened()));
+            case InfoModel.Essence essence -> new ScreenRow(indent, formatLabel("essence"),
+                    formatPool(essence.aperture().currentEssence(), essence.aperture().getMaxEssence()));
+            case InfoModel.Distilled distilled -> new ScreenRow(indent, formatLabel("distilled"),
+                    formatPool(distilled.aperture().distilledEssence(), distilled.aperture().getMaxEssence()));
+            case InfoModel.Pressure pressure -> new ScreenRow(indent, formatLabel("aperture_pressure"),
+                    Component.literal(pressure.aperture().pressure() + "%"));
+            case InfoModel.PathChoice choice -> choice.primary()
+                    ? new ScreenRow(indent, formatLabel("primary_path"), ModDisplayText.formatPath(choice.path()))
+                    : new ScreenRow(indent, formatLabel("secondary_path"), formatSecondaryPath(choice),
+                    new Click(choice.aperture()));
         };
     }
 
     private static ScreenRow drawBody(int indent, InfoModel.BodyEntry entry) {
         return switch (entry) {
-            case InfoModel.PhysiqueRow e -> new ScreenRow(indent, formatLabel("physique"),
-                    ModDisplayText.formatPhysiqueValue(e.physique(), e.extremePhysique()));
-            case InfoModel.RaceRow e -> formatNamed(indent, "race", e.race().getTranslationKey());
-            case InfoModel.TendonRow e -> formatNamed(indent, "tendon", e.tendon().getTranslationKey());
-            case InfoModel.BoneRow e -> formatNamed(indent, "bone", e.bone().getTranslationKey());
-            case InfoModel.SkinRow e -> formatNamed(indent, "skin", e.skin().getTranslationKey());
-            case InfoModel.FleshRow e -> formatNamed(indent, "flesh", e.flesh().getTranslationKey());
-            case InfoModel.AppendageRow e -> new ScreenRow(indent, formatLabel("appendages"),
-                    ComponentUtils.formatList(e.appendages(), appendage -> formatName(appendage.getTranslationKey())));
-            case InfoModel.Soul e -> new ScreenRow(indent, formatLabel("soul"),
-                    Component.literal(ModDisplayText.formatPool(e.soul().currentSoul(), e.soul().maxSoul()))
-                            .append(ModDisplayText.formatDetail(formatName(e.soul().getTier().getTranslationKey()))));
-            case InfoModel.Lifespan e -> new ScreenRow(indent, formatLabel("lifespan"),
-                    ModDisplayText.formatLifespan(e.lifespan(), e.age()));
-            case InfoModel.CapacityRow e -> new ScreenRow(indent, formatLabel("body_capacity"), formatCapacity(e));
-            case InfoModel.AttackRow e -> new ScreenRow(indent, formatLabel("attack"),
-                    Component.literal(ModDisplayText.formatAttackBonus(e.bonus())));
-            case InfoModel.CritRow e -> new ScreenRow(indent, formatLabel("crit_chance"),
-                    Component.literal(ModDisplayText.formatCritChance(e.chance())));
+            case InfoModel.PhysiqueRow physique -> new ScreenRow(indent, formatLabel("physique"),
+                    ModDisplayText.formatPhysiqueValue(physique.physique(), physique.extremePhysique()));
+            case InfoModel.RaceRow race -> formatNamed(indent, "race", race.race().getTranslationKey());
+            case InfoModel.TendonRow tendon -> formatNamed(indent, "tendon", tendon.tendon().getTranslationKey());
+            case InfoModel.BoneRow bone -> formatNamed(indent, "bone", bone.bone().getTranslationKey());
+            case InfoModel.SkinRow skin -> formatNamed(indent, "skin", skin.skin().getTranslationKey());
+            case InfoModel.FleshRow flesh -> formatNamed(indent, "flesh", flesh.flesh().getTranslationKey());
+            case InfoModel.AppendageRow appendages -> new ScreenRow(indent, formatLabel("appendages"),
+                    ComponentUtils.formatList(appendages.appendages(),
+                            appendage -> formatName(appendage.getTranslationKey())));
+            case InfoModel.Soul soul -> new ScreenRow(indent, formatLabel("soul"),
+                    formatPool(soul.soul().currentSoul(), soul.soul().maxSoul()).append(
+                            ModDisplayText.formatDetail(formatName(soul.soul().getTier().getTranslationKey()))));
+            case InfoModel.Lifespan lifespan -> new ScreenRow(indent, formatLabel("lifespan"),
+                    ModDisplayText.formatLifespan(lifespan.lifespan(), lifespan.age()));
+            case InfoModel.CapacityRow capacity ->
+                    new ScreenRow(indent, formatLabel("body_capacity"), formatCapacity(capacity));
+            case InfoModel.AttackRow attack -> new ScreenRow(indent, formatLabel("attack"),
+                    Component.literal(ModDisplayText.formatAttackBonus(attack.bonus())));
+            case InfoModel.CritRow crit -> new ScreenRow(indent, formatLabel("crit_chance"),
+                    Component.literal(ModDisplayText.formatCritChance(crit.chance())));
         };
     }
 
     private static ScreenRow drawPath(int indent, InfoModel.PathEntry entry) {
         return switch (entry) {
-            case InfoModel.PathsHeader e ->
-                    new ScreenRow(indent, formatLabel("path_marks"), e.empty() ? ModDisplayText.formatNone() : null);
-            case InfoModel.EffectsHeader e ->
-                    new ScreenRow(indent, formatLabel("effects"), e.empty() ? ModDisplayText.formatNone() : null);
-            case InfoModel.PathRow e -> new ScreenRow(indent,
-                    ModDisplayText.formatPathLine(e.path(), e.attainment(), e.marks()), Component.empty(), null,
+            case InfoModel.PathsHeader header -> formatHeader(indent, "path_marks", header.empty());
+            case InfoModel.EffectsHeader header -> formatHeader(indent, "effects", header.empty());
+            case InfoModel.PathRow row -> new ScreenRow(indent,
+                    ModDisplayText.formatPathLine(row.path(), row.attainment(), row.marks()), Component.empty(), null,
                     List.of(), true);
-            case InfoModel.EffectCategoryHeader e ->
-                    new ScreenRow(indent, formatName(e.category().getTranslationKey()), null);
-            case InfoModel.EffectCarrierRow e ->
-                    new ScreenRow(indent, formatName(e.carrier().getTranslationKey()), null);
-            case InfoModel.PathEffectRow e ->
-                    new ScreenRow(indent, e.effect().getName(), ModDisplayText.formatEffectTime(e.secondsLeft()));
+            case InfoModel.EffectCategoryHeader category ->
+                    new ScreenRow(indent, formatName(category.category().getTranslationKey()), null);
+            case InfoModel.EffectCarrierRow carrier ->
+                    new ScreenRow(indent, formatName(carrier.carrier().getTranslationKey()), null);
+            case InfoModel.PathEffectRow effect -> new ScreenRow(indent, effect.effect().getName(),
+                    ModDisplayText.formatEffectTime(effect.secondsLeft()));
             case InfoModel.TimePathAchieveHeader ignored ->
                     new ScreenRow(indent, formatLabel("time_path_achieve"), null);
-            case InfoModel.TimeRateUpRow e ->
-                    new ScreenRow(indent, formatLabel("time_rate_up"), ModDisplayText.formatTimeRateUp(e.rate()));
+            case InfoModel.TimeRateUpRow rate ->
+                    new ScreenRow(indent, formatLabel("time_rate_up"), ModDisplayText.formatTimeRateUp(rate.rate()));
             case InfoModel.StrengthPathAchieveHeader ignored ->
                     new ScreenRow(indent, formatLabel("strength_path_achieve"), null);
-            case InfoModel.StrengthPathBranchRow e -> new ScreenRow(indent,
-                    ModDisplayText.formatStrengthLabel(formatName(e.branch().getTranslationKey()), e.totalJin()), null);
-            case InfoModel.StrengthReadingRow e ->
-                    new ScreenRow(indent, Component.empty(), null, null, formatReadings(e.readings()), false);
+            case InfoModel.StrengthPathBranchRow branch -> new ScreenRow(indent, ModDisplayText.formatStrengthLabel(
+                    formatName(branch.branch().getTranslationKey()), branch.totalJin()), null);
+            case InfoModel.StrengthReadingRow readings ->
+                    new ScreenRow(indent, Component.empty(), null, null, formatReadings(readings.readings()), false);
             case InfoModel.WisdomPathAchieveHeader ignored ->
                     new ScreenRow(indent, formatLabel("wisdom_path_achieve"), null);
-            case InfoModel.ThoughtTagRow e -> new ScreenRow(indent, formatName(e.tag().getTranslationKey()),
-                    Component.literal(String.valueOf(e.amount())));
+            case InfoModel.ThoughtTagRow thought -> new ScreenRow(indent, formatName(thought.tag().getTranslationKey()),
+                    Component.literal(String.valueOf(thought.amount())));
         };
     }
 
     private static @Nullable ScreenRow drawMind(int indent, InfoModel.MindEntry entry) {
         return switch (entry) {
-            case InfoModel.BrillianceRow e -> new ScreenRow(indent, formatLabel("brilliance"),
-                    formatName(e.brilliance().getTranslationKey()).append(ModDisplayText.formatDetail(
+            case InfoModel.BrillianceRow brilliance -> new ScreenRow(indent, formatLabel("brilliance"),
+                    formatName(brilliance.brilliance().getTranslationKey()).append(ModDisplayText.formatDetail(
                             Component.translatable("guzhenren.display.brilliance_rate",
-                                    e.brilliance().getThoughtsPerSecond()))));
+                                    brilliance.brilliance().getThoughtsPerSecond()))));
             case InfoModel.MindHeader ignored -> null;
-            case InfoModel.MindRow e -> new ScreenRow(indent, formatName(e.type().getTranslationKey()),
-                    Component.literal(ModDisplayText.formatPool(e.pool().current(), e.pool().max())));
+            case InfoModel.MindRow pool -> new ScreenRow(indent, formatName(pool.type().getTranslationKey()),
+                    formatPool(pool.pool().current(), pool.pool().max()));
         };
+    }
+
+    private static ScreenRow formatHeader(int indent, String label, boolean empty) {
+        return new ScreenRow(indent, formatLabel(label), empty ? ModDisplayText.formatNone() : null);
+    }
+
+    private static MutableComponent formatPool(long current, long max) {
+        return Component.literal(ModDisplayText.formatPool(current, max));
     }
 
     private static MutableComponent formatName(String key) { return Component.translatable(key); }
