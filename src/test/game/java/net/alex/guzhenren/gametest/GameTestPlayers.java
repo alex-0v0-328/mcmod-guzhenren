@@ -6,15 +6,21 @@ import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.util.ReferenceCountUtil;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -26,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import org.jetbrains.annotations.NotNull;
@@ -39,6 +46,8 @@ import org.jetbrains.annotations.Nullable;
  *       {@code PlayerList.placeNewPlayer}，读档与登入事件同真实服务器；出站包全吞，无客户端。</li>
  *   <li>测试通过或失败即经 {@code PlayerList.remove} 登出（登出事件、存档），重生后的替身同样登出，测试不必自己移除。
  *       {@link #relog}、{@link #rejoinAfterCrash}、{@link #respawn} 走真实的登出再登入、崩溃后重登与重生路径。</li>
+ *   <li>档案 UUID 由测试名、档案名与本测试内序号定出，每轮覆写同一批存档；新建玩家登入前先删该 UUID 上一轮的存档、
+ *       进度与统计，免得读回旧状态。</li>
  *   <li>{@link #ground} 以石铺满 9x9 场景 y=0 层；{@link #place} 把玩家钉在场景相对位置，静止无重力。</li>
  *   <li>{@link Mock#creative}、{@link Mock#spectator} 每次重读，可事后换模式；{@link Mock#inbox} 收系统消息，否则丢弃；
  *       {@link Mock#unconnected} 无连接、不入世界。</li>
@@ -59,6 +68,7 @@ final class GameTestPlayers {
     static final BlockPos CENTER_POS = new BlockPos(4, 1, 4);
     /** 新生存模式玩家的生命值。 */
     static final float PLAYER_MAX_HEALTH = 20.0F;
+    private static final Map<GameTestInfo, Integer> BUILT = new WeakHashMap<>();
 
     private GameTestPlayers() {}
 
@@ -105,13 +115,16 @@ final class GameTestPlayers {
     }
 
     static Mock survival(GameTestHelper helper, String profileName) {
-        return new Mock(helper, new GameProfile(UUID.randomUUID(), profileName));
+        int index = BUILT.merge(helper.testInfo, 1, Integer::sum);
+        String key = helper.testInfo.getTestName() + "/" + profileName + "/" + index;
+        return new Mock(helper, new GameProfile(UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8)),
+                profileName), true);
     }
 
     /** 经 {@code PlayerList} 登出 {@code player}（登出事件、存档），再以同一档案登入新玩家（读档、登入事件）。 */
     static ServerPlayer relog(GameTestHelper helper, ServerPlayer player) {
         helper.getLevel().getServer().getPlayerList().remove(player);
-        return new Mock(helper, player.getGameProfile()).build();
+        return new Mock(helper, player.getGameProfile(), false).build();
     }
 
     /** 崩溃后重登：{@code player} 不登出，新档案玩家载入其此刻的存档后登入（内存里的状态不随档案走）。 */
@@ -157,6 +170,7 @@ final class GameTestPlayers {
 
         private final GameTestHelper helper;
         private final GameProfile profile;
+        private final boolean fresh;
         private BooleanSupplier creative = () -> false;
         private BooleanSupplier spectator = () -> false;
         private @Nullable List<Component> inbox;
@@ -164,9 +178,10 @@ final class GameTestPlayers {
         private boolean pastSpawnInvulnerability;
         private @Nullable CompoundTag save;
 
-        private Mock(GameTestHelper helper, GameProfile profile) {
+        private Mock(GameTestHelper helper, GameProfile profile, boolean fresh) {
             this.helper = helper;
             this.profile = profile;
+            this.fresh = fresh;
         }
 
         Mock creative(BooleanSupplier creative) {
@@ -208,6 +223,7 @@ final class GameTestPlayers {
         }
 
         ServerPlayer build() {
+            if (fresh) forgetSaves(helper.getLevel().getServer(), profile.getId());
             CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
             ServerPlayer player = player(cookie);
             if (save != null) player.load(save);
@@ -224,6 +240,17 @@ final class GameTestPlayers {
                 for (int tick = 0; tick < 61; tick++) player.tick();
             }
             return player;
+        }
+
+        private static void forgetSaves(MinecraftServer server, UUID uuid) {
+            try {
+                Files.deleteIfExists(server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(uuid + ".dat"));
+                Files.deleteIfExists(server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(uuid + ".dat_old"));
+                Files.deleteIfExists(server.getWorldPath(LevelResource.PLAYER_ADVANCEMENTS_DIR).resolve(uuid + ".json"));
+                Files.deleteIfExists(server.getWorldPath(LevelResource.PLAYER_STATS_DIR).resolve(uuid + ".json"));
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
         }
 
         private ServerPlayer player(CommonListenerCookie cookie) {
@@ -246,6 +273,7 @@ final class GameTestPlayers {
 
     /** 吞掉连接的全部出站包，模拟玩家没有客户端可收。 */
     private static final class DropOutbound extends ChannelOutboundHandlerAdapter {
+
         @Override
         public void write(ChannelHandlerContext context, Object message, ChannelPromise promise) {
             ReferenceCountUtil.release(message);
@@ -255,6 +283,7 @@ final class GameTestPlayers {
 
     /** 测试通过或失败时把模拟玩家（及其重生后的替身）登出服务器，免得渗入后续测试。 */
     private record LogOutAtEnd(MinecraftServer server, UUID uuid) implements GameTestListener {
+
         @Override
         public void testStructureLoaded(@NotNull GameTestInfo info) {}
 

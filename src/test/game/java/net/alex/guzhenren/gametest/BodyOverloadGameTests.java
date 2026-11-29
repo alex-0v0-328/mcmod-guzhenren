@@ -79,7 +79,6 @@ public final class BodyOverloadGameTests {
             assertFalse(Punches.land(player, guard, 12.0F), "the shield let the punch in");
             assertEquals(guarded, guard.getHealth(), DELTA);
             assertEquals(0.0D, ComboRound.getSpill(player, 12.0F), DELTA);
-            ComboRound.clear(player);
             helper.succeed();
         });
     }
@@ -100,7 +99,6 @@ public final class BodyOverloadGameTests {
         Pig punched = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 1, 2));
         assertTrue(Punches.land(player, punched, 1.0F), "the punch did no damage");
         assertEquals(max - recoil(max, 12, 12), player.getHealth(), DELTA);
-        ComboRound.clear(player);
         helper.succeed();
     }
 
@@ -136,7 +134,6 @@ public final class BodyOverloadGameTests {
         Pig punched = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 1, 7));
         assertTrue(Punches.land(player, punched, 1.0F), "the punch did no damage");
         assertEquals(max - recoil(max, 12, 12), player.getHealth(), DELTA);
-        ComboRound.clear(player);
         helper.succeed();
     }
     //endregion
@@ -167,7 +164,6 @@ public final class BodyOverloadGameTests {
         float before = player.getHealth();
         assertTrue(player.hurt(player.damageSources().generic(), SECOND_HIT), "the second hit did not land");
         assertEquals(before - (SECOND_HIT - FIRST_HIT), player.getHealth(), DELTA);
-        ComboRound.clear(player);
         helper.succeed();
     }
     //endregion
@@ -189,7 +185,6 @@ public final class BodyOverloadGameTests {
         assertEquals(health, pig.getHealth(), DELTA);
         assertEquals(absorption - 1.0F, pig.getAbsorptionAmount(), DELTA);
         assertEquals(max - recoil(max, 12, 12), player.getHealth(), DELTA);
-        ComboRound.clear(player);
         helper.succeed();
     }
     //endregion

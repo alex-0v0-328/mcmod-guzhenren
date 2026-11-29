@@ -177,7 +177,6 @@ public final class BlissfulPanelGameTests {
             helper.succeed();
         } finally {
             EarthSpiritPanel.remember(owner, Page.MAP);
-            StorageBrowser.forget(owner.getUUID());
             owner.containerMenu = owner.inventoryMenu;
             LandMembership.lose(level.getServer(), null, data);
         }
@@ -213,77 +212,73 @@ public final class BlissfulPanelGameTests {
         EarthSpiritMenu menu = new EarthSpiritMenu(1, owner.getInventory(), null,
                 EarthSpiritPanel.snapshot(level, data, viewer, Page.INFO, Component.empty()));
         ActionContext context = new ActionContext(owner, menu, level, data);
-        try {
-            StoragePart.INSTANCE.opened(viewer);
-            int open = encode(level, EarthSpiritPanel.snapshot(level, data, viewer, Page.STORAGE,
-                    Component.empty())).length;
-            helper.assertTrue(open < OPEN_DATA_LIMIT, "the open data is " + open + " bytes");
-            StoragePart.Section first = storageSection(level, data, viewer);
-            helper.assertValueEqual(first.entries().size(), page, "one window fills a list screen");
-            helper.assertValueEqual(first.total(), KINDS + 1, "the total counts every kind");
-            helper.assertTrue(first.entries().stream().noneMatch(StorageBrowser.Stored::trimmed),
-                    "an item under the byte cap is sent whole");
+        StoragePart.INSTANCE.opened(viewer);
+        int open = encode(level, EarthSpiritPanel.snapshot(level, data, viewer, Page.STORAGE,
+                Component.empty())).length;
+        helper.assertTrue(open < OPEN_DATA_LIMIT, "the open data is " + open + " bytes");
+        StoragePart.Section first = storageSection(level, data, viewer);
+        helper.assertValueEqual(first.entries().size(), page, "one window fills a list screen");
+        helper.assertValueEqual(first.total(), KINDS + 1, "the total counts every kind");
+        helper.assertTrue(first.entries().stream().noneMatch(StorageBrowser.Stored::trimmed),
+                "an item under the byte cap is sent whole");
 
-            new StoragePart.Browse("", Sort.ORDER, page, List.of()).perform(context);
-            int trimmedPage = encode(level, EarthSpiritPanel.snapshot(level, data, viewer, Page.STORAGE,
-                    Component.empty())).length;
-            StoragePart.Section second = storageSection(level, data, viewer);
-            helper.assertValueEqual(second.first(), page, "the list scrolled to that row");
-            helper.assertValueEqual(second.entries().get(0).serial(), storage.entries().get(page).serial(),
-                    "the window starts at the asked row");
-            helper.assertTrue(second.entries().stream().allMatch(stored -> stored.trimmed()
-                    && !stored.key().has(DataComponents.CUSTOM_NAME)), "an item over the byte cap is sent bare");
+        new StoragePart.Browse("", Sort.ORDER, page, List.of()).perform(context);
+        int trimmedPage = encode(level, EarthSpiritPanel.snapshot(level, data, viewer, Page.STORAGE,
+                Component.empty())).length;
+        StoragePart.Section second = storageSection(level, data, viewer);
+        helper.assertValueEqual(second.first(), page, "the list scrolled to that row");
+        helper.assertValueEqual(second.entries().get(0).serial(), storage.entries().get(page).serial(),
+                "the window starts at the asked row");
+        helper.assertTrue(second.entries().stream().allMatch(stored -> stored.trimmed()
+                && !stored.key().has(DataComponents.CUSTOM_NAME)), "an item over the byte cap is sent bare");
 
-            new StoragePart.Browse("", Sort.ORDER, 9999, List.of()).perform(context);
-            StoragePart.Section last = storageSection(level, data, viewer);
-            helper.assertValueEqual(last.first(), KINDS, "a row past the end is the last row");
-            helper.assertValueEqual(last.entries().size(), 1, "the last window holds what is left");
+        new StoragePart.Browse("", Sort.ORDER, 9999, List.of()).perform(context);
+        StoragePart.Section last = storageSection(level, data, viewer);
+        helper.assertValueEqual(last.first(), KINDS, "a row past the end is the last row");
+        helper.assertValueEqual(last.entries().size(), 1, "the last window holds what is left");
 
-            new StoragePart.Browse(" 条目4321号 ", Sort.NAME, 0, List.of()).perform(context);
-            StoragePart.Section found = storageSection(level, data, viewer);
-            helper.assertValueEqual(found.matched(), 1, "a name search finds one entry");
-            long serial = found.entries().get(0).serial();
-            new StoragePart.Browse("WHEAT", Sort.ORDER, -3, List.of()).perform(context);
-            found = storageSection(level, data, viewer);
-            helper.assertTrue(found.matched() == 1 && found.first() == 0 && found.entries().get(0).key()
-                    .is(Items.WHEAT), "an ID search ignores case and a negative row is the first");
-            new StoragePart.Browse("麦子", Sort.ORDER, 0, List.of(Items.WHEAT)).perform(context);
-            helper.assertValueEqual(storageSection(level, data, viewer).matched(), 1,
-                    "a client name hint finds what the server language cannot");
-            new StoragePart.Browse("", Sort.COUNT, 0, List.of()).perform(context);
-            helper.assertTrue(storageSection(level, data, viewer).entries().get(0).key().is(Items.WHEAT),
-                    "the count sort puts the largest first");
+        new StoragePart.Browse(" 条目4321号 ", Sort.NAME, 0, List.of()).perform(context);
+        StoragePart.Section found = storageSection(level, data, viewer);
+        helper.assertValueEqual(found.matched(), 1, "a name search finds one entry");
+        long serial = found.entries().get(0).serial();
+        new StoragePart.Browse("WHEAT", Sort.ORDER, -3, List.of()).perform(context);
+        found = storageSection(level, data, viewer);
+        helper.assertTrue(found.matched() == 1 && found.first() == 0 && found.entries().get(0).key()
+                .is(Items.WHEAT), "an ID search ignores case and a negative row is the first");
+        new StoragePart.Browse("麦子", Sort.ORDER, 0, List.of(Items.WHEAT)).perform(context);
+        helper.assertValueEqual(storageSection(level, data, viewer).matched(), 1,
+                "a client name hint finds what the server language cannot");
+        new StoragePart.Browse("", Sort.COUNT, 0, List.of()).perform(context);
+        helper.assertTrue(storageSection(level, data, viewer).entries().get(0).key().is(Items.WHEAT),
+                "the count sort puts the largest first");
 
-            storage.extract(0, 64);
-            StorageWork.take(owner, menu, storage, serial, false);
-            helper.assertValueEqual(menu.getCarried().getHoverName().getString(), name(4321, 0),
-                    "a shifted entry is still taken by its serial");
-            menu.setCarried(ItemStack.EMPTY);
-            StorageWork.take(owner, menu, storage, serial, false);
-            helper.assertTrue(menu.getCarried().isEmpty(), "a serial whose entry is gone takes nothing");
+        storage.extract(0, 64);
+        StorageWork.take(owner, menu, storage, serial, false);
+        helper.assertValueEqual(menu.getCarried().getHoverName().getString(), name(4321, 0),
+                "a shifted entry is still taken by its serial");
+        menu.setCarried(ItemStack.EMPTY);
+        StorageWork.take(owner, menu, storage, serial, false);
+        helper.assertTrue(menu.getCarried().isEmpty(), "a serial whose entry is gone takes nothing");
 
-            StoragePart.INSTANCE.opened(viewer);
-            StoragePart.Section reopened = storageSection(level, data, viewer);
-            helper.assertTrue(reopened.matched() == reopened.total() && reopened.first() == 0
-                    && reopened.sort() == Sort.COUNT, "reopening clears the search and row and keeps the sort");
-            StorageBrowser.forget(viewer);
-            helper.assertValueEqual(storageSection(level, data, viewer).sort(), Sort.ORDER,
-                    "logging out forgets the view");
+        StoragePart.INSTANCE.opened(viewer);
+        StoragePart.Section reopened = storageSection(level, data, viewer);
+        helper.assertTrue(reopened.matched() == reopened.total() && reopened.first() == 0
+                && reopened.sort() == Sort.COUNT, "reopening clears the search and row and keeps the sort");
+        GameTestPlayers.relog(helper, owner);
+        helper.assertValueEqual(storageSection(level, data, viewer).sort(), Sort.ORDER,
+                "logging out forgets the view");
 
-            helper.assertTrue(refuses(level, buffer -> buffer.writeUtf("x".repeat(StorageBrowser.TEXT_LENGTH + 1))),
-                    "an overlong search is refused on decode");
-            helper.assertTrue(refuses(level, buffer -> {
-                buffer.writeUtf("");
-                buffer.writeVarInt(0);
-                buffer.writeVarInt(0);
-                buffer.writeVarInt(StorageBrowser.HINT_LIMIT + 1);
-            }), "too many hints are refused on decode");
-            Guzhenren.LOGGER.info("Storage browsing bytes: open {} (limit {}), trimmed page {}", open,
-                    OPEN_DATA_LIMIT, trimmedPage);
-            helper.succeed();
-        } finally {
-            StorageBrowser.forget(viewer);
-        }
+        helper.assertTrue(refuses(level, buffer -> buffer.writeUtf("x".repeat(StorageBrowser.TEXT_LENGTH + 1))),
+                "an overlong search is refused on decode");
+        helper.assertTrue(refuses(level, buffer -> {
+            buffer.writeUtf("");
+            buffer.writeVarInt(0);
+            buffer.writeVarInt(0);
+            buffer.writeVarInt(StorageBrowser.HINT_LIMIT + 1);
+        }), "too many hints are refused on decode");
+        Guzhenren.LOGGER.info("Storage browsing bytes: open {} (limit {}), trimmed page {}", open,
+                OPEN_DATA_LIMIT, trimmedPage);
+        helper.succeed();
     }
 
     private static ItemStack named(int index, int padding) {

@@ -19,8 +19,6 @@ import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.mortal.behavior.SkinBehavior;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.lifecycle.Heartbeat;
-import net.alex.guzhenren.lifecycle.PlayerDataEvents;
-import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.gametest.framework.GameTest;
@@ -31,7 +29,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
@@ -220,29 +217,28 @@ public final class JadeSkinGameTests {
         ServerPlayer player = survival(helper);
         BodyService.wearSkin(player, Skin.JADE_SKIN, 60 * Ticks.SECOND);
 
-        PlayerDataEvents.onRespawn(new PlayerEvent.PlayerRespawnEvent(player, true));
-        assertEquals(Skin.JADE_SKIN, BodyService.getSkin(player));
+        ServerPlayer returned = GameTestPlayers.respawn(helper, player, false, false);
+        assertEquals(Skin.JADE_SKIN, BodyService.getSkin(returned));
 
-        PlayerDataEvents.onRespawn(new PlayerEvent.PlayerRespawnEvent(player, false));
-        assertEquals(Skin.NATIVE, BodyService.getSkin(player));
+        ServerPlayer reborn = GameTestPlayers.respawn(helper, returned, true, true);
+        assertEquals(Skin.NATIVE, BodyService.getSkin(reborn));
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
     public static void onlyADeathWithoutKeepInventoryResetsThePermanentParts(GameTestHelper helper) {
         ground(helper);
-        ServerPlayer from = GameTestPlayers.survival(helper, "gzr-jade-skin-gametest").at(CENTER);
-        ServerPlayer to = GameTestPlayers.survival(helper, "gzr-jade-skin-gametest").at(CENTER);
-        BodyService.wearSkin(to, Skin.IRON_SKIN_2, 0);
-        BodyService.temperBone(to, Bone.IRON_BONE_3);
+        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-jade-skin-gametest").at(CENTER);
+        BodyService.wearSkin(player, Skin.IRON_SKIN_2, 0);
+        BodyService.temperBone(player, Bone.IRON_BONE_3);
 
-        PlayerDataService.onClone(from, to, true, true);
-        assertEquals(Skin.IRON_SKIN_2, BodyService.getSkin(to));
-        assertEquals(Bone.IRON_BONE_3, BodyService.getBone(to));
+        ServerPlayer kept = GameTestPlayers.respawn(helper, player, true, true);
+        assertEquals(Skin.IRON_SKIN_2, BodyService.getSkin(kept));
+        assertEquals(Bone.IRON_BONE_3, BodyService.getBone(kept));
 
-        PlayerDataService.onClone(from, to, true, false);
-        assertEquals(Skin.NATIVE, BodyService.getSkin(to));
-        assertEquals(Bone.NATIVE, BodyService.getBone(to));
+        ServerPlayer wiped = GameTestPlayers.respawn(helper, kept, true, false);
+        assertEquals(Skin.NATIVE, BodyService.getSkin(wiped));
+        assertEquals(Bone.NATIVE, BodyService.getBone(wiped));
         helper.succeed();
     }
 
@@ -270,7 +266,6 @@ public final class JadeSkinGameTests {
     @GameTest(template = "empty9x9x9")
     public static void ironBonesSurviveJoinAndCloneAndFallWithTheReset(GameTestHelper helper) {
         ground(helper);
-        ServerPlayer from = GameTestPlayers.survival(helper, "gzr-jade-skin-gametest").at(CENTER);
         ServerPlayer to = GameTestPlayers.survival(helper, "gzr-jade-skin-gametest").at(CENTER);
         double baseHealth = to.getMaxHealth();
         double baseKnockback = to.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
@@ -280,11 +275,11 @@ public final class JadeSkinGameTests {
         assertEquals(baseHealth + 10.0D, to.getMaxHealth(), 0.001D);
         assertEquals(baseKnockback + 0.6D, to.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.001D);
 
-        PlayerDataService.onClone(from, to, true, true);
+        to = GameTestPlayers.respawn(helper, to, true, true);
         assertEquals(baseHealth + 10.0D, to.getMaxHealth(), 0.001D);
         assertEquals(baseKnockback + 0.6D, to.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.001D);
 
-        PlayerDataService.resetAll(to);
+        to = GameTestPlayers.respawn(helper, to, true, false);
         assertEquals(baseHealth, to.getMaxHealth(), 0.001D);
         assertEquals(baseKnockback, to.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.001D);
         helper.succeed();

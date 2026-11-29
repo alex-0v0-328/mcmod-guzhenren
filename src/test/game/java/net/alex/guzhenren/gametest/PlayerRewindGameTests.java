@@ -74,10 +74,9 @@ public final class PlayerRewindGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aDeathLeavesNoMemory(GameTestHelper helper) {
         ServerPlayer before = GameTestPlayers.survival(helper, "gzr-rewind-death-mock").build();
-        ServerPlayer after = GameTestPlayers.survival(helper, "gzr-rewind-death-mock").build();
         PlayerRewindService.record(before, 0L);
 
-        after.copyAttachmentsFrom(before, true);
+        ServerPlayer after = GameTestPlayers.respawn(helper, before, true, true);
 
         assertTrue(PlayerRewindService.get(after).isEmpty(), "the new body starts with no past");
         helper.succeed();

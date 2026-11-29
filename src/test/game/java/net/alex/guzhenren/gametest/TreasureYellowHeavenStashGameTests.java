@@ -9,7 +9,6 @@ import net.alex.guzhenren.gameplay.dimension.TreasureYellowHeavenGuard;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -103,9 +102,7 @@ public final class TreasureYellowHeavenStashGameTests {
         named.set(DataComponents.CUSTOM_NAME, Component.literal("stash"));
         PlayerData.get(saved).setTossStash(TossStashData.DEFAULT.with(named));
 
-        CompoundTag tag = saved.saveWithoutId(new CompoundTag());
-        ServerPlayer loaded = GameTestPlayers.survival(helper, "gzr-tyh-stash").build();
-        loaded.load(tag);
+        ServerPlayer loaded = GameTestPlayers.relog(helper, saved);
 
         List<ItemStack> stash = PlayerData.get(loaded).getTossStash().stacks();
         helper.assertValueEqual(stash.size(), 1, "the stash was not saved");

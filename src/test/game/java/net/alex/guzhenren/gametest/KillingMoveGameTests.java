@@ -13,7 +13,6 @@ import net.alex.guzhenren.gameplay.mind.KillingMoveData;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.killingmove.KillingMove;
 import net.alex.guzhenren.item.gu.killingmove.KillingMoveService;
-import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.alex.guzhenren.network.ClientIntents;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
@@ -158,15 +157,14 @@ public final class KillingMoveGameTests {
 
     @GameTest(template = "empty9x9x9")
     public static void onlyADeathWithoutKeepInventoryForgetsTheMove(GameTestHelper helper) {
-        ServerPlayer from = reader(helper);
-        ServerPlayer to = reader(helper);
-        KillingMoveService.learn(to, KillingMove.LITTLE_LIGHT_AMPLIFY);
+        ServerPlayer player = reader(helper);
+        KillingMoveService.learn(player, KillingMove.LITTLE_LIGHT_AMPLIFY);
 
-        PlayerDataService.onClone(from, to, true, true);
-        assertTrue(KillingMoveService.knows(to, KillingMove.LITTLE_LIGHT_AMPLIFY));
+        ServerPlayer kept = GameTestPlayers.respawn(helper, player, true, true);
+        assertTrue(KillingMoveService.knows(kept, KillingMove.LITTLE_LIGHT_AMPLIFY));
 
-        PlayerDataService.onClone(from, to, true, false);
-        assertFalse(KillingMoveService.knows(to, KillingMove.LITTLE_LIGHT_AMPLIFY));
+        ServerPlayer wiped = GameTestPlayers.respawn(helper, kept, true, false);
+        assertFalse(KillingMoveService.knows(wiped, KillingMove.LITTLE_LIGHT_AMPLIFY));
         helper.succeed();
     }
 
@@ -504,14 +502,13 @@ public final class KillingMoveGameTests {
 
     @GameTest(template = "empty9x9x9")
     public static void aDeathSwitchesTheMoveOffButKeepsItLearned(GameTestHelper helper) {
-        ServerPlayer from = reader(helper);
-        ServerPlayer to = reader(helper);
-        PlayerData.get(to).setKillingMoves(KillingMoveData.DEFAULT.withLearned(MOVE).withActive(MOVE));
+        ServerPlayer player = reader(helper);
+        PlayerData.get(player).setKillingMoves(KillingMoveData.DEFAULT.withLearned(MOVE).withActive(MOVE));
 
-        PlayerDataService.onClone(from, to, true, true);
+        ServerPlayer reborn = GameTestPlayers.respawn(helper, player, true, true);
 
-        assertTrue(KillingMoveService.knows(to, KillingMove.LITTLE_LIGHT_AMPLIFY));
-        assertNull(KillingMoveService.getActive(to));
+        assertTrue(KillingMoveService.knows(reborn, KillingMove.LITTLE_LIGHT_AMPLIFY));
+        assertNull(KillingMoveService.getActive(reborn));
         helper.succeed();
     }
 

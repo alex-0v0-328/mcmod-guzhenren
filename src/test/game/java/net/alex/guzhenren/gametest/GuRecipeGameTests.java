@@ -4,7 +4,6 @@ import java.util.List;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.item.Booklet;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.alex.guzhenren.refinement.GuRecipeItem;
 import net.alex.guzhenren.refinement.GuRecipeKnowledge;
 import net.alex.guzhenren.refinement.RefinementMenu;
@@ -96,15 +95,14 @@ public final class GuRecipeGameTests {
 
     @GameTest(template = "empty9x9x9")
     public static void onlyADeathWithoutKeepInventoryForgetsRecipes(GameTestHelper helper) {
-        ServerPlayer from = mortal(helper);
-        ServerPlayer to = mortal(helper);
-        GuRecipeKnowledge.learn(to, HABITUAL);
+        ServerPlayer player = mortal(helper);
+        GuRecipeKnowledge.learn(player, HABITUAL);
 
-        PlayerDataService.onClone(from, to, true, true);
-        assertTrue(GuRecipeKnowledge.knows(to, HABITUAL));
+        ServerPlayer kept = GameTestPlayers.respawn(helper, player, true, true);
+        assertTrue(GuRecipeKnowledge.knows(kept, HABITUAL));
 
-        PlayerDataService.onClone(from, to, true, false);
-        assertFalse(GuRecipeKnowledge.knows(to, HABITUAL));
+        ServerPlayer wiped = GameTestPlayers.respawn(helper, kept, true, false);
+        assertFalse(GuRecipeKnowledge.knows(wiped, HABITUAL));
         helper.succeed();
     }
 

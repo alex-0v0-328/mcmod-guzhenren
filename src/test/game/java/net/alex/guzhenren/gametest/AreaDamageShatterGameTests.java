@@ -105,7 +105,6 @@ public final class AreaDamageShatterGameTests {
         adventurer.setGameMode(GameType.ADVENTURE);
         AreaDamage.release(adventurer, EAST, List.of());
         assertBlock(helper, NEAR, Blocks.DIRT);
-        adventurer.discard();
 
         ServerPlayer builder = strong(helper, GameTestPlayers.survival(helper, "gzr-shatter-creative")
                 .creative(() -> true).pastSpawnInvulnerability().at(WEST));
