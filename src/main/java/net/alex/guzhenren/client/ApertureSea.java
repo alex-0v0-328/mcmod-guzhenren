@@ -10,36 +10,47 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>共 20 种境界配色，色号按 {@code (转 - 1) × 4 + 阶} 计算（初 0、中 1、高 2、巅峰 3）；每种配色四阶由暗到亮为
  *       深、中、浅、浪尖。未开窍或六转及以上没有配色（{@link #getColors} 返回 {@code null}）。</li>
+ *   <li>同转同色系，小境界越高越深越浓；三转白银例外，越高越亮越淡（Alex 定）。</li>
  *   <li>精炼真元是同转下一小境界的真元，{@link #getRefinedColors} 取下一小境界的配色（Alex 定）；巅峰不能精炼，退回本
  *       境界配色。</li>
+ *   <li>{@link #getRefinedRing} 取精炼流光外圈的底色：下一小境界那一格，明度固定、只带一点本阶色调，巅峰与无配色时返回
+ *       {@link #NO_RING}。</li>
  * </ul>
  */
 
 public final class ApertureSea {
 
     public static final int MID = 1;
+    public static final int NO_RING = 0;
     private static final int STAGES = 4;
     private static final int[][] COLORS = {
-            { 0xFF123D2C, 0xFF1F7A4A, 0xFF3FB86A, 0xFFA8F0B0 },
-            { 0xFF1C3330, 0xFF3A6650, 0xFF5F9470, 0xFFB6D8A8 },
-            { 0xFF0E2A26, 0xFF1D5238, 0xFF2F7D4C, 0xFF86C48A },
-            { 0xFF0A1A1C, 0xFF163A30, 0xFF245A42, 0xFF5F9A74 },
-            { 0xFF5A2234, 0xFFB3474E, 0xFFE8806E, 0xFFFFD0B0 },
-            { 0xFF4A1028, 0xFFA82434, 0xFFE04A3E, 0xFFFFB08A },
-            { 0xFF36081E, 0xFF7E1828, 0xFFB62E2E, 0xFFF07E62 },
-            { 0xFF22061A, 0xFF541222, 0xFF86202A, 0xFFC45848 },
-            { 0xFF4A4C5E, 0xFF80869A, 0xFFAAB0BE, 0xFFE2E6EA },
-            { 0xFF4E5470, 0xFF8A94AC, 0xFFBCC4D2, 0xFFF2F4F6 },
-            { 0xFF5A6680, 0xFF9CACC2, 0xFFD4DEE8, 0xFFFFFFFF },
-            { 0xFF6C7A92, 0xFFB8C6D6, 0xFFEAF0F6, 0xFFFFFFFF },
-            { 0xFF6A4E2C, 0xFFB0924E, 0xFFDCC27C, 0xFFFFF2C4 },
-            { 0xFF7A4A14, 0xFFD0942A, 0xFFF4CC4A, 0xFFFFF6B0 },
-            { 0xFF6E3410, 0xFFC07A1A, 0xFFECAC2E, 0xFFFFE48A },
-            { 0xFF7A2C0C, 0xFFD2781A, 0xFFFFBC22, 0xFFFFF08A },
-            { 0xFF4C3A6E, 0xFF8A70B0, 0xFFBCA2DC, 0xFFF0E2FF },
-            { 0xFF5A1E5E, 0xFFA2449E, 0xFFD070C8, 0xFFFFC4EC },
-            { 0xFF22124E, 0xFF4A2A8A, 0xFF7446B8, 0xFFC49AF0 },
-            { 0xFF2A1C74, 0xFF5A34C8, 0xFF9662FF, 0xFFE4CCFF },
+            { 0xFF4A7B61, 0xFF82AF87, 0xFFB5D5AE, 0xFFECFBE4 },
+            { 0xFF1F6B4F, 0xFF5D9F70, 0xFF96C495, 0xFFD2E7CB },
+            { 0xFF005842, 0xFF318F5C, 0xFF75B37E, 0xFFB8D4B4 },
+            { 0xFF024435, 0xFF027B50, 0xFF52A26A, 0xFF9EC19F },
+            { 0xFF985A5F, 0xFFD48B83, 0xFFF8B9A9, 0xFFFFF2ED },
+            { 0xFF8E3F4C, 0xFFCC6F6A, 0xFFEF9E8E, 0xFFFFD5C8 },
+            { 0xFF80223C, 0xFFC05155, 0xFFE38276, 0xFFF1BCAF },
+            { 0xFF6D0330, 0xFFB23144, 0xFFD66761, 0xFFE1A599 },
+            { 0xFF465064, 0xFF708298, 0xFF97AABC, 0xFFCDD9E2 },
+            { 0xFF525969, 0xFF7F8C9D, 0xFFA6B5C2, 0xFFDBE4EB },
+            { 0xFF5E636E, 0xFF8D96A2, 0xFFB5BFC9, 0xFFE9EFF4 },
+            { 0xFF6A6D74, 0xFF9BA0A8, 0xFFC3CAD0, 0xFFF5F9FC },
+            { 0xFF7A6F3A, 0xFFB89E64, 0xFFE0C896, 0xFFFFF4DE },
+            { 0xFF805012, 0xFFB18538, 0xFFD1B270, 0xFFEFDEBC },
+            { 0xFF6F3B03, 0xFFA76C07, 0xFFC6994A, 0xFFDCC89F },
+            { 0xFF5B2901, 0xFF945707, 0xFFBD7F20, 0xFFCEB185 },
+            { 0xFF73649B, 0xFFB291D0, 0xFFE0BBEF, 0xFFFDF0FF },
+            { 0xFF5F4E96, 0xFF9F79CB, 0xFFCDA2E7, 0xFFF0D4F8 },
+            { 0xFF4B388E, 0xFF8B61C5, 0xFFB98ADE, 0xFFDCBEEA },
+            { 0xFF381F85, 0xFF7649BD, 0xFFA473D4, 0xFFC7A8DB },
+    };
+    private static final int[] RINGS = {
+            0xFFB8CAB9, 0xFFB6CABB, 0xFFB5CABC, 0xFFB4CABE,
+            0xFFD7BDBA, 0xFFD7BDBB, 0xFFD7BDBC, 0xFFD7BDBD,
+            0xFFBFC5CC, 0xFFBFC5CC, 0xFFBFC5CC, 0xFFC0C4CC,
+            0xFFCDC3AF, 0xFFCFC2AF, 0xFFD1C1B0, 0xFFD2C0B1,
+            0xFFC9BFD4, 0xFFC8C0D4, 0xFFC7C0D5, 0xFFC6C0D6,
     };
 
     private ApertureSea() {}
@@ -54,6 +65,11 @@ public final class ApertureSea {
         if (index < 0) return null;
 
         return COLORS[aperture.stage() == Stage.HIGHEST ? index : index + 1];
+    }
+
+    public static int getRefinedRing(Aperture aperture) {
+        int index = getIndex(aperture);
+        return index < 0 || aperture.stage() == Stage.HIGHEST ? NO_RING : RINGS[index + 1];
     }
 
     private static int getIndex(Aperture aperture) {
