@@ -3,6 +3,7 @@ package net.alex.guzhenren.client.screen;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import net.alex.guzhenren.client.GuiBatch;
 import net.alex.guzhenren.client.ModKeyMappings;
 import net.alex.guzhenren.client.ModPalette;
@@ -21,6 +22,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -28,9 +30,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * B 面板玩家信息总界面：直接读取客户端同步附件并以六个页签展示玩家全部状态。
  * <ul>
- *   <li>包含空窍、肉身、魂魄、流派、脑海、炼蛊六个页签；页签平铺无框，悬停提亮一档，选中页签左侧一道 2 像素金边（金只
- *       表状态，标题与分组标题同用金色，Alex 定）；面板宽度取屏幕宽度的 0.80，不足 {@code PANEL_MIN_W} 时补齐至最小
- *       值（GUI 6 缩放下由 342 补齐至 400）。</li>
+ *   <li>包含空窍、肉身、魂魄、流派、脑海、炼蛊六个页签（私有枚举 {@code Tab}：标题键与行模型构建方法一一对应，炼蛊页
+ *       不出行而是发包开炼蛊容器）；页签平铺无框，悬停提亮一档，选中页签左侧一道 2 像素金边（金只表状态，标题与分组标
+ *       题同用金色，Alex 定）；面板宽度取屏幕宽度的 0.80，不足 {@code PANEL_MIN_W} 时补齐至最小值（GUI 6 缩放下由 342
+ *       补齐至 400）。</li>
  *   <li>肉身页与空窍页采用四栏布局（图 | 文字 | 按钮 | 页签，由 Alex 选定）：左侧图栏留白 {@code FIGURE_MARGIN}
  *       且与文字栏相隔 {@code COLUMN_GAP}，图栏宽度等于图原宽乘以整数倍率（在留足按钮栏与 {@code TEXT_MIN_W} 后取
  *       可用最大值，上下限见 {@link BodyFigure} 与 {@link ApertureFigure}；空窍图保底 2 倍，窄屏下允许两页图栏不
@@ -69,21 +72,9 @@ public final class PlayerInfoScreen extends Screen {
     private static final ResourceLocation TAB_HIGHLIGHTED = Widgets.ui("side_tab_highlighted");
     private static final ResourceLocation TAB_SELECTED = Widgets.ui("side_tab_selected");
     private static final ResourceLocation TAB_DISABLED = Widgets.ui("side_tab_disabled");
-    private static final Component[] TAB_TITLES = {
-            Component.translatable("guzhenren.screen.tab.aperture"),
-            Component.translatable("guzhenren.screen.tab.body"),
-            Component.translatable("guzhenren.screen.tab.soul"),
-            Component.translatable("guzhenren.screen.tab.paths"),
-            Component.translatable("guzhenren.screen.tab.mind"),
-            Component.translatable("guzhenren.screen.tab.refinement"),
-    };
+    private static final Tab[] TABS = Tab.values();
     static final int BTN_H = 20;
     static final int BTN_GAP = 4;
-    private static final int TAB_APERTURE = 0;
-    private static final int TAB_BODY = 1;
-    private static final int TAB_PATHS = 3;
-    private static final int TAB_MIND = 4;
-    private static final int TAB_REFINEMENT = 5;
     private static final int SCROLL_W = 6;
     private static final int SCROLL_GAP = 9;
     private static final int FIGURE_MARGIN = 8;
@@ -95,7 +86,7 @@ public final class PlayerInfoScreen extends Screen {
     private int topPos;
     private int panelW;
     private int panelH;
-    private int activeTab;
+    private Tab activeTab = Tab.APERTURE;
     private @Nullable InfoRowRenderer.Click hoverClick;
     private @Nullable Component hoverValue;
     private int scrollRow;
@@ -147,58 +138,51 @@ public final class PlayerInfoScreen extends Screen {
 
     private Content getContent(LocalPlayer player) {
         int visible = (getContentBottom() - getContentTop()) / LINE_H;
-        if (activeTab != TAB_APERTURE && activeTab != TAB_BODY) {
-            RowBlock block = rowCache.getRows(font, getListModel(player));
+        if (activeTab != Tab.APERTURE && activeTab != Tab.BODY) {
+            RowBlock block = rowCache.getRows(font, activeTab.rows.apply(player));
             scrollRow = Mth.clamp(scrollRow, 0, Math.max(0, block.rows().size() - visible));
             return new Content(block, block.rows().size(), visible, null, List.of(), List.of());
         }
-        boolean aperturePage = activeTab == TAB_APERTURE;
+        boolean aperturePage = activeTab == Tab.APERTURE;
         boolean hasButtons = aperturePage && ApertureService.hasAperture(player);
         Columns columns = getColumns(aperturePage, hasButtons);
         List<RowBlock> blocks = aperturePage
-                ? rowCache.getApertureGroups(font, InfoModel.buildApertureRows(player))
-                : List.of(rowCache.getRows(font, InfoModel.buildBodyRows(player)));
+                ? rowCache.getApertureGroups(font, activeTab.rows.apply(player))
+                : List.of(rowCache.getRows(font, activeTab.rows.apply(player)));
         List<Band> bands = getBands(player, blocks, hasButtons, columns.figureH());
         int total = bands.isEmpty() ? 0 : bands.getLast().bottom() / LINE_H;
         scrollRow = Mth.clamp(scrollRow, 0, Math.max(0, total - visible));
         return new Content(RowBlock.EMPTY, total, visible, columns, bands, placeButtons(bands, columns));
     }
 
-    private List<InfoModel.Row> getListModel(LocalPlayer player) {
-        return switch (activeTab) {
-            case TAB_PATHS -> InfoModel.buildPathRows(player);
-            case TAB_MIND -> InfoModel.buildMindRows(player);
-            default -> InfoModel.buildSoulRows(player);
-        };
-    }
-
     //region the three passes [三道绘制]
     private void drawFrameSprites(SpriteBatch sprites, Content content, @Nullable LocalPlayer player, int mouseX,
                                   int mouseY) {
         Widgets.drawPanel(sprites, leftPos, topPos, panelW, panelH);
-        for (int i = 0; i < TAB_TITLES.length; i++) drawTab(sprites, i, mouseX, mouseY);
+        for (Tab tab : TABS) drawTab(sprites, tab, mouseX, mouseY);
         if (player != null && content.total() > content.visible()) {
             drawScrollBar(sprites, content.total(), content.visible());
         }
     }
 
-    private void drawTab(SpriteBatch sprites, int i, int mouseX, int mouseY) {
+    private void drawTab(SpriteBatch sprites, Tab tab, int mouseX, int mouseY) {
         int x0 = getTabLeft();
-        int y0 = getTabTop(i);
-        boolean active = i == activeTab;
-        ResourceLocation tab = !isTabLive(i) ? TAB_DISABLED
-                : !active && isInTab(mouseX, mouseY, i) ? TAB_HIGHLIGHTED : TAB;
+        int y0 = getTabTop(tab);
+        boolean active = tab == activeTab;
+        ResourceLocation sprite = !isTabLive(tab) ? TAB_DISABLED
+                : !active && isInTab(mouseX, mouseY, tab) ? TAB_HIGHLIGHTED : TAB;
 
-        sprites.blit(tab, x0, y0, TAB_W, TAB_H);
+        sprites.blit(sprite, x0, y0, TAB_W, TAB_H);
         if (active) sprites.blit(TAB_SELECTED, x0, y0, TAB_W, TAB_H);
     }
 
     private void drawFrameTexts(GuiGraphics graphics, int accent) {
-        graphics.drawString(font, TAB_TITLES[activeTab],
+        graphics.drawString(font, activeTab.title,
                 leftPos + PAD, topPos + (HEADER_H - font.lineHeight) / 2, accent, false);
-        for (int i = 0; i < TAB_TITLES.length; i++) {
-            int color = i == activeTab ? ModPalette.TEXT : isTabLive(i) ? ModPalette.LEGEND_TEXT : ModPalette.TEXT_DEAD;
-            Widgets.drawCentered(graphics, font, TAB_TITLES[i], getTabLeft(), getTabTop(i), TAB_W, TAB_H, color);
+        for (Tab tab : TABS) {
+            int color = tab == activeTab ? ModPalette.TEXT
+                    : isTabLive(tab) ? ModPalette.LEGEND_TEXT : ModPalette.TEXT_DEAD;
+            Widgets.drawCentered(graphics, font, tab.title, getTabLeft(), getTabTop(tab), TAB_W, TAB_H, color);
         }
     }
 
@@ -209,7 +193,7 @@ public final class PlayerInfoScreen extends Screen {
         }
         Columns columns = content.columns();
         if (columns == null) return;
-        if (activeTab == TAB_BODY) {
+        if (activeTab == Tab.BODY) {
             BodyFigure.draw(sprites, BodyService.getAnatomy(player), columns.figureLeft(),
                     getBandTop(content.bands().getFirst()), columns.scale());
             return;
@@ -296,7 +280,7 @@ public final class PlayerInfoScreen extends Screen {
             }
         }
         Columns columns = content.columns();
-        if (columns == null || activeTab != TAB_BODY || content.bands().isEmpty()) return;
+        if (columns == null || activeTab != Tab.BODY || content.bands().isEmpty()) return;
         if (!isInContent(mouseX, mouseY)) return;
 
         BodyPart part = BodyFigure.getHovered(mouseX, mouseY, columns.figureLeft(),
@@ -414,8 +398,8 @@ public final class PlayerInfoScreen extends Screen {
     }
     //endregion
 
-    private boolean isTabLive(int tab) {
-        if (tab != TAB_REFINEMENT) return true;
+    private boolean isTabLive(Tab tab) {
+        if (tab != Tab.REFINEMENT) return true;
 
         LocalPlayer player = Minecraft.getInstance().player;
         return player != null && ApertureService.isAwakened(player);
@@ -423,10 +407,10 @@ public final class PlayerInfoScreen extends Screen {
 
     private int getTabLeft() { return leftPos + panelW - TAB_W - PAD; }
 
-    private int getTabTop(int i) { return topPos + CONTENT_TOP + i * (TAB_H + TAB_GAP); }
+    private int getTabTop(Tab tab) { return topPos + CONTENT_TOP + tab.ordinal() * (TAB_H + TAB_GAP); }
 
-    private boolean isInTab(double mouseX, double mouseY, int i) {
-        return Widgets.isOver(mouseX, mouseY, getTabLeft(), getTabTop(i), TAB_W, TAB_H);
+    private boolean isInTab(double mouseX, double mouseY, Tab tab) {
+        return Widgets.isOver(mouseX, mouseY, getTabLeft(), getTabTop(tab), TAB_W, TAB_H);
     }
 
     @Override
@@ -441,12 +425,12 @@ public final class PlayerInfoScreen extends Screen {
                 picker.open(hoverClick.aperture());
                 return true;
             }
-            for (int i = 0; i < TAB_TITLES.length; i++) {
-                if (!isInTab(mouseX, mouseY, i) || !isTabLive(i)) continue;
-                if (i == TAB_REFINEMENT) {
+            for (Tab tab : TABS) {
+                if (!isInTab(mouseX, mouseY, tab) || !isTabLive(tab)) continue;
+                if (tab == Tab.REFINEMENT) {
                     PacketDistributor.sendToServer(OpenRefinementPayload.INSTANCE);
                 } else {
-                    activeTab = i;
+                    activeTab = tab;
                     scrollRow = 0;
                 }
                 return true;
@@ -482,6 +466,23 @@ public final class PlayerInfoScreen extends Screen {
     private interface RowVisitor {
 
         void visit(RowBlock block, ScreenRow row, int x0, int x1, int y);
+    }
+
+    private enum Tab {
+        APERTURE("aperture", InfoModel::buildApertureRows),
+        BODY("body", InfoModel::buildBodyRows),
+        SOUL("soul", InfoModel::buildSoulRows),
+        PATHS("paths", InfoModel::buildPathRows),
+        MIND("mind", InfoModel::buildMindRows),
+        REFINEMENT("refinement", player -> List.of());
+
+        private final Component title;
+        private final Function<Player, List<InfoModel.Row>> rows;
+
+        Tab(String name, Function<Player, List<InfoModel.Row>> rows) {
+            this.title = Component.translatable("guzhenren.screen.tab." + name);
+            this.rows = rows;
+        }
     }
 
     private record Columns(int scale, int figureLeft, int figureH, int textLeft, int textRight, int buttonLeft) {}
