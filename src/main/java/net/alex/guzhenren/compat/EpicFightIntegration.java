@@ -40,8 +40,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * Epic Fight 联动对外入口：其余模组代码只经本类的公开方法触发 Epic Fight 动画与战斗规则。
  * <ul>
  *   <li>{@link #initialize} 在模组构造期挂上动画注册（{@link EpicFightAnimations}）、连击与连招轮挂点
- *       （{@link EpicFightCombo}）及本类的耐力与目标规则；三者同包、后两者包级私有，Epic Fight 类型不出
- *       {@code compat} 包。</li>
+ *       （{@link EpicFightCombo}）及本类的耐力与目标规则；{@link EpicFightAnimations} 与 {@link EpicFightCombo} 为包级私
+ *       有，Epic Fight 类型不出 {@code compat} 包。</li>
  *   <li>⚠ 耐力系统的当前值、自然回复、HUD 与常规消耗完全由 Epic Fight 管理；本模组不改耐力上限，仅免除不死之躯
  *       （{@link BodyService#isUndead}）的技能耐力消耗（{@link #onSkillConsume}），不另建耐力附件或疾跑跳跃扣费逻辑。
  *       </li>
@@ -100,7 +100,7 @@ public final class EpicFightIntegration {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         if (patch == null) return;
         if (!EpicFightSkills.STEP.get().isExecutableState(patch)) return;
-        Clips clips = EpicFightAnimations.clips();
+        Clips clips = EpicFightAnimations.getClips();
         if (clips == null) return;
 
         AnimationAccessor<DodgeAnimation> animation = switch (getDashClip(vertical, horizontal)) {
@@ -117,8 +117,6 @@ public final class EpicFightIntegration {
         RingConeEmitter.dashCone(player, direction);
         CrashStrike.start(player, direction, sources);
     }
-
-    public static double getDashScale(Player player) { return CrashSources.of(player).getScale(); }
 
     private static Vec3 dashDirection(int vertical, float yRot) {
         float radians = (yRot + getRingYawOffset(vertical)) * ((float) Math.PI / 180.0F);
@@ -153,7 +151,7 @@ public final class EpicFightIntegration {
 
     private static void play(ServerPlayer player, Function<Clips, AssetAccessor<? extends StaticAnimation>> clip) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        Clips clips = EpicFightAnimations.clips();
+        Clips clips = EpicFightAnimations.getClips();
         if (patch != null && clips != null) patch.playAnimationSynchronized(clip.apply(clips), 0.0F);
     }
     //endregion
@@ -162,7 +160,7 @@ public final class EpicFightIntegration {
     public static void raiseShield(ServerPlayer player) {
         ownClips.put(player, player.serverLevel().getGameTime());
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        Clips clips = EpicFightAnimations.clips();
+        Clips clips = EpicFightAnimations.getClips();
         if (patch == null || clips == null || player.isDeadOrDying()) return;
         patch.playAnimationInClientSide(clips.arms().shieldRaise(), 0.0F);
     }
@@ -171,7 +169,7 @@ public final class EpicFightIntegration {
         long now = player.serverLevel().getGameTime();
         ThrowRun last = throwRuns.get(player);
         ThrowClip clip = last == null ? ThrowClip.SWEEP : getThrowClip(last.clip(), now - last.tick(), last.ticks());
-        Clips clips = EpicFightAnimations.clips();
+        Clips clips = EpicFightAnimations.getClips();
         AnimationAccessor<StaticAnimation> animation = clips == null ? null : getThrowAnimation(clips.arms(), clip);
         throwRuns.put(player, new ThrowRun(clip, now, getClipTicks(animation)));
         ownClips.put(player, now);
@@ -201,7 +199,7 @@ public final class EpicFightIntegration {
 
     public static void useGu(ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        Clips clips = EpicFightAnimations.clips();
+        Clips clips = EpicFightAnimations.getClips();
         if (patch == null || clips == null || player.isDeadOrDying()) return;
         if (!playsReach(AutoUse.isStarting(player), isMeditating(player), ownClips.get(player),
                 player.serverLevel().getGameTime())) return;

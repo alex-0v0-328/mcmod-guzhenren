@@ -54,7 +54,7 @@ final class EpicFightAnimations {
 
     private EpicFightAnimations() {}
 
-    static @Nullable Clips clips() { return clips; }
+    static @Nullable Clips getClips() { return clips; }
 
     static void onRegistry(AnimationRegistryEvent event) {
         event.newBuilder(Guzhenren.MOD_ID, builder -> {
@@ -69,11 +69,11 @@ final class EpicFightAnimations {
 
     //region Registration [注册]
     private static Dash registerDash(AnimationBuilder builder) {
-        return new Dash(dash(builder, "forward"), dash(builder, "backward"), dash(builder, "left"),
-                dash(builder, "right"));
+        return new Dash(registerDashClip(builder, "forward"), registerDashClip(builder, "backward"),
+                registerDashClip(builder, "left"), registerDashClip(builder, "right"));
     }
 
-    private static AnimationAccessor<DodgeAnimation> dash(AnimationBuilder builder, String direction) {
+    private static AnimationAccessor<DodgeAnimation> registerDashClip(AnimationBuilder builder, String direction) {
         return builder.nextAccessor("biped/skill/dash_" + direction, accessor ->
                 new DashAnimation(0.1F, accessor, (float) CrashBreach.DASH_WIDTH, 0.6F, Armatures.BIPED));
     }
@@ -86,8 +86,8 @@ final class EpicFightAnimations {
                         .addProperty(StaticAnimationProperty.RESET_LIVING_MOTION, LivingMotions.IDLE));
         AnimationAccessor<ActionAnimation> strike = builder.nextAccessor("biped/skill/charge_strike", accessor ->
                 new ActionAnimation(0.05F, accessor, Armatures.BIPED));
-        AnimationAccessor<StaticAnimation> cancel = once(builder, "biped/skill/charge_cancel");
-        AnimationAccessor<StaticAnimation> holdMove = loop(builder, "biped/living/charge_hold_move");
+        AnimationAccessor<StaticAnimation> cancel = registerOnce(builder, "biped/skill/charge_cancel");
+        AnimationAccessor<StaticAnimation> holdMove = registerLoop(builder, "biped/living/charge_hold_move");
         return new Charge(hold, strike, cancel, holdMove);
     }
 
@@ -100,7 +100,7 @@ final class EpicFightAnimations {
                         .newTimePair(0.0F, Float.MAX_VALUE)
                         .addState(EntityState.UPDATE_LIVING_MOTION, false)
                         .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
-        AnimationAccessor<StaticAnimation> plungeFall = loop(builder, "biped/living/plunge_fall");
+        AnimationAccessor<StaticAnimation> plungeFall = registerLoop(builder, "biped/living/plunge_fall");
         AnimationAccessor<MainFrameAnimation> plungeLand = builder.nextAccessor("biped/skill/plunge_land",
                 accessor -> new MainFrameAnimation(0.05F, accessor, Armatures.BIPED)
                         .newTimePair(0.0F, PLUNGE_LAND_LOCK)
@@ -113,9 +113,12 @@ final class EpicFightAnimations {
     }
 
     private static Arms registerArms(AnimationBuilder builder) {
-        return new Arms(once(builder, "biped/skill/shield_raise"), once(builder, "biped/skill/throw_sweep"),
-                once(builder, "biped/skill/throw_punch_right"), once(builder, "biped/skill/throw_punch_left"),
-                once(builder, "biped/skill/use_reach"), loop(builder, "biped/living/refine_loop"));
+        return new Arms(registerOnce(builder, "biped/skill/shield_raise"),
+                registerOnce(builder, "biped/skill/throw_sweep"),
+                registerOnce(builder, "biped/skill/throw_punch_right"),
+                registerOnce(builder, "biped/skill/throw_punch_left"),
+                registerOnce(builder, "biped/skill/use_reach"),
+                registerLoop(builder, "biped/living/refine_loop"));
     }
 
     private static Meditation registerMeditation(AnimationBuilder builder) {
@@ -135,11 +138,11 @@ final class EpicFightAnimations {
         return new Meditation(sit, loop, stand);
     }
 
-    private static AnimationAccessor<StaticAnimation> once(AnimationBuilder builder, String path) {
+    private static AnimationAccessor<StaticAnimation> registerOnce(AnimationBuilder builder, String path) {
         return builder.nextAccessor(path, accessor -> new StaticAnimation(0.05F, false, accessor, Armatures.BIPED));
     }
 
-    private static AnimationAccessor<StaticAnimation> loop(AnimationBuilder builder, String path) {
+    private static AnimationAccessor<StaticAnimation> registerLoop(AnimationBuilder builder, String path) {
         return builder.nextAccessor(path, accessor -> new StaticAnimation(true, accessor, Armatures.BIPED));
     }
     //endregion

@@ -2,7 +2,6 @@ package net.alex.guzhenren.gametest;
 
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
-import net.alex.guzhenren.compat.EpicFightIntegration;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.effect.timed.StrengthQiGuEffect;
 import net.alex.guzhenren.gameplay.aperture.Rank;
@@ -49,7 +48,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>两猪之力清冲撞路径：挡身的石、土碎落，地面与草留；黑曜石截停，其后石头留；箱子亦截停；冒险模式不破坏；站土径时
  *       前方高一级的地面留。熊 40 点开全力以赴仍不到软档：一块不碎。</li>
  *   <li>玩家在场景北缘石地朝南（yaw 0）；冲撞本身在所属客户端经 Epic Fight 运行，此处不测：
- *       {@link EpicFightIntegration#getDashScale} 为倍率、{@link CrashBreach#clear} 为路径（硬度取
+ *       {@link CrashSources#getScale} 为倍率、{@link CrashBreach#clear} 为路径（硬度取
  *       {@link CrashSources#getMaxHardness}），按冲撞方式调用。</li>
  * </ul>
  */
@@ -83,16 +82,16 @@ public final class BeastTraitGameTests {
     @GameTest(template = "empty9x9x9")
     public static void theHorsePointsAddToTheDashAndAllOutEffortDoesNot(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        assertEquals(4.5D, EpicFightIntegration.getDashScale(player), DELTA);
+        assertEquals(4.5D, CrashSources.of(player).getScale(), DELTA);
         assertEquals(1.0D, CrashSources.of(player).getPlaySpeed(), DELTA);
 
         grant(player, BeastStrength.GALLOPING_HORSE);
         double horse = 4.5D * (2.0D + Math.sqrt(48.0D) / 10.0D);
-        assertEquals(horse, EpicFightIntegration.getDashScale(player), DELTA);
+        assertEquals(horse, CrashSources.of(player).getScale(), DELTA);
         assertEquals(1.5D, CrashSources.of(player).getPlaySpeed(), DELTA);
 
         allOut(player);
-        assertEquals(horse, EpicFightIntegration.getDashScale(player), DELTA);
+        assertEquals(horse, CrashSources.of(player).getScale(), DELTA);
         assertEquals(1.5D, CrashSources.of(player).getPlaySpeed(), DELTA);
         helper.succeed();
     }

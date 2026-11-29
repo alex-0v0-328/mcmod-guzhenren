@@ -137,7 +137,7 @@ public final class EpicFightClientIntegration {
     }
 
     private static void onInitAnimator(InitAnimatorEvent event) {
-        EpicFightAnimations.Clips clips = EpicFightAnimations.clips();
+        EpicFightAnimations.Clips clips = EpicFightAnimations.getClips();
         if (!(event.getEntityPatch() instanceof AbstractClientPlayerPatch<?>) || clips == null) return;
         event.getAnimator().addLivingAnimation(EpicFightLivingMotions.SECOND_STAGE_FLIGHT_LOOP, clips.flight().loop());
         event.getAnimator().addLivingAnimation(EpicFightLivingMotions.PLUNGE_FALL, clips.flight().plungeFall());
