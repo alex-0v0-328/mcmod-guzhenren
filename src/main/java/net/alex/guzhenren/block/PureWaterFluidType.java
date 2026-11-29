@@ -19,9 +19,10 @@ import org.jetbrains.annotations.Nullable;
  * 纯水流体类型（{@link FluidType}）：在 {@code ModFluidTypes} 复刻原版水属性的基础上，补齐 NeoForge 按流体类型身份分派
  * 的回调。
  * <ul>
- *   <li>当 NeoForge 在流体标签之外查询实体能否游泳（{@link #canSwim}）、是否溺水（{@link #canDrownIn}）、水下是否脱离载
- *       具（{@link #canRideVehicleUnder}）以及无限水源转化（{@link #canConvertToSource}）时，统一对齐原版水类型的判定逻
- *       辑（例如怕水生物不可游、具备水下呼吸能力的生物不溺水、跟随 {@code waterSourceConversion} 游戏规则）。</li>
+ *   <li>当 NeoForge 在流体标签之外查询实体能否游泳（{@link #canSwim(Entity)}）、是否溺水（{@link #canDrownIn}）、水下是
+ *       否脱离载具（{@link #canRideVehicleUnder}）以及无限水源转化
+ *       （{@link #canConvertToSource(FluidState, LevelReader, BlockPos)}）时，统一对齐原版水类型的判定逻辑（例如怕水生物
+ *       不可游、具备水下呼吸能力的生物不溺水、跟随 {@code waterSourceConversion} 游戏规则）。</li>
  *   <li>⚠ {@link #canDrownIn} 以原版水类型调用 {@code canDrownInFluidType}，使实体对原版水的溺水判定（含其覆写）原样
  *       用于纯水；若传入本类型，NeoForge 会回调 {@link #canDrownIn} 造成无限递归。</li>
  * </ul>
