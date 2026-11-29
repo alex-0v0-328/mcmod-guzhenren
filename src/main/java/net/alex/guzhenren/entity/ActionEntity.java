@@ -2,11 +2,12 @@ package net.alex.guzhenren.entity;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
+import net.alex.guzhenren.entity.ai.ActionCombatGoal;
+import net.alex.guzhenren.entity.ai.ActionWanderGoal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -24,10 +25,8 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
@@ -67,15 +66,14 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *       用的夜间窗口。</li>
  *   <li>⚠ {@link #registerGoals} 与 {@link #defineSynchedData} 在父类构造器内、子类字段赋值前执行，期间调用的钩子（
  *       {@link #registerSpeciesGoals}、{@link #getIdleAction}、{@link #getCooldowns}）只能返回常量。</li>
- *   <li>{@link CombatGoal} 在待机时追击目标，非待机时停止导航；追击按原版近战节奏（{@code MeleeAttackGoal}）重寻路：目
- *       标移动超过 1 格时每 4～10 tick 重算，距离超 16 格加 5 tick、超 32 格加 10 tick，寻路失败加 15 tick，动作打断行
- *       走后立即重算；{@link WanderGoal} 在待机且无目标时随机游荡，走完路径后回调 {@link #onWanderComplete}；读档后统一
- *       从待机（或死亡）状态恢复。</li>
+ *   <li>{@link #registerGoals} 以回调把待机、追击速度与动作中转向（{@link #isFacingTargetInAction}）交给
+ *       {@link ActionCombatGoal}，把待机与 {@link #onWanderComplete} 交给 {@link ActionWanderGoal}；读档后统一从待机（或
+ *       死亡）状态恢复。</li>
  *   <li>寄宿蛊[Hosted Gu]：{@link #hostGu} 记录寄宿物品并以永久属性修饰符将生命上限乘以
  *       {@link #HOSTED_HEALTH_MULTIPLIER} 后回满，{@link #applyAttack} 将伤害乘以 {@link #HOSTED_DAMAGE_MULTIPLIER}；修
  *       饰符随原版属性先于生命值读档，避免生命值被基础上限截断；仅当存档含 {@code HostedGu} 标签却缺少属性修饰符（如带
  *       标签 {@code /summon}）时才补加修饰符并回满。寄宿筛选与掉落归物品层处理。</li>
- *   <li>本类有意超过 300 行：动作状态机、AI 目标、持久化与战斗几何共享私有状态，适合集中维护。</li>
+ *   <li>本类有意超过 300 行：动作状态机、冷却与恢复、持久化与战斗几何共享同一组私有状态与同步字段，适合集中维护。</li>
  * </ul>
  */
 
@@ -177,9 +175,10 @@ public abstract class ActionEntity<A extends Enum<A> & ActionEntity.ActionFlags>
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new CombatGoal(this));
+        this.goalSelector.addGoal(1, new ActionCombatGoal(this, this::isIdle, () -> this.getAction().isLooping(),
+                this::getPursuitSpeed, this::faceTargetInAction));
         this.registerSpeciesGoals();
-        this.goalSelector.addGoal(6, new WanderGoal(this));
+        this.goalSelector.addGoal(6, new ActionWanderGoal(this, this::isIdle, this::onWanderComplete));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
     }
@@ -433,6 +432,10 @@ public abstract class ActionEntity<A extends Enum<A> & ActionEntity.ActionFlags>
         return new Vec3(-Mth.sin(radians), 0.0D, Mth.cos(radians));
     }
 
+    private void faceTargetInAction(LivingEntity target) {
+        if (this.isFacingTargetInAction()) this.faceDirection(this.getDirectionTo(target));
+    }
+
     protected void faceDirection(Vec3 direction) {
         if (direction.lengthSqr() == 0.0D) return;
         float yaw = (float) (Mth.atan2(direction.z, direction.x) * 180.0D / Math.PI) - 90.0F;
@@ -603,89 +606,6 @@ public abstract class ActionEntity<A extends Enum<A> & ActionEntity.ActionFlags>
         static BaseLoops of(String prefix, String run) {
             return new BaseLoops(RawAnimation.begin().thenLoop(prefix + "idle"),
                     RawAnimation.begin().thenLoop(prefix + "walk"), RawAnimation.begin().thenLoop(run));
-        }
-    }
-
-    private static final class CombatGoal extends Goal {
-
-        private final ActionEntity<?> mob;
-        private @Nullable Vec3 pathedTo;
-        private int repathTicks;
-
-        private CombatGoal(ActionEntity<?> mob) {
-            this.mob = mob;
-            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
-        }
-
-        @Override
-        public boolean canUse() {
-            return this.mob.getTarget() != null || !this.mob.getAction().isLooping();
-        }
-
-        @Override
-        public boolean requiresUpdateEveryTick() {
-            return true;
-        }
-
-        @Override
-        public void start() {
-            this.pathedTo = null;
-            this.repathTicks = 0;
-        }
-
-        @Override
-        public void tick() {
-            LivingEntity target = this.mob.getTarget();
-            if (this.mob.isIdle() && target != null) {
-                this.mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
-                this.chase(target);
-            } else {
-                this.mob.getNavigation().stop();
-                this.start();
-                if (target != null && this.mob.isFacingTargetInAction()) {
-                    this.mob.faceDirection(this.mob.getDirectionTo(target));
-                }
-            }
-        }
-
-        private void chase(LivingEntity target) {
-            this.repathTicks = Math.max(this.repathTicks - 1, 0);
-            if (this.repathTicks > 0) return;
-            if (this.pathedTo != null && target.distanceToSqr(this.pathedTo) < 1.0D
-                    && this.mob.getRandom().nextFloat() >= 0.05F) return;
-
-            this.pathedTo = target.position();
-            double distance = this.mob.distanceToSqr(target);
-            this.repathTicks = 4 + this.mob.getRandom().nextInt(7)
-                    + (distance > 1024.0D ? 10 : distance > 256.0D ? 5 : 0);
-            if (!this.mob.getNavigation().moveTo(target, this.mob.getPursuitSpeed())) this.repathTicks += 15;
-        }
-    }
-
-    private static final class WanderGoal extends WaterAvoidingRandomStrollGoal {
-
-        private final ActionEntity<?> mob;
-
-        private WanderGoal(ActionEntity<?> mob) {
-            super(mob, 1.0D);
-            this.mob = mob;
-        }
-
-        @Override
-        public boolean canUse() {
-            return this.mob.isIdle() && this.mob.getTarget() == null && super.canUse();
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return this.mob.isIdle() && this.mob.getTarget() == null && super.canContinueToUse();
-        }
-
-        @Override
-        public void stop() {
-            boolean completed = !this.mob.getNavigation().isInProgress();
-            super.stop();
-            if (completed) this.mob.onWanderComplete();
         }
     }
 }
