@@ -35,12 +35,11 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.gameplay.soul.SoulTier;
 import net.alex.guzhenren.item.gu.GuType;
 import net.alex.guzhenren.registry.block.ModBlocks;
+import net.alex.guzhenren.registry.builder.EffectRegistrar;
 import net.alex.guzhenren.registry.builder.ItemRegistrar;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
-import net.minecraft.core.Holder;
 import net.minecraft.data.PackOutput;
-import net.minecraft.world.effect.MobEffect;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 import org.jetbrains.annotations.Nullable;
 
@@ -50,9 +49,10 @@ import org.jetbrains.annotations.Nullable;
  *   <li>每种 {@link Language} 各自实例化运行一次并输出对应语言文件，确保各语言翻译键集合严格对齐：{@code en_us} 与
  *       {@code zh_cn} 写出同一份简体文本（原版只回退到 {@code en_us}，非中文客户端由此显示简体），{@code zh_tw} 与
  *       {@code zh_hk} 写出同一份繁体文本。</li>
- *   <li>方块、状态效果、实体与领域枚举（{@link NamedEnum}）均通过注册对象或枚举常量生成翻译键，避免改名后残留悬空键；物
- *       品译名由 {@link #addDeclaredItemKeys} 从 {@link ItemRegistrar} 注册链统一提取，无对应方块物品的纯方块则通过
- *       {@code addBlock} 补充（元泉[Spirit Spring]与纯水的方块翻译键同时供同名流体类型复用）。</li>
+ *   <li>方块、实体与领域枚举（{@link NamedEnum}）均通过注册对象或枚举常量生成翻译键，避免改名后残留悬空键；物品译名由
+ *       {@link #addDeclaredItemKeys} 从 {@link ItemRegistrar} 注册链、状态效果名称与描述由 {@link #addEffectKeys} 从
+ *       {@link EffectRegistrar} 注册链统一提取，无对应方块物品的纯方块则通过 {@code addBlock} 补充（元泉[Spirit Spring]
+ *       与纯水的方块翻译键同时供同名流体类型复用）。</li>
  *   <li>繁体中文默认由简体列经 {@link TraditionalGlyphs#convert} 自动转换字形，仅在两岸用词不同（如「服务器」与「伺服
  *       器」）时才显式传入第三列繁体文本。</li>
  *   <li>有意超过 300 行：全模组翻译词条按功能分区集中排布在一张对齐表中，一行对应一个翻译键。</li>
@@ -100,12 +100,6 @@ public class ModLanguageProvider extends LanguageProvider {
     }
 
     private void add(NamedEnum key, String simplified) { add(key.getTranslationKey(), simplified); }
-
-    private void addEffect(Holder<MobEffect> effect, String simplified, String simplifiedDescription) {
-        String key = effect.value().getDescriptionId();
-        add(key, simplified);
-        add(key + ".description", simplifiedDescription);
-    }
 
     private void addDeclaredItemKeys() {
         for (ItemRegistrar.Entry entry : ItemRegistrar.of(ModItems.ITEMS).getEntries()) {
@@ -737,54 +731,11 @@ public class ModLanguageProvider extends LanguageProvider {
 
     //region EFFECT [状态效果]
     private void addEffectKeys() {
-        addEffect(ModEffects.SECOND_WATCH_GU, "两更蛊效果",
-                "自身时间与寿元消耗加快：每层 ×2，最多 2 层，与三更蛊合计最高 ×13。");
-        addEffect(ModEffects.THIRD_WATCH_GU, "三更蛊效果",
-                "自身时间与寿元消耗加快：每层 ×3，最多 3 层，与两更蛊合计最高 ×13。");
-        addEffect(ModEffects.VITALITY_LEAF_GU, "生机叶蛊效果",
-                "持续回复生命。");
-        addEffect(ModEffects.HEAVENLY_MUGWORT_GU, "天蓬蛊效果",
-                "获得天蓬护盾，替你吸收伤害。");
-        addEffect(ModEffects.JADE_SKIN_GU, "玉皮蛊效果",
-                "皮肤暂时化为玉皮，每次受到的伤害减少固定数值。");
-        addEffect(ModEffects.WHITE_JADE_GU, "白玉蛊效果",
-                "皮肤暂时化为白玉皮，每次受到的伤害减少固定数值，比玉皮减得更多。");
-        addEffect(ModEffects.STRENGTH_QI_GU, "力气蛊效果",
-                "锁定目标在 3 格外时，空手出拳化作远程攻击，伤害减半，落点爆开 3 格，人力钧力流暴击时按范围伤害半径爆开。");
-        addEffect(ModEffects.FLOWER_BOAR_GU, "花豕蛊效果",
-                "临时获得一猪之力（兽力），攻击提高。");
-        addEffect(ModEffects.BRUTE_FORCE_LONGHORN_BEETLE_GU, "蛮力天牛蛊效果",
-                "临时获得一牛之力（兽力），攻击提高。");
-        addEffect(ModEffects.HORIZONTAL_CRASH_GU, "横冲蛊效果",
-                "可向左右冲刺；力量足够时冲刺会撞碎沿路方块，停下时对前方造成范围伤害。");
-        addEffect(ModEffects.VERTICAL_CRASH_GU, "直撞蛊效果",
-                "可向前后冲刺；力量足够时冲刺会撞碎沿路方块，停下时对前方造成范围伤害。");
-        addEffect(ModEffects.CHARGING_CRASH_GU, "横冲直撞蛊效果",
-                "可向前后左右四个方向冲刺；力量足够时撞碎沿路方块，停下时对前方造成范围伤害。");
-        addEffect(ModEffects.SELF_RELIANCE_GU, "自力更生蛊效果",
-                "生命低于 75% 时自动按最大生命百分比快速回血，回到 75% 即停；力量点越高回血越快（0.5 到 1.5 倍）。");
-        addEffect(ModEffects.HARDSHIP_STRENGTH_GU, "苦力蛊效果",
-                "生命低于 75% 时自动生效：伤势越重，伤害倍率越高（+10% 到 +50%），兽力虚影流暴击抽出的兽力虚影越多，" +
-                "人力钧力流暴击的范围伤害越大。");
-        addEffect(ModEffects.ALL_OUT_EFFORT_GU, "全力以赴蛊效果",
-                "兽力虚影流、人力钧力流的暴击率升至 80% / 90% / 100%（三 / 四 / 五转）。");
-        addEffect(ModEffects.STORE_STRENGTH_GU, "蓄力蛊效果",
-                "锁定目标后按住攻击键蓄力至少 1 秒，松手打出扇形重拳，蓄满 4 秒伤害倍率 3 倍且必定暴击；" +
-                "超出承受力会反噬扣血但不致死。");
-        addEffect(ModEffects.HABITUAL_STRENGTH_GU, "惯力蛊效果",
-                "同蓄力蛊：锁定目标按住攻击键蓄力，松手打出扇形重拳，蓄满必定暴击；蓄力时可以移动。");
-        addEffect(ModEffects.BIG_STRENGTH_GU, "大力蛊效果",
-                "力量点 +32，兽力人力流派皆可用；超出承受力的部分照常发挥并反噬自身。");
-        addEffect(ModEffects.CASUAL_GU, "随意蛊效果",
-                "持续向脑海加入随机的念。");
-        addEffect(ModEffects.MALICIOUS_THOUGHT_GU, "恶念蛊效果",
-                "脑海持续产生恶念，恶念一段时间后转为普通的念；念过多会危及性命。");
-        addEffect(ModEffects.BLEEDING, "流血",
-                "每秒受到 1 点无视盔甲的伤害；是本模组唯一可通过喝牛奶解除的效果。");
-        addEffect(ModEffects.LIQUOR_WORM, "酒虫效果",
-                "一个游戏日内回复的真元转为精炼真元，1 点精炼真元抵 2 点普通真元。");
-        addEffect(ModEffects.TEMPORARY_ZOMBIE, "临时僵尸化效果",
-                "暂时化为僵尸，攻击提高；期间或结束后 5 分钟内再催动僵尸蛊会永久变成僵尸。");
+        for (EffectRegistrar.Entry entry : EffectRegistrar.of(ModEffects.MOB_EFFECTS).getEntries()) {
+            String key = entry.effect().value().getDescriptionId();
+            add(key, entry.simplified());
+            add(key + ".description", entry.description());
+        }
     }
     //endregion
 

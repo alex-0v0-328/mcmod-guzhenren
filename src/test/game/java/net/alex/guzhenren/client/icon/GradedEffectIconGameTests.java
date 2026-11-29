@@ -1,6 +1,7 @@
 package net.alex.guzhenren.client.icon;
 
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.registry.builder.EffectIconSpec;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -21,7 +22,7 @@ public final class GradedEffectIconGameTests {
 
     @GameTest(template = "empty9x9x9")
     public static void defaultOffsetMapsAmplifierPlusOne(GameTestHelper helper) {
-        GradedEffectIcon icon = GradedEffectIcon.createMobEffect("liquor_worm", 1, 4);
+        GradedEffectIcon icon = new GradedEffectIcon(EffectIconSpec.gradedEffect("liquor_worm", 1, 4));
         assertEquals("mob_effect/liquor_worm_1", texture(icon, 0));
         assertEquals("mob_effect/liquor_worm_3", texture(icon, 2));
         assertEquals("mob_effect/liquor_worm_4", texture(icon, 3));
@@ -31,7 +32,7 @@ public final class GradedEffectIconGameTests {
 
     @GameTest(template = "empty9x9x9")
     public static void maliciousThoughtCountsAmplifierFromRankTwo(GameTestHelper helper) {
-        GradedEffectIcon icon = GradedEffectIcon.createItem("malicious_thought_gu", 2, 5, 2);
+        GradedEffectIcon icon = new GradedEffectIcon(EffectIconSpec.gradedItem("malicious_thought_gu", 2, 5, 2));
         assertEquals("item/malicious_thought_gu_2", texture(icon, 0));
         assertEquals("item/malicious_thought_gu_3", texture(icon, 1));
         assertEquals("item/malicious_thought_gu_4", texture(icon, 2));
@@ -41,7 +42,7 @@ public final class GradedEffectIconGameTests {
 
     @GameTest(template = "empty9x9x9")
     public static void rangeClampsBothEnds(GameTestHelper helper) {
-        GradedEffectIcon icon = GradedEffectIcon.createItem("self_reliance_gu", 2, 4);
+        GradedEffectIcon icon = new GradedEffectIcon(EffectIconSpec.gradedItem("self_reliance_gu", 2, 4));
         assertEquals("item/self_reliance_gu_2", texture(icon, 0));
         assertEquals("item/self_reliance_gu_2", texture(icon, 1));
         assertEquals("item/self_reliance_gu_3", texture(icon, 2));
