@@ -126,7 +126,11 @@ public class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
 
     private static void registerBiomeModifiers(BootstrapContext<BiomeModifier> context) {
         HolderGetter<Biome> biomes = context.lookup(Registries.BIOME);
+        registerGuSpawns(context, biomes);
+        registerBeastSpawns(context, biomes);
+    }
 
+    private static void registerGuSpawns(BootstrapContext<BiomeModifier> context, HolderGetter<Biome> biomes) {
         context.register(SPAWN_HOPE_GU, createSpawns(biomes, ModBiomeTags.HOPE_GU_SPAWNS, createSpawner(
                 ModEntityTypes.HOPE_GU_ENTITY.get(), HOPE_GU_SPAWN_WEIGHT,
                 HOPE_GU_PACK_MINIMUM, HOPE_GU_PACK_MAXIMUM)));
@@ -138,6 +142,9 @@ public class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
                 createBeetleSpawner(ModEntityTypes.VERTICAL_CRASH_GU_ENTITY.get(), BEETLE_SPAWN_WEIGHT),
                 createBeetleSpawner(ModEntityTypes.CHARGING_CRASH_GU_4_ENTITY.get(), BEETLE_RANK_FOUR_SPAWN_WEIGHT),
                 createBeetleSpawner(ModEntityTypes.CHARGING_CRASH_GU_5_ENTITY.get(), BEETLE_RANK_FIVE_SPAWN_WEIGHT)));
+    }
+
+    private static void registerBeastSpawns(BootstrapContext<BiomeModifier> context, HolderGetter<Biome> biomes) {
         context.register(SPAWN_WILD_BOAR, createSpawns(biomes, ModBiomeTags.WILD_BOAR_SPAWNS, createSpawner(
                 ModEntityTypes.WILD_BOAR.get(), WILD_BOAR_SPAWN_WEIGHT,
                 WILD_BOAR_PACK_MINIMUM, WILD_BOAR_PACK_MAXIMUM)));

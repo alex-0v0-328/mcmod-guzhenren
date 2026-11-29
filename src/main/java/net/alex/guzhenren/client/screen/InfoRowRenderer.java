@@ -30,8 +30,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>在窄栏条件下（如 GUI 6 缩放下仅 122 px 宽的空窍文字栏），{@link #getValueLeft} 先向左压缩值列直
  *       至贴近标签后 {@code VALUE_MIN_GAP}（绝不压盖标签），仍溢出时由 {@link #clip} 截断为「...」并由面板在悬停时显
  *       示完整文本。</li>
- *   <li>{@link #draw} 对 sealed 行条目执行无 {@code default} 分支的 {@code switch} 穷举匹配，确保新增行类型若漏写渲染
- *       逻辑会直接触发编译失败。</li>
+ *   <li>{@link #draw} 按 sealed 行条目的四个页签子接口分派到空窍、肉身、流派、脑海四个绘制方法，每层都是无
+ *       {@code default} 分支的穷举 {@code switch}，确保新增行类型若漏写渲染逻辑会直接触发编译失败。</li>
  * </ul>
  */
 
@@ -117,6 +117,15 @@ final class InfoRowRenderer {
 
     static @Nullable ScreenRow draw(int indent, InfoModel.Entry entry) {
         return switch (entry) {
+            case InfoModel.ApertureEntry e -> drawAperture(indent, e);
+            case InfoModel.BodyEntry e -> drawBody(indent, e);
+            case InfoModel.PathEntry e -> drawPath(indent, e);
+            case InfoModel.MindEntry e -> drawMind(indent, e);
+        };
+    }
+
+    private static ScreenRow drawAperture(int indent, InfoModel.ApertureEntry entry) {
+        return switch (entry) {
             case InfoModel.ApertureIndex e ->
                     new ScreenRow(indent, ModDisplayText.formatApertureName(e.number()), null);
             case InfoModel.Blank ignored -> new ScreenRow(indent, Component.empty(), null);
@@ -134,12 +143,13 @@ final class InfoRowRenderer {
                     Component.literal(e.aperture().pressure() + "%"));
             case InfoModel.PathChoice e -> e.primary()
                     ? new ScreenRow(indent, formatLabel("primary_path"), ModDisplayText.formatPath(e.path()))
-                    : new ScreenRow(indent, formatLabel("secondary_path"),
-                    ModDisplayText.formatDetail(Component.translatable("guzhenren.screen.pick.hint"))
-                            .append(e.path() == null
-                                    ? ModDisplayText.formatNone().withStyle(ChatFormatting.DARK_GRAY)
-                                    : ModDisplayText.formatDetail(ModDisplayText.formatPath(e.path()))),
+                    : new ScreenRow(indent, formatLabel("secondary_path"), formatSecondaryPath(e),
                     new Click(e.aperture()));
+        };
+    }
+
+    private static ScreenRow drawBody(int indent, InfoModel.BodyEntry entry) {
+        return switch (entry) {
             case InfoModel.PhysiqueRow e -> new ScreenRow(indent, formatLabel("physique"),
                     ModDisplayText.formatPhysiqueValue(e.physique(), e.extremePhysique()));
             case InfoModel.RaceRow e -> formatNamed(indent, "race", e.race().getTranslationKey());
@@ -154,6 +164,16 @@ final class InfoRowRenderer {
                             .append(ModDisplayText.formatDetail(formatName(e.soul().getTier().getTranslationKey()))));
             case InfoModel.Lifespan e -> new ScreenRow(indent, formatLabel("lifespan"),
                     ModDisplayText.formatLifespan(e.lifespan(), e.age()));
+            case InfoModel.CapacityRow e -> new ScreenRow(indent, formatLabel("body_capacity"), formatCapacity(e));
+            case InfoModel.AttackRow e -> new ScreenRow(indent, formatLabel("attack"),
+                    Component.literal(ModDisplayText.formatAttackBonus(e.bonus())));
+            case InfoModel.CritRow e -> new ScreenRow(indent, formatLabel("crit_chance"),
+                    Component.literal(ModDisplayText.formatCritChance(e.chance())));
+        };
+    }
+
+    private static ScreenRow drawPath(int indent, InfoModel.PathEntry entry) {
+        return switch (entry) {
             case InfoModel.PathsHeader e ->
                     new ScreenRow(indent, formatLabel("path_marks"), e.empty() ? ModDisplayText.formatNone() : null);
             case InfoModel.EffectsHeader e ->
@@ -177,16 +197,15 @@ final class InfoRowRenderer {
                     ModDisplayText.formatStrengthLabel(formatName(e.branch().getTranslationKey()), e.totalJin()), null);
             case InfoModel.StrengthReadingRow e ->
                     new ScreenRow(indent, Component.empty(), null, null, formatReadings(e.readings()), false);
-            case InfoModel.CapacityRow e -> new ScreenRow(indent, formatLabel("body_capacity"),
-                    formatCapacity(e));
-            case InfoModel.AttackRow e -> new ScreenRow(indent, formatLabel("attack"),
-                    Component.literal(ModDisplayText.formatAttackBonus(e.bonus())));
-            case InfoModel.CritRow e -> new ScreenRow(indent, formatLabel("crit_chance"),
-                    Component.literal(ModDisplayText.formatCritChance(e.chance())));
             case InfoModel.WisdomPathAchieveHeader ignored ->
                     new ScreenRow(indent, formatLabel("wisdom_path_achieve"), null);
             case InfoModel.ThoughtTagRow e -> new ScreenRow(indent, formatName(e.tag().getTranslationKey()),
                     Component.literal(String.valueOf(e.amount())));
+        };
+    }
+
+    private static @Nullable ScreenRow drawMind(int indent, InfoModel.MindEntry entry) {
+        return switch (entry) {
             case InfoModel.BrillianceRow e -> new ScreenRow(indent, formatLabel("brilliance"),
                     formatName(e.brilliance().getTranslationKey()).append(ModDisplayText.formatDetail(
                             Component.translatable("guzhenren.display.brilliance_rate",
@@ -198,6 +217,13 @@ final class InfoRowRenderer {
     }
 
     private static MutableComponent formatName(String key) { return Component.translatable(key); }
+
+    private static Component formatSecondaryPath(InfoModel.PathChoice choice) {
+        return ModDisplayText.formatDetail(Component.translatable("guzhenren.screen.pick.hint"))
+                .append(choice.path() == null
+                        ? ModDisplayText.formatNone().withStyle(ChatFormatting.DARK_GRAY)
+                        : ModDisplayText.formatDetail(ModDisplayText.formatPath(choice.path())));
+    }
 
     private static Component formatCapacity(InfoModel.CapacityRow row) {
         MutableComponent text = Component.translatable("guzhenren.screen.capacity", row.total(), row.capacity());

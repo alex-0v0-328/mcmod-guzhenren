@@ -80,6 +80,12 @@ public final class ModEntityRenderers {
     private static final ResourceLocation WHITE_ELEPHANT = getTexture("white_elephant");
 
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        registerGuRenderers(event);
+        registerBeastRenderers(event);
+        registerMoveAndSoulRenderers(event);
+    }
+
+    private static void registerGuRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntityTypes.HOPE_GU_ENTITY.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.WHITE_BOAR_GU_ENTITY.get(),
                 context -> createBoarGuRenderer(context, WHITE_BOAR_GU));
@@ -95,6 +101,9 @@ public final class ModEntityRenderers {
                 context -> createCrashGuRenderer(context, CRASH_GU_GOLD));
         event.registerEntityRenderer(ModEntityTypes.CHARGING_CRASH_GU_5_ENTITY.get(),
                 context -> createCrashGuRenderer(context, CRASH_GU_AMETHYST));
+    }
+
+    private static void registerBeastRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntityTypes.WILD_BOAR.get(),
                 context -> new FixedTextureGeoRenderer<>(context, WILD_BOAR_MODEL, WILD_BOAR, 0.55F, false));
         event.registerEntityRenderer(ModEntityTypes.BROWN_BEAR.get(),
@@ -119,6 +128,9 @@ public final class ModEntityRenderers {
         event.registerEntityRenderer(ModEntityTypes.ELEPHANT.get(), context -> createElephantRenderer(context, ELEPHANT));
         event.registerEntityRenderer(ModEntityTypes.WHITE_ELEPHANT.get(),
                 context -> createElephantRenderer(context, WHITE_ELEPHANT));
+    }
+
+    private static void registerMoveAndSoulRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntityTypes.BEAST_PHANTOM.get(), BeastPhantomRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.TEST_TRADE_GU_IMMORTAL.get(),
                 context -> new HumanSoulGeoRenderer<>(context, SOUL_TRADER_MODEL, HumanSoulGeoRenderer.BLUE_TEXTURE));

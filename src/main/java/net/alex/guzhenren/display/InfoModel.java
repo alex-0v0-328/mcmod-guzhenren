@@ -56,9 +56,10 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>统一决定绘制哪些行、以何种顺序排列以及何时显示带「无」的占位标题，避免将占位标题紧挨着真实道痕[Path Marks]数字
  *       显示。</li>
- *   <li>{@code Entry} 采用 {@code sealed} 声明且不写 {@code permits}，所有行记录均定义在本文件内；面板渲染对其做穷尽
- *       {@code switch} 而不设 {@code default} 分支，新增行类型在补齐对应措辞前无法通过编译，因此禁止放宽 {@code Entry}
- *       的密封范围。</li>
+ *   <li>{@code Entry} 与按页签分区的四个子接口（{@link ApertureEntry}、{@link BodyEntry}、{@link PathEntry}、
+ *       {@link MindEntry}）均为 {@code sealed} 且不写 {@code permits}，所有行记录定义在本文件内并只实现其中一个子接口；
+ *       面板渲染先按子接口分派、再对子接口做穷尽 {@code switch} 而不设 {@code default} 分支，新增行类型在补齐对应措辞前
+ *       无法通过编译，因此禁止放宽任一层的密封范围。</li>
  *   <li>行记录均按值比较相等性，B 面板据此判断行未变化并复用上一帧缓存文本；因此 {@link StrengthReadingRow} 只保存读数
  *       记录而不直接携带无值相等性的 {@code Component}。</li>
  *   <li>{@link #buildPathRows} 按两段组织：流派段列出每条已显示流派的造诣与总道痕（不拆分来源），效果段依次列出具名成就
@@ -84,62 +85,80 @@ public final class InfoModel {
 
     public sealed interface Entry {}
 
+    public sealed interface ApertureEntry extends Entry {}
+
+    public sealed interface BodyEntry extends Entry {}
+
+    public sealed interface PathEntry extends Entry {}
+
+    public sealed interface MindEntry extends Entry {}
+
     //region Aperture [空窍]
-    public record ApertureIndex(int number, int index) implements Entry {}
+    public record ApertureIndex(int number, int index) implements ApertureEntry {}
 
-    public record Blank() implements Entry {}
+    public record Blank() implements ApertureEntry {}
 
-    public record Realm(Aperture aperture) implements Entry {}
+    public record Realm(Aperture aperture) implements ApertureEntry {}
 
-    public record Status(ApertureStatus status) implements Entry {}
+    public record Status(ApertureStatus status) implements ApertureEntry {}
 
-    public record TalentRow(Aperture aperture, boolean awakened) implements Entry {}
+    public record TalentRow(Aperture aperture, boolean awakened) implements ApertureEntry {}
 
-    public record Essence(Aperture aperture) implements Entry {}
+    public record Essence(Aperture aperture) implements ApertureEntry {}
 
-    public record Distilled(Aperture aperture) implements Entry {}
+    public record Distilled(Aperture aperture) implements ApertureEntry {}
 
-    public record Pressure(Aperture aperture) implements Entry {}
+    public record Pressure(Aperture aperture) implements ApertureEntry {}
 
-    public record PathChoice(boolean primary, int aperture, @Nullable GuPath path) implements Entry {}
+    public record PathChoice(boolean primary, int aperture, @Nullable GuPath path) implements ApertureEntry {}
     //endregion
 
     //region Body [肉身]
-    public record PhysiqueRow(@Nullable Physique physique, ExtremePhysique extremePhysique) implements Entry {}
+    public record PhysiqueRow(@Nullable Physique physique, ExtremePhysique extremePhysique) implements BodyEntry {}
 
-    public record RaceRow(Race race) implements Entry {}
+    public record RaceRow(Race race) implements BodyEntry {}
 
-    public record TendonRow(Tendon tendon) implements Entry {}
+    public record TendonRow(Tendon tendon) implements BodyEntry {}
 
-    public record BoneRow(Bone bone) implements Entry {}
+    public record BoneRow(Bone bone) implements BodyEntry {}
 
-    public record SkinRow(Skin skin) implements Entry {}
+    public record SkinRow(Skin skin) implements BodyEntry {}
 
-    public record FleshRow(Flesh flesh) implements Entry {}
+    public record FleshRow(Flesh flesh) implements BodyEntry {}
 
-    public record AppendageRow(Set<Appendage> appendages) implements Entry {}
+    public record AppendageRow(Set<Appendage> appendages) implements BodyEntry {}
 
-    public record Soul(SoulData soul) implements Entry {}
+    public record Soul(SoulData soul) implements BodyEntry {}
 
-    public record Lifespan(double lifespan, double age) implements Entry {}
+    public record Lifespan(double lifespan, double age) implements BodyEntry {}
 
-    public record PathsHeader(boolean empty) implements Entry {}
+    /** 总力量点[Strength Points]（永久与增幅合计，不含倍率），旁列承受力以及平时结算力量点超出承受力的点数（不超出时为 0）。 */
+    public record CapacityRow(int total, int capacity, int overload) implements BodyEntry {}
 
-    public record EffectsHeader(boolean empty) implements Entry {}
+    public record AttackRow(double bonus) implements BodyEntry {}
 
-    public record PathRow(GuPath path, GuAttainment attainment, PathMarks marks) implements Entry {}
+    /** 当前暴击率[Crit Chance]（0–1），只在持有兽力虚影流或人力钧力流时出现。 */
+    public record CritRow(float chance) implements BodyEntry {}
+    //endregion
 
-    public record EffectCategoryHeader(PathEffectCategory category) implements Entry {}
+    //region Path [流派]
+    public record PathsHeader(boolean empty) implements PathEntry {}
 
-    public record EffectCarrierRow(EffectCarrier carrier) implements Entry {}
+    public record EffectsHeader(boolean empty) implements PathEntry {}
 
-    public record PathEffectRow(PathEffect<?> effect, long secondsLeft) implements Entry {}
+    public record PathRow(GuPath path, GuAttainment attainment, PathMarks marks) implements PathEntry {}
 
-    public record StrengthPathAchieveHeader() implements Entry {}
+    public record EffectCategoryHeader(PathEffectCategory category) implements PathEntry {}
 
-    public record StrengthPathBranchRow(StrengthPathBranch branch, int totalJin) implements Entry {}
+    public record EffectCarrierRow(EffectCarrier carrier) implements PathEntry {}
 
-    public record StrengthReadingRow(List<StrengthReading> readings) implements Entry {}
+    public record PathEffectRow(PathEffect<?> effect, long secondsLeft) implements PathEntry {}
+
+    public record StrengthPathAchieveHeader() implements PathEntry {}
+
+    public record StrengthPathBranchRow(StrengthPathBranch branch, int totalJin) implements PathEntry {}
+
+    public record StrengthReadingRow(List<StrengthReading> readings) implements PathEntry {}
 
     /** 身体持有的一种力量：某兽族 {@code count} 头，或某人力单位 {@code count} 个。 */
     public sealed interface StrengthReading {}
@@ -151,29 +170,21 @@ public final class InfoModel {
     /** {@code unit} 只取 {@link HumanStrength#JIN} 或 {@link HumanStrength#JUN}，十倍、百倍种类并入其中。 */
     public record HumanReading(HumanStrength unit, int count) implements StrengthReading {}
 
-    public record TimePathAchieveHeader() implements Entry {}
+    public record TimePathAchieveHeader() implements PathEntry {}
 
-    public record TimeRateUpRow(int rate) implements Entry {}
+    public record TimeRateUpRow(int rate) implements PathEntry {}
 
-    /** 总力量点[Strength Points]（永久与增幅合计，不含倍率），旁列承受力以及平时结算力量点超出承受力的点数（不超出时为 0）。 */
-    public record CapacityRow(int total, int capacity, int overload) implements Entry {}
+    public record WisdomPathAchieveHeader() implements PathEntry {}
 
-    public record AttackRow(double bonus) implements Entry {}
-
-    /** 当前暴击率[Crit Chance]（0–1），只在持有兽力虚影流或人力钧力流时出现。 */
-    public record CritRow(float chance) implements Entry {}
-
-    public record WisdomPathAchieveHeader() implements Entry {}
-
-    public record ThoughtTagRow(ThoughtTag tag, long amount) implements Entry {}
+    public record ThoughtTagRow(ThoughtTag tag, long amount) implements PathEntry {}
     //endregion
 
     //region Mind [脑海]
-    public record BrillianceRow(Brilliance brilliance) implements Entry {}
+    public record BrillianceRow(Brilliance brilliance) implements MindEntry {}
 
-    public record MindHeader() implements Entry {}
+    public record MindHeader() implements MindEntry {}
 
-    public record MindRow(MindPoolType type, MindPool pool) implements Entry {}
+    public record MindRow(MindPoolType type, MindPool pool) implements MindEntry {}
     //endregion
 
     public static List<Row> buildApertureRows(Player player) {

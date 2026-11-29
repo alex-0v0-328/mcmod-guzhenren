@@ -54,45 +54,49 @@ public final class AwakeningPlaqueRenderer {
         ClientLevel level = minecraft.level;
         if (level == null) return;
 
-        Vec3 view = camera.getPosition();
         boolean drawn = false;
-        for (Player player : level.players()) {
-            AwakeningRitual ritual = AwakeningRitualService.get(player);
-            if (ritual == null || player == camera.getEntity() && !camera.isDetached()) continue;
-            AwakeningPlaque plaque = AwakeningPlaque.of(ritual);
-            int tick = (int) (level.getGameTime() - ritual.startTick());
-            if (plaque == null || !AwakeningTimeline.showsPlaque(tick, plaque.height())) continue;
-            Vec3 at = getAnchor(player, partialTick);
-            if (!isVisible(minecraft, player, at, view)) continue;
-
-            int height = plaque.height();
-            int rows = AwakeningTimeline.getUnfoldedRows(tick, height);
-            int top = (height - rows) / 2;
-            int bottom = Math.min(top + rows,
-                    height - AwakeningTimeline.getShatteredRows(tick) * AwakeningTimeline.SHATTER_BLOCK);
-            if (bottom <= top) continue;
-
-            TextureAtlasSprite sprite = minecraft.getGuiSprites().getSprite(plaque.sprite());
-            pose.pushPose();
-            pose.translate(at.x - view.x, at.y - view.y, at.z - view.z);
-            pose.mulPose(camera.rotation());
-            pose.scale(BLOCKS_PER_PIXEL, -BLOCKS_PER_PIXEL, BLOCKS_PER_PIXEL);
-            drawPlaque(pose.last().pose(), sprite, height, top, bottom);
-            pose.popPose();
-
-            int offset = AwakeningTimeline.getSheenOffset(tick, AwakeningPlaque.WIDTH + height - 1);
-            if (offset >= 0) {
-                Vec3 lifted = at.subtract(view).subtract(new Vec3(camera.getLookVector()).scale(SHEEN_LIFT));
-                pose.pushPose();
-                pose.translate(lifted.x, lifted.y, lifted.z);
-                pose.mulPose(camera.rotation());
-                pose.scale(BLOCKS_PER_PIXEL, -BLOCKS_PER_PIXEL, BLOCKS_PER_PIXEL);
-                drawSheen(pose.last().pose(), AwakeningPlaque.getHighlight(sprite), height, top, bottom, offset);
-                pose.popPose();
-            }
-            drawn = true;
-        }
+        for (Player player : level.players()) drawn |= renderPlayer(pose, camera, partialTick, minecraft, player);
         if (drawn) BUFFERS.endBatch();
+    }
+
+    private static boolean renderPlayer(PoseStack pose, Camera camera, float partialTick, Minecraft minecraft,
+                                        Player player) {
+        AwakeningRitual ritual = AwakeningRitualService.get(player);
+        if (ritual == null || player == camera.getEntity() && !camera.isDetached()) return false;
+        AwakeningPlaque plaque = AwakeningPlaque.of(ritual);
+        int tick = (int) (player.level().getGameTime() - ritual.startTick());
+        if (plaque == null || !AwakeningTimeline.showsPlaque(tick, plaque.height())) return false;
+        Vec3 view = camera.getPosition();
+        Vec3 at = getAnchor(player, partialTick);
+        if (!isVisible(minecraft, player, at, view)) return false;
+
+        int height = plaque.height();
+        int rows = AwakeningTimeline.getUnfoldedRows(tick, height);
+        int top = (height - rows) / 2;
+        int bottom = Math.min(top + rows,
+                height - AwakeningTimeline.getShatteredRows(tick) * AwakeningTimeline.SHATTER_BLOCK);
+        if (bottom <= top) return false;
+
+        TextureAtlasSprite sprite = minecraft.getGuiSprites().getSprite(plaque.sprite());
+        Vec3 offsetFromView = at.subtract(view);
+        pushFacingCamera(pose, camera, offsetFromView);
+        drawPlaque(pose.last().pose(), sprite, height, top, bottom);
+        pose.popPose();
+
+        int offset = AwakeningTimeline.getSheenOffset(tick, AwakeningPlaque.WIDTH + height - 1);
+        if (offset >= 0) {
+            pushFacingCamera(pose, camera, offsetFromView.subtract(new Vec3(camera.getLookVector()).scale(SHEEN_LIFT)));
+            drawSheen(pose.last().pose(), AwakeningPlaque.getHighlight(sprite), height, top, bottom, offset);
+            pose.popPose();
+        }
+        return true;
+    }
+
+    private static void pushFacingCamera(PoseStack pose, Camera camera, Vec3 offset) {
+        pose.pushPose();
+        pose.translate(offset.x, offset.y, offset.z);
+        pose.mulPose(camera.rotation());
+        pose.scale(BLOCKS_PER_PIXEL, -BLOCKS_PER_PIXEL, BLOCKS_PER_PIXEL);
     }
 
     public static boolean isVisible(@NotNull Minecraft minecraft, @NotNull Player player, @NotNull Vec3 at,

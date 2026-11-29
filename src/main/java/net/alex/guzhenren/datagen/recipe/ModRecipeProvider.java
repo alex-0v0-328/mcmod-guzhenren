@@ -56,6 +56,12 @@ public class ModRecipeProvider extends RecipeProvider {
 
     @Override
     protected void buildRecipes(@NotNull RecipeOutput output) {
+        addRankTwoRefinements(output);
+        addRankFourRefinements(output);
+        addCookingAndCrafting(output);
+    }
+
+    private static void addRankTwoRefinements(RecipeOutput output) {
         addRefinement(output, ModItems.FOUR_FLAVORS_LIQUOR_WORM_2, 1L, 1L, 50, List.of(16, 16, 16, 16),
                 Map.of('s', GuIngredient.of(ModItems.SOUR_LIQUOR.get(), 1),
                         'b', GuIngredient.of(ModItems.BITTER_LIQUOR.get(), 1),
@@ -67,25 +73,6 @@ public class ModRecipeProvider extends RecipeProvider {
                 "bg.gh",
                 ".....",
                 " .w. ");
-
-        addRefinement(output, ModItems.ALL_OUT_EFFORT_GU_4, 100L, 3L, 30, List.of(64, 64, 64, 64),
-                Map.of('I', GuIngredient.of(Items.IRON_BLOCK, 4),
-                        'B', GuIngredient.of(Items.GOLD_BLOCK, 2),
-                        'A', GuIngredient.of(ModItems.ALL_OUT_EFFORT_GU_3.get(), 1)),
-                " .I. ",
-                "B...B",
-                "I.A.I",
-                "B...B",
-                " .I. ");
-
-        addRefinement(output, ModItems.HABITUAL_STRENGTH_GU_4, 100L, 3L, 30, List.of(64, 64, 64, 64),
-                Map.of('R', GuIngredient.of(Items.RABBIT_FOOT, 1),
-                        'S', GuIngredient.of(ModItems.STORE_STRENGTH_GU_3.get(), 1)),
-                " .R. ",
-                ".....",
-                "R.S.R",
-                ".....",
-                " .R. ");
 
         addRefinement(output, ModItems.WHITE_JADE_GU_2, 1L, 1L, 40, List.of(16, 16, 16, 16),
                 Map.of('b', GuIngredient.of(ModItems.WHITE_BOAR_GU_1.get(), 1)),
@@ -104,7 +91,30 @@ public class ModRecipeProvider extends RecipeProvider {
                 ".LML.",
                 ".....",
                 " ... ");
+    }
 
+    private static void addRankFourRefinements(RecipeOutput output) {
+        addRefinement(output, ModItems.ALL_OUT_EFFORT_GU_4, 100L, 3L, 30, List.of(64, 64, 64, 64),
+                Map.of('I', GuIngredient.of(Items.IRON_BLOCK, 4),
+                        'B', GuIngredient.of(Items.GOLD_BLOCK, 2),
+                        'A', GuIngredient.of(ModItems.ALL_OUT_EFFORT_GU_3.get(), 1)),
+                " .I. ",
+                "B...B",
+                "I.A.I",
+                "B...B",
+                " .I. ");
+
+        addRefinement(output, ModItems.HABITUAL_STRENGTH_GU_4, 100L, 3L, 30, List.of(64, 64, 64, 64),
+                Map.of('R', GuIngredient.of(Items.RABBIT_FOOT, 1),
+                        'S', GuIngredient.of(ModItems.STORE_STRENGTH_GU_3.get(), 1)),
+                " .R. ",
+                ".....",
+                "R.S.R",
+                ".....",
+                " .R. ");
+    }
+
+    private static void addCookingAndCrafting(RecipeOutput output) {
         addSmelting(output, ModItems.ROUGH_JADE, ModItems.JADE, 0.7F);
         addSmelting(output, ModItems.ROUGH_JADEITE, ModItems.JADEITE, 0.7F);
 

@@ -2,6 +2,7 @@ package net.alex.guzhenren.client.vfx;
 
 import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.lowdragmc.photon.client.fx.FXRuntime;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.alex.guzhenren.Guzhenren;
@@ -115,6 +116,29 @@ public final class HopeGuEffectEvents {
     }
 
     private static void emitPlaqueSparks(Player player, int height, int tick) {
+        int[] points = getSparkPoints(height, tick);
+        if (points.length == 0) return;
+
+        Minecraft minecraft = Minecraft.getInstance();
+        Camera camera = minecraft.gameRenderer.getMainCamera();
+        long gameTime = player.level().getGameTime();
+        if (player == camera.getEntity() && !camera.isDetached()) {
+            for (int i = 0; i < points.length; i += 2) {
+                AwakeningHud.INSTANCE.addSpark(points[i], points[i + 1], height, gameTime);
+            }
+            return;
+        }
+        if (!AwakeningPlaqueRenderer.isVisible(minecraft, player, AwakeningPlaqueRenderer.getAnchor(player, 1.0F),
+                camera.getPosition())) {
+            return;
+        }
+        for (int i = 0; i < points.length; i += 2) {
+            HopeGuParticles.play(HopeGuParticles.spark(), player.level(),
+                    AwakeningPlaqueRenderer.getPixelPosition(player, camera, points[i], points[i + 1], height));
+        }
+    }
+
+    private static int[] getSparkPoints(int height, int tick) {
         int[] points = new int[4];
         int count = 0;
         int rows = AwakeningTimeline.getUnfoldedRows(tick, height);
@@ -135,25 +159,7 @@ public final class HopeGuEffectEvents {
             points[count++] = AwakeningPlaque.WIDTH - block / 2;
             points[count++] = middle;
         }
-        if (count == 0) return;
-
-        Minecraft minecraft = Minecraft.getInstance();
-        Camera camera = minecraft.gameRenderer.getMainCamera();
-        long gameTime = player.level().getGameTime();
-        if (player == camera.getEntity() && !camera.isDetached()) {
-            for (int i = 0; i < count; i += 2) {
-                AwakeningHud.INSTANCE.addSpark(points[i], points[i + 1], height, gameTime);
-            }
-            return;
-        }
-        if (!AwakeningPlaqueRenderer.isVisible(minecraft, player, AwakeningPlaqueRenderer.getAnchor(player, 1.0F),
-                camera.getPosition())) {
-            return;
-        }
-        for (int i = 0; i < count; i += 2) {
-            HopeGuParticles.play(HopeGuParticles.spark(), player.level(),
-                    AwakeningPlaqueRenderer.getPixelPosition(player, camera, points[i], points[i + 1], height));
-        }
+        return Arrays.copyOf(points, count);
     }
 
     private static void stop(EntityEffectExecutor executor, boolean force) {

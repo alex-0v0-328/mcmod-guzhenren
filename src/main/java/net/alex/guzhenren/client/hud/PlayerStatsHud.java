@@ -105,8 +105,25 @@ public final class PlayerStatsHud {
 
     //region Layout [布局]
     private static Layout build(Key key, Font font) {
+        Aperture primary = key.data().getPrimary();
+        List<Pool> pools = getPools(key);
+        int barWidth = getBarWidth(font, pools);
+        List<Row> rows = getRows(font, pools, barWidth);
+
+        Component title = ModDisplayText.formatRealmTitle(primary);
+        int lifespanY = ROWS_TOP + rows.size() * ROW_PITCH + 1;
+        Component lifespan = Component.translatable("guzhenren.hud.lifespan",
+                ModDisplayText.formatHudLifespan(key.body()));
+        Component pressure = key.seconds() == NO_COUNTDOWN ? null
+                : Component.translatable("guzhenren.hud.aperture_pressure_cooldown", primary.pressure(),
+                ModDisplayText.formatClock(key.seconds()));
+        return new Layout(barWidth, rows, title, ModDisplayText.formatHudAptitude(primary, key.body()),
+                LEFT + font.width(title) + font.width(HEADER_GAP), lifespan, lifespanY, pressure,
+                lifespanY + LINE_PITCH);
+    }
+
+    private static List<Pool> getPools(Key key) {
         ApertureData data = key.data();
-        Aperture primary = data.getPrimary();
         List<Pool> pools = new ArrayList<>();
         for (int i = 0; data.hasAperture() && i < data.count(); i++) {
             Aperture pool = data.get(i);
@@ -118,38 +135,27 @@ public final class PlayerStatsHud {
         }
         SoulData soul = key.soul();
         pools.add(new Pool(soul.currentSoul(), 0L, soul.maxSoul(), ModPalette.SOUL, ModPalette.SOUL, ModPalette.SOUL));
+        return pools;
+    }
 
+    private static int getBarWidth(Font font, List<Pool> pools) {
         int textWidth = font.width(ModDisplayText.formatHudPool(WIDEST_ESSENCE, WIDEST_ESSENCE));
-        List<String> numbers = new ArrayList<>(pools.size());
-        for (Pool pool : pools) {
-            String number = ModDisplayText.formatHudPool(pool.amount(), pool.max());
-            numbers.add(number);
-            textWidth = Math.max(textWidth, font.width(number));
-        }
-        int barWidth = textWidth + TEXT_ROOM;
-        int track = barWidth - 2;
+        for (Pool pool : pools) textWidth = Math.max(textWidth, font.width(pool.number()));
+        return textWidth + TEXT_ROOM;
+    }
 
+    private static List<Row> getRows(Font font, List<Pool> pools, int barWidth) {
+        int track = barWidth - 2;
         List<Row> rows = new ArrayList<>(pools.size());
         int y = ROWS_TOP;
-        for (int i = 0; i < pools.size(); i++) {
-            Pool pool = pools.get(i);
-            String number = numbers.get(i);
+        for (Pool pool : pools) {
+            String number = pool.number();
             rows.add(new Row(y, fill(pool.amount(), pool.max(), track), fill(pool.refined(), pool.max(), track),
                     pool.fill(), pool.deep(), pool.crest(), number,
                     LEFT + (barWidth - font.width(number) + 1) / 2));
             y += ROW_PITCH;
         }
-
-        Component title = ModDisplayText.formatRealmTitle(primary);
-        int lifespanY = y + 1;
-        Component lifespan = Component.translatable("guzhenren.hud.lifespan",
-                ModDisplayText.formatHudLifespan(key.body()));
-        Component pressure = key.seconds() == NO_COUNTDOWN ? null
-                : Component.translatable("guzhenren.hud.aperture_pressure_cooldown", primary.pressure(),
-                ModDisplayText.formatClock(key.seconds()));
-        return new Layout(barWidth, rows, title, ModDisplayText.formatHudAptitude(primary, key.body()),
-                LEFT + font.width(title) + font.width(HEADER_GAP), lifespan, lifespanY, pressure,
-                lifespanY + LINE_PITCH);
+        return rows;
     }
 
     /** 填充列数：0 至 {@code track}，有余量时至少 1 列。 */
@@ -197,7 +203,10 @@ public final class PlayerStatsHud {
 
     private record Key(ApertureData data, BodyData body, SoulData soul, long seconds) {}
 
-    private record Pool(long amount, long refined, long max, int fill, int deep, int crest) {}
+    private record Pool(long amount, long refined, long max, int fill, int deep, int crest) {
+
+        String number() { return ModDisplayText.formatHudPool(amount, max); }
+    }
 
     private record Row(int y, int filled, int refined, int fill, int deep, int crest, String number, int textX) {}
 

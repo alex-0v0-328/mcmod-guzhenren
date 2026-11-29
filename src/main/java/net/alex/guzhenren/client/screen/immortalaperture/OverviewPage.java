@@ -172,6 +172,13 @@ final class OverviewPage extends PanelPage {
 
     @Override
     protected void texts(GuiGraphics graphics, int x, int y, int mouseX, int mouseY) {
+        drawSummary(graphics);
+        drawPeople(graphics);
+        Widgets.label(graphics, font(), Component.translatable(UI + "expel_outsiders"), outsidersX(),
+                outsidersY(), OUTSIDERS_W, OUTSIDERS_H, Widgets.Look.DANGER, true);
+    }
+
+    private void drawSummary(GuiGraphics graphics) {
         OverviewPart.Section data = data();
         Widgets.title(graphics, font(), Component.translatable(UI + "summary"), Component.empty(), columnX,
                 InfoPage.CONTENT_TOP, columnW);
@@ -186,7 +193,9 @@ final class OverviewPage extends PanelPage {
         for (int i = 0; i < values.length; i++) {
             Widgets.statText(graphics, font(), statLabel(i), values[i], statX(i), statY(i), STAT_H);
         }
+    }
 
+    private void drawPeople(GuiGraphics graphics) {
         List<WhitelistEntry> players = players();
         long outsiders = players.stream().filter(OverviewPage::outsider).count();
         Widgets.title(graphics, font(), Component.translatable(UI + "present"),
@@ -210,8 +219,6 @@ final class OverviewPage extends PanelPage {
                         EXPEL_W, Widgets.GHOST_H, Widgets.Look.GHOST, true);
             }
         }
-        Widgets.label(graphics, font(), Component.translatable(UI + "expel_outsiders"), outsidersX(),
-                outsidersY(), OUTSIDERS_W, OUTSIDERS_H, Widgets.Look.DANGER, true);
     }
 
     @Override

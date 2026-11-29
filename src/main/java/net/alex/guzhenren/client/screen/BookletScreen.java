@@ -213,13 +213,20 @@ public final class BookletScreen extends Screen {
         int y = topPos + BookletLayout.TOP;
         graphics.fill(x, y, x + BookletLayout.AREA_WIDTH, y + BookletLayout.AREA_HEIGHT, PAPER);
 
-        ItemStack hovered = ItemStack.EMPTY;
+        ItemStack hoveredCell = renderGrid(graphics, shown, mouseX, mouseY);
+        ItemStack hoveredResult = renderResult(graphics, shown, x, mouseX, mouseY);
+        ItemStack hovered = hoveredResult.isEmpty() ? hoveredCell : hoveredResult;
+        if (!hovered.isEmpty()) graphics.renderTooltip(font, hovered, mouseX, mouseY);
+    }
+
+    private ItemStack renderGrid(GuiGraphics graphics, GuRecipe shown, int mouseX, int mouseY) {
         for (int row = 0; row < GuRecipe.GRID_ROWS; row++) {
             for (int col = 0; col < GuRecipe.GRID_COLS; col++) {
                 if (GuRecipe.getSlotAt(row, col) < 0) continue;
                 graphics.renderOutline(getCellX(col), getCellY(row), GRID_CELL, GRID_CELL, CELL_RULE);
             }
         }
+        ItemStack hovered = ItemStack.EMPTY;
         for (int n = 0; n < shown.ingredients().size(); n++) {
             GuIngredient need = shown.ingredients().get(n);
             List<Integer> cells = shown.slots().get(n);
@@ -236,7 +243,10 @@ public final class BookletScreen extends Screen {
                 if (Widgets.isOver(mouseX, mouseY, cellX, cellY, GRID_CELL, GRID_CELL)) hovered = stack;
             }
         }
+        return hovered;
+    }
 
+    private ItemStack renderResult(GuiGraphics graphics, GuRecipe shown, int x, int mouseX, int mouseY) {
         ItemStack result = RecipeGhosts.getResult(shown);
         int room = BookletLayout.AREA_WIDTH - 2 - 16 - 4;
         FormattedCharSequence name = Language.getInstance().getVisualOrder(
@@ -247,9 +257,7 @@ public final class BookletScreen extends Screen {
         graphics.renderItem(result, resultX, resultY);
         graphics.drawString(font, name, resultX + ITEM_SIZE + NAME_GAP, resultY + (ITEM_SIZE - font.lineHeight) / 2 + 1,
                 INK, false);
-        if (Widgets.isOver(mouseX, mouseY, resultX, resultY, ITEM_SIZE, ITEM_SIZE)) hovered = result;
-
-        if (!hovered.isEmpty()) graphics.renderTooltip(font, hovered, mouseX, mouseY);
+        return Widgets.isOver(mouseX, mouseY, resultX, resultY, ITEM_SIZE, ITEM_SIZE) ? result : ItemStack.EMPTY;
     }
 
     private int getCellX(int col) { return leftPos + GRID_X + col * GRID_PITCH; }
