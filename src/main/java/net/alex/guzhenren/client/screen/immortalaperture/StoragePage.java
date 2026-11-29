@@ -36,6 +36,8 @@ import org.jetbrains.annotations.Nullable;
  *       滚动与连点不丢步；回来之前列表按手上那窗条目先挪，窗外的行留空。</li>
  *   <li>列表行数随窗口高（{@value #MIN_ROWS} 到 {@value #MAX_ROWS} 行，不超过服务端一窗 {@value StorageBrowser#PAGE_SIZE}
  *       条）。</li>
+ *   <li>本文件有意略超 300 行：{@code PanelPage} 的画图、写字、物品、悬停、点击、滚轮各钩子都要同时照顾元石栏、列表与背包
+ *       卡，它们共用一套几何与「待回」状态，按卡拆开只会互相转发坐标。</li>
  * </ul>
  */
 

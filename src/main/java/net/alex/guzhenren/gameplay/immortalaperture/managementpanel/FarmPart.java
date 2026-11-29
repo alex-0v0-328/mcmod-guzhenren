@@ -34,11 +34,14 @@ import org.jetbrains.annotations.NotNull;
  *   <li>{@link Plan} 经 {@link FieldPlans}（选址复判与队列）；{@link PlanMany} 是开垦工具拖框，客户端只交它预判合格的区块，
  *       服务端逐块复判，不合格的跳过并报第一条原因。</li>
  *   <li>选中田的操作都带区块列表（至多 {@value #LIMIT} 个，服务端按账重找，不是田的跳过）：{@link Sow} 种植：给能种的田
- *       （{@link FarmWork#accepts}，田里没有别的作物）定作物并补满空格，{@link Uproot} 清除作物并重置为未选，{@link Retype} 改土质（改蛊植田先按所选普通田合计扣腐泥冻土，不够一块都
- *       不改），{@link Ripen} 骨粉催熟（{@link FarmWork#ripen}），{@link HarvestFields} 只收所选，{@link Clear} 拆田并取消
- *       所选规划；{@link Harvest} 是地图左上「一键收获」，收全部田。</li>
+ *       （{@link FarmWork#accepts}，田里没有别的作物）定作物并补满空格，{@link Uproot} 清除作物并重置为未选，
+ *       {@link Retype} 改土质（改蛊植田先按所选普通田合计扣腐泥冻土，不够一块都不改），{@link Ripen} 骨粉催熟
+ *       （{@link FarmWork#ripen}），{@link HarvestFields} 只收所选，{@link Clear} 拆田并取消所选规划；{@link Harvest} 是地
+ *       图左上「一键收获」，收全部田。</li>
  *   <li>规则都在 {@link FarmWork}；托管每轮至多 {@value FarmRules#HOSTING_FIELDS} 块田，结果记进 {@link FarmState}，页面显示下一
  *       轮倒计时与上一轮结果。</li>
+ *   <li>本文件有意略超 300 行：田的十个操作（含 {@link MoveField}）要与种植行同处一个面板段登记（面板按面板段编码操作），
+ *       拆出去反而多一层转发。</li>
  * </ul>
  */
 

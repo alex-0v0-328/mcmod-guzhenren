@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>主手握持已炼化月刃蛊（{@link #asBladeGu}）时的原地催动由 {@link #drive(ServerPlayer, String, int)} 统一接管：客
  *       户端轮盘发送杀招 ID 以切换开关，右键轻点发送 {@link #PLAIN}（空串，表示普通催动或施放当前已开启的杀招），服务端
  *       对所有条件全量复验。</li>
- *   <li>玩家仅能使用已习得的杀招（{@link #knows}，当前开启 אך已遗忘的杀招在 {@link #getActive} 中亦视为
+ *   <li>玩家仅能使用已习得的杀招（{@link #knows}，当前开启但已遗忘的杀招在 {@link #getActive} 中亦视为
  *       {@code null}）：阅读杀招书（{@link KillingMoveBookItem}）调用 {@link #learn}（已学会时返回 {@code false}）将杀
  *       招 ID 写入 {@code KillingMoveData}，未开启死亡不掉落时随死亡清空；{@link #listUsable} 按总表顺序返回由指定主蛊
  *       主导、玩家已习得且随身或空窍存储中备有辅蛊的杀招列表。</li>
@@ -62,8 +62,8 @@ import org.jetbrains.annotations.Nullable;
  *       栈快照列表 {@link Used}（主蛊在前；若蛊虫因本次催动耗尽则 {@link Used#spent} 为 {@code true} 并保留计费前快照，
  *       辅蛊仅付真元不会耗尽）；普通月刃催动或仅切换开关时返回 {@code null}。</li>
  *   <li>可变静态字段 {@code driving} 与 {@code aiming} 仅作为服务端主线程单次 {@link #drive} 调用栈内的临时上下文，均在
- *       {@code try/finally} 中当场清空，绝不跨 tick 留存；本类有意超过 300 行：习得、检索、瞄准复验、开关与驱动共用上述
- *       上下文及辅蛊查找逻辑，集中维护更安全。</li>
+ *       {@code try/finally} 中当场清空，绝不跨 tick 留存；习得、检索、瞄准复验、开关与驱动共用上述上下文及辅蛊查找逻辑，
+ *       故集中在本类。</li>
  * </ul>
  */
 
