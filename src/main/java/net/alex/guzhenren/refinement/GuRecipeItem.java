@@ -33,9 +33,10 @@ import org.jetbrains.annotations.Nullable;
  *   <li>右键单点（{@link GuItem#TAP_TICKS} 内松开）在客户端打开蛊方图册；未学会时按住研读，满
  *       {@link GuRecipeKnowledge#getStudyTicks} 后服务端学会，进度条由客户端 {@code ChargeHud} 画；已学会则按下即开图
  *       册，不再研读。书永不消耗，研读不要求开窍。</li>
- *   <li>客户端回调捆成一个 {@link ClientHooks}，经 {@link #hookClient} 在客户端初始化时注入一次（再注入即抛错），隔离
- *       客户端类；未注入时（专用服务端）为空操作 {@code ClientHooks.NONE}，名称经 {@link ServerLifecycleHooks} 查服务端
- *       配方。这个钩子是本类唯一的可变静态字段。</li>
+ *   <li>客户端回调捆成一个 {@link ClientHooks}（{@code reader} 打开蛊方图册，{@code lookup} 按 ID 查客户端配方，
+ *       {@code ids} 列客户端全部蛊方），经 {@link #hookClient} 在客户端初始化时注入一次（再注入即抛错），隔离客户端类；
+ *       未注入时（专用服务端）为空操作 {@code ClientHooks.NONE}，名称经 {@link ServerLifecycleHooks} 查服务端配方。这个
+ *       钩子是本类唯一的可变静态字段。</li>
  *   <li>⚠ 物品名需要产物，产物要查配方表：服务端线程查服务器，其余线程查客户端世界；两边都查不到时只显示「蛊方」。
  *       </li>
  * </ul>
@@ -148,7 +149,6 @@ public final class GuRecipeItem extends Item {
     }
     //endregion
 
-    /** 客户端回调：{@code reader} 打开蛊方图册，{@code lookup} 按 ID 查客户端配方，{@code ids} 列客户端全部蛊方。 */
     public record ClientHooks(@NotNull Consumer<ResourceLocation> reader,
                               @NotNull Function<ResourceLocation, Optional<GuRecipe>> lookup,
                               @NotNull Supplier<List<ResourceLocation>> ids) {

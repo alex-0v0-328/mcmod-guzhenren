@@ -49,8 +49,8 @@ import org.jetbrains.annotations.Nullable;
  *       文字；因开关裁剪区域会主动冲刷批次，外框与内容各自独立成批。</li>
  *   <li>空窍存储与炼蛊界面作为本界面的子界面，按 Esc 会退回本面板；以这种方式返回打开的面板会吞掉 Esc 直到松开，确
  *       保连续按住或重复按键一次只退一级。</li>
- *   <li>本文件有意超过 300 行：页签、信息行、滚动条与分栏计算属于同一套响应式布局，缩放窗口时读取同一组边界变量
- *       （{@code edgeLeft}、{@code edgeRight}、{@code tabLeft}）。</li>
+ *   <li>本文件有意超过 300 行：页签（{@code Tab}）、分栏（{@code Columns}）、分段（{@code Band}）与滚动条同属一套响应
+ *       式布局，每帧先算出一份 {@code Content}，三道绘制、悬停提示与点击都读它，拆开只会互相转发这份布局。</li>
  * </ul>
  */
 

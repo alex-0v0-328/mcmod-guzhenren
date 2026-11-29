@@ -38,12 +38,17 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 /**
- * 主代码架构规则：分层向下（{@link #LAYERS_ABOVE}，字节码看不见的内联常量由 {@code SourceLayersTest} 按 import 补查）；
- * 仅客户端专用代码引用客户端代码，{@code client} 包事件订阅者只在客户端注册（{@code value = Dist.CLIENT}），仅 mixin 引用
- * mixin；共用蛊物品基类低于凡蛊；空窍[Aperture]压力爆炸坑低于空窍其余部分，仙窍[Immortal Aperture]自下而上为状态、地图管线、占地规则、功能、管理面板、组装（根包），
- * 各层只依赖更低的层、子包无环，客户端不读服务端运行类，地图纯渲染不认地图页与面板外壳；顶层包无环，不计注册枢纽（{@code registry}
- * 与根包类）；二级包亦无环，另不计记录门面
- * {@code gameplay.data}；本命蛊[Vital Gu]绑定唯一读写入口。
+ * 主代码架构规则：分层向下、两端隔离、各包无环。
+ * <ul>
+ *   <li>分层向下见 {@link #LAYERS_ABOVE}；字节码看不见的内联常量由 {@code SourceLayersTest} 按 import 补查。</li>
+ *   <li>仅客户端专用代码引用客户端代码，{@code client} 包事件订阅者只在客户端注册（{@code value = Dist.CLIENT}）；仅 mixin
+ *       引用 mixin。</li>
+ *   <li>共用蛊物品基类低于凡蛊；空窍[Aperture]压力爆炸坑低于空窍其余部分。</li>
+ *   <li>仙窍[Immortal Aperture]自下而上为状态、地图管线、占地规则、功能、管理面板、组装（根包），各层只依赖更低的层、
+ *       子包无环；客户端不读服务端运行类，地图纯渲染不认地图页与面板外壳。</li>
+ *   <li>顶层包无环，不计注册枢纽（{@code registry} 与根包类）；二级包亦无环，另不计记录门面 {@code gameplay.data}。</li>
+ *   <li>本命蛊[Vital Gu]绑定唯一读写入口。</li>
+ * </ul>
  */
 @AnalyzeClasses(packages = "net.alex.guzhenren", importOptions = ArchitectureTest.MainOutputOnly.class)
 class ArchitectureTest {
