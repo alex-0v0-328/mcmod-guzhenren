@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>与 {@link ItemRegistrar} 同构：{@link #effect} 创建 {@link EffectBuilder}，由 {@link EffectBuilder#register}
  *       将工厂注册到包装的 {@code DeferredRegister<MobEffect>} 并按注册顺序写入 {@link Entry} 列表；{@link #of} 为每个
  *       {@code DeferredRegister} 维护唯一实例。</li>
- *   <li>⚠ 下游只读登记条目，不再有手写效果译名或图标对照段；同一效果在别处重复写译名会使语言 provider 因重复键抛异常。</li>
+ *   <li>⚠ 效果的名称与图标只在本链声明；在别处再写同一效果的译名会使语言 provider 因重复键抛异常。</li>
  * </ul>
  */
 

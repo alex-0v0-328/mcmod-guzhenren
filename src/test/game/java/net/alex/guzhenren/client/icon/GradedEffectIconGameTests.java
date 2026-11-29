@@ -1,5 +1,7 @@
 package net.alex.guzhenren.client.icon;
 
+import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
+
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.registry.builder.EffectIconSpec;
 import net.minecraft.gametest.framework.GameTest;
@@ -8,7 +10,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 
 @GameTestHolder(Guzhenren.MOD_ID)
 @PrefixGameTestTemplate(false)

@@ -10,8 +10,8 @@ import net.alex.guzhenren.effect.timed.FlowerBoarGuEffect;
 import net.alex.guzhenren.effect.timed.HardshipStrengthGuEffect;
 import net.alex.guzhenren.effect.timed.MaliciousThoughtGuEffect;
 import net.alex.guzhenren.effect.timed.StrengthQiGuEffect;
-import net.alex.guzhenren.effect.timed.WatchGuEffect;
 import net.alex.guzhenren.effect.timed.VitalityLeafGuEffect;
+import net.alex.guzhenren.effect.timed.WatchGuEffect;
 import net.alex.guzhenren.registry.builder.EffectIconSpec;
 import net.alex.guzhenren.registry.builder.EffectRegistrar;
 import net.minecraft.core.Holder;
@@ -46,6 +46,7 @@ public final class ModEffects {
             DeferredRegister.create(Registries.MOB_EFFECT, Guzhenren.MOD_ID);
     private static final EffectRegistrar EFFECTS = EffectRegistrar.of(MOB_EFFECTS);
     static final int EFFECT_COLOR = 0xFFFFFF;
+
     //region Time Path [宙道]
     public static final DeferredHolder<MobEffect, WatchGuEffect> SECOND_WATCH_GU = EFFECTS.effect(
             "second_watch_gu", () -> new WatchGuEffect(MobEffectCategory.BENEFICIAL, EFFECT_COLOR, 2, 2))
