@@ -16,11 +16,10 @@ import net.neoforged.neoforge.common.Tags;
  * {@code ModItems} 保持一致）；其中 {@link #INGOTS_STEEL} 与 {@link #STORAGE_BLOCKS_STEEL} 复用 {@code c:} 通用约定标
  * 签，使其他模组的钢同样可用于喂养钢筋蛊[Steel Tendon Gu]。
  * <ul>
- *   <li>喂食标签的默认成员紧贴键声明：{@link #feed} 收单个物品，{@link #feedTag} 收另一个标签，按声明顺序登记为
- *       {@link Feed} 供 {@code ModItemTagsProvider} 遍历；本模组物品自身的标签归属仍在 {@code ModItems} 注册链的
- *       {@code tag} 上声明，只用 {@link #key} 的标签全部成员都来自那里。</li>
- *   <li>⚠ 成员一律包成 {@code Supplier}：本类与 {@code ModItems} 互相引用，类初始化不得触碰 {@code Items} 或
- *       {@code ModItems}，L1 测试也要能在不启动注册表的情况下加载本类。</li>
+ *   <li>本模组物品在 {@code ModItems} 注册链的 {@code tag} 上声明标签归属；原版或外部食物在键旁用 {@link #feed}（单个
+ *       物品）或 {@link #feedTag}（另一个标签）声明，按声明顺序登记为 {@link Feed} 供 provider 遍历。</li>
+ *   <li>⚠ 成员一律包成 {@code Supplier}：类初始化不得触碰 {@code Items}，L1 测试也要能在不启动注册表的情况下加载本
+ *       类。</li>
  * </ul>
  */
 
@@ -56,7 +55,7 @@ public final class ModItemTags {
     //endregion
 
     //region Moon Path [月道]
-    public static final TagKey<Item> MOONLIGHT_FEED = feed("moonlight_feed", () -> ModItems.MOON_ORCHID_PETALS.get());
+    public static final TagKey<Item> MOONLIGHT_FEED = key("moonlight_feed");
     //endregion
 
     //region Strength Path [力道]
@@ -82,7 +81,7 @@ public final class ModItemTags {
     //endregion
 
     //region Blood Path [血道]
-    public static final TagKey<Item> BLOOD_MOON_FEED = feed("blood_moon_feed", () -> ModItems.BLOOD_BOTTLE.get());
+    public static final TagKey<Item> BLOOD_MOON_FEED = key("blood_moon_feed");
     //endregion
 
     //region Food Path [食道]

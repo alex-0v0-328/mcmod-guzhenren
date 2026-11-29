@@ -930,7 +930,7 @@ public final class ModItems {
             .register();
     public static final DeferredItem<Item> MOON_ORCHID_PETALS = REGISTRAR.item("moon_orchid_petals",
             () -> new GuMaterialItem(new Item.Properties(), Rank.ONE, GuPath.WOOD))
-            .lang("月兰花瓣").register();
+            .lang("月兰花瓣").tag(ModItemTags.MOONLIGHT_FEED).register();
     //endregion
 
     //region Earth materials [土道蛊材]
@@ -955,7 +955,7 @@ public final class ModItems {
     public static final DeferredItem<Item> BLOOD_BOTTLE = REGISTRAR.item("blood_bottle",
             () -> new GuMaterialItem(new Item.Properties().craftRemainder(Items.GLASS_BOTTLE).stacksTo(16),
                     Rank.ONE, GuPath.BLOOD))
-            .lang("血瓶").register();
+            .lang("血瓶").tag(ModItemTags.BLOOD_MOON_FEED).register();
     //endregion
 
     //region Metal [金属]

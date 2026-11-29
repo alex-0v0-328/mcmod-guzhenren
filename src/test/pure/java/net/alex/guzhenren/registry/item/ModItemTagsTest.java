@@ -35,7 +35,7 @@ class ModItemTagsTest {
     }
 
     @Test
-    @DisplayName("feeds keep declaration order and leave out keys whose members come from the item chain")
+    @DisplayName("feeds keep declaration order and leave mod-item feeds to the item chain")
     void keepsDeclarationOrder() {
         List<TagKey<Item>> keys = FEEDS.stream().map(ModItemTags.Feed::tag).toList();
         assertEquals(ModItemTags.AMPLIFY_EFFECT_FEED, keys.getFirst());
@@ -43,6 +43,7 @@ class ModItemTagsTest {
         assertTrue(keys.indexOf(ModItemTags.BOAR_FEED) < keys.indexOf(ModItemTags.OX_FEED));
         assertFalse(keys.contains(ModItemTags.JADE_SKIN_FEED));
         assertFalse(keys.contains(ModItemTags.LIQUOR_FEED));
+        assertFalse(keys.contains(ModItemTags.MOONLIGHT_FEED));
         assertFalse(keys.contains(ModItemTags.INGOTS_STEEL));
     }
 
