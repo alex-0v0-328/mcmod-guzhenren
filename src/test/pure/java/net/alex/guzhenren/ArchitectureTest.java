@@ -4,7 +4,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaEnumConstant;
 import com.tngtech.archunit.core.domain.JavaFieldAccess;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.core.importer.Location;
@@ -26,16 +28,19 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.EventBusSubscriber;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 /**
  * 主代码架构规则：分层向下（{@link #LAYERS_ABOVE}，字节码看不见的内联常量由 {@code SourceLayersTest} 按 import 补查）；
- * 仅客户端专用代码引用客户端代码，仅 mixin 引用 mixin；共用蛊物品基类低于凡蛊；空窍[Aperture]
- * 压力爆炸坑低于空窍其余部分，仙窍[Immortal Aperture]自下而上为状态、地图管线、占地规则、功能、管理面板、组装（根包），
+ * 仅客户端专用代码引用客户端代码，{@code client} 包事件订阅者只在客户端注册（{@code value = Dist.CLIENT}），仅 mixin 引用
+ * mixin；共用蛊物品基类低于凡蛊；空窍[Aperture]压力爆炸坑低于空窍其余部分，仙窍[Immortal Aperture]自下而上为状态、地图管线、占地规则、功能、管理面板、组装（根包），
  * 各层只依赖更低的层、子包无环，客户端不读服务端运行类，地图纯渲染不认地图页与面板外壳；顶层包无环，不计注册枢纽（{@code registry}
  * 与根包类）；二级包亦无环，另不计记录门面
  * {@code gameplay.data}；本命蛊[Vital Gu]绑定唯一读写入口。
@@ -193,6 +198,12 @@ class ArchitectureTest {
             .should().dependOnClassesThat(CLIENT_ONLY)
             .because("a dedicated server must load every common class without client classes");
     @ArchTest
+    static final ArchRule clientSubscribersListenOnTheClientOnly = classes()
+            .that().resideInAPackage(ROOT + "client..").and().areAnnotatedWith(EventBusSubscriber.class)
+            .should().beAnnotatedWith(DescribedPredicate.describe("@EventBusSubscriber(value = Dist.CLIENT)",
+                    ArchitectureTest::listensOnTheClientOnly))
+            .because("the default subscribes on a dedicated server too, which then loads client classes");
+    @ArchTest
     static final ArchRule onlyClientClassesReachGameClientCode = noClasses()
             .that(not(CLIENT_ONLY).and(not(RUN_DATA_ONLY)).as("are common")).should().dependOnClassesThat()
             .resideInAnyPackage("net.minecraft.client..", "com.mojang.blaze3d..", "net.neoforged.neoforge.client..",
@@ -205,6 +216,12 @@ class ArchitectureTest {
         return noClasses().that().resideInAPackage(ROOT + layer + "..").should().dependOnClassesThat()
                 .resideInAnyPackage(LAYERS_ABOVE.get(layer).stream().map(above -> ROOT + above + "..")
                         .toArray(String[]::new));
+    }
+
+    private static boolean listensOnTheClientOnly(JavaAnnotation<?> annotation) {
+        return annotation.getRawType().isEquivalentTo(EventBusSubscriber.class)
+                && annotation.get("value").orElse(null) instanceof JavaEnumConstant[] sides
+                && sides.length == 1 && sides[0].name().equals(Dist.CLIENT.name());
     }
 
     /** 只导入主输出：pureTest 类路径还带同包的 gametest 与 pureTest 类。 */
