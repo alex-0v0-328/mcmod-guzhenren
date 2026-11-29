@@ -137,17 +137,13 @@ public final class EpicFightClientIntegration {
     }
 
     private static void onInitAnimator(InitAnimatorEvent event) {
-        if (!(event.getEntityPatch() instanceof AbstractClientPlayerPatch<?>)) return;
-        event.getAnimator().addLivingAnimation(EpicFightLivingMotions.SECOND_STAGE_FLIGHT_LOOP,
-                EpicFightIntegration.getSecondStageFlightLoop());
-        event.getAnimator().addLivingAnimation(EpicFightLivingMotions.PLUNGE_FALL,
-                EpicFightIntegration.getPlungeFall());
-        event.getAnimator().addLivingAnimation(EpicFightLivingMotions.MEDITATE_LOOP,
-                EpicFightIntegration.getMeditateLoop());
-        event.getAnimator().addLivingAnimation(EpicFightLivingMotions.REFINE_LOOP,
-                EpicFightIntegration.getRefineLoop());
-        event.getAnimator().addLivingAnimation(EpicFightLivingMotions.CHARGE_HOLD_MOVE,
-                EpicFightIntegration.getChargeHoldMove());
+        EpicFightAnimations.Clips clips = EpicFightAnimations.clips();
+        if (!(event.getEntityPatch() instanceof AbstractClientPlayerPatch<?>) || clips == null) return;
+        event.getAnimator().addLivingAnimation(EpicFightLivingMotions.SECOND_STAGE_FLIGHT_LOOP, clips.flight().loop());
+        event.getAnimator().addLivingAnimation(EpicFightLivingMotions.PLUNGE_FALL, clips.flight().plungeFall());
+        event.getAnimator().addLivingAnimation(EpicFightLivingMotions.MEDITATE_LOOP, clips.meditation().loop());
+        event.getAnimator().addLivingAnimation(EpicFightLivingMotions.REFINE_LOOP, clips.arms().refineLoop());
+        event.getAnimator().addLivingAnimation(EpicFightLivingMotions.CHARGE_HOLD_MOVE, clips.charge().holdMove());
     }
 
     private static void onPrepareModel(PrepareModelEvent event) {

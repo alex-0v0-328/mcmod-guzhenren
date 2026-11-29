@@ -42,8 +42,8 @@ class ThrowClipTest {
     @DisplayName("the last combo attack finishes a round: the third of Epic Fight's five empty-hand motions")
     void theLastComboFinishes() {
         assertEquals(List.of(false, false, true),
-                List.of(EpicFightIntegration.isLastCombo(0, 5), EpicFightIntegration.isLastCombo(1, 5),
-                        EpicFightIntegration.isLastCombo(2, 5)));
+                List.of(EpicFightCombo.isLastCombo(0, 5), EpicFightCombo.isLastCombo(1, 5),
+                        EpicFightCombo.isLastCombo(2, 5)));
     }
 
     @Test
