@@ -94,7 +94,7 @@ public final class HerdPart implements PanelSectionSource<HerdPart.Section> {
 
         public static final Section EMPTY = new Section(List.of(), Pen.EMPTY, 0, 0, 0);
         public static final StreamCodec<RegistryFriendlyByteBuf, Section> STREAM_CODEC = StreamCodec.composite(
-                Row.STREAM_CODEC.apply(ByteBufCodecs.list()), Section::rows,
+                Row.STREAM_CODEC.apply(ByteBufCodecs.list(LIST_CAP)), Section::rows,
                 Pen.STREAM_CODEC, Section::pen,
                 ByteBufCodecs.VAR_INT, Section::hostingIn,
                 ByteBufCodecs.VAR_INT, Section::lastSlaughtered,

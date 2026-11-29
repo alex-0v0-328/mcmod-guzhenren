@@ -69,7 +69,7 @@ public final class FarmPart implements PanelSectionSource<FarmPart.Section> {
                 StreamCodec.of(Section::encode, Section::decode);
 
         private static void encode(RegistryFriendlyByteBuf buffer, Section section) {
-            Crop.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buffer, section.rows);
+            Crop.STREAM_CODEC.apply(ByteBufCodecs.list(LIST_CAP)).encode(buffer, section.rows);
             for (int value : new int[] {section.fields, section.planned, section.capacity, section.hostingIn,
                     section.lastReaped, section.lastSown}) {
                 buffer.writeVarInt(value);
@@ -78,7 +78,7 @@ public final class FarmPart implements PanelSectionSource<FarmPart.Section> {
         }
 
         private static Section decode(RegistryFriendlyByteBuf buffer) {
-            List<Crop> rows = Crop.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buffer);
+            List<Crop> rows = Crop.STREAM_CODEC.apply(ByteBufCodecs.list(LIST_CAP)).decode(buffer);
             int fields = buffer.readVarInt();
             int planned = buffer.readVarInt();
             int capacity = buffer.readVarInt();
@@ -97,7 +97,6 @@ public final class FarmPart implements PanelSectionSource<FarmPart.Section> {
     }
 
     //region Actions [操作]
-    /** 地图上选中的田（含规划田）：区块坐标（{@code ChunkPos#toLong}），至多 {@value #LIMIT} 个，服务端按账重找。 */
     public static final int LIMIT = Siting.FIELD_CAP;
     private static final StreamCodec<ByteBuf, List<Long>> CHUNKS = ByteBufCodecs.VAR_LONG.apply(
             ByteBufCodecs.list(LIMIT));

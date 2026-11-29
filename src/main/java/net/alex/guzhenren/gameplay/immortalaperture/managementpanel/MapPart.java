@@ -120,7 +120,7 @@ public final class MapPart implements PanelSectionSource<MapPart.Section> {
                 BlockPos.ZERO, BlockPos.ZERO, List.of(), List.of(), List.of(), Siting.FIELD_CAP, Siting.PASTURE_CAP,
                 0L, 0L, List.of(), List.of());
         private static final StreamCodec<ByteBuf, List<ChunkPos>> CHUNKS =
-                ByteBufCodecs.VAR_LONG.map(ChunkPos::new, ChunkPos::toLong).apply(ByteBufCodecs.list());
+                ByteBufCodecs.VAR_LONG.map(ChunkPos::new, ChunkPos::toLong).apply(ByteBufCodecs.list(LIST_CAP));
         public static final StreamCodec<RegistryFriendlyByteBuf, Section> STREAM_CODEC =
                 StreamCodec.of(Section::encode, Section::decode);
 
@@ -129,16 +129,16 @@ public final class MapPart implements PanelSectionSource<MapPart.Section> {
             for (BlockPos pos : new BlockPos[] {section.mountain, section.palace, section.entry}) {
                 BlockPos.STREAM_CODEC.encode(buffer, pos);
             }
-            Field.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buffer, section.fields);
+            Field.STREAM_CODEC.apply(ByteBufCodecs.list(LIST_CAP)).encode(buffer, section.fields);
             CHUNKS.encode(buffer, section.planned);
-            HerdPart.Row.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buffer, section.pastures);
+            HerdPart.Row.STREAM_CODEC.apply(ByteBufCodecs.list(LIST_CAP)).encode(buffer, section.pastures);
             for (int value : new int[] {section.realmRadius, section.fieldCap, section.pastureCap}) {
                 buffer.writeVarInt(value);
             }
             buffer.writeVarLong(section.mud);
             buffer.writeVarLong(section.boneMeal);
-            HerdPart.Kind.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buffer, section.animals);
-            ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()).encode(buffer, section.seeds);
+            HerdPart.Kind.STREAM_CODEC.apply(ByteBufCodecs.list(LIST_CAP)).encode(buffer, section.animals);
+            ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list(LIST_CAP)).encode(buffer, section.seeds);
         }
 
         private static Section decode(RegistryFriendlyByteBuf buffer) {
@@ -146,16 +146,18 @@ public final class MapPart implements PanelSectionSource<MapPart.Section> {
             BlockPos mountain = BlockPos.STREAM_CODEC.decode(buffer);
             BlockPos palace = BlockPos.STREAM_CODEC.decode(buffer);
             BlockPos entry = BlockPos.STREAM_CODEC.decode(buffer);
-            List<Field> fields = Field.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buffer);
+            List<Field> fields = Field.STREAM_CODEC.apply(ByteBufCodecs.list(LIST_CAP)).decode(buffer);
             List<ChunkPos> planned = CHUNKS.decode(buffer);
-            List<HerdPart.Row> pastures = HerdPart.Row.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buffer);
+            List<HerdPart.Row> pastures =
+                    HerdPart.Row.STREAM_CODEC.apply(ByteBufCodecs.list(LIST_CAP)).decode(buffer);
             int realmRadius = buffer.readVarInt();
             int fieldCap = buffer.readVarInt();
             int pastureCap = buffer.readVarInt();
             long mud = buffer.readVarLong();
             long boneMeal = buffer.readVarLong();
-            List<HerdPart.Kind> animals = HerdPart.Kind.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buffer);
-            List<Long> seeds = ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()).decode(buffer);
+            List<HerdPart.Kind> animals =
+                    HerdPart.Kind.STREAM_CODEC.apply(ByteBufCodecs.list(LIST_CAP)).decode(buffer);
+            List<Long> seeds = ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list(LIST_CAP)).decode(buffer);
             return new Section(territory, mountain, realmRadius, palace, entry, fields, planned, pastures, fieldCap,
                     pastureCap, mud, boneMeal, animals, seeds);
         }
@@ -222,7 +224,7 @@ public final class MapPart implements PanelSectionSource<MapPart.Section> {
         RealmSite realm = SecretRealms.siteOf(level.getServer(), data.land().realm());
         List<Long> fields = new ArrayList<>();
         for (FieldPlot field : FarmState.of(data).fields()) fields.add(field.chunk().toLong());
-        for (long plan : FarmState.of(data).plans()) fields.add(plan);
+        fields.addAll(FarmState.of(data).plans());
         List<Long> corners = new ArrayList<>();
         for (ChunkPos corner : HerdState.of(data).pastures()) corners.add(corner.toLong());
         return Siting.Plot.of(data.territory(), realm == null ? 0 : realm.center().getX(),

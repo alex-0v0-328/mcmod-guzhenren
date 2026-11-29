@@ -16,10 +16,10 @@ public record WhitelistEntry(@NotNull UUID id, @NotNull String name, boolean whi
 
     public static final StreamCodec<ByteBuf, WhitelistEntry> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, WhitelistEntry::id,
-            ByteBufCodecs.STRING_UTF8, WhitelistEntry::name,
+            ByteBufCodecs.stringUtf8(PanelSection.TEXT_CAP), WhitelistEntry::name,
             ByteBufCodecs.BOOL, WhitelistEntry::whitelisted,
             ByteBufCodecs.BOOL, WhitelistEntry::owner,
             WhitelistEntry::new);
     public static final StreamCodec<ByteBuf, List<WhitelistEntry>> LIST_CODEC =
-            STREAM_CODEC.apply(ByteBufCodecs.list());
+            STREAM_CODEC.apply(ByteBufCodecs.list(PanelSection.LIST_CAP));
 }

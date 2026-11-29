@@ -25,7 +25,7 @@ import org.jetbrains.annotations.NotNull;
  * 「总览」页面板段：亩数、胆石、动物、作物、元泉五个数，在场玩家（白名单开关、驱逐），「驱逐外人」。
  * <ul>
  *   <li>动物、作物取 {@link LandCensus} 的同刻清点；作物数 = 成熟 + 未熟。</li>
- *   <li>元泉数是地灵登记的泉位数（{@link SpringState#count}），每分钟产量由客户端按 {@code SpringRules} 乘出。</li>
+ *   <li>元泉数是地灵登记的泉位数（{@link SpringState#count()}），每分钟产量由客户端按 {@code SpringRules} 乘出。</li>
  *   <li>白名单与荡魂山页是同一份；规则在 {@link LandMembership}。</li>
  * </ul>
  */

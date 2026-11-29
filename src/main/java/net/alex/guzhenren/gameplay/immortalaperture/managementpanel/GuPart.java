@@ -53,7 +53,7 @@ public final class GuPart implements PanelSectionSource<GuPart.Section> {
 
         public static final Section EMPTY = new Section(List.of(), 0);
         public static final StreamCodec<RegistryFriendlyByteBuf, Section> STREAM_CODEC = StreamCodec.composite(
-                Row.STREAM_CODEC.apply(ByteBufCodecs.list()), Section::rows,
+                Row.STREAM_CODEC.apply(ByteBufCodecs.list(LIST_CAP)), Section::rows,
                 ByteBufCodecs.VAR_INT, Section::capturePreview,
                 Section::new);
 
