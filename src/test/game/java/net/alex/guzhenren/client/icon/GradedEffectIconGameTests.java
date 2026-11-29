@@ -18,7 +18,8 @@ public final class GradedEffectIconGameTests {
     private GradedEffectIconGameTests() {}
 
     private static String texture(GradedEffectIcon icon, int amplifier) {
-        return icon.getTextureFor(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, amplifier));
+        String path = icon.getLocationFor(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, amplifier)).getPath();
+        return path.substring("textures/".length(), path.length() - ".png".length());
     }
 
     @GameTest(template = "empty9x9x9")

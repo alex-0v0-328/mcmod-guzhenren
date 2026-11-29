@@ -12,9 +12,8 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 基于贴图绘制的效果图标共用布局接口：统一处理格内居中以及 HUD 与物品栏的渲染钩子。
  * <ul>
- *   <li>唯一抽象接缝是指定所用贴图：两个默认渲染方法均委托 {@link #locationFor}，因此新增图标策略只需实现该接口并返回
- *       预先构建的 {@code ResourceLocation}（渲染方法每帧每图标均会调用），{@link #textureFor} 则返回同一贴图的字符串路
- *       径。</li>
+ *   <li>唯一抽象接缝是指定所用贴图：两个默认渲染方法均委托 {@link #getLocationFor}，因此新增图标策略只需实现该接口并
+ *       返回预先构建的 {@code ResourceLocation}（渲染方法每帧每图标均会调用）。</li>
  *   <li>图标固定按 16×16 尺寸绘制，并在格内居中各向内缩进 1 像素。</li>
  * </ul>
  */
@@ -26,8 +25,6 @@ public interface EffectIconLayout extends IClientMobEffectExtensions {
     int HUD_SLOT_X = 3;
     int HUD_SLOT_Y = 3;
     int INVENTORY_SLOT_Y = 7;
-
-    String getTextureFor(MobEffectInstance instance);
 
     ResourceLocation getLocationFor(MobEffectInstance instance);
 

@@ -30,9 +30,6 @@ public final class GradedEffectIcon implements EffectIconLayout {
     }
 
     @Override
-    public String getTextureFor(MobEffectInstance instance) { return getTexture(getRankOf(instance)); }
-
-    @Override
     public ResourceLocation getLocationFor(MobEffectInstance instance) {
         return locations[getRankOf(instance) - spec.lowestRank()];
     }
