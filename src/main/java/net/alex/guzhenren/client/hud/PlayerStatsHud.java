@@ -2,16 +2,18 @@ package net.alex.guzhenren.client.hud;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.client.ApertureSea;
 import net.alex.guzhenren.client.GuiBatch;
 import net.alex.guzhenren.client.ModPalette;
 import net.alex.guzhenren.client.SpriteBatch;
-import net.alex.guzhenren.client.screen.Widgets;
 import net.alex.guzhenren.display.ModDisplayText;
 import net.alex.guzhenren.gameplay.aperture.Aperture;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.AperturePressureService;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
+import net.alex.guzhenren.gameplay.aperture.Rank;
+import net.alex.guzhenren.gameplay.aperture.Stage;
 import net.alex.guzhenren.gameplay.body.BodyData;
 import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.gameplay.soul.SoulData;
@@ -21,21 +23,22 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 左上角玩家状态 HUD（Alex 定）：铭牌两行，其下每个资源池一行「标签 + 定长条 + 当前 / 上限」。
+ * 左上角玩家状态 HUD（Alex 定）：一行铭牌，其下每个资源池一条数值写在条内的定长条，条下写寿元。
  * <ul>
  *   <li>注册在原版快捷栏图层之上（{@link net.alex.guzhenren.client.event.ClientEvents}），在 {@code hideGui}、旁观模
  *       式或 F3 调试界面开启时隐藏。</li>
- *   <li>铭牌第一行金色写境界称号，第二行写资质与寿元（凡人只写寿元）；措辞取自 {@link ModDisplayText}，与信息命令一
- *       致。</li>
- *   <li>真元条每只空窍一行，条色取 {@link ApertureSea} 的境界配色；条左端深色段是精炼真元，与普通真元之间隔一列浪尖色
- *       分界线。一只空窍时标「真元」，两只时标「第一空窍」「第二空窍」且各条右移对齐；未开窍或六转以上不画真元条。魂
- *       魄条在真元条之下；十绝体压力倒计时时最下加一行朱砂字。</li>
- *   <li>条宽固定 {@value #BAR_WIDTH} 像素，只按比例填充，数值再大也不变形（有余量时至少填 1 列）；数字写在条右而不压
- *       在条上（三转银白条上米白字看不清），大数经 {@link ModDisplayText#formatHudPool} 缩写成万、亿。</li>
+ *   <li>铭牌金色写境界称号，隔两格写资质；措辞取自 {@link ModDisplayText}，与信息命令一致。条下一行写「寿元 86.4
+ *       [16岁]」；十绝体压力倒计时时再下一行写朱砂字。</li>
+ *   <li>真元条每只空窍一条、不写标签（两窍时上为主空窍），条色取 {@link ApertureSea} 的境界配色；条左端深色段是精炼
+ *       真元，与普通真元之间隔一列浪尖色分界线。未开窍或六转以上不画真元条；魂魄条在最下。</li>
+ *   <li>数值经 {@link ModDisplayText#formatHudPool} 写全数，米白字加四向 1 像素墨色描边（不用原版阴影）居中压在条上，
+ *       描边让银白、亮紫填充上的字也看得清。条宽按五转巅峰满资质真元的读数宽定长，所有条同宽、只按比例填充；读数更
+ *       宽（命令改出的超大魂魄）时各条一起加宽。</li>
  *   <li>内容只取决于空窍、肉身、魂魄附件与压力倒计时整秒数，仅在 {@link Key} 变化时重建 {@link Layout}，静帧零文字分
  *       配；各条合批一个 {@link SpriteBatch}，分界线与文字合批一个 {@link GuiBatch}。</li>
  * </ul>
@@ -47,20 +50,21 @@ public final class PlayerStatsHud {
 
     private PlayerStatsHud() {}
 
+    private static final ResourceLocation BAR_BACKGROUND = Guzhenren.id("hud/stats_bar_background");
+    private static final ResourceLocation BAR_FILL = Guzhenren.id("hud/stats_bar_fill");
     private static final int LEFT = 6;
     private static final int TOP = 6;
-    private static final int DETAIL_Y = TOP + 10;
-    private static final int ROWS_TOP = TOP + 22;
-    private static final int ROW_PITCH = 10;
-    private static final int LABEL_SHORT = 21;
-    private static final int LABEL_LONG = 39;
-    private static final int BAR_WIDTH = 66;
-    private static final int BAR_HEIGHT = 7;
-    private static final int TRACK = BAR_WIDTH - 2;
-    private static final int NUMBER_GAP = 4;
+    private static final int ROWS_TOP = TOP + 11;
+    private static final int LINE_PITCH = 10;
+    private static final int ROW_PITCH = 14;
+    private static final int BAR_HEIGHT = 13;
+    private static final int FILL_HEIGHT = BAR_HEIGHT - 2;
+    private static final int TEXT_DROP = 3;
+    private static final int TEXT_ROOM = 13;
+    private static final String HEADER_GAP = "  ";
+    private static final long WIDEST_ESSENCE = Aperture.computeMaxEssence(Rank.HIGHEST, Stage.HIGHEST,
+            Aperture.MAX_BASE);
     private static final int PLATE_DIM = 0xFFD8CCB8;
-    private static final Component ESSENCE = Component.translatable("guzhenren.screen.label.essence");
-    private static final Component SOUL = Component.translatable("guzhenren.screen.label.soul");
     private static final long NO_COUNTDOWN = -1L;
     private @Nullable Key cachedKey;
     private Layout layout = Layout.EMPTY;
@@ -72,7 +76,7 @@ public final class PlayerStatsHud {
         if (player.isSpectator() || minecraft.getDebugOverlay().showDebugScreen()) return;
 
         Font font = minecraft.font;
-        Layout current = getLayout(player);
+        Layout current = getLayout(player, font);
         SpriteBatch.draw(graphics, sprites -> drawBars(sprites, current));
         GuiBatch.draw(graphics, () -> {
             drawDividers(graphics, current);
@@ -80,7 +84,7 @@ public final class PlayerStatsHud {
         });
     }
 
-    private Layout getLayout(LocalPlayer player) {
+    private Layout getLayout(LocalPlayer player, Font font) {
         ApertureData data = ApertureService.get(player);
         BodyData body = BodyService.get(player);
         boolean counting = body.isExtreme() && isCountingDown(data.getPrimary());
@@ -89,7 +93,7 @@ public final class PlayerStatsHud {
                 : NO_COUNTDOWN;
         Key key = new Key(data, body, SoulService.get(player), seconds);
         if (!key.equals(cachedKey)) {
-            layout = build(key);
+            layout = build(key, font);
             cachedKey = key;
         }
         return layout;
@@ -100,87 +104,107 @@ public final class PlayerStatsHud {
     }
 
     //region Layout [布局]
-    private static Layout build(Key key) {
+    private static Layout build(Key key, Font font) {
         ApertureData data = key.data();
         Aperture primary = data.getPrimary();
-        boolean twin = data.hasAperture() && data.count() > 1;
-        List<Row> rows = new ArrayList<>();
-        int y = ROWS_TOP;
+        List<Pool> pools = new ArrayList<>();
         for (int i = 0; data.hasAperture() && i < data.count(); i++) {
             Aperture pool = data.get(i);
             int[] colors = ApertureSea.getColors(pool);
             if (colors == null) continue;
-            long max = pool.getMaxEssence();
             long essence = pool.currentEssence();
-            rows.add(new Row(y, twin ? ModDisplayText.formatApertureName(i + 1) : ESSENCE, fill(essence, max),
-                    fill(Math.min(pool.distilledEssence(), essence), max), colors[ApertureSea.MID],
-                    colors[ApertureSea.DEEP], colors[ApertureSea.CREST], ModDisplayText.formatHudPool(essence, max)));
-            y += ROW_PITCH;
+            pools.add(new Pool(essence, Math.min(pool.distilledEssence(), essence), pool.getMaxEssence(),
+                    colors[ApertureSea.MID], colors[ApertureSea.DEEP], colors[ApertureSea.CREST]));
         }
         SoulData soul = key.soul();
-        rows.add(new Row(y, SOUL, fill(soul.currentSoul(), soul.maxSoul()), 0, ModPalette.SOUL, ModPalette.SOUL,
-                ModPalette.SOUL, ModDisplayText.formatHudPool(soul.currentSoul(), soul.maxSoul())));
-        y += ROW_PITCH;
+        pools.add(new Pool(soul.currentSoul(), 0L, soul.maxSoul(), ModPalette.SOUL, ModPalette.SOUL, ModPalette.SOUL));
 
+        int textWidth = font.width(ModDisplayText.formatHudPool(WIDEST_ESSENCE, WIDEST_ESSENCE));
+        List<String> numbers = new ArrayList<>(pools.size());
+        for (Pool pool : pools) {
+            String number = ModDisplayText.formatHudPool(pool.amount(), pool.max());
+            numbers.add(number);
+            textWidth = Math.max(textWidth, font.width(number));
+        }
+        int barWidth = textWidth + TEXT_ROOM;
+        int track = barWidth - 2;
+
+        List<Row> rows = new ArrayList<>(pools.size());
+        int y = ROWS_TOP;
+        for (int i = 0; i < pools.size(); i++) {
+            Pool pool = pools.get(i);
+            String number = numbers.get(i);
+            rows.add(new Row(y, fill(pool.amount(), pool.max(), track), fill(pool.refined(), pool.max(), track),
+                    pool.fill(), pool.deep(), pool.crest(), number,
+                    LEFT + (barWidth - font.width(number) + 1) / 2));
+            y += ROW_PITCH;
+        }
+
+        Component title = ModDisplayText.formatRealmTitle(primary);
+        int lifespanY = y + 1;
         Component lifespan = Component.translatable("guzhenren.hud.lifespan",
                 ModDisplayText.formatHudLifespan(key.body()));
-        Component detail = data.hasAperture()
-                ? Component.empty().append(ModDisplayText.formatHudAptitude(primary, key.body())).append(" · ")
-                .append(lifespan)
-                : lifespan;
         Component pressure = key.seconds() == NO_COUNTDOWN ? null
                 : Component.translatable("guzhenren.hud.aperture_pressure_cooldown", primary.pressure(),
                 ModDisplayText.formatClock(key.seconds()));
-        return new Layout(LEFT + (twin ? LABEL_LONG : LABEL_SHORT), rows, ModDisplayText.formatRealmTitle(primary),
-                detail, pressure, y + 1);
+        return new Layout(barWidth, rows, title, ModDisplayText.formatHudAptitude(primary, key.body()),
+                LEFT + font.width(title) + font.width(HEADER_GAP), lifespan, lifespanY, pressure,
+                lifespanY + LINE_PITCH);
     }
 
-    /** 填充列数：0 至 {@link #TRACK}，有余量时至少 1 列。 */
-    static int fill(long amount, long max) {
+    /** 填充列数：0 至 {@code track}，有余量时至少 1 列。 */
+    static int fill(long amount, long max, int track) {
         if (amount <= 0L || max <= 0L) return 0;
-        return Math.clamp(Math.round(TRACK * (amount / (double) max)), 1, TRACK);
+        return Math.clamp(Math.round(track * (amount / (double) max)), 1, track);
     }
     //endregion
 
     //region Drawing [绘制]
     private static void drawBars(SpriteBatch sprites, Layout layout) {
         for (Row row : layout.rows()) {
-            Widgets.drawBar(sprites, layout.barX(), row.y() + 1, BAR_WIDTH, BAR_HEIGHT, row.filled(), row.fill());
-            sprites.blit(Widgets.BAR_FILL, layout.barX() + 1, row.y() + 2, row.refined(), BAR_HEIGHT - 2, row.deep());
+            sprites.blit(BAR_BACKGROUND, LEFT, row.y(), layout.barWidth(), BAR_HEIGHT);
+            sprites.blit(BAR_FILL, LEFT + 1, row.y() + 1, row.filled(), FILL_HEIGHT, row.fill());
+            sprites.blit(BAR_FILL, LEFT + 1, row.y() + 1, row.refined(), FILL_HEIGHT, row.deep());
         }
     }
 
     private static void drawDividers(GuiGraphics graphics, Layout layout) {
         for (Row row : layout.rows()) {
             if (row.refined() <= 0 || row.refined() >= row.filled()) continue;
-            int x = layout.barX() + row.refined();
-            graphics.fill(x, row.y() + 2, x + 1, row.y() + BAR_HEIGHT, row.crest());
+            int x = LEFT + row.refined();
+            graphics.fill(x, row.y() + 1, x + 1, row.y() + 1 + FILL_HEIGHT, row.crest());
         }
     }
 
     private static void drawText(GuiGraphics graphics, Font font, Layout layout) {
         graphics.drawString(font, layout.title(), LEFT, TOP, ModPalette.ACCENT, true);
-        graphics.drawString(font, layout.detail(), LEFT, DETAIL_Y, PLATE_DIM, true);
-        int numberX = layout.barX() + BAR_WIDTH + NUMBER_GAP;
-        for (Row row : layout.rows()) {
-            graphics.drawString(font, row.label(), LEFT, row.y(), PLATE_DIM, true);
-            graphics.drawString(font, row.number(), numberX, row.y(), ModPalette.TEXT, true);
-        }
+        graphics.drawString(font, layout.aptitude(), layout.aptitudeX(), TOP, PLATE_DIM, true);
+        for (Row row : layout.rows()) drawOutlined(graphics, font, row.number(), row.textX(), row.y() + TEXT_DROP);
+        graphics.drawString(font, layout.lifespan(), LEFT, layout.lifespanY(), PLATE_DIM, true);
         if (layout.pressure() != null) {
             graphics.drawString(font, layout.pressure(), LEFT, layout.pressureY(), ModPalette.SHORT, true);
         }
+    }
+
+    private static void drawOutlined(GuiGraphics graphics, Font font, String text, int x, int y) {
+        graphics.drawString(font, text, x - 1, y, ModPalette.INK, false);
+        graphics.drawString(font, text, x + 1, y, ModPalette.INK, false);
+        graphics.drawString(font, text, x, y - 1, ModPalette.INK, false);
+        graphics.drawString(font, text, x, y + 1, ModPalette.INK, false);
+        graphics.drawString(font, text, x, y, ModPalette.TEXT, false);
     }
     //endregion
 
     private record Key(ApertureData data, BodyData body, SoulData soul, long seconds) {}
 
-    private record Row(int y, Component label, int filled, int refined, int fill, int deep, int crest,
-                       Component number) {}
+    private record Pool(long amount, long refined, long max, int fill, int deep, int crest) {}
 
-    private record Layout(int barX, List<Row> rows, Component title, Component detail, @Nullable Component pressure,
-                          int pressureY) {
+    private record Row(int y, int filled, int refined, int fill, int deep, int crest, String number, int textX) {}
 
-        static final Layout EMPTY = new Layout(LEFT + LABEL_SHORT, List.of(), Component.empty(), Component.empty(),
-                null, ROWS_TOP);
+    private record Layout(int barWidth, List<Row> rows, Component title, Component aptitude, int aptitudeX,
+                          Component lifespan, int lifespanY, @Nullable Component pressure, int pressureY) {
+
+        static final Layout EMPTY = new Layout(0, List.of(), Component.empty(), Component.empty(), LEFT,
+                Component.empty(), ROWS_TOP, null, ROWS_TOP);
     }
 }

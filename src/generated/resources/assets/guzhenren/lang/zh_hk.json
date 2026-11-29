@@ -406,8 +406,6 @@
   "guzhenren.command.unknown_value": "未知取值：%s",
   "guzhenren.command.updated": "已更新 %s 名玩家",
   "guzhenren.dimension.treasure_yellow_heaven.inventory_full": "背包已滿，物品將在離開寶黃天時掉落",
-  "guzhenren.display.amount.wan": "%s萬",
-  "guzhenren.display.amount.yi": "%s億",
   "guzhenren.display.aperture_1": "第一空竅",
   "guzhenren.display.aperture_2": "第二空竅",
   "guzhenren.display.aptitude_line": "%s [%s]",

@@ -31,8 +31,8 @@ import org.jetbrains.annotations.Nullable;
  *       或 {@code PathEffect.PERMANENT} 格式化为倒计时或永久标记。</li>
  *   <li>{@link #formatMarks} 并列格式化道痕[Path Marks]的整数条数与散点数（使用千位分隔符且互不进位换算），为 0 的分量
  *       会省略，全 0 行由调用方隐藏。</li>
- *   <li>{@link #formatAmount} 给 HUD 写大数：不足一万原样，满一万写「356.2万」、满一亿写「1.2亿」，一位小数向下取（不
- *       会把未满写成满），整数不带小数；{@link #formatHudPool} 拼成「当前 / 上限」。B 面板仍用 {@link #formatPool} 写全数。</li>
+ *   <li>{@link #formatHudPool} 给 HUD 条写全数「1,655,000 / 2,000,000」（千位分隔，Alex 定）；B 面板用
+ *       {@link #formatPool} 写不带分隔的「当前/上限」。</li>
  *   <li>⚠ {@link #formatLifespan(double, double)} 保留 2 位小数而非 1 位：在正常流速下，0.01 年对应现实约 12 秒，是玩
  *       家能肉眼察觉寿元流动的最粗显示步长（0.1 年会导致显示静止约 2 分钟）。</li>
  * </ul>
@@ -42,9 +42,6 @@ public final class ModDisplayText {
 
     private ModDisplayText() {}
 
-    private static final String GAP = "  ";
-    private static final long AMOUNT_WAN = 10_000L;
-    private static final long AMOUNT_YI = 100_000_000L;
 
     private static MutableComponent formatRealm(Aperture aperture) {
         return Component.translatable("guzhenren.display.realm",
@@ -73,10 +70,6 @@ public final class ModDisplayText {
 
     public static MutableComponent formatDetail(Object value) {
         return Component.translatable("guzhenren.display.detail", value).withStyle(ChatFormatting.DARK_GRAY);
-    }
-
-    public static MutableComponent formatHudHeader(Aperture aperture, BodyData body) {
-        return formatRealmTitle(aperture).append(GAP).append(formatHudAptitude(aperture, body));
     }
 
     public static MutableComponent formatHudAptitude(Aperture aperture, BodyData body) {
@@ -168,17 +161,8 @@ public final class ModDisplayText {
 
     public static String formatPool(long current, long max) { return current + "/" + max; }
 
-    public static MutableComponent formatAmount(long value) {
-        if (value < AMOUNT_WAN) return Component.literal(Long.toString(value));
-
-        boolean yi = value >= AMOUNT_YI;
-        long tenths = value / ((yi ? AMOUNT_YI : AMOUNT_WAN) / 10L);
-        String number = tenths % 10L == 0L ? Long.toString(tenths / 10L) : tenths / 10L + "." + tenths % 10L;
-        return Component.translatable(yi ? "guzhenren.display.amount.yi" : "guzhenren.display.amount.wan", number);
-    }
-
-    public static MutableComponent formatHudPool(long current, long max) {
-        return formatAmount(current).append(" / ").append(formatAmount(max));
+    public static String formatHudPool(long current, long max) {
+        return formatCount(current) + " / " + formatCount(max);
     }
 
     public static String formatAttackBonus(double bonus) { return "+" + bonus; }
