@@ -12,7 +12,7 @@ import net.minecraft.util.StringRepresentable;
 /**
  * 十绝体[Ten Extreme Physiques]枚举：定义各十绝体的基础承受力起点、每转增量与天赋流派。
  * <ul>
- *   <li>具体体质存于 {@link BodyData#extremePhysique}，空窍仅存储代表十绝天资的满值基础真元。</li>
+ *   <li>具体体质存于 {@link BodyData#extremePhysique()}，空窍仅存储代表十绝天资的满值基础真元。</li>
  *   <li>基础承受力 = {@link #getUnawakenedCapacity} + {@link #getCapacityPerRank} × 转数序号
  *       （{@code StrengthService.getBaseCapacity}）：凡体 12 起每转 +12，普通十绝体 36 起每转 +24，大力真武体 72 起每
  *       转 +36；筋骨皮淬炼与兽力的承受力加成另行加算。</li>

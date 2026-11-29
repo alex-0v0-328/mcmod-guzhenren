@@ -9,7 +9,7 @@ import net.minecraft.util.StringRepresentable;
  * 肉体永久持有的兽力[Beast Strength]枚举：定义各兽力的所属兽种（{@link BeastStrengthFamily}）、力量点[Strength Points]
  * 与被动特性加成。
  * <ul>
- *   <li>存于 {@link PathStrengthData#beasts}；每 1 点兽力等同于 1 斤人力，对应
+ *   <li>存于 {@link PathStrengthData#beasts()}；每 1 点兽力等同于 1 斤人力，对应
  *       {@link PathStrengthData#ATTACK_PER_POINT} 空手攻击力并共同占用肉身承受力。</li>
  *   <li>同一兽种默认只能持有一种兽力（{@link #replaces}，如棕熊本力替换一熊之力而不叠加，{@link #isCoveredBy} 拦截不高
  *       于当前点数的同兽种蛊）；唯一例外为标有 {@link Form#PAIRED} 的白豕与黑豕，可并存组成「两猪之力」；

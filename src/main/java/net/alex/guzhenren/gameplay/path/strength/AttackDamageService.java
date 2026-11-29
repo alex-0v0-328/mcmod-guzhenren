@@ -27,7 +27,7 @@ import org.jetbrains.annotations.NotNull;
  *       除主手物品自带的攻击力修饰符（供不看手持物的终点破坏打击[Crash Strike]使用）。</li>
  *   <li>⚠ 必须通过 {@link TransientModifiers} 挂载临时属性修饰符；本模组任何药水效果均不得自带
  *       {@code addAttributeModifier} 直接改攻击力，所有限时力量增益一律转为力量点走力道结算。</li>
- *   <li>⚠ 僵尸攻击力加成直接读取 {@link BodyData#zombieTier}（指令直接赋予的永久僵尸等级为 {@code -1} 时无加成），不读
+ *   <li>⚠ 僵尸攻击力加成直接读取 {@link BodyData#zombieTier()}（指令直接赋予的永久僵尸等级为 {@code -1} 时无加成），不读
  *       药水效果。</li>
  * </ul>
  */

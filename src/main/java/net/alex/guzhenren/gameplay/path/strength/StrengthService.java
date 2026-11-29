@@ -29,8 +29,8 @@ import org.jetbrains.annotations.NotNull;
  *   <li>结算力量点 {@link #getSettledPoints} = {@code floor((总力量点 + 暴击兽种点数) × Π 伤害倍率)}：暴击兽种点数由
  *       {@link ComboRound#getCritPoints} 提供（仅服务端玩家、仅收尾招进行中），伤害倍率为蓄力与苦力。点数全额发挥、不按
  *       承受力截断，超出承受力的部分 {@link #getOverloadPoints} 由 {@link BodyOverload} 结算过载反噬。</li>
- *   <li>新内容按层接入：加点数的登记为来源（{@link StrengthAmplifier#points}），放大整次伤害的进伤害倍率
- *       （{@link StrengthAmplifier#damagePercent}），换打法的在出手处乘远程系数（不进过载）。</li>
+ *   <li>新内容按层接入：加点数的登记为来源（{@link StrengthAmplifier#points()}），放大整次伤害的进伤害倍率
+ *       （{@link StrengthAmplifier#damagePercent()}），换打法的在出手处乘远程系数（不进过载）。</li>
  *   <li>准入 {@link #canAdmit}：永久兽力与永久人力共用，已有永久点数（扣除被替换的旧兽力）加新增点数不得超过承受力；增
  *       幅与指令不过准入。</li>
  *   <li>⚠ 接收基本类型的重载方法供无 {@link Player} 环境的单元测试直接调用；暴击点数只在服务端读 {@link ComboRound}，

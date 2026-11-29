@@ -17,13 +17,13 @@ import net.minecraft.world.phys.Vec3;
  *   <li>⚠ {@link #TREASURE_YELLOW_HEAVEN} 与四地区维度键直接手写 {@code guworld} 命名空间（无法直接引用其常量）：若 Gu
  *       World 侧修改任意维度 ID，本类必须同步修改，否则维度传送将失效。</li>
  *   <li>{@link AnchoredDimension} 描述 {@code /guworld enter} 的合法目标（进入后应通过 {@code /guworld exit} 沿记录点返
- *       回）：{@link #spawn} 为固定目标坐标，{@link #rank} 标明转数（6–7 为福地、8–9 为洞天，凡间记 0），
- *       {@link #timeRate} 为相对主世界的时间流速倍率（{@link #getTimeRate} 给未登记的维度回 1.0）：只让福地维度每服务端
+ *       回）：{@code spawn} 为固定目标坐标，{@code rank} 标明转数（6–7 为福地、8–9 为洞天，凡间记 0），
+ *       {@code timeRate} 为相对主世界的时间流速倍率（{@link #getTimeRate} 给未登记的维度回 1.0）：只让福地维度每服务端
  *       刻多跑几遍（{@code BlissfulLand#timeSpeed}），不进玩家的时间换算；狐仙福地 5.0（原著五倍，Alex 定），其余 1.0。</li>
  *   <li>{@link #allowsSelfExit}：站在宝黄天或狐仙福地里的玩家可以不要权限，对自己用不带参数的 {@code /guworld exit} 离
  *       开（宝黄天的守卫不给别的出路；福地没有门户，Alex 定与宝黄天一致）；四域仍要权限 2。</li>
  *   <li>{@link Arrival#FLIGHT} 降落在固定坐标并授予区域飞行权限，{@link Arrival#SURFACE} 则忽略坐标 y 值、降落在该柱面
- *       最高的阻挡移动或含流体方块顶面且不授予飞行；{@link Arrival#REALM} 同 {@code SURFACE}，但 {@link #spawn} 是相对本
+ *       最高的阻挡移动或含流体方块顶面且不授予飞行；{@link Arrival#REALM} 同 {@code SURFACE}，但 {@code spawn} 是相对本
  *       维度天地秘境山心的水平偏移（山心随世界种子挑址，见 {@code SecretRealms}），该列顶是流体时改落
  *       {@code 16} 格内最近的干地。</li>
  *   <li>{@link #ANCHORED_DIMENSIONS} 作为安全白名单：宝黄天[Treasure Yellow Heaven]为以飞行进入的八转洞天，凡间四地区

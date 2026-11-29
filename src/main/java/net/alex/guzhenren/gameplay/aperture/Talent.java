@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
 /**
- * 空窍资质[Aptitude]枚举：由空窍基础真元百分比（{@link Aperture#baseEssence}）实时推导，不单独落盘。
+ * 空窍资质[Aptitude]枚举：由空窍基础真元百分比（{@link Aperture#baseEssence()}）实时推导，不单独落盘。
  * <ul>
  *   <li>封闭词汇枚举，兄弟模组不得新增；统一定义各档百分比区间、抽取权重与真元自然回复倍率；{@link #NONE} 不可直接设
  *       置，{@link #shift} 夹取在 {@link #TEN_EXTREMES} 至 {@link #FOURTH} 之间。</li>

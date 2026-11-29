@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
  *   <li>{@code center} 是荡魂山山心方块，y 为山底（第一层山石）；山心与山底取自秘境的结构起点（
  *       {@link net.alex.guzhenren.gameplay.secretrealm.SecretRealms}）。</li>
  *   <li>{@code summitY} = 山底 + 秘境的 {@code summitRise()}：山巅最高一层荡魂山石的 y；行宫站立点 = 山心 +
- *       {@link #PALACE}；入口 = 山心 + 福地的入口偏移（{@link BlissfulLand#entry}，狐仙福地正南 160 格），y 未定（记山底），
+ *       {@link #PALACE}；入口 = 山心 + 福地的入口偏移（{@link BlissfulLand#entry()}，狐仙福地正南 160 格），y 未定（记山底），
  *       落地时取地表。</li>
  *   <li>⚠ {@link #PALACE} 与 Gu World 山形（{@code tools/soulsunder_shape.py}）是会话间契约：洞厅中心、头顶至少 3 格空；
  *       Gu World 改山形时两边同改。</li>

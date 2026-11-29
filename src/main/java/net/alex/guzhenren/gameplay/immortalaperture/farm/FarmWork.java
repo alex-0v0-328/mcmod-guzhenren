@@ -62,7 +62,7 @@ import org.jetbrains.annotations.Nullable;
  *       {@link #ripen}：选中田「催熟」，每株未熟作物从库藏扣 1 份骨粉直接长到满龄（Alex 定，不走原版随机），骨粉不够
  *       就按田序催熟到用完为止；{@link #harvest} 另有只收所选田的重载。</li>
  *   <li>{@link #topUp}：主人开着面板时每秒调一次，按田序轮流找下一块有空格可补（或可掺土）的田，像收割后那样补满这一块；
- *       轮到哪块记在 {@link FarmState#topUpCursor}（不存档）。{@link #look} 给地图选区卡的熟 / 未熟株数与生长进度
+ *       轮到哪块记在 {@link FarmState#topUpCursor()}（不存档）。{@link #look} 给地图选区卡的熟 / 未熟株数与生长进度
  *       （全田作物龄之和 ÷ 满龄之和）。</li>
  *   <li>⚠ 强加载用 NeoForge {@link #TICKETS} 的带刻工单：原版 {@code /forceload} 的区块附近没有玩家时不随机刻，作物不
  *       长。工单以 {@link FieldPlot#center} 为主人，NeoForge 跨重启保存；失主时 {@link #release} 撤掉，认主时

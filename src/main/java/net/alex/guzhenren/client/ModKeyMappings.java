@@ -6,9 +6,9 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 模组客户端按键绑定：当前仅注册 {@code OPEN_INFO}（默认 B 键）用于打开 {@link PlayerInfoScreen}；绑定至
- * {@code IN_GAME} 上下文以避免与其他模组同键冲突，信息界面自身则通过不分上下文的 {@code KeyMapping#matches} 用同一按键
- * 关闭界面。
+ * 模组客户端按键绑定：当前仅注册 {@code OPEN_INFO}（默认 B 键）用于打开
+ * {@link net.alex.guzhenren.client.screen.PlayerInfoScreen}；绑定至 {@code IN_GAME} 上下文以避免与其他模组同键冲突，信息
+ * 界面自身则通过不分上下文的 {@code KeyMapping#matches} 用同一按键关闭界面。
  */
 
 public final class ModKeyMappings {

@@ -4,7 +4,7 @@ import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 横冲系冲撞起手瞬间的输入状态快照：汇总总力量点[Strength Points]（{@link StrengthSnapshot#totalPoints}，不吃暴击、蓄
+ * 横冲系冲撞起手瞬间的输入状态快照：汇总总力量点[Strength Points]（{@link StrengthSnapshot#totalPoints()}，不吃暴击、蓄
  * 力与苦力倍率，保证双端数值一致）、两猪之力与兽力冲刺距离、速度加成，并委派给 {@link CrashDash}、{@link CrashBreach}、
  * {@link CrashStrike} 与 {@link AreaDamage} 计算各项派生数值；全力以赴不影响冲撞。
  */

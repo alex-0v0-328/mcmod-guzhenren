@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  *       {@code WHITE_JADE_GU}）供 HUD 显示图标与倒计时；永久皮肤不投影药水效果，仅在 B 面板肉身页展示。</li>
  *   <li>{@link #reduceDamage} 从可抵挡伤害中减去当前皮肤的固定减免值；已到期的限时玉皮在心跳正式脱下前的间隔内不再减
  *       伤。</li>
- *   <li>真实状态唯一存于 {@link BodyData#skin} 与 {@code skinEndTick}：因原版 {@code MobEffect} 无到期回调且会被
+ *   <li>真实状态唯一存于 {@link BodyData#skin()} 与 {@code skinEndTick}：因原版 {@code MobEffect} 无到期回调且会被
  *       {@code /effect clear} 静默清除，心跳中会按真实状态重新补挂投影效果（与 {@link UndeadService} 投影临时僵尸一
  *       致）。</li>
  *   <li>⚠ 穿透无敌或药水效果的伤害（{@code /kill}、虚空、饥饿）不受皮肤减免，判定口径与原版抗性提升一致。</li>

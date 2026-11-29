@@ -5,7 +5,7 @@ import net.alex.guzhenren.core.NamedEnum;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * 肉体永久累积的人力枚举（以斤、钧为单位，存于 {@link PathStrengthData#humanStrength}，五档满层合计 99,999 斤）。
+ * 肉体永久累积的人力枚举（以斤、钧为单位，存于 {@link PathStrengthData#humanStrength()}，五档满层合计 99,999 斤）。
  * <ul>
  *   <li>⚠ 1 斤人力严格等于 1 点力量点[Strength Points]（对应 {@link PathStrengthData#ATTACK_PER_POINT} 空手攻击力），
  *       保证人力与兽力[Beast Strength]共用同一套准入、承受力与攻击力结算；结算力量点唯一由 {@link StrengthService}
