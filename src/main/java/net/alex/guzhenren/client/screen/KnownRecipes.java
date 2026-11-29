@@ -41,7 +41,8 @@ import org.jetbrains.annotations.Nullable;
  *       {@link Learned#toGlobal} 换回全量下标发包。</li>
  *   <li>同时给蛊方物品（{@link GuRecipeItem}）供名称与创造栏用的客户端查表，并在已学会的蛊方提示里加绿字「已学
  *       会」。</li>
- *   <li>仅限客户端线程访问；可变静态字段构成客户端唯一的蛊方缓存及其来源，重载或登出时清空并在下次读取时重新填充。</li>
+ *   <li>仅限客户端线程访问；唯一的可变静态字段是可空的 {@link Cache}，捆绑来源管理器、排序表与已学会子集，重载或登出
+ *       时置空并在下次读取时按当前管理器重建。</li>
  * </ul>
  */
 
@@ -51,44 +52,27 @@ public final class KnownRecipes {
     private KnownRecipes() {}
 
     private static final String TOOLTIP_LEARNED = "guzhenren.item.gu_recipe.known";
-    private static @Nullable RecipeManager source;
-    private static List<RecipeHolder<RefinementRecipe>> sorted = List.of();
-    private static List<GuRecipe> cached = List.of();
-    private static @Nullable GuRecipeKnowledgeData learnedFrom;
-    private static Learned learned = Learned.NONE;
+    private static @Nullable Cache cache;
 
     static List<GuRecipe> get() {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return List.of();
-
-        RecipeManager recipes = level.getRecipeManager();
-        if (recipes != source) {
-            sorted = RefinementRecipe.getSorted(recipes);
-            cached = sorted.stream().map(held -> held.value().gu()).toList();
-            source = recipes;
-            learnedFrom = null;
-        }
-        return cached;
+        Cache current = getCache();
+        return current == null ? List.of() : current.recipes;
     }
 
     static Learned getLearned() {
+        Cache current = getCache();
         LocalPlayer player = Minecraft.getInstance().player;
-        get();
-        if (player == null) return Learned.NONE;
+        if (current == null || player == null) return Learned.NONE;
+        return current.getLearned(PlayerData.get(player).getGuRecipeKnowledge());
+    }
 
-        GuRecipeKnowledgeData knowledge = PlayerData.get(player).getGuRecipeKnowledge();
-        if (knowledge != learnedFrom) {
-            List<GuRecipe> recipes = new ArrayList<>();
-            List<Integer> indices = new ArrayList<>();
-            for (int i = 0; i < sorted.size(); i++) {
-                if (!knowledge.knows(sorted.get(i).id().toString())) continue;
-                recipes.add(sorted.get(i).value().gu());
-                indices.add(i);
-            }
-            learned = new Learned(List.copyOf(recipes), List.copyOf(indices));
-            learnedFrom = knowledge;
-        }
-        return learned;
+    private static @Nullable Cache getCache() {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return null;
+
+        RecipeManager recipes = level.getRecipeManager();
+        if (cache == null || cache.source != recipes) cache = new Cache(recipes);
+        return cache;
     }
 
     public static Optional<GuRecipe> find(ResourceLocation id) {
@@ -97,8 +81,8 @@ public final class KnownRecipes {
     }
 
     public static List<ResourceLocation> getIds() {
-        get();
-        return sorted.stream().map(RecipeHolder::id).toList();
+        Cache current = getCache();
+        return current == null ? List.of() : current.sorted.stream().map(RecipeHolder::id).toList();
     }
 
     @SubscribeEvent
@@ -125,12 +109,36 @@ public final class KnownRecipes {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) { forget(); }
 
-    private static void forget() {
-        source = null;
-        sorted = List.of();
-        cached = List.of();
-        learnedFrom = null;
-        learned = Learned.NONE;
+    private static void forget() { cache = null; }
+
+    private static final class Cache {
+
+        private final RecipeManager source;
+        private final List<RecipeHolder<RefinementRecipe>> sorted;
+        private final List<GuRecipe> recipes;
+        private @Nullable GuRecipeKnowledgeData learnedFrom;
+        private Learned learned = Learned.NONE;
+
+        private Cache(RecipeManager source) {
+            this.source = source;
+            this.sorted = RefinementRecipe.getSorted(source);
+            this.recipes = sorted.stream().map(held -> held.value().gu()).toList();
+        }
+
+        private Learned getLearned(GuRecipeKnowledgeData knowledge) {
+            if (knowledge == learnedFrom) return learned;
+
+            List<GuRecipe> known = new ArrayList<>();
+            List<Integer> indices = new ArrayList<>();
+            for (int i = 0; i < sorted.size(); i++) {
+                if (!knowledge.knows(sorted.get(i).id().toString())) continue;
+                known.add(recipes.get(i));
+                indices.add(i);
+            }
+            learned = new Learned(List.copyOf(known), List.copyOf(indices));
+            learnedFrom = knowledge;
+            return learned;
+        }
     }
 
     /** 已学会的蛊方及其在全量表中的下标，两列表一一平行。 */

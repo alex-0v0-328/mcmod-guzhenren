@@ -1,5 +1,6 @@
 package net.alex.guzhenren.client.vfx;
 
+import com.google.common.base.Suppliers;
 import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXRuntime;
@@ -19,6 +20,7 @@ import com.lowdragmc.photon.client.gameobject.emitter.data.shape.Sphere;
 import com.lowdragmc.photon.client.gameobject.emitter.particle.ParticleConfig;
 import com.lowdragmc.photon.client.gameobject.emitter.particle.ParticleEmitter;
 import com.lowdragmc.photon.client.gameobject.particle.ParticleLifetime;
+import java.util.function.Supplier;
 import net.alex.guzhenren.Guzhenren;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -35,8 +37,8 @@ import org.joml.Vector3f;
  *       明与不透明像素，序列帧按整帧切换，Photon 粒子默认全亮渲染。</li>
  *   <li>移动拖尾在世界空间按位移距离（{@link #TRAIL_SPACING}）触发发射，悬停静止时仅靠每
  *       {@link #IDLE_INTERVAL_TICKS} tick 的零星落尘维持动态。</li>
- *   <li>粒子定义在首次使用时懒初始化构建（确保 Photon 已就绪）并缓存在可变静态字段中，仅在客户端线程读写且无需重
- *       置；每次播放复制一份运行时实例，定点特效通过 {@link PointExecutor} 放出并在播完后自毁。</li>
+ *   <li>粒子定义经 {@code Suppliers.memoize} 在首次使用时构建（确保 Photon 已就绪）并常驻，无需重置；每次播放复制一
+ *       份运行时实例，定点特效通过 {@link PointExecutor} 放出并在播完后自毁。</li>
  *   <li>⚠ 所有跟随类效果均须启用 {@code allowMulti}：Photon 依据 {@code fxLocation} 对同一实体去重，而编程式构建
  *       的定义没有文件位置（均为 {@code null}），若不开启则拖尾会被误判为与核心重复而被跳过。</li>
  * </ul>
@@ -70,106 +72,100 @@ public final class HopeGuParticles {
     private static final float BURST_SPEED = 0.04F;
     private static final int BURST_SPARKS = 12;
     private static final int FADE_MOTES = 4;
-    private static FX core;
-    private static FX trail;
-    private static FX fade;
-    private static FX embers;
-    private static FX burst;
-    private static FX spark;
+    private static final Supplier<FX> CORE_FX = Suppliers.memoize(HopeGuParticles::createCore);
+    private static final Supplier<FX> TRAIL_FX = Suppliers.memoize(HopeGuParticles::createTrail);
+    private static final Supplier<FX> FADE_FX = Suppliers.memoize(HopeGuParticles::createFade);
+    private static final Supplier<FX> EMBERS_FX = Suppliers.memoize(HopeGuParticles::createEmbers);
+    private static final Supplier<FX> BURST_FX = Suppliers.memoize(HopeGuParticles::createBurst);
+    private static final Supplier<FX> SPARK_FX = Suppliers.memoize(HopeGuParticles::createSpark);
 
-    public static @NotNull FX core() {
-        if (core == null) {
-            ParticleEmitter emitter = emitter("hope_glow", 4, CORE_CYCLE_TICKS);
-            body(emitter);
-            emitter.config.setLifetimeMode(ParticleLifetime.Mode.Loop);
-            emitter.config.setSimulationSpace(ParticleConfig.Space.Local);
-            emitter.config.setLooping(true);
-            emitter.config.setMaxParticles(1);
-            burst(emitter, 0, 1);
-            core = fx(emitter);
-        }
-        return core;
+    public static @NotNull FX core() { return CORE_FX.get(); }
+
+    public static @NotNull FX trail() { return TRAIL_FX.get(); }
+
+    public static @NotNull FX fade() { return FADE_FX.get(); }
+
+    public static @NotNull FX embers() { return EMBERS_FX.get(); }
+
+    public static @NotNull FX burst() { return BURST_FX.get(); }
+
+    public static @NotNull FX spark() { return SPARK_FX.get(); }
+
+    private static FX createCore() {
+        ParticleEmitter emitter = emitter("hope_glow", 4, CORE_CYCLE_TICKS);
+        body(emitter);
+        emitter.config.setLifetimeMode(ParticleLifetime.Mode.Loop);
+        emitter.config.setSimulationSpace(ParticleConfig.Space.Local);
+        emitter.config.setLooping(true);
+        emitter.config.setMaxParticles(1);
+        burst(emitter, 0, 1);
+        return fx(emitter);
     }
 
-    public static @NotNull FX trail() {
-        if (trail == null) {
-            ParticleEmitter emitter = emitter("hope_glow_mote", 4, MOTE_TICKS);
-            emitter.config.setLooping(true);
-            emitter.config.setMaxParticles(TRAIL_MOTES);
-            emitter.config.emission.setDistanceRate(NumberFunction.constant(TRAIL_SPACING));
-            ParticleEmitter idle = emitter("hope_glow_mote", 4, MOTE_TICKS);
-            idle.config.setLooping(true);
-            idle.config.setMaxParticles(IDLE_MOTES);
-            idle.config.emission.setEmissionRate(NumberFunction.constant(1.0F / IDLE_INTERVAL_TICKS));
-            idle.config.shape.setPosition(new NumberFunction3(0.0F, -(BODY_HALF_SIZE + HALF_SIZE), 0.0F));
-            idle.config.physics.setEnable(true);
-            idle.config.physics.setHasCollision(false);
-            idle.config.physics.setGravity(NumberFunction.constant(IDLE_FALL));
-            trail = fx(emitter, idle);
-        }
-        return trail;
+    private static FX createTrail() {
+        ParticleEmitter emitter = emitter("hope_glow_mote", 4, MOTE_TICKS);
+        emitter.config.setLooping(true);
+        emitter.config.setMaxParticles(TRAIL_MOTES);
+        emitter.config.emission.setDistanceRate(NumberFunction.constant(TRAIL_SPACING));
+        ParticleEmitter idle = emitter("hope_glow_mote", 4, MOTE_TICKS);
+        idle.config.setLooping(true);
+        idle.config.setMaxParticles(IDLE_MOTES);
+        idle.config.emission.setEmissionRate(NumberFunction.constant(1.0F / IDLE_INTERVAL_TICKS));
+        idle.config.shape.setPosition(new NumberFunction3(0.0F, -(BODY_HALF_SIZE + HALF_SIZE), 0.0F));
+        idle.config.physics.setEnable(true);
+        idle.config.physics.setHasCollision(false);
+        idle.config.physics.setGravity(NumberFunction.constant(IDLE_FALL));
+        return fx(emitter, idle);
     }
 
-    public static @NotNull FX fade() {
-        if (fade == null) {
-            ParticleEmitter small = emitter("hope_glow", 4, SMALL_CORE_TICKS);
-            body(small);
-            small.config.uvAnimation.setStartFrame(NumberFunction.constant(SMALL_CORE_FRAME));
-            small.config.uvAnimation.setFrameOverTime(NumberFunction.constant(0));
-            burst(small, 0, 1);
-            ParticleEmitter motes = emitter("hope_glow_mote", 4, MOTE_TICKS);
-            Circle ring = new Circle();
-            ring.setRadius(0.01F);
-            ring.setRadiusThickness(0.0F);
-            ring.getShapeArc().setArcMode(ShapeArcMode.BurstSpread);
-            motes.config.shape.setShape(ring);
-            motes.config.setStartSpeed(NumberFunction.constant(FADE_SPEED / SHAPE_SPEED));
-            burst(motes, SMALL_CORE_TICKS, FADE_MOTES);
-            fade = fx(small, motes);
-        }
-        return fade;
+    private static FX createFade() {
+        ParticleEmitter small = emitter("hope_glow", 4, SMALL_CORE_TICKS);
+        body(small);
+        small.config.uvAnimation.setStartFrame(NumberFunction.constant(SMALL_CORE_FRAME));
+        small.config.uvAnimation.setFrameOverTime(NumberFunction.constant(0));
+        burst(small, 0, 1);
+        ParticleEmitter motes = emitter("hope_glow_mote", 4, MOTE_TICKS);
+        Circle ring = new Circle();
+        ring.setRadius(0.01F);
+        ring.setRadiusThickness(0.0F);
+        ring.getShapeArc().setArcMode(ShapeArcMode.BurstSpread);
+        motes.config.shape.setShape(ring);
+        motes.config.setStartSpeed(NumberFunction.constant(FADE_SPEED / SHAPE_SPEED));
+        burst(motes, SMALL_CORE_TICKS, FADE_MOTES);
+        return fx(small, motes);
     }
 
-    public static @NotNull FX embers() {
-        if (embers == null) {
-            ParticleEmitter emitter = emitter("hope_burnout_ember", 4, MOTE_TICKS);
-            Cone ring = new Cone();
-            ring.setAngle(0.0F);
-            ring.setRadius(EMBER_RADIUS);
-            ring.setRadiusThickness(0.0F);
-            ring.getShapeArc().setArcMode(ShapeArcMode.BurstSpread);
-            emitter.config.shape.setShape(ring);
-            emitter.config.setStartSpeed(NumberFunction.constant(EMBER_SPEED / SHAPE_SPEED));
-            emitter.config.physics.setEnable(true);
-            emitter.config.physics.setHasCollision(false);
-            emitter.config.physics.setGravity(NumberFunction.constant(EMBER_LIFT));
-            burst(emitter, 0, EMBERS);
-            embers = fx(emitter);
-        }
-        return embers;
+    private static FX createEmbers() {
+        ParticleEmitter emitter = emitter("hope_burnout_ember", 4, MOTE_TICKS);
+        Cone ring = new Cone();
+        ring.setAngle(0.0F);
+        ring.setRadius(EMBER_RADIUS);
+        ring.setRadiusThickness(0.0F);
+        ring.getShapeArc().setArcMode(ShapeArcMode.BurstSpread);
+        emitter.config.shape.setShape(ring);
+        emitter.config.setStartSpeed(NumberFunction.constant(EMBER_SPEED / SHAPE_SPEED));
+        emitter.config.physics.setEnable(true);
+        emitter.config.physics.setHasCollision(false);
+        emitter.config.physics.setGravity(NumberFunction.constant(EMBER_LIFT));
+        burst(emitter, 0, EMBERS);
+        return fx(emitter);
     }
 
-    public static @NotNull FX burst() {
-        if (burst == null) {
-            ParticleEmitter emitter = emitter("hope_spark", 6, SPARK_TICKS);
-            Sphere shell = new Sphere();
-            shell.setRadius(0.05F);
-            shell.setRadiusThickness(0.0F);
-            emitter.config.shape.setShape(shell);
-            emitter.config.setStartSpeed(NumberFunction.constant(BURST_SPEED / SHAPE_SPEED));
-            burst(emitter, 0, BURST_SPARKS);
-            burst = fx(emitter);
-        }
-        return burst;
+    private static FX createBurst() {
+        ParticleEmitter emitter = emitter("hope_spark", 6, SPARK_TICKS);
+        Sphere shell = new Sphere();
+        shell.setRadius(0.05F);
+        shell.setRadiusThickness(0.0F);
+        emitter.config.shape.setShape(shell);
+        emitter.config.setStartSpeed(NumberFunction.constant(BURST_SPEED / SHAPE_SPEED));
+        burst(emitter, 0, BURST_SPARKS);
+        return fx(emitter);
     }
 
-    public static @NotNull FX spark() {
-        if (spark == null) {
-            ParticleEmitter emitter = emitter("hope_spark", 6, SPARK_TICKS);
-            burst(emitter, 0, 1);
-            spark = fx(emitter);
-        }
-        return spark;
+    private static FX createSpark() {
+        ParticleEmitter emitter = emitter("hope_spark", 6, SPARK_TICKS);
+        burst(emitter, 0, 1);
+        return fx(emitter);
     }
 
     public static void play(@NotNull FX fx, @NotNull Level level, @NotNull Vec3 at) {

@@ -164,8 +164,8 @@ public final class ClientEvents {
             ModPayloads.handleOnClient(PlaceTitlePayload.class, PlaceTitleHud.INSTANCE::show);
             ModPayloads.handleOnClient(EarthSpiritPanelPayload.class, EarthSpiritScreen::onPanel);
             BookletItem.readOnClient(BookletScreen::open);
-            GuRecipeItem.readOnClient(BookletScreen::openRecipe);
-            GuRecipeItem.lookUpOnClient(KnownRecipes::find, KnownRecipes::getIds);
+            GuRecipeItem.hookClient(new GuRecipeItem.ClientHooks(BookletScreen::openRecipe, KnownRecipes::find,
+                    KnownRecipes::getIds));
             SchoolUniformItem.renderOnClient(() -> new GeoRenderProvider() {
                 private @Nullable GeoArmorRenderer<?> renderer;
 

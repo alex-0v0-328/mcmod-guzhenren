@@ -33,8 +33,9 @@ import org.jetbrains.annotations.Nullable;
  *   <li>右键单点（{@link GuItem#TAP_TICKS} 内松开）在客户端打开蛊方图册；未学会时按住研读，满
  *       {@link GuRecipeKnowledge#getStudyTicks} 后服务端学会，进度条由客户端 {@code ChargeHud} 画；已学会则按下即开图
  *       册，不再研读。书永不消耗，研读不要求开窍。</li>
- *   <li>客户端回调经 {@link #readOnClient} 与 {@link #lookUpOnClient} 在客户端初始化时注入（同 {@code BookletItem}），
- *       隔离客户端类；专用服务端上二者保持空操作，名称经 {@link ServerLifecycleHooks} 查服务端配方。</li>
+ *   <li>客户端回调捆成一个 {@link ClientHooks}，经 {@link #hookClient} 在客户端初始化时注入一次（再注入即抛错），隔离
+ *       客户端类；未注入时（专用服务端）为空操作 {@code ClientHooks.NONE}，名称经 {@link ServerLifecycleHooks} 查服务端
+ *       配方。这个钩子是本类唯一的可变静态字段。</li>
  *   <li>⚠ 物品名需要产物，产物要查配方表：服务端线程查服务器，其余线程查客户端世界；两边都查不到时只显示「蛊方」。
  *       </li>
  * </ul>
@@ -45,24 +46,19 @@ public final class GuRecipeItem extends Item {
     private static final String NAMED = "item.guzhenren.gu_recipe.named";
     private static final String LEARNED = "guzhenren.item.gu_recipe.learned";
     private static final String MISSING = "guzhenren.item.failed.gu_recipe_missing";
-    private static Consumer<ResourceLocation> reader = id -> {};
-    private static Function<ResourceLocation, Optional<GuRecipe>> clientLookup = id -> Optional.empty();
-    private static Supplier<List<ResourceLocation>> clientIds = List::of;
+    private static ClientHooks clientHooks = ClientHooks.NONE;
 
     public GuRecipeItem(Properties properties) {
         super(properties.stacksTo(1));
     }
 
-    public static void readOnClient(Consumer<ResourceLocation> reader) { GuRecipeItem.reader = reader; }
-
-    public static void lookUpOnClient(Function<ResourceLocation, Optional<GuRecipe>> lookup,
-                                      Supplier<List<ResourceLocation>> ids) {
-        GuRecipeItem.clientLookup = lookup;
-        GuRecipeItem.clientIds = ids;
+    public static void hookClient(@NotNull ClientHooks hooks) {
+        if (clientHooks != ClientHooks.NONE) throw new IllegalStateException("Gu recipe client hooks are already set");
+        clientHooks = hooks;
     }
 
     /** 创造栏每张蛊方列一本：创造栏只在客户端构建，读客户端世界的配方表。 */
-    public static List<ResourceLocation> listForCreativeTab() { return clientIds.get(); }
+    public static List<ResourceLocation> listForCreativeTab() { return clientHooks.ids().get(); }
 
     public static ItemStack of(@NotNull Item item, @NotNull ResourceLocation recipe) {
         ItemStack stack = new ItemStack(item);
@@ -128,7 +124,7 @@ public final class GuRecipeItem extends Item {
     private static void read(Level level, Player player, ResourceLocation id) {
         level.playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN,
                 SoundSource.PLAYERS, 1.0F, 1.0F);
-        if (level.isClientSide()) reader.accept(id);
+        if (level.isClientSide()) clientHooks.reader().accept(id);
     }
     //endregion
 
@@ -148,7 +144,15 @@ public final class GuRecipeItem extends Item {
     private static Optional<GuRecipe> find(ResourceLocation id) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server != null && server.isSameThread()) return GuRecipeKnowledge.find(server.getRecipeManager(), id);
-        return clientLookup.apply(id);
+        return clientHooks.lookup().apply(id);
     }
     //endregion
+
+    /** 客户端回调：{@code reader} 打开蛊方图册，{@code lookup} 按 ID 查客户端配方，{@code ids} 列客户端全部蛊方。 */
+    public record ClientHooks(@NotNull Consumer<ResourceLocation> reader,
+                              @NotNull Function<ResourceLocation, Optional<GuRecipe>> lookup,
+                              @NotNull Supplier<List<ResourceLocation>> ids) {
+
+        static final ClientHooks NONE = new ClientHooks(id -> {}, id -> Optional.empty(), List::of);
+    }
 }

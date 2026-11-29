@@ -34,9 +34,9 @@ import org.jetbrains.annotations.Nullable;
  *       区块不额外扫。</li>
  *   <li>⚠ 写入时抑制邻居更新，因此方阵边界被截断的树木外侧半边会保留枝叶，填平坑洞旁的水流也会保持静止直至下次受扰动。
  *       </li>
- *   <li>⚠ 待还原队列与计数器（{@code generating}、{@code epoch}）为全服共享的内存静态状态：停服时 {@link #clear} 清空
- *       剩余批次并递增 {@code epoch} 纪元号，使停服后才完成的后台生成任务自动丢弃；后台生成若因第三方世界生成模组异常失
- *       败则仅记录错误日志。</li>
+ *   <li>⚠ 待还原队列与私有 {@code Jobs}（在途生成数 {@code generating}、纪元号 {@code epoch}）为全服共享的内存静态状态，
+ *       只在服务端主线程读写：停服时 {@link #clear} 清空剩余批次并递增纪元号，使停服后才完成的后台生成任务自动丢弃；后
+ *       台生成若因第三方世界生成模组异常失败则仅记录错误日志。</li>
  * </ul>
  */
 
@@ -48,8 +48,7 @@ public final class ChunkRewindService {
     public static final int RESTORE_FLAGS =
             Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static final ChunkRestoreQueue QUEUE = new ChunkRestoreQueue();
-    private static int generating;
-    private static int epoch;
+    private static final Jobs JOBS = new Jobs();
 
     //region generating [生成]
     public static void rewindAround(@NotNull ServerLevel level, @NotNull ChunkPos center,
@@ -70,24 +69,24 @@ public final class ChunkRewindService {
                 }));
     }
 
-    public static int getGenerating() { return generating; }
+    public static int getGenerating() { return JOBS.generating; }
 
     static int beginGeneration() {
-        generating++;
-        return epoch;
+        JOBS.generating++;
+        return JOBS.epoch;
     }
 
     static boolean endGeneration(int started) {
-        if (started != epoch) return false;
+        if (started != JOBS.epoch) return false;
 
-        generating--;
+        JOBS.generating--;
         return true;
     }
 
     static void clear() {
         QUEUE.clear();
-        generating = 0;
-        epoch++;
+        JOBS.generating = 0;
+        JOBS.epoch++;
     }
     //endregion
 
@@ -161,4 +160,10 @@ public final class ChunkRewindService {
 
     public static void tickQueue(@NotNull MinecraftServer server) { QUEUE.tick(server); }
     //endregion
+
+    private static final class Jobs {
+
+        private int generating;
+        private int epoch;
+    }
 }

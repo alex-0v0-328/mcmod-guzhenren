@@ -20,7 +20,8 @@ import net.minecraft.resources.ResourceLocation;
  *       {@link Look#SELECTED}；列表行内 14 高的只用 {@link Look#GHOST}，实体键至少 16 高。</li>
  *   <li>按钮分「画图」与「写字」两步，调用方先在一个 {@link SpriteBatch} 里画完全部精灵图再统一写字；字的 y 随样式与是否
  *       下沉（按下、选中、失效）而定，见 {@link #label}。按下 = 左键按住且光标在键上；画图时记下按下的那个键的矩形，同一帧
- *       写字按矩形认出它。</li>
+ *       写字按矩形认出它。这个矩形是本类唯一的可变静态 {@code pressedButton}：只在渲染线程读写，同屏至多一个键按下，每
+ *       帧画到该键时按当帧状态覆写或复位、写字总在画图之后，故无需随界面或登出清理。</li>
  *   <li>物品格精灵图四周比所框 16 像素槽位各宽 1 像素；面板边框宽 {@link #FRAME}，内容须避让；弹窗精灵图右下带 2 像素阴
  *       影，尺寸比逻辑弹窗多出阴影宽；弹窗打开先压暗整屏（{@link #drawScrim}）。卡片标题带 {@value #TITLE_H} 高：白字标
  *       题、灰字读数（{@link #title}）。</li>

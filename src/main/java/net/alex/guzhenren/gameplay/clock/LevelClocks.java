@@ -22,6 +22,8 @@ import org.jetbrains.annotations.NotNull;
  *       只立这面旗，测试用它单喂一个实体。</li>
  *   <li>{@link #markTickStart} 在服务端刻开头记时刻，{@link #hasBudget} 在本刻已用满 {@value #BUDGET_MILLIS} 毫秒后为
  *       假，调用方据此不再多跑（该维度的时间相应慢下来）；只在服务端线程调。</li>
+ *   <li>两个可变静态（刻开头时刻 {@code tickStartNanos}、多跑旗 {@code extraPass}）是单个服务端刻内的瞬时值：每刻开头
+ *       覆写、多跑结束即复位，不跨刻也不跨存档留存，Mixin 回调又只能静态查询，故不挂到维度或服务端对象上。</li>
  * </ul>
  */
 
