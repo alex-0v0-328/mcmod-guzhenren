@@ -124,7 +124,8 @@ public final class IntimateGrassGameTests {
         plantCrop(helper, CENTER_POS, ModBlocks.INTIMATE_GRASS_CROP.get(), 0);
         ItemStack boneMeal = new ItemStack(Items.BONE_MEAL);
 
-        helper.assertTrue(BoneMealItem.growCrop(boneMeal, helper.getLevel(), helper.absolutePos(CENTER_POS)),
+        helper.assertTrue(
+                BoneMealItem.applyBonemeal(boneMeal, helper.getLevel(), helper.absolutePos(CENTER_POS), null),
                 "bone meal applies");
 
         int age = helper.getBlockState(CENTER_POS).getValue(CropBlock.AGE);

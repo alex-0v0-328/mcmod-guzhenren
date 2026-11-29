@@ -1,6 +1,7 @@
 package net.alex.guzhenren.compat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -74,7 +75,7 @@ class SchoolUniformMeshTest {
                 String wrongSide = vertex.x < -PIXEL ? "_R" : vertex.x > PIXEL ? "_L" : null;
                 if (wrongSide == null) continue;
                 for (int joint : vertex.joints) {
-                    assertTrue(!joints.get(joint).endsWith(wrongSide),
+                    assertFalse(joints.get(joint).endsWith(wrongSide),
                             piece + " vertex " + vertex.index + " at x " + vertex.x + " hangs on " + joints.get(joint));
                 }
             }

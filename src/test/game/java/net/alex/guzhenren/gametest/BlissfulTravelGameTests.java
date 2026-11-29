@@ -1,6 +1,6 @@
 package net.alex.guzhenren.gametest;
 
-import java.util.List;
+import java.util.stream.Stream;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.immortalaperture.herd.ProduceWork;
 import net.alex.guzhenren.gameplay.immortalaperture.herd.PastureWork;
@@ -88,7 +88,7 @@ public final class BlissfulTravelGameTests {
         helper.assertTrue(storage.count(stack -> stack.is(Items.WHITE_WOOL)) >= 1L, "the wool is stored");
         helper.assertValueEqual(ProduceWork.collect(level, data, pasture), new ProduceWork.Produce(0, 0),
                 "a shorn sheep and a clean pen give nothing more");
-        helper.assertTrue(List.of(sheep, lamb).stream().allMatch(Sheep::isAlive), "nobody is hurt");
+        helper.assertTrue(Stream.of(sheep, lamb).allMatch(Sheep::isAlive), "nobody is hurt");
         helper.succeed();
     }
 }

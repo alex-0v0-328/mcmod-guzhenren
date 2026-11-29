@@ -30,6 +30,7 @@ import static net.alex.guzhenren.client.screen.BookletLayout.getRowY;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -254,7 +255,7 @@ class BookletLayoutTest {
                                 chronicle + " opens " + column);
                         assertTrue(!"︱".equals(last) || !"︱".equals(first), chronicle + " splits a dash at " + column);
                         last = column.getLast().glyph();
-                        assertTrue(!"﹁﹃".contains(column.getLast().glyph()), chronicle + " ends " + column);
+                        assertFalse("﹁﹃".contains(column.getLast().glyph()), chronicle + " ends " + column);
                         assertTrue(column.size() <= ROWS, chronicle + " overfills " + column);
                     }
                 }

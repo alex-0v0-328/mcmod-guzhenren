@@ -60,7 +60,9 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.jetbrains.annotations.NotNull;
 import static net.alex.guzhenren.gametest.GameTestApertures.mortal;
+import static net.alex.guzhenren.gametest.GameTestApertures.openStorage;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
 
@@ -96,7 +98,8 @@ public final class SecretRealmGameTests {
         ServerPlayer player = mortal(helper);
         helper.assertValueEqual(state.getDestroySpeed(level, pos), -1.0F, "destroy speed");
         helper.assertValueEqual(state.getDestroyProgress(player, level, pos), 0.0F, "a hand makes no progress");
-        helper.assertTrue(state.getBlock().getExplosionResistance() >= Blocks.BEDROCK.getExplosionResistance(),
+        helper.assertTrue(state.getExplosionResistance(level, pos, null)
+                >= Blocks.BEDROCK.defaultBlockState().getExplosionResistance(level, pos, null),
                 "explosion resistance matches bedrock");
         helper.assertTrue(state.is(BlockTags.WITHER_IMMUNE) && state.is(BlockTags.DRAGON_IMMUNE),
                 "withers and dragons cannot eat it");
@@ -376,8 +379,7 @@ public final class SecretRealmGameTests {
         ItemStack boar = new ItemStack(ModItems.WHITE_BOAR_GU_1.get());
         ApertureStorageService.set(player, ApertureData.PRIMARY,
                 List.of(new ItemStack(ModItems.GUTS_GU_1.get()), boar));
-        ApertureStorageMenu menu = new ApertureStorageMenu(1, player.getInventory(), ApertureData.PRIMARY, 0);
-        player.containerMenu = menu;
+        ApertureStorageMenu menu = openStorage(player);
         menu.setCarried(new ItemStack(ModItems.GUTS_GU_1.get()));
 
         helper.assertValueEqual(SoulsunderMountain.dissolveGutsGu(player), 5, "all five Guts Gu dissolve");
@@ -406,9 +408,10 @@ public final class SecretRealmGameTests {
         creative[0] = false;
         helper.assertValueEqual(SoulsunderMountain.dissolveGutsGu(builder), 1, "back in survival it dissolves");
 
-        helper.assertFalse(ModItems.GUTS_GU_1.get().canFitInsideContainerItems(),
+        helper.assertFalse(new ItemStack(ModItems.GUTS_GU_1.get()).canFitInsideContainerItems(),
                 "a Guts Gu cannot go into a bundle or shulker box");
-        helper.assertTrue(ModItems.WHITE_BOAR_GU_1.get().canFitInsideContainerItems(), "other Gu still can");
+        helper.assertTrue(new ItemStack(ModItems.WHITE_BOAR_GU_1.get()).canFitInsideContainerItems(),
+                "other Gu still can");
         helper.succeed();
     }
 
@@ -555,8 +558,7 @@ public final class SecretRealmGameTests {
             ServerPlayer player = GameTestGu.awakened(
                     GameTestPlayers.survival(helper, "gzr-guts-menu-mock").at(new Vec3(8.5D, 1.0D, 8.5D)), Rank.ONE);
             ApertureStorageService.set(player, ApertureData.PRIMARY, List.of(new ItemStack(ModItems.GUTS_GU_1.get())));
-            ApertureStorageMenu menu = new ApertureStorageMenu(1, player.getInventory(), ApertureData.PRIMARY, 0);
-            player.containerMenu = menu;
+            ApertureStorageMenu menu = openStorage(player);
             helper.assertTrue(menu.getSlot(0).getItem().is(ModItems.GUTS_GU_1.get()), "the open store shows the Gu");
 
             player.tickCount = Heartbeat.HEARTBEAT_TICKS * 10;
@@ -670,18 +672,17 @@ public final class SecretRealmGameTests {
         helper.succeed();
     }
 
-    @SuppressWarnings("deprecation")
     private static StructurePlacement hitOnly(int chunkX, int chunkZ) {
         return new StructurePlacement(Vec3i.ZERO, StructurePlacement.FrequencyReductionMethod.DEFAULT, 1.0F, 0,
                 Optional.empty()) {
 
             @Override
-            protected boolean isPlacementChunk(ChunkGeneratorStructureState state, int x, int z) {
+            protected boolean isPlacementChunk(@NotNull ChunkGeneratorStructureState state, int x, int z) {
                 return x == chunkX && z == chunkZ;
             }
 
             @Override
-            public StructurePlacementType<?> type() { return StructurePlacementType.RANDOM_SPREAD; }
+            public @NotNull StructurePlacementType<?> type() { return StructurePlacementType.RANDOM_SPREAD; }
         };
     }
 }

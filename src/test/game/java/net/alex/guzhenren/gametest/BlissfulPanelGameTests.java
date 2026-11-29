@@ -62,6 +62,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
 
 /**
@@ -113,7 +114,8 @@ public final class BlissfulPanelGameTests {
             helper.assertTrue(covered.contains(type.type()), type.type().getSimpleName() + " has no wire sample");
         }
         for (PanelAction sample : samples) {
-            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
+                    level.registryAccess(), ConnectionType.NEOFORGE);
             PanelActions.STREAM_CODEC.encode(buffer, sample);
             helper.assertValueEqual(PanelActions.STREAM_CODEC.decode(buffer), sample, "an action round trip");
         }
@@ -136,7 +138,7 @@ public final class BlissfulPanelGameTests {
             placed.addAll(sources);
             byte[] first = encode(level, snapshot);
             RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(first),
-                    level.registryAccess());
+                    level.registryAccess(), ConnectionType.NEOFORGE);
             PanelSnapshot decoded = PanelSnapshot.STREAM_CODEC.decode(buffer);
             helper.assertTrue(Arrays.equals(first, encode(level, decoded)), page + " section round trip");
         }
@@ -148,7 +150,8 @@ public final class BlissfulPanelGameTests {
     }
 
     private static byte[] encode(ServerLevel level, PanelSnapshot snapshot) {
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
+                level.registryAccess(), ConnectionType.NEOFORGE);
         PanelSnapshot.STREAM_CODEC.encode(buffer, snapshot);
         return ByteBufUtil.getBytes(buffer);
     }
@@ -227,7 +230,7 @@ public final class BlissfulPanelGameTests {
                 Component.empty())).length;
         StoragePart.Section second = storageSection(level, data, viewer);
         helper.assertValueEqual(second.first(), page, "the list scrolled to that row");
-        helper.assertValueEqual(second.entries().get(0).serial(), storage.entries().get(page).serial(),
+        helper.assertValueEqual(second.entries().getFirst().serial(), storage.entries().get(page).serial(),
                 "the window starts at the asked row");
         helper.assertTrue(second.entries().stream().allMatch(stored -> stored.trimmed()
                 && !stored.key().has(DataComponents.CUSTOM_NAME)), "an item over the byte cap is sent bare");
@@ -240,16 +243,16 @@ public final class BlissfulPanelGameTests {
         new StoragePart.Browse(" 条目4321号 ", Sort.NAME, 0, List.of()).perform(context);
         StoragePart.Section found = storageSection(level, data, viewer);
         helper.assertValueEqual(found.matched(), 1, "a name search finds one entry");
-        long serial = found.entries().get(0).serial();
+        long serial = found.entries().getFirst().serial();
         new StoragePart.Browse("WHEAT", Sort.ORDER, -3, List.of()).perform(context);
         found = storageSection(level, data, viewer);
-        helper.assertTrue(found.matched() == 1 && found.first() == 0 && found.entries().get(0).key()
+        helper.assertTrue(found.matched() == 1 && found.first() == 0 && found.entries().getFirst().key()
                 .is(Items.WHEAT), "an ID search ignores case and a negative row is the first");
         new StoragePart.Browse("麦子", Sort.ORDER, 0, List.of(Items.WHEAT)).perform(context);
         helper.assertValueEqual(storageSection(level, data, viewer).matched(), 1,
                 "a client name hint finds what the server language cannot");
         new StoragePart.Browse("", Sort.COUNT, 0, List.of()).perform(context);
-        helper.assertTrue(storageSection(level, data, viewer).entries().get(0).key().is(Items.WHEAT),
+        helper.assertTrue(storageSection(level, data, viewer).entries().getFirst().key().is(Items.WHEAT),
                 "the count sort puts the largest first");
 
         storage.extract(0, 64);
@@ -297,7 +300,8 @@ public final class BlissfulPanelGameTests {
     }
 
     private static boolean refuses(ServerLevel level, Consumer<RegistryFriendlyByteBuf> body) {
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
+                level.registryAccess(), ConnectionType.NEOFORGE);
         List<PanelAction.Type<?>> types = PanelActions.types();
         for (int i = 0; i < types.size(); i++) {
             if (types.get(i).type() == StoragePart.Browse.class) buffer.writeVarInt(i);

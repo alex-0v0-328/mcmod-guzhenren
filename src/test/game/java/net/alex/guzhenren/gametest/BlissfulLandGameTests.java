@@ -414,7 +414,7 @@ public final class BlissfulLandGameTests {
             storage.insert(new ItemStack(Items.WHEAT, 100));
             storage.insert(new ItemStack(Items.CARROT, 5));
 
-            long wheatSerial = storage.entries().get(0).serial();
+            long wheatSerial = storage.entries().getFirst().serial();
             long carrotSerial = storage.entries().get(1).serial();
             EarthSpiritPanel.handle(owner, new StoragePart.Take(wheatSerial, false));
             helper.assertValueEqual(menu.getCarried().getCount(), 64, "one take puts a stack on the cursor");
@@ -444,7 +444,7 @@ public final class BlissfulLandGameTests {
             owner.getAbilities().instabuild = true;
             EarthSpiritPanel.handle(owner, new StoragePart.Take(wheatSerial, true));
             helper.assertValueEqual(wheat(storage), 30L, "an emptied entry's serial takes nothing");
-            EarthSpiritPanel.handle(owner, new StoragePart.Take(storage.entries().get(0).serial(), true));
+            EarthSpiritPanel.handle(owner, new StoragePart.Take(storage.entries().getFirst().serial(), true));
             helper.assertValueEqual(wheat(storage), 30L, "a full creative bag takes nothing and loses nothing");
             helper.succeed();
         } finally {

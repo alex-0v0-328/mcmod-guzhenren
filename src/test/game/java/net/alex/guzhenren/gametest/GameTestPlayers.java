@@ -43,7 +43,8 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>真实登录：连接先经 NeoForge {@code NetworkRegistry.configureMockConnection} 配成全频道兼容（原版
  *       {@code makeMockServerPlayerInLevel()} 不配，登录中途被 Epic Fight 数据包检查拒绝），再走
- *       {@code PlayerList.placeNewPlayer}，读档与登入事件同真实服务器；出站包全吞，无客户端。</li>
+ *       {@code PlayerList.placeNewPlayer}，读档与登入事件同真实服务器；出站包全吞，无客户端。该方法所在类标为内部 API，
+ *       但方法本身是 NeoForge 专为游戏测试留的入口（{@code @VisibleForTesting}），别无公开替代，故照用。</li>
  *   <li>测试通过或失败即经 {@code PlayerList.remove} 登出（登出事件、存档），重生后的替身同样登出，测试不必自己移除。
  *       {@link #relog}、{@link #rejoinAfterCrash}、{@link #respawn} 走真实的登出再登入、崩溃后重登与重生路径。</li>
  *   <li>档案 UUID 由测试名、档案名与本测试内序号定出，每轮覆写同一批存档；新建玩家登入前先删该 UUID 上一轮的存档、
@@ -231,6 +232,7 @@ final class GameTestPlayers {
                 MinecraftServer server = helper.getLevel().getServer();
                 Connection connection = new Connection(PacketFlow.SERVERBOUND);
                 new EmbeddedChannel(connection, new DropOutbound());
+                //noinspection UnstableApiUsage
                 NetworkRegistry.configureMockConnection(connection);
                 server.getPlayerList().placeNewPlayer(connection, player, cookie);
                 player.setGameMode(GameType.SURVIVAL);

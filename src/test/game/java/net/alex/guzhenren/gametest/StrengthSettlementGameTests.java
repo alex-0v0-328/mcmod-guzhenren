@@ -269,7 +269,7 @@ public final class StrengthSettlementGameTests {
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
         player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
         float max = player.getMaxHealth();
-        float recoil = 12.0F / 12.0F * max * BodyOverload.RECOIL_RATIO;
+        float recoil = max * BodyOverload.RECOIL_RATIO;
         player.setHealth(max);
 
         assertEquals(12, StrengthService.getCapacity(player));
@@ -629,7 +629,7 @@ public final class StrengthSettlementGameTests {
         ServerPlayer player = fighter(helper, "gzr-overload-gate-gametest");
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
         float max = player.getMaxHealth();
-        float recoil = 12.0F / 12.0F * max * BodyOverload.RECOIL_RATIO;
+        float recoil = max * BodyOverload.RECOIL_RATIO;
         player.setHealth(max);
 
         punch(helper, player, new BlockPos(2, 1, 2));
@@ -659,7 +659,7 @@ public final class StrengthSettlementGameTests {
             face(guard, player);
             assertTrue(guard.isBlocking(), "the shield is not raised");
             float max = player.getMaxHealth();
-            float recoil = 12.0F / 12.0F * max * BodyOverload.RECOIL_RATIO;
+            float recoil = max * BodyOverload.RECOIL_RATIO;
             float guarded = guard.getHealth();
             player.setHealth(max);
 
@@ -720,7 +720,7 @@ public final class StrengthSettlementGameTests {
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
         ShieldService.raise(player, ShieldType.HEAVENLY_MUGWORT, 16.0F, EFFECT_TICKS);
         float max = player.getMaxHealth();
-        float recoil = 12.0F / 12.0F * max * BodyOverload.RECOIL_RATIO;
+        float recoil = max * BodyOverload.RECOIL_RATIO;
         player.setHealth(max);
         player.hurt(player.damageSources().generic(), 5.0F);
         assertEquals(max, player.getHealth(), DELTA);
@@ -745,7 +745,7 @@ public final class StrengthSettlementGameTests {
                 .getOrThrow(Enchantments.PROTECTION), 4);
         player.setItemSlot(EquipmentSlot.CHEST, chestplate);
         float max = player.getMaxHealth();
-        float recoil = 12.0F / 12.0F * max * BodyOverload.RECOIL_RATIO;
+        float recoil = max * BodyOverload.RECOIL_RATIO;
         player.setHealth(max);
         player.hurt(player.damageSources().magic(), 5.0F);
         assertEquals(max, player.getHealth(), DELTA);

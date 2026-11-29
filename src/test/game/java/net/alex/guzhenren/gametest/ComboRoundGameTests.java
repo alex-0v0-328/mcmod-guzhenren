@@ -345,7 +345,7 @@ public final class ComboRoundGameTests {
             assertEquals(0.0D, ComboRound.strike(human, LAND), 0.0D);
             assertTrue(ComboRound.getFamilies(human).isEmpty(), "human strength drew a family");
             assertEquals(0, ComboRound.getCritPoints(human), "human strength added crit points");
-            assertEquals(2 * HumanStrength.JUN.getJin(), StrengthService.getSettledPoints(human));
+            assertEquals(2L * HumanStrength.JUN.getJin(), StrengthService.getSettledPoints(human));
             assertTrue(BeastPhantomEntity.findOwned(human).isEmpty(), "human strength showed a phantom");
             helper.succeed();
         });

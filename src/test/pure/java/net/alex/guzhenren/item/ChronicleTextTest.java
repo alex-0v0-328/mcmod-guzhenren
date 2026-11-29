@@ -1,6 +1,7 @@
 package net.alex.guzhenren.item;
 
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -78,7 +79,7 @@ class ChronicleTextTest {
         assertEquals("「人祖傳」第三十八節", new Chronicle(Chronicle.Book.HUMAN_ANCESTOR_LEGEND, 38).itemName(true));
         assertEquals("石人，你阻挡了我成功的路", eleventh.title(false));
         assertEquals(List.of("一", "十", "十一", "二十", "二十六", "九十九"),
-                List.of(1, 10, 11, 20, 26, 99).stream().map(Chronicle::numeral).toList());
+                Stream.of(1, 10, 11, 20, 26, 99).map(Chronicle::numeral).toList());
         assertThrows(IllegalArgumentException.class, () -> Chronicle.numeral(100));
         assertThrows(IllegalArgumentException.class, () -> new Chronicle(Chronicle.Book.HUMAN_ANCESTOR_LEGEND, 39));
     }

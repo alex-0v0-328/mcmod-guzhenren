@@ -699,7 +699,6 @@ public final class StoreStrengthGameTests {
         qiBuff(helper, player);
         Villager far = villager(helper, PAST_REACH);
         Villager close = villager(helper, CLOSE);
-        float health = player.getHealth();
         int held = TIGER_POINTS + BEAR_POINTS;
 
         ChargedPunch.strike(player, far, StoreStrength.MAX_FACTOR, false);
@@ -722,7 +721,7 @@ public final class StoreStrengthGameTests {
         player.setHealth(player.getMaxHealth() * TIER_ONE_HEALTH);
         AutoUse.tryStart(player);
         assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
-        health = player.getHealth();
+        float health = player.getHealth();
         ChargedPunch.strike(player, far, StoreStrength.MAX_FACTOR, true);
         List<BeastChargeEntity> charges = charges(player);
         assertEquals(2, charges.size(), "the tier one crit families did not each throw a Beast Charge");

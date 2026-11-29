@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
 
 /**
@@ -168,7 +169,7 @@ public final class BlissfulSpringGameTests {
     public static void theOverviewSectionCarriesTheSpringCountOnTheWire(GameTestHelper helper) {
         OverviewPart.Section section = new OverviewPart.Section(5L, 3, 9, 4, 8, 7, List.of());
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
-                helper.getLevel().registryAccess());
+                helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
         OverviewPart.Section.STREAM_CODEC.encode(buffer, section);
         helper.assertValueEqual(OverviewPart.Section.STREAM_CODEC.decode(buffer), section, "an overview round trip");
         helper.succeed();
