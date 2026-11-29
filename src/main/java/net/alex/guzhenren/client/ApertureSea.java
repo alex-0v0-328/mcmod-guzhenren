@@ -17,7 +17,6 @@ public final class ApertureSea {
 
     public static final int DEEP = 0;
     public static final int MID = 1;
-    public static final int CREST = 3;
     private static final int STAGES = 4;
     private static final int[][] COLORS = {
             { 0xFF123D2C, 0xFF1F7A4A, 0xFF3FB86A, 0xFFA8F0B0 },

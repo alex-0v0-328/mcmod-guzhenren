@@ -26,6 +26,12 @@ class HudBarTexturesTest {
     }
 
     @Test
+    @DisplayName("the stats bar keeps the pre-orb 130 by 9 frame around a 128 by 7 fill")
+    void statsBarMatchesTheLayout() throws IOException {
+        assertBar("stats", PlayerStatsHud.BAR_WIDTH - 2, PlayerStatsHud.BAR_HEIGHT - 2);
+    }
+
+    @Test
     @DisplayName("the hold slider's fill is the track size, its frame one pixel larger, its knob the knob size")
     void holdSliderMatchesTheLayout() throws IOException {
         assertBar("slider", HoldSlider.TRACK_WIDTH, HoldSlider.TRACK_HEIGHT);
