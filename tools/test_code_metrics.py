@@ -128,6 +128,19 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(['z.Z1 -> x.X1'], closing[0]['samples'])
         self.assertEqual(3, clean[0]['edge_count'])
 
+    def test_facade_packages_are_left_out_from_depth_two_only(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            write_class(scratch, f'{ROOT}.gameplay.data.Facade', strings=refs_to('gameplay.path.Path'))
+            write_class(scratch, f'{ROOT}.gameplay.path.Path', strings=refs_to('item.Item'))
+            write_class(scratch, f'{ROOT}.item.Item', strings=refs_to('gameplay.data.Facade'))
+            classes = cm.load_classes(scratch, ROOT)
+        report = cm.analyze_graph(classes, ROOT, ('registry',), (), ('gameplay.data',))
+        top = report['cycles']['depth1']['without_hubs']
+        self.assertEqual([['gameplay', 'item']], [c['members'] for c in top])
+        self.assertEqual([], report['cycles']['depth2']['without_hubs'])
+        self.assertEqual([['gameplay.data', 'gameplay.path', 'item']],
+                         [c['members'] for c in report['cycles']['depth2']['full']])
+
     def test_hubs_are_the_root_package_and_the_named_packages_only(self):
         self.assertTrue(cm.is_hub(f'{ROOT}.Main$1', ROOT, ('registry',)))
         self.assertTrue(cm.is_hub(f'{ROOT}.registry.item.ModItems', ROOT, ('registry',)))
@@ -340,7 +353,7 @@ class EndToEndTests(unittest.TestCase):
             subprocess.run([*git, 'commit', '-q', '-m', 'init'], cwd=root, check=True)
             os.utime(package / 'Impl.java', (0, 0))
             with mock.patch.dict(cm.MODS, {'tiny': {'root_package': ROOT, 'hub_packages': ('registry',),
-                                                    'deep_packages': ()}}):
+                                                    'facade_packages': (), 'deep_packages': ()}}):
                 report = cm.analyze_project('tiny', root)
             json_path, markdown_path = cm.write_reports(report, Path(scratch) / 'out', False)
             data = json.loads(json_path.read_text(encoding='utf-8'))

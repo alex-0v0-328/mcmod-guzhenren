@@ -4,11 +4,13 @@ Per project (--project guzhenren|guworld, default both) it measures:
   1. the package dependency graph at depth 1 and depth 2 under the mod root: Ce, Ca, instability I, abstractness A
      and distance from the main sequence D per package (edges inside one package ignored); depth 2 slices the deep
      packages one level further, as ArchitectureTest does (`gameplay.path.strength` apart);
-  2. dependency cycles (Tarjan SCCs): full, and with the registration hubs left out the way ArchitectureTest does
-     (root package classes plus `registry..` and `gameplay.data..`), each with the edges that close it;
+  2. dependency cycles (Tarjan SCCs): full, and with the hubs left out per level the way ArchitectureTest does
+     (root package classes plus `registry..` at both depths, the record facade `gameplay.data..` from depth 2 on),
+     each with the edges that close it;
   3. size: lines per file, files over 300 lines, methods over 40 lines, mutable (non-final) static fields;
-  4. Git hotspots (commits in the last 180 days x current lines) and change coupling between src/main files, the
-     coupling without `docs`/`style` commits (Javadoc and formatting sweeps couple files that do not depend);
+  4. Git hotspots (commits in the last 180 days x current lines, every commit) and change coupling between src/main
+     files, the coupling alone without `docs`/`style` commits (Javadoc and formatting sweeps couple files that do
+     not depend);
   5. test annotations and test source size.
 
     python -B tools/code_metrics.py --out DIR                       # both mods
@@ -39,9 +41,10 @@ from pathlib import Path
 import project_runtime as env
 
 MODS = {
-    'guzhenren': {'root_package': 'net.alex.guzhenren', 'hub_packages': ('registry', 'gameplay.data'),
-                  'deep_packages': ('gameplay.path.strength',)},
-    'guworld': {'root_package': 'net.alex.guzhenrenworld', 'hub_packages': (), 'deep_packages': ()},
+    'guzhenren': {'root_package': 'net.alex.guzhenren', 'hub_packages': ('registry',),
+                  'facade_packages': ('gameplay.data',), 'deep_packages': ('gameplay.path.strength',)},
+    'guworld': {'root_package': 'net.alex.guzhenrenworld', 'hub_packages': (), 'facade_packages': (),
+                'deep_packages': ()},
 }
 ROOT_NODE = '(root)'
 LONG_FILE_LINES = 300
@@ -276,11 +279,14 @@ def cycle_report(nodes, edges):
     return report
 
 
-def analyze_graph(classes, root_package, hub_packages, deep_packages):
+def analyze_graph(classes, root_package, hub_packages, deep_packages, facade_packages=()):
+    """Facade packages join the hubs from depth 2 on only, as ArchitectureTest leaves them out of the second-level
+    slices but not of the top-level ones."""
     result = {'packages': {}, 'cycles': {}, 'edges': {}}
     for depth in (1, 2):
+        hubs = tuple(hub_packages) + (tuple(facade_packages) if depth >= 2 else ())
         nodes, edges = build_graph(classes, root_package, depth, deep_packages=deep_packages)
-        no_hub_nodes, no_hub_edges = build_graph(classes, root_package, depth, hub_packages, deep_packages)
+        no_hub_nodes, no_hub_edges = build_graph(classes, root_package, depth, hubs, deep_packages)
         key = f'depth{depth}'
         result['packages'][key] = package_metrics(classes, nodes, edges)
         result['edges'][key] = [[a, b, len(pairs)] for (a, b), pairs in sorted(edges.items())]
@@ -621,12 +627,14 @@ def analyze_project(name, root, days=DEFAULT_DAYS, max_commit_files=DEFAULT_MAX_
     root_package = config['root_package']
     warnings = freshness(main_sources / root_package.replace('.', '/'), classes_dir / root_package.replace('.', '/'))
     classes = load_classes(classes_dir, root_package)
-    graph = analyze_graph(classes, root_package, config['hub_packages'], config['deep_packages'])
+    graph = analyze_graph(classes, root_package, config['hub_packages'], config['deep_packages'],
+                          config['facade_packages'])
     size, lines = analyze_sources(main_sources, root)
     _, head, _ = env.git('rev-parse', 'HEAD', cwd=root)
     return {
         'meta': {'project': name, 'root_package': root_package, 'head': head.strip(),
                  'hub_packages': ['(root package classes)'] + [f'{h}..' for h in config['hub_packages']],
+                 'depth2_hub_packages': [f'{h}..' for h in config['facade_packages']],
                  'deep_packages': list(config['deep_packages']),
                  'class_files': len(classes), 'source_files': size['files'],
                  'thresholds': {'file_lines': LONG_FILE_LINES, 'method_lines': LONG_METHOD_LINES,
@@ -659,7 +667,8 @@ def render_markdown(report, full):
     meta, size, git, tests = report['meta'], report['size'], report['git'], report['tests']
     out = [f'# {meta["project"]} metrics', '',
            f'Head `{meta["head"][:8]}`, {meta["class_files"]} class files, {meta["source_files"]} source files, '
-           f'hubs left out of the "without hubs" cycles: {", ".join(meta["hub_packages"])}']
+           f'hubs left out of the "without hubs" cycles: {", ".join(meta["hub_packages"])}'
+           + (f'; from depth 2 also {", ".join(meta["depth2_hub_packages"])}' if meta['depth2_hub_packages'] else '')]
     for warning in meta['warnings']:
         out.append(f'- WARNING: {warning}')
     for depth in ('depth1', 'depth2'):
