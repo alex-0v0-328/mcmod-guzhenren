@@ -14,7 +14,7 @@ import net.alex.guzhenren.gameplay.mind.MindService;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.soul.SoulService;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.tending.GuDeaths;
 import net.alex.guzhenren.lifecycle.PendingVitalPenalties;
 import net.alex.guzhenren.lifecycle.VitalLossService;
 import net.alex.guzhenren.registry.item.ModDataComponents;
@@ -56,7 +56,7 @@ public final class VitalGuGameTests {
 
         ApertureService.awaken(player, 80);
         ApertureService.setPrimaryPath(player, ApertureData.PRIMARY, GuPath.WOOD);
-        TendedGuItem.starve(player, player.getInventory().getItem(9));
+        GuDeaths.starve(player, player.getInventory().getItem(9));
         serverTicks(player, VitalLossService.OFFLINE_VITAL_SETTLE_AFTER_TICKS + Ticks.SECOND);
 
         helper.assertTrue(ApertureService.getAperture(player, 0).primaryPath() == GuPath.WOOD,
@@ -119,7 +119,7 @@ public final class VitalGuGameTests {
         menu.clicked(ApertureStorageMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
 
         helper.assertTrue(!VitalGuState.isVital(menu.getCarried()), "the replaced vital kept its mark");
-        TendedGuItem.starve(player, former);
+        GuDeaths.starve(player, former);
         serverTicks(player, VitalLossService.OFFLINE_VITAL_SETTLE_AFTER_TICKS + Ticks.SECOND);
 
         helper.assertTrue(ApertureService.getAperture(player, 0).primaryPath() == GuPath.STRENGTH,
@@ -135,7 +135,7 @@ public final class VitalGuGameTests {
         UUID offlineOwner = UUID.randomUUID();
         PendingVitalPenalties ledger = PendingVitalPenalties.get(helper.getLevel().getServer());
 
-        TendedGuItem.starve(holder, vitalOwnedBy(offlineOwner, ApertureData.PRIMARY));
+        GuDeaths.starve(holder, vitalOwnedBy(offlineOwner, ApertureData.PRIMARY));
         helper.assertValueEqual(ledger.count(offlineOwner), 1, "offline owner's vital loss recorded");
 
         PendingVitalPenalties reloaded = PendingVitalPenalties.load(

@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
  * <ul>
  *   <li>遍历覆盖三类存储位置（随身背包经 {@link #tickCarried} 由 {@code Heartbeat.beat} 直调，各空窍存储格与本命槽经
  *       {@link #tickInContainer} 由 {@code ApertureStorageTick} 调用）与两类时钟（饱食[Hunger]条按游戏日扣减，回复条按
- *       世界时钟结算）；每只蛊先支付维持开销再结算饿死，随身饿死者从背包移除并交由 {@code TendedGuItem.starve} 公
+ *       世界时钟结算）；每只蛊先支付维持开销再结算饿死，随身饿死者从背包移除并交由 {@link GuDeaths#starve} 公
  *       告。</li>
  *   <li>⚠ 内部执行顺序固定为「进食、扣量、再进食、警告」，交换任意两步都会改变饥荒临界状态下的存活结果。</li>
  *   <li>扣量前先执行一次进食，可救下此前因背包无食而处于饥饿边缘的蛊虫（存放在空窍中的蛊无法催动，扣量前别无喂食途
@@ -27,7 +27,7 @@ public final class GuUpkeep {
             ItemStack stack = inventory.getItem(slot);
             if (tickInContainer(player, stack, days)) {
                 inventory.setItem(slot, ItemStack.EMPTY);
-                TendedGuItem.starve(player, stack);
+                GuDeaths.starve(player, stack);
             }
         }
     }

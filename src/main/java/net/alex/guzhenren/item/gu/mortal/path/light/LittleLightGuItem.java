@@ -3,6 +3,7 @@ package net.alex.guzhenren.item.gu.mortal.path.light;
 import java.util.List;
 import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
+import net.alex.guzhenren.item.gu.tending.GuDeaths;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.minecraft.ChatFormatting;
@@ -84,7 +85,7 @@ public final class LittleLightGuItem extends TendedGuItem {
         stack.remove(ModDataComponents.LITTLE_LIGHT_BRIGHT_UNTIL);
         stack.remove(ModDataComponents.LITTLE_LIGHT_FORCED);
         if (forced && !player.getAbilities().instabuild) {
-            exhaust(player, stack);
+            GuDeaths.exhaust(player, stack);
             stack.shrink(1);
             return;
         }

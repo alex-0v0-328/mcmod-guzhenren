@@ -1,9 +1,7 @@
 package net.alex.guzhenren.item.gu.tending;
 
 import java.util.List;
-import java.util.UUID;
 import net.alex.guzhenren.core.ActionBar;
-import net.alex.guzhenren.core.ModEvents;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.display.ModDisplayText;
 import net.alex.guzhenren.gameplay.clock.TimeFlow;
@@ -61,8 +59,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@link #isRefining} 与 {@link #isChanneling} 读取实体正在使用的物品栈，使服务端与可见范围内的客户端都能判断玩家
  *       是否正在按住炼化或灌注，供 Epic Fight 桥接切换对应动作姿态。</li>
  *   <li>⚠ {@link #canBeVital} 负责拦截催动即消失的一次性蛊成为本命蛊，防止玩家首次点击即失去本命蛊并受反噬。</li>
- *   <li>{@code announceDeath} 是全部死因（{@link #starve}、{@link #exhaust}、{@link #ruin}、{@link #dieOfWounds}）的唯
- *       一汇流点，也是 {@link VitalGuLostEvent} 的唯一发布方；新增死因必须经由此处统一收口。</li>
+ *   <li>蛊的死亡（饿死、力竭、炼废、伤重）一律经 {@link GuDeaths} 公告，它也是 {@link VitalGuLostEvent} 的唯一发布方。</li>
  *   <li>本文件有意超过 300 行：除上述规则外余下为原版 {@code Item} 覆写与行为钩子；灌注本身即本类的 {@code onUseTick}，
  *       直接驱动进食、付费与效果，而 {@code GuChanneling} 仅做纯数值定量且不持有物品逻辑。</li>
  * </ul>
@@ -79,10 +76,6 @@ public class TendedGuItem extends MortalGuItem {
     private static final String FAILED_FORCED_USE_WARNING = "guzhenren.item.failed.forced_use_warning";
     private static final String FAILED_VITAL_NO_FORCED_USE = "guzhenren.item.failed.vital_no_forced_use";
     private static final String MSG_HUNGRY = "guzhenren.item.gu.hungry";
-    private static final String MSG_STARVED = "guzhenren.item.gu.starved";
-    private static final String MSG_FORCED_DEAD = "guzhenren.item.gu.forced_dead";
-    private static final String MSG_REFINE_DEAD = "guzhenren.item.gu.refine_dead";
-    private static final String MSG_WOUND_DEAD = "guzhenren.item.gu.wound_dead";
     protected static final int WARNED = -1;
     protected final GuHunger hunger;
     private final GuChanneling channeling;
@@ -308,7 +301,7 @@ public class TendedGuItem extends MortalGuItem {
         applyEffectWithCooldown(player, stack);
         if (!drivenOnAnEmptyBar || player.getAbilities().instabuild || defersForcedDeath(player, stack)) return false;
 
-        exhaust(player, stack);
+        GuDeaths.exhaust(player, stack);
         return true;
     }
 
@@ -322,7 +315,7 @@ public class TendedGuItem extends MortalGuItem {
 
         feed(player, stack);
         if (hunger.spendAsPartner(stack) && !player.getAbilities().instabuild) {
-            exhaust(player, stack);
+            GuDeaths.exhaust(player, stack);
             stack.shrink(1);
             return true;
         }
@@ -469,27 +462,9 @@ public class TendedGuItem extends MortalGuItem {
     protected void payOwnUpkeep(ServerPlayer player, ItemStack stack) {}
     //endregion
 
-    //region the four deaths [四种死亡]
+    //region messages [公告]
     static void announce(ServerPlayer player, ItemStack stack, String key) {
         player.sendSystemMessage(Component.translatable(key, stack.getHoverName()));
-    }
-
-    private static void announceDeath(ServerPlayer holder, ItemStack stack, String key) {
-        announce(holder, stack, key);
-        UUID uuid = VitalGuState.getOwner(stack);
-        if (uuid == null) return;
-
-        ModEvents.post(new VitalGuLostEvent(holder.server, uuid, stack));
-    }
-
-    public static void starve(ServerPlayer holder, ItemStack stack) { announceDeath(holder, stack, MSG_STARVED); }
-
-    public static void exhaust(ServerPlayer holder, ItemStack stack) { announceDeath(holder, stack, MSG_FORCED_DEAD); }
-
-    public static void ruin(ServerPlayer holder, ItemStack stack) { announceDeath(holder, stack, MSG_REFINE_DEAD); }
-
-    public static void dieOfWounds(ServerPlayer holder, ItemStack stack) {
-        announceDeath(holder, stack, MSG_WOUND_DEAD);
     }
     //endregion
 }

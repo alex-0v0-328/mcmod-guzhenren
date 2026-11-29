@@ -88,7 +88,7 @@ public final class GuHealth {
             stack.set(ModDataComponents.GU_CONDITION, condition.withUsesLeft(0));
             return false;
         }
-        TendedGuItem.dieOfWounds(holder, stack);
+        GuDeaths.dieOfWounds(holder, stack);
         return true;
     }
 
@@ -108,7 +108,7 @@ public final class GuHealth {
         }
         if (VitalGuState.isVital(stack)) return false;
 
-        TendedGuItem.ruin(holder, stack);
+        GuDeaths.ruin(holder, stack);
         return true;
     }
 
