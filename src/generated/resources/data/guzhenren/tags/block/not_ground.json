@@ -1,5 +1,9 @@
 {
   "values": [
+    "#minecraft:wool_carpets",
+    "#minecraft:candles",
+    "#minecraft:candle_cakes",
+    "#minecraft:flower_pots",
     "minecraft:moss_carpet",
     "minecraft:snow",
     "minecraft:lantern",
@@ -31,10 +35,6 @@
     "minecraft:dragon_wall_head",
     "minecraft:piglin_head",
     "minecraft:piglin_wall_head",
-    "guzhenren:guts_stone",
-    "#minecraft:wool_carpets",
-    "#minecraft:candles",
-    "#minecraft:candle_cakes",
-    "#minecraft:flower_pots"
+    "guzhenren:guts_stone"
   ]
 }

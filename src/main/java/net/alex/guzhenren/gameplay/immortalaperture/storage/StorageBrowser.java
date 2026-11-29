@@ -24,6 +24,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -155,7 +156,7 @@ public final class StorageBrowser {
     }
 
     private static boolean fits(ItemStack key, RegistryAccess access) {
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), access, ConnectionType.OTHER);
         try {
             ItemStack.STREAM_CODEC.encode(buffer, key);
             return buffer.writerIndex() <= ENTRY_BYTES;

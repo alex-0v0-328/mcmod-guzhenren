@@ -76,7 +76,6 @@ public final class ComboRound {
 
     private static final class Finisher {
 
-        private boolean landed;
         private boolean struck;
         private boolean ranged;
         private @Nullable Boolean crit;
@@ -106,7 +105,6 @@ public final class ComboRound {
         if (state == null || state.finisher == null) return 0.0F;
 
         Finisher finisher = state.finisher;
-        finisher.landed = true;
         if (finisher.struck) return 0.0F;
 
         finisher.struck = true;

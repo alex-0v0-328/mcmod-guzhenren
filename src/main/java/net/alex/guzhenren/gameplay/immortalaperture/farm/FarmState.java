@@ -116,8 +116,6 @@ public final class FarmState implements LandSavePart.State {
         else planCrops.put(chunk, clamped);
         changed.run();
     }
-
-    public int planned() { return fields.size() + plans.size(); }
     //endregion
 
     public int topUpCursor() { return topUpCursor; }

@@ -41,6 +41,7 @@ import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.LanguageProvider;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -90,7 +91,7 @@ public class ModLanguageProvider extends LanguageProvider {
     }
 
     @Override
-    public void add(String key, String simplified) { add(key, simplified, null); }
+    public void add(@NotNull String key, @NotNull String simplified) { add(key, simplified, null); }
 
     private void add(String key, String simplified, @Nullable String traditional) {
         super.add(key, switch (language) {

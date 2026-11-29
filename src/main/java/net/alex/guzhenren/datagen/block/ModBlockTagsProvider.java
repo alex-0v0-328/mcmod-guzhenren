@@ -58,7 +58,6 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     protected void addTags(HolderLookup.@NotNull Provider provider) {
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.STEEL_BLOCK.get(), ModBlocks.GUTS_STONE.get());
         tag(BlockTags.WITHER_IMMUNE).add(ModBlocks.SOULSUNDER_STONE.get());
@@ -71,30 +70,28 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(STORAGE_BLOCKS_STEEL).add(ModBlocks.STEEL_BLOCK.get());
         tag(Tags.Blocks.STORAGE_BLOCKS).addTag(STORAGE_BLOCKS_STEEL);
         tag(BlockTags.CROPS).add(ModBlocks.INTIMATE_GRASS_CROP.get());
-        tag(ModBlockTags.NOT_GROUND).add(Blocks.MOSS_CARPET, Blocks.SNOW, Blocks.LANTERN, Blocks.SOUL_LANTERN,
+        tag(ModBlockTags.NOT_GROUND, BlockTags.WOOL_CARPETS, BlockTags.CANDLES, BlockTags.CANDLE_CAKES,
+                BlockTags.FLOWER_POTS).add(Blocks.MOSS_CARPET, Blocks.SNOW, Blocks.LANTERN, Blocks.SOUL_LANTERN,
                 Blocks.CHAIN, Blocks.LADDER, Blocks.END_ROD, Blocks.LIGHTNING_ROD, Blocks.REPEATER, Blocks.COMPARATOR,
                 Blocks.SEA_PICKLE, Blocks.SMALL_AMETHYST_BUD, Blocks.MEDIUM_AMETHYST_BUD, Blocks.LARGE_AMETHYST_BUD,
                 Blocks.AMETHYST_CLUSTER, Blocks.POINTED_DRIPSTONE, Blocks.TURTLE_EGG, Blocks.SKELETON_SKULL,
                 Blocks.SKELETON_WALL_SKULL, Blocks.WITHER_SKELETON_SKULL, Blocks.WITHER_SKELETON_WALL_SKULL,
                 Blocks.ZOMBIE_HEAD, Blocks.ZOMBIE_WALL_HEAD, Blocks.PLAYER_HEAD, Blocks.PLAYER_WALL_HEAD,
                 Blocks.CREEPER_HEAD, Blocks.CREEPER_WALL_HEAD, Blocks.DRAGON_HEAD, Blocks.DRAGON_WALL_HEAD,
-                Blocks.PIGLIN_HEAD, Blocks.PIGLIN_WALL_HEAD, ModBlocks.GUTS_STONE.get())
-                .addTags(BlockTags.WOOL_CARPETS, BlockTags.CANDLES, BlockTags.CANDLE_CAKES, BlockTags.FLOWER_POTS);
+                Blocks.PIGLIN_HEAD, Blocks.PIGLIN_WALL_HEAD, ModBlocks.GUTS_STONE.get());
         addMapTags();
         tag(BlockTags.MAINTAINS_FARMLAND).add(ModBlocks.INTIMATE_GRASS_CROP.get());
         tag(UNAFFECTED_BY_RICH_SOIL).add(ModBlocks.INTIMATE_GRASS_CROP.get());
         tag(BlockTags.MINEABLE_WITH_SHOVEL).add(ModBlocks.BLACK_SOIL_FARMLAND.get());
         tag(BlockTags.BIG_DRIPLEAF_PLACEABLE).add(ModBlocks.BLACK_SOIL_FARMLAND.get());
         tag(Tags.Blocks.VILLAGER_FARMLANDS).add(ModBlocks.BLACK_SOIL_FARMLAND.get());
-        tag(ModBlockTags.AS_BEFORE_TERRAIN)
-                .addTags(BlockTags.BASE_STONE_OVERWORLD, BlockTags.BASE_STONE_NETHER, BlockTags.SAND,
-                        BlockTags.TERRACOTTA, Tags.Blocks.SANDSTONE_UNCOLORED_BLOCKS, Tags.Blocks.SANDSTONE_RED_BLOCKS)
+        tag(ModBlockTags.AS_BEFORE_TERRAIN, BlockTags.BASE_STONE_OVERWORLD, BlockTags.BASE_STONE_NETHER, BlockTags.SAND,
+                BlockTags.TERRACOTTA, Tags.Blocks.SANDSTONE_UNCOLORED_BLOCKS, Tags.Blocks.SANDSTONE_RED_BLOCKS)
                 .add(Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.PODZOL, Blocks.COARSE_DIRT, Blocks.MYCELIUM,
                         Blocks.ROOTED_DIRT, Blocks.MUD, Blocks.GRAVEL, Blocks.CLAY, Blocks.CALCITE,
                         Blocks.DRIPSTONE_BLOCK);
-        tag(ModBlockTags.AS_BEFORE_STRIPPED)
-                .addTags(Tags.Blocks.ORES, Tags.Blocks.STORAGE_BLOCKS_RAW_IRON, Tags.Blocks.STORAGE_BLOCKS_RAW_COPPER,
-                        Tags.Blocks.STORAGE_BLOCKS_RAW_GOLD);
+        tag(ModBlockTags.AS_BEFORE_STRIPPED, Tags.Blocks.ORES, Tags.Blocks.STORAGE_BLOCKS_RAW_IRON,
+                Tags.Blocks.STORAGE_BLOCKS_RAW_COPPER, Tags.Blocks.STORAGE_BLOCKS_RAW_GOLD);
     }
 
     //region Land map [福地地图]
@@ -102,16 +99,14 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlockTags.MAP_GRASS).add(Blocks.GRASS_BLOCK, Blocks.MOSS_BLOCK);
         tag(ModBlockTags.MAP_FOLIAGE).addTag(BlockTags.LEAVES)
                 .add(Blocks.RED_MUSHROOM_BLOCK, Blocks.BROWN_MUSHROOM_BLOCK, Blocks.CACTUS, Blocks.BAMBOO);
-        tag(ModBlockTags.MAP_WOOD)
-                .addTags(BlockTags.LOGS, BlockTags.PLANKS, BlockTags.WOODEN_SLABS, BlockTags.WOODEN_STAIRS,
-                        BlockTags.WOODEN_DOORS, BlockTags.WOODEN_TRAPDOORS)
+        tag(ModBlockTags.MAP_WOOD, BlockTags.LOGS, BlockTags.PLANKS, BlockTags.WOODEN_SLABS, BlockTags.WOODEN_STAIRS,
+                BlockTags.WOODEN_DOORS, BlockTags.WOODEN_TRAPDOORS)
                 .add(Blocks.MUSHROOM_STEM, Blocks.BAMBOO_BLOCK, Blocks.STRIPPED_BAMBOO_BLOCK)
                 .add(Blocks.BAMBOO_MOSAIC, Blocks.BAMBOO_MOSAIC_SLAB, Blocks.BAMBOO_MOSAIC_STAIRS,
                         Blocks.PETRIFIED_OAK_SLAB);
-        tag(ModBlockTags.MAP_FENCE).addTags(BlockTags.FENCES, BlockTags.FENCE_GATES, BlockTags.WALLS);
-        tag(ModBlockTags.MAP_STONE)
-                .addTags(Tags.Blocks.STONES, Tags.Blocks.COBBLESTONES, Tags.Blocks.ORES, BlockTags.STONE_BRICKS,
-                        BlockTags.TERRACOTTA, Tags.Blocks.OBSIDIANS)
+        tag(ModBlockTags.MAP_FENCE, BlockTags.FENCES, BlockTags.FENCE_GATES, BlockTags.WALLS);
+        tag(ModBlockTags.MAP_STONE, Tags.Blocks.STONES, Tags.Blocks.COBBLESTONES, Tags.Blocks.ORES,
+                BlockTags.STONE_BRICKS, BlockTags.TERRACOTTA, Tags.Blocks.OBSIDIANS)
                 .add(Blocks.CALCITE, Blocks.DRIPSTONE_BLOCK, Blocks.SMOOTH_BASALT, Blocks.SMOOTH_STONE,
                         Blocks.AMETHYST_BLOCK, Blocks.BUDDING_AMETHYST, Blocks.INFESTED_STONE,
                         Blocks.INFESTED_DEEPSLATE)
@@ -135,7 +130,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlockTags.MAP_DIRT).add(Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.MYCELIUM,
                 Blocks.ROOTED_DIRT, Blocks.CLAY).addOptional(RICH_SOIL);
         tag(ModBlockTags.MAP_MUD).add(Blocks.MUD, Blocks.MUDDY_MANGROVE_ROOTS, Blocks.PACKED_MUD);
-        tag(ModBlockTags.MAP_SAND).addTags(Tags.Blocks.SANDS, Tags.Blocks.SANDSTONE_BLOCKS).add(Blocks.SUSPICIOUS_SAND)
+        tag(ModBlockTags.MAP_SAND, Tags.Blocks.SANDS, Tags.Blocks.SANDSTONE_BLOCKS).add(Blocks.SUSPICIOUS_SAND)
                 .add(Blocks.SANDSTONE_SLAB, Blocks.RED_SANDSTONE_SLAB, Blocks.SMOOTH_SANDSTONE_SLAB,
                         Blocks.SMOOTH_RED_SANDSTONE_SLAB, Blocks.CUT_SANDSTONE_SLAB, Blocks.CUT_RED_SANDSTONE_SLAB,
                         Blocks.SANDSTONE_STAIRS, Blocks.RED_SANDSTONE_STAIRS, Blocks.SMOOTH_SANDSTONE_STAIRS,
@@ -147,9 +142,8 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 .addTag(Tags.Blocks.VILLAGER_FARMLANDS);
         tag(ModBlockTags.MAP_PATH).add(Blocks.DIRT_PATH);
         tag(ModBlockTags.MAP_SOULSUNDER_STONE).add(ModBlocks.SOULSUNDER_STONE.get());
-        tag(ModBlockTags.MAP_BUILDING)
-                .addTags(Tags.Blocks.GLASS_BLOCKS, BlockTags.WOOL, Tags.Blocks.CONCRETES,
-                        Tags.Blocks.GLAZED_TERRACOTTAS, Tags.Blocks.STORAGE_BLOCKS)
+        tag(ModBlockTags.MAP_BUILDING, Tags.Blocks.GLASS_BLOCKS, BlockTags.WOOL, Tags.Blocks.CONCRETES,
+                Tags.Blocks.GLAZED_TERRACOTTAS, Tags.Blocks.STORAGE_BLOCKS)
                 .add(Blocks.BRICKS)
                 .add(Blocks.BRICK_SLAB, Blocks.BRICK_STAIRS, Blocks.QUARTZ_BLOCK, Blocks.CHISELED_QUARTZ_BLOCK,
                         Blocks.QUARTZ_PILLAR, Blocks.QUARTZ_BRICKS, Blocks.SMOOTH_QUARTZ, Blocks.QUARTZ_SLAB,
@@ -190,4 +184,11 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                         Blocks.WEATHERED_CUT_COPPER_SLAB, Blocks.WEATHERED_CUT_COPPER_STAIRS);
     }
     //endregion
+
+    @SafeVarargs
+    private IntrinsicTagAppender<Block> tag(TagKey<Block> key, TagKey<Block>... parents) {
+        IntrinsicTagAppender<Block> appender = tag(key);
+        for (TagKey<Block> parent : parents) appender.addTag(parent);
+        return appender;
+    }
 }

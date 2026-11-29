@@ -5,7 +5,6 @@ import net.alex.guzhenren.registry.entity.ModEntityTypeTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -57,7 +56,7 @@ public final class LandRules {
     public static boolean isManaged(@NotNull Entity entity) {
         if (!(entity instanceof Mob mob) || !mob.isAlive() || entity instanceof EarthSpiritEntity) return false;
         if (mob instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) return false;
-        if (mob.hasCustomName() || mob instanceof Leashable leashable && leashable.isLeashed()) return false;
+        if (mob.hasCustomName() || mob.isLeashed()) return false;
         return !mob.getType().is(ModEntityTypeTags.SOULSUNDER_IMMUNE);
     }
 }

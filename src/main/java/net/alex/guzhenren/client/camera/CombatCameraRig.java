@@ -34,7 +34,8 @@ import yesman.epicfight.api.client.event.types.camera.CoupleTPSCamera;
  *   <li>⚠ EF 第三人称模式与原版第三人称下的锁定都会取消原版 {@code Camera#setup}，NeoForge 打在其中的
  *       {@code ViewportEvent.ComputeCameraAngles} 随之不触发：{@link #onComputeCameraAngles} 记下本帧是否已触发，未触
  *       发时由 {@link #getFrame} 补发一次，让 {@code ImpactShakes}、{@code SecondStageCamera} 等角度监听照常生效；已触
- *       发时不得再发，否则同一帧叠加两次。</li>
+ *       发时不得再发，否则同一帧叠加两次。该事件构造器标 {@code @ApiStatus.Internal}，NeoForge 21.1 没有公开的发布
+ *       入口，只能直接构造。</li>
  *   <li>镜头距离按 Leawind's Third Person 的半衰期指数平滑（{@link #approach}，单帧至多计
  *       {@link #MAX_FRAME_SECONDS} 秒）趋向目标倍率：惯力蛊[Habitual Strength Gu]蓄力中为
  *       {@link #CHARGE_DISTANCE}，否则为 1；蓄力与恢复各用一档半衰期。</li>
@@ -81,10 +82,8 @@ public final class CombatCameraRig {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            EpicFightClientEventHooks.Camera.COUPLE_CAMERA.registerEvent(CombatCameraRig::onCoupleCamera,
-                    Guzhenren.MOD_ID);
-        });
+        event.enqueueWork(() -> EpicFightClientEventHooks.Camera.COUPLE_CAMERA.registerEvent(
+                CombatCameraRig::onCoupleCamera, Guzhenren.MOD_ID));
     }
 
     @SubscribeEvent
@@ -124,6 +123,7 @@ public final class CombatCameraRig {
         return (float) Math.pow(2.0D, -seconds / KICK_HALF_LIFE);
     }
 
+    @SuppressWarnings("UnstableApiUsage")
     public static @Nullable Frame getFrame(Camera camera) {
         boolean anglesPosted = STATE.anglesPosted;
         STATE.anglesPosted = false;

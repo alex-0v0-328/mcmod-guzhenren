@@ -9,6 +9,7 @@ import net.alex.guzhenren.gameplay.path.GuPath;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -84,7 +85,7 @@ public enum Booklet implements BookletText {
         this.paragraphs = List.of(paragraphs);
     }
 
-    Booklet(String recipe, Paragraph... paragraphs) {
+    Booklet(@NotNull String recipe, Paragraph... paragraphs) {
         this.figure = null;
         this.recipe = recipe;
         this.paragraphs = List.of(paragraphs);

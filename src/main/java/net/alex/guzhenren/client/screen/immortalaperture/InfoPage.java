@@ -22,7 +22,6 @@ final class InfoPage extends PanelPage {
     static final int OVERVIEW = 0;
     static final int HERD = 1;
     static final int FARM = 2;
-    static final int GU = 3;
     static final int CONTENT_TOP = EarthSpiritScreen.BAR_H + 29;
     static final int COLUMN_W = 420;
     private static final String UI = EarthSpiritScreen.UI;
@@ -48,8 +47,6 @@ final class InfoPage extends PanelPage {
         this.part = next;
         current().resized(width(), height());
     }
-
-    int part() { return this.part; }
 
     private PanelPage current() { return this.parts.get(this.part); }
 

@@ -105,7 +105,7 @@ final class MapPenBar extends MapObjectBar {
         Component label = Component.translatable(UI + KEYS[key]);
         return switch (key) {
             case ANIMAL -> new Face(null, animal == null ? null : name(animal), look, row != null, -1, label);
-            case GATHER -> new Face(ICONS[key], null, look, animal != null && row.outside() > 0,
+            case GATHER -> new Face(ICONS[key], null, look, animal != null && row != null && row.outside() > 0,
                     row == null ? -1 : row.outside(), label);
             case SLAUGHTER -> new Face(ICONS[key], null, look, animal != null, -1, label);
             default -> new Face(ICONS[key], null, look, row != null, -1, label);

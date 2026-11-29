@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.alex.guzhenren.core.ModSavedData.StackIo;
 import net.alex.guzhenren.core.ModSavedData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -146,7 +145,8 @@ public final class BlissfulLandData extends ModSavedData {
         for (Slot slot : parts.values()) slot.state().save(tag, slot.part().key(), stacks);
         if (unread != null) {
             for (String key : unread.getAllKeys()) {
-                if (!CORE_KEYS.contains(key) && !parts.containsKey(key)) tag.put(key, unread.get(key).copy());
+                Tag value = unread.get(key);
+                if (value != null && !CORE_KEYS.contains(key) && !parts.containsKey(key)) tag.put(key, value.copy());
             }
         }
         CompoundTag bounds = new CompoundTag();

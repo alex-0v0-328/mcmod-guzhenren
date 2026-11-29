@@ -143,7 +143,7 @@ public abstract class MortalGuItem extends GuItem {
     }
 
     @Override
-    public boolean canFitInsideContainerItems() {
+    public boolean canFitInsideContainerItems(@NotNull ItemStack stack) {
         for (GuBehavior behavior : behaviors) {
             if (!behavior.canFitInsideContainerItems(this)) return false;
         }

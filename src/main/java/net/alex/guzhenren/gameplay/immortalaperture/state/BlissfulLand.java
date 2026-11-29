@@ -34,6 +34,7 @@ public record BlissfulLand(@NotNull String name, @NotNull ResourceKey<Level> dim
                            @NotNull Supplier<EntityType<EarthSpiritEntity>> spirit) {
 
     public static final int SUMMIT_RADIUS = 8;
+    @SuppressWarnings({ "Convert2MethodRef", "FunctionalExpressionCanBeFolded" })
     public static final BlissfulLand FOX_IMMORTAL = new BlissfulLand("fox_immortal",
             ModDimensions.BLISSFUL_LAND_FOX_IMMORTAL, SoulsunderMountain.INSTANCE, 612, 32,
             ModDimensions.BLISSFUL_LAND_FOX_IMMORTAL_SPAWN,

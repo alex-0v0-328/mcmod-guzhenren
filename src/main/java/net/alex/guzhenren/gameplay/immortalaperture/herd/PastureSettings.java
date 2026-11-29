@@ -2,6 +2,7 @@ package net.alex.guzhenren.gameplay.immortalaperture.herd;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import net.alex.guzhenren.core.ModSavedData.StackIo;
 import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandData;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandSavePart;
@@ -41,7 +42,7 @@ public final class PastureSettings implements LandSavePart.State {
 
     public void setAnimal(@NotNull ChunkPos corner, @Nullable ResourceLocation type) {
         ResourceLocation before = type == null ? animals.remove(corner.toLong()) : animals.put(corner.toLong(), type);
-        if (type == null ? before == null : type.equals(before)) return;
+        if (Objects.equals(type, before)) return;
         floors.remove(corner.toLong());
         changed.run();
     }

@@ -1,7 +1,6 @@
 package net.alex.guzhenren.gameplay.soul;
 
 import net.alex.guzhenren.core.NamedEnum;
-import net.alex.guzhenren.gameplay.aperture.Title;
 import org.jetbrains.annotations.NotNull;
 
 /**

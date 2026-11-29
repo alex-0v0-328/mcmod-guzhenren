@@ -18,6 +18,7 @@ import net.alex.guzhenren.gameplay.immortalaperture.state.LandRules;
 import net.alex.guzhenren.registry.entity.ModEntityTypeTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -313,7 +314,7 @@ public final class PastureWork {
         for (int attempt = 0; attempt < SPOT_ATTEMPTS; attempt++) {
             int x = pasture.minX() + MARGIN + random.nextInt(spanX);
             int z = pasture.minZ() + MARGIN + random.nextInt(spanZ);
-            if (!level.hasChunkAt(new BlockPos(x, 0, z))) continue;
+            if (!level.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) continue;
             int ground = groundY(level, x, z, false);
             if (ground == NO_GROUND) continue;
             BlockPos spot = new BlockPos(x, ground + 1, z);

@@ -75,7 +75,7 @@ public final class ChunkRestoreQueue {
 
     static @NotNull List<ChunkPos> inRings(@NotNull ChunkPos center, @NotNull Collection<ChunkPos> targets) {
         List<ChunkPos> ordered = new ArrayList<>(targets);
-        ordered.sort(Comparator.comparingInt(pos -> center.getChessboardDistance(pos)));
+        ordered.sort(Comparator.comparingInt(center::getChessboardDistance));
         return ordered;
     }
 

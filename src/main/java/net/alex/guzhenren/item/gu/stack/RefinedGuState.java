@@ -2,7 +2,6 @@ package net.alex.guzhenren.item.gu.stack;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.minecraft.network.FriendlyByteBuf;
 import org.jetbrains.annotations.NotNull;
 

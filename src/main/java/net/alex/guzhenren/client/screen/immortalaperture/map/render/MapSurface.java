@@ -127,7 +127,7 @@ public final class MapSurface implements AutoCloseable {
     public void close() {
         synchronized (lock) {
             closed = true;
-            if (ready != null && ready.image() != null) ready.image().close();
+            release(ready);
             ready = null;
         }
         worker.shutdownNow();
@@ -190,7 +190,7 @@ public final class MapSurface implements AutoCloseable {
                 if (image != null) image.close();
                 return;
             }
-            if (ready != null && ready.image() != null) ready.image().close();
+            release(ready);
             ready = new Ready(frame, image, found, millis, low, high);
         }
     }
@@ -204,6 +204,12 @@ public final class MapSurface implements AutoCloseable {
             }
         }
         return image;
+    }
+
+    private static void release(@Nullable Ready stale) {
+        if (stale == null) return;
+        NativeImage image = stale.image();
+        if (image != null) image.close();
     }
     //endregion
 }
