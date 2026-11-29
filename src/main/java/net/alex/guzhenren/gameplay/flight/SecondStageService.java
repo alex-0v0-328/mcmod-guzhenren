@@ -21,6 +21,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -43,9 +44,8 @@ import org.jetbrains.annotations.NotNull;
  *       仅在实际造成玩家攻击伤害时按击退抗性推开，飞行者自身不减速），并执行 {@code shatter} 提前撞碎前方
  *       {@link SecondStageCruise#BREAK_LOOKAHEAD_TICKS} tick 内的脆弱方块，逐格过 {@code CrashBreach.mayBreak}（地形门
  *       禁、领地与破坏事件）。</li>
- *   <li>⚠ 脆弱与否读 NeoForge 位置版爆炸抗性 {@code IBlockStateExtension#getExplosionResistance}，{@code explosion} 传
- *       {@code null}：原版不覆写该方法，NeoForge 默认实现只转调无参抗性、不读它；第三方方块若覆写并解引用它会抛空指针。
- *       </li>
+ *   <li>脆弱与否读 NeoForge 位置版爆炸抗性 {@code IBlockStateExtension#getExplosionResistance}；它要一个非空
+ *       {@code Explosion}，故每次判定以飞行者为源、在其位置建一个半径 0、不破块的探针（只供查询，从不引爆）。</li>
  *   <li>移动后若发生非纯脆弱方块碰撞（{@code !isFragileOnly}），服务端按三维速度损失结算原版鞘翅撞墙伤害；当速度损失达
  *       到音障阈值时判定为撞毁：清零油门与速度、在当前端发布 {@link SecondStageCrashEvent}，服务端退出二段飞行并在身体
  *       前方 {@code CRASH_AHEAD} 格处调 {@link ImpactCrater#blast} 炸坑。</li>
@@ -132,7 +132,7 @@ public final class SecondStageService {
         player.setDeltaMovement(velocity);
         AABB swept = player.getBoundingBox().expandTowards(velocity);
         player.move(MoverType.SELF, velocity);
-        if ((player.horizontalCollision || player.verticalCollision) && !isFragileOnly(player.level(), swept)) {
+        if ((player.horizontalCollision || player.verticalCollision) && !isFragileOnly(player, swept)) {
             hitWall(player, velocity);
         }
         player.resetFallDistance();
@@ -144,20 +144,23 @@ public final class SecondStageService {
         if (velocity.length() < SecondStageCruise.BARRIER_SPEED || !ModEvents.canGrief(player.level(), player)) return;
         ServerLevel level = player.serverLevel();
         AABB swept = player.getBoundingBox().expandTowards(velocity.scale(SecondStageCruise.BREAK_LOOKAHEAD_TICKS));
+        Explosion probe = createProbe(player);
         for (BlockPos pos : blocksIn(swept)) {
             BlockState state = level.getBlockState(pos);
-            if (isFragile(level, pos, state) && CrashBreach.mayBreak(player, level, pos, state)) {
+            if (isFragile(level, pos, state, probe) && CrashBreach.mayBreak(player, level, pos, state)) {
                 level.destroyBlock(pos, true, player);
             }
         }
     }
 
-    private static boolean isFragileOnly(Level level, AABB swept) {
+    private static boolean isFragileOnly(Player player, AABB swept) {
+        Level level = player.level();
+        Explosion probe = createProbe(player);
         boolean found = false;
         for (BlockPos pos : blocksIn(swept)) {
             BlockState state = level.getBlockState(pos);
             if (state.isAir() || state.getCollisionShape(level, pos).isEmpty()) continue;
-            if (!isFragile(level, pos, state)) return false;
+            if (!isFragile(level, pos, state, probe)) return false;
             found = true;
         }
         return found;
@@ -168,8 +171,13 @@ public final class SecondStageService {
                 Mth.ceil(box.maxX) - 1, Mth.ceil(box.maxY) - 1, Mth.ceil(box.maxZ) - 1);
     }
 
-    private static boolean isFragile(Level level, BlockPos pos, BlockState state) {
-        return !state.isAir() && SecondStageCruise.isFragile(state.getExplosionResistance(level, pos, null))
+    private static Explosion createProbe(Player player) {
+        return new Explosion(player.level(), player, player.getX(), player.getY(), player.getZ(), 0.0F, false,
+                Explosion.BlockInteraction.KEEP);
+    }
+
+    private static boolean isFragile(Level level, BlockPos pos, BlockState state, Explosion probe) {
+        return !state.isAir() && SecondStageCruise.isFragile(state.getExplosionResistance(level, pos, probe))
                 && !state.getCollisionShape(level, pos).isEmpty();
     }
 
