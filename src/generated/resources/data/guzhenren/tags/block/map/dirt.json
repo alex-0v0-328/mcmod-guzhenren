@@ -5,6 +5,10 @@
     "minecraft:podzol",
     "minecraft:mycelium",
     "minecraft:rooted_dirt",
-    "minecraft:clay"
+    "minecraft:clay",
+    {
+      "id": "farmersdelight:rich_soil",
+      "required": false
+    }
   ]
 }

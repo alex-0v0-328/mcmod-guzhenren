@@ -273,6 +273,23 @@ public final class BlissfulMapGameTests {
     }
 
     @GameTest(template = "empty9x9x9", skyAccess = true)
+    public static void buildingPiecesReadAsTheirMaterial(GameTestHelper helper) {
+        GameTestPlayers.ground(helper);
+        Block[] blocks = { Blocks.STONE_BRICK_STAIRS, Blocks.POLISHED_ANDESITE, Blocks.SANDSTONE_SLAB,
+                Blocks.OAK_TRAPDOOR, Blocks.BAMBOO_MOSAIC, Blocks.OXIDIZED_COPPER_GRATE, Blocks.GLOWSTONE, Blocks.QUARTZ_STAIRS };
+        MapTerrain[] reads = { MapTerrain.STONE, MapTerrain.STONE, MapTerrain.SAND, MapTerrain.WOOD, MapTerrain.WOOD,
+                MapTerrain.OTHER, MapTerrain.OTHER, MapTerrain.OTHER };
+        for (int i = 0; i < blocks.length; i++) {
+            BlockPos relative = new BlockPos(1 + i % 4 * 2, 1, 2 + i / 4 * 4);
+            helper.setBlock(relative, blocks[i]);
+            BlockPos at = helper.absolutePos(relative);
+            MapTile tile = tileAt(helper, relative);
+            assertRun(helper, tile, at, 0, at.getY(), reads[i], BuiltInRegistries.BLOCK.getKey(blocks[i]) + " reads");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9", skyAccess = true)
     public static void unlistedBlocksAreLeftOffTheMap(GameTestHelper helper) {
         GameTestPlayers.ground(helper);
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.GRASS_BLOCK);

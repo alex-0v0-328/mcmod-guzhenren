@@ -38,7 +38,8 @@ import org.jetbrains.annotations.Nullable;
  *       碰撞箱很小的薄件（地毯、雪层、灯笼、蜡烛、花盆、头颅、锁链、梯子、末地烛、避雷针、中继器、比较器、海泡菜、紫水晶
  *       芽簇、滴水石锥、海龟蛋、胆石），整合包可再扩充；地图画不画不归它管。</li>
  *   <li>{@code ModBlockTags.MAP_*}：福地地图显示白名单，一类一个，尽量引用原版与 {@code c:} 通用标签，他模组方块进了通用
- *       标签就自动显示；各类收录与数量见 Wiki《福地洞天#地图》（Alex 定）。</li>
+ *       标签就自动显示，农夫乐事沃土按可选条目进泥土（沃土耕地已在村民耕地标签里）；各类收录见 Wiki《福地洞天#地图》
+ *       （Alex 定）。</li>
  * </ul>
  */
 
@@ -46,6 +47,8 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
 
     private static final TagKey<Block> STORAGE_BLOCKS_STEEL =
             TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/steel"));
+    private static final ResourceLocation RICH_SOIL =
+            ResourceLocation.fromNamespaceAndPath("farmersdelight", "rich_soil");
     private static final TagKey<Block> UNAFFECTED_BY_RICH_SOIL = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath("farmersdelight", "unaffected_by_rich_soil"));
 
@@ -100,19 +103,43 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlockTags.MAP_FOLIAGE).addTag(BlockTags.LEAVES)
                 .add(Blocks.RED_MUSHROOM_BLOCK, Blocks.BROWN_MUSHROOM_BLOCK, Blocks.CACTUS, Blocks.BAMBOO);
         tag(ModBlockTags.MAP_WOOD)
-                .addTags(BlockTags.LOGS, BlockTags.PLANKS, BlockTags.WOODEN_SLABS, BlockTags.WOODEN_STAIRS)
-                .add(Blocks.MUSHROOM_STEM, Blocks.BAMBOO_BLOCK, Blocks.STRIPPED_BAMBOO_BLOCK);
+                .addTags(BlockTags.LOGS, BlockTags.PLANKS, BlockTags.WOODEN_SLABS, BlockTags.WOODEN_STAIRS,
+                        BlockTags.WOODEN_DOORS, BlockTags.WOODEN_TRAPDOORS)
+                .add(Blocks.MUSHROOM_STEM, Blocks.BAMBOO_BLOCK, Blocks.STRIPPED_BAMBOO_BLOCK)
+                .add(Blocks.BAMBOO_MOSAIC, Blocks.BAMBOO_MOSAIC_SLAB, Blocks.BAMBOO_MOSAIC_STAIRS,
+                        Blocks.PETRIFIED_OAK_SLAB);
         tag(ModBlockTags.MAP_FENCE).addTags(BlockTags.FENCES, BlockTags.FENCE_GATES, BlockTags.WALLS);
         tag(ModBlockTags.MAP_STONE)
                 .addTags(Tags.Blocks.STONES, Tags.Blocks.COBBLESTONES, Tags.Blocks.ORES, BlockTags.STONE_BRICKS,
                         BlockTags.TERRACOTTA, Tags.Blocks.OBSIDIANS)
                 .add(Blocks.CALCITE, Blocks.DRIPSTONE_BLOCK, Blocks.SMOOTH_BASALT, Blocks.SMOOTH_STONE,
                         Blocks.AMETHYST_BLOCK, Blocks.BUDDING_AMETHYST, Blocks.INFESTED_STONE,
-                        Blocks.INFESTED_DEEPSLATE);
+                        Blocks.INFESTED_DEEPSLATE)
+                .add(Blocks.ANDESITE_SLAB, Blocks.ANDESITE_STAIRS, Blocks.COBBLED_DEEPSLATE_SLAB,
+                        Blocks.COBBLED_DEEPSLATE_STAIRS, Blocks.COBBLESTONE_SLAB, Blocks.COBBLESTONE_STAIRS,
+                        Blocks.DEEPSLATE_BRICK_SLAB, Blocks.DEEPSLATE_BRICK_STAIRS, Blocks.DEEPSLATE_TILE_SLAB,
+                        Blocks.DEEPSLATE_TILE_STAIRS, Blocks.DIORITE_SLAB, Blocks.DIORITE_STAIRS, Blocks.GRANITE_SLAB,
+                        Blocks.GRANITE_STAIRS, Blocks.MOSSY_COBBLESTONE_SLAB, Blocks.MOSSY_COBBLESTONE_STAIRS,
+                        Blocks.MOSSY_STONE_BRICK_SLAB, Blocks.MOSSY_STONE_BRICK_STAIRS, Blocks.MUD_BRICK_SLAB,
+                        Blocks.MUD_BRICK_STAIRS, Blocks.POLISHED_ANDESITE_SLAB, Blocks.POLISHED_ANDESITE_STAIRS,
+                        Blocks.POLISHED_DEEPSLATE_SLAB, Blocks.POLISHED_DEEPSLATE_STAIRS, Blocks.POLISHED_DIORITE_SLAB,
+                        Blocks.POLISHED_DIORITE_STAIRS, Blocks.POLISHED_GRANITE_SLAB, Blocks.POLISHED_GRANITE_STAIRS,
+                        Blocks.POLISHED_TUFF_SLAB, Blocks.POLISHED_TUFF_STAIRS, Blocks.STONE_BRICK_SLAB,
+                        Blocks.STONE_BRICK_STAIRS, Blocks.STONE_SLAB, Blocks.STONE_STAIRS, Blocks.TUFF_BRICK_SLAB,
+                        Blocks.TUFF_BRICK_STAIRS, Blocks.TUFF_SLAB, Blocks.TUFF_STAIRS, Blocks.SMOOTH_STONE_SLAB,
+                        Blocks.POLISHED_ANDESITE, Blocks.POLISHED_DIORITE, Blocks.POLISHED_GRANITE,
+                        Blocks.POLISHED_DEEPSLATE, Blocks.POLISHED_TUFF, Blocks.DEEPSLATE_BRICKS,
+                        Blocks.CRACKED_DEEPSLATE_BRICKS, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES,
+                        Blocks.CHISELED_DEEPSLATE, Blocks.TUFF_BRICKS, Blocks.CHISELED_TUFF,
+                        Blocks.CHISELED_TUFF_BRICKS, Blocks.MUD_BRICKS);
         tag(ModBlockTags.MAP_DIRT).add(Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.MYCELIUM,
-                Blocks.ROOTED_DIRT, Blocks.CLAY);
+                Blocks.ROOTED_DIRT, Blocks.CLAY).addOptional(RICH_SOIL);
         tag(ModBlockTags.MAP_MUD).add(Blocks.MUD, Blocks.MUDDY_MANGROVE_ROOTS, Blocks.PACKED_MUD);
-        tag(ModBlockTags.MAP_SAND).addTags(Tags.Blocks.SANDS, Tags.Blocks.SANDSTONE_BLOCKS).add(Blocks.SUSPICIOUS_SAND);
+        tag(ModBlockTags.MAP_SAND).addTags(Tags.Blocks.SANDS, Tags.Blocks.SANDSTONE_BLOCKS).add(Blocks.SUSPICIOUS_SAND)
+                .add(Blocks.SANDSTONE_SLAB, Blocks.RED_SANDSTONE_SLAB, Blocks.SMOOTH_SANDSTONE_SLAB,
+                        Blocks.SMOOTH_RED_SANDSTONE_SLAB, Blocks.CUT_SANDSTONE_SLAB, Blocks.CUT_RED_SANDSTONE_SLAB,
+                        Blocks.SANDSTONE_STAIRS, Blocks.RED_SANDSTONE_STAIRS, Blocks.SMOOTH_SANDSTONE_STAIRS,
+                        Blocks.SMOOTH_RED_SANDSTONE_STAIRS);
         tag(ModBlockTags.MAP_GRAVEL).addTag(Tags.Blocks.GRAVELS).add(Blocks.SUSPICIOUS_GRAVEL);
         tag(ModBlockTags.MAP_SNOW).addTag(BlockTags.SNOW);
         tag(ModBlockTags.MAP_ICE).addTag(BlockTags.ICE);
@@ -123,7 +150,44 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlockTags.MAP_BUILDING)
                 .addTags(Tags.Blocks.GLASS_BLOCKS, BlockTags.WOOL, Tags.Blocks.CONCRETES,
                         Tags.Blocks.GLAZED_TERRACOTTAS, Tags.Blocks.STORAGE_BLOCKS)
-                .add(Blocks.BRICKS);
+                .add(Blocks.BRICKS)
+                .add(Blocks.BRICK_SLAB, Blocks.BRICK_STAIRS, Blocks.QUARTZ_BLOCK, Blocks.CHISELED_QUARTZ_BLOCK,
+                        Blocks.QUARTZ_PILLAR, Blocks.QUARTZ_BRICKS, Blocks.SMOOTH_QUARTZ, Blocks.QUARTZ_SLAB,
+                        Blocks.QUARTZ_STAIRS, Blocks.SMOOTH_QUARTZ_SLAB, Blocks.SMOOTH_QUARTZ_STAIRS, Blocks.PRISMARINE,
+                        Blocks.PRISMARINE_BRICKS, Blocks.DARK_PRISMARINE, Blocks.PRISMARINE_SLAB,
+                        Blocks.PRISMARINE_BRICK_SLAB, Blocks.DARK_PRISMARINE_SLAB, Blocks.PRISMARINE_STAIRS,
+                        Blocks.PRISMARINE_BRICK_STAIRS, Blocks.DARK_PRISMARINE_STAIRS, Blocks.PURPUR_BLOCK,
+                        Blocks.PURPUR_PILLAR, Blocks.PURPUR_SLAB, Blocks.PURPUR_STAIRS, Blocks.GLOWSTONE,
+                        Blocks.SEA_LANTERN, Blocks.REDSTONE_LAMP, Blocks.JACK_O_LANTERN, Blocks.IRON_DOOR,
+                        Blocks.IRON_TRAPDOOR)
+                .add(Blocks.CHISELED_COPPER, Blocks.COPPER_BULB, Blocks.COPPER_DOOR, Blocks.COPPER_GRATE,
+                        Blocks.COPPER_TRAPDOOR, Blocks.CUT_COPPER, Blocks.CUT_COPPER_SLAB, Blocks.CUT_COPPER_STAIRS,
+                        Blocks.EXPOSED_CHISELED_COPPER, Blocks.EXPOSED_COPPER, Blocks.EXPOSED_COPPER_BULB,
+                        Blocks.EXPOSED_COPPER_DOOR, Blocks.EXPOSED_COPPER_GRATE, Blocks.EXPOSED_COPPER_TRAPDOOR,
+                        Blocks.EXPOSED_CUT_COPPER, Blocks.EXPOSED_CUT_COPPER_SLAB, Blocks.EXPOSED_CUT_COPPER_STAIRS,
+                        Blocks.OXIDIZED_CHISELED_COPPER, Blocks.OXIDIZED_COPPER, Blocks.OXIDIZED_COPPER_BULB,
+                        Blocks.OXIDIZED_COPPER_DOOR, Blocks.OXIDIZED_COPPER_GRATE, Blocks.OXIDIZED_COPPER_TRAPDOOR,
+                        Blocks.OXIDIZED_CUT_COPPER, Blocks.OXIDIZED_CUT_COPPER_SLAB, Blocks.OXIDIZED_CUT_COPPER_STAIRS,
+                        Blocks.WAXED_CHISELED_COPPER, Blocks.WAXED_COPPER_BLOCK, Blocks.WAXED_COPPER_BULB,
+                        Blocks.WAXED_COPPER_DOOR, Blocks.WAXED_COPPER_GRATE, Blocks.WAXED_COPPER_TRAPDOOR,
+                        Blocks.WAXED_CUT_COPPER, Blocks.WAXED_CUT_COPPER_SLAB, Blocks.WAXED_CUT_COPPER_STAIRS,
+                        Blocks.WAXED_EXPOSED_CHISELED_COPPER, Blocks.WAXED_EXPOSED_COPPER,
+                        Blocks.WAXED_EXPOSED_COPPER_BULB, Blocks.WAXED_EXPOSED_COPPER_DOOR,
+                        Blocks.WAXED_EXPOSED_COPPER_GRATE, Blocks.WAXED_EXPOSED_COPPER_TRAPDOOR,
+                        Blocks.WAXED_EXPOSED_CUT_COPPER, Blocks.WAXED_EXPOSED_CUT_COPPER_SLAB,
+                        Blocks.WAXED_EXPOSED_CUT_COPPER_STAIRS, Blocks.WAXED_OXIDIZED_CHISELED_COPPER,
+                        Blocks.WAXED_OXIDIZED_COPPER, Blocks.WAXED_OXIDIZED_COPPER_BULB,
+                        Blocks.WAXED_OXIDIZED_COPPER_DOOR, Blocks.WAXED_OXIDIZED_COPPER_GRATE,
+                        Blocks.WAXED_OXIDIZED_COPPER_TRAPDOOR, Blocks.WAXED_OXIDIZED_CUT_COPPER,
+                        Blocks.WAXED_OXIDIZED_CUT_COPPER_SLAB, Blocks.WAXED_OXIDIZED_CUT_COPPER_STAIRS,
+                        Blocks.WAXED_WEATHERED_CHISELED_COPPER, Blocks.WAXED_WEATHERED_COPPER,
+                        Blocks.WAXED_WEATHERED_COPPER_BULB, Blocks.WAXED_WEATHERED_COPPER_DOOR,
+                        Blocks.WAXED_WEATHERED_COPPER_GRATE, Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR,
+                        Blocks.WAXED_WEATHERED_CUT_COPPER, Blocks.WAXED_WEATHERED_CUT_COPPER_SLAB,
+                        Blocks.WAXED_WEATHERED_CUT_COPPER_STAIRS, Blocks.WEATHERED_CHISELED_COPPER,
+                        Blocks.WEATHERED_COPPER, Blocks.WEATHERED_COPPER_BULB, Blocks.WEATHERED_COPPER_DOOR,
+                        Blocks.WEATHERED_COPPER_GRATE, Blocks.WEATHERED_COPPER_TRAPDOOR, Blocks.WEATHERED_CUT_COPPER,
+                        Blocks.WEATHERED_CUT_COPPER_SLAB, Blocks.WEATHERED_CUT_COPPER_STAIRS);
     }
     //endregion
 }

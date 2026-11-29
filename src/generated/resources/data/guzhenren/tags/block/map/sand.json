@@ -2,6 +2,16 @@
   "values": [
     "#c:sands",
     "#c:sandstone/blocks",
-    "minecraft:suspicious_sand"
+    "minecraft:suspicious_sand",
+    "minecraft:sandstone_slab",
+    "minecraft:red_sandstone_slab",
+    "minecraft:smooth_sandstone_slab",
+    "minecraft:smooth_red_sandstone_slab",
+    "minecraft:cut_sandstone_slab",
+    "minecraft:cut_red_sandstone_slab",
+    "minecraft:sandstone_stairs",
+    "minecraft:red_sandstone_stairs",
+    "minecraft:smooth_sandstone_stairs",
+    "minecraft:smooth_red_sandstone_stairs"
   ]
 }
