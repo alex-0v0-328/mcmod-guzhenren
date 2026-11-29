@@ -11,6 +11,7 @@ import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.ApertureNourishService;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
+import net.alex.guzhenren.gameplay.aperture.Stage;
 import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.gameplay.body.Physique;
 import net.alex.guzhenren.gameplay.data.PlayerData;
@@ -23,8 +24,10 @@ import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.PathMarks;
 import net.alex.guzhenren.gameplay.path.PathService;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
+import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.mortal.behavior.StateEffects;
+import net.alex.guzhenren.item.gu.mortal.path.food.DistillBehavior;
 import net.alex.guzhenren.lifecycle.Heartbeat;
 import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.alex.guzhenren.registry.effect.ModEffects;
@@ -223,6 +226,23 @@ public final class StateEffectGameTests {
 
         assertFalse(ApertureService.getAperture(player).distilling(), "a dry distilling kept its aperture flagged");
         assertTrue(ApertureEssenceService.canDistill(player), "a dry distilling refused the next Liquor Worm");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aPeakApertureCannotBeDistilled(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(survival(helper), Rank.ONE);
+        ApertureService.setStage(player, Stage.PEAK);
+        MortalGuItem gu = (MortalGuItem) ModItems.LIQUOR_WORM_1.get();
+
+        Refusal refusal = assertNotNull(new DistillBehavior().checkEffect(gu, player, gu.getDefaultInstance()),
+                () -> "the Liquor Worm worked on a peak aperture");
+        assertEquals(Refusal.CANNOT_USE, refusal.key());
+        ApertureEssenceService.beginDistilling(player);
+        assertFalse(ApertureService.getAperture(player).distilling(), "the Liquor Worm flagged a peak aperture");
+
+        ApertureService.setStage(player, Stage.UPPER);
+        assertTrue(ApertureEssenceService.canDistill(player), "an upper-stage aperture refused the Liquor Worm");
         helper.succeed();
     }
 

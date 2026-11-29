@@ -15,6 +15,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 酒虫[Liquor Worm]行为：将普通真元分阶段精炼为高一阶的精炼真元储备。
  * <ul>
+ *   <li>巅峰空窍不能精炼（照原著，Alex 定）：两窍都在精炼时拒「该蛊效果未结束」，余下空窍都在巅峰时拒「无法使用该
+ *       蛊」。</li>
  *   <li>共注册一至四转四档，仅限主空窍处于本蛊同转时催动；生效时调用 {@link ApertureEssenceService#beginDistilling} 并
  *       通过 {@link StateEffects#grantDistilling} 挂载持续一整天的流派效果作为精炼状态真值（抽干、改道与 1:2 折算消耗三
  *       阶段逻辑位于服务与效果类中）。</li>
@@ -31,7 +33,8 @@ public record DistillBehavior() implements GuBehavior {
         if (ApertureService.getRank(player) != gu.getRank()) {
             return new Refusal(Refusal.RANK_MISMATCH);
         }
-        return ApertureEssenceService.canDistill(player) ? null : new Refusal(Refusal.EFFECT_ACTIVE);
+        if (ApertureEssenceService.canDistill(player)) return null;
+        return new Refusal(ApertureEssenceService.hasIdleAperture(player) ? Refusal.CANNOT_USE : Refusal.EFFECT_ACTIVE);
     }
 
     @Override
