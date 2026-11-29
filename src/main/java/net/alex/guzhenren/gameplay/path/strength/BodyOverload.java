@@ -1,6 +1,5 @@
 package net.alex.guzhenren.gameplay.path.strength;
 
-import net.alex.guzhenren.gameplay.body.LastHurtView;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
@@ -17,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
  *       {@link #recoil(ServerPlayer, int, int)}；远程攻击在出手时把结算力量点与承受力记入 {@link Shot}，由同一拳的几道
  *       弹射物共用，首次造成伤害时结算一次。</li>
  *   <li>反噬不致死（生命值保底停在 {@link #HEALTH_FLOOR}，即 2 点，不高于此值时不扣），且在扣血前后保存并恢复玩家的
- *       {@code invulnerableTime} 与 {@code lastHurt}（经 {@link LastHurtView}），既不消耗也不产生受击无敌帧，也不改写下
+ *       {@code invulnerableTime} 与 {@code lastHurt}（后者经访问转换器公开），既不消耗也不产生受击无敌帧，也不改写下
  *       一次受击在无敌帧内的差额基准。</li>
  *   <li>⚠ 伤害类型的 JSON 定义必须包含 {@code minecraft:no_knockback} 标签，否则原版 1.21 会对无坐标来源的伤害施加随机
  *       水平击退。</li>
@@ -59,13 +58,12 @@ public final class BodyOverload {
                 player.getMaxHealth()), player.getHealth());
         if (damage <= 0.0F) return 0.0F;
 
-        LastHurtView view = (LastHurtView) player;
         int hurtFrames = player.invulnerableTime;
-        float lastHurt = view.guzhenren$getLastHurt();
+        float lastHurt = player.lastHurt;
         player.invulnerableTime = 0;
         boolean hurt = player.hurt(ModDamageTypes.source(player, ModDamageTypes.BODY_OVERLOAD), damage);
         player.invulnerableTime = hurtFrames;
-        view.guzhenren$setLastHurt(lastHurt);
+        player.lastHurt = lastHurt;
         return hurt ? damage : 0.0F;
     }
 

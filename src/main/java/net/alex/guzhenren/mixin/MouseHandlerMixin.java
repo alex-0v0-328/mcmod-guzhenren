@@ -18,8 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *       键不受影响），并将 {@code accumulatedDX} 与 {@code accumulatedDY} 转交轮盘或滑条（滑条仅读取横向位移）用于界面
  *       操控；打坐期间则直接丢弃位移，连同 Epic Fight 包装在 {@code LocalPlayer#turn} 上的第三人称镜头转动一并拦截。
  *       </li>
- *   <li>⚠ 不使用事件或 API：{@code CalculatePlayerTurnEvent} 只能调整灵敏度缩放（无法归零微小转动），也读取不到原始累
- *       积位移且无法阻止教程钩子感知转动，唯有在方法头部直接取消才能整份接管鼠标位移。</li>
+ *   <li>⚠ 不使用事件或 API：NeoForge 21.1.265 的 {@code CalculatePlayerTurnEvent} 只能调整灵敏度缩放（无法归零微小转
+ *       动），也读取不到原始累积位移且无法阻止教程钩子感知转动，唯有在方法头部直接取消才能整份接管鼠标位移。</li>
  * </ul>
  */
 

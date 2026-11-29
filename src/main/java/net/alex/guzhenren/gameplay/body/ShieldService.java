@@ -34,7 +34,7 @@ import java.util.List;
  *       持续伤害静默吸收）。</li>
  *   <li>⚠ 穿透无敌或药水效果的伤害（{@code /kill}、虚空、饥饿）以及已被原版手持盾牌挡下的伤害直接跳过护盾。</li>
  *   <li>⚠ 在受击无敌帧内击穿护盾放行余量时，因原版后续会再减去实体自身的 {@code lastHurt}，必须将放行伤害写为
- *       {@code lastHurt + rest}（见 {@link LastHurtView}），否则穿透伤害会被原版二次抵扣。</li>
+ *       {@code lastHurt + rest}（该字段经访问转换器公开），否则穿透伤害会被原版二次抵扣。</li>
  * </ul>
  */
 
@@ -83,7 +83,7 @@ public final class ShieldService {
         boolean up = isUp(player);
         if (!up && !tracked) return false;
 
-        float lastHurt = ((LastHurtView) player).guzhenren$getLastHurt();
+        float lastHurt = player.lastHurt;
         float prior = !framed ? 0.0F : tracked ? window.lastHit() : lastHurt;
         float due = Math.max(hit - prior, 0.0F);
         Spent spent = up ? spend(player, due) : Spent.NONE;

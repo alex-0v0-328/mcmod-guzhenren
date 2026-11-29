@@ -2,7 +2,6 @@ package net.alex.guzhenren.gametest;
 
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.aperture.Rank;
-import net.alex.guzhenren.gameplay.body.LastHurtView;
 import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.gameplay.flight.SecondStageCruise;
 import net.alex.guzhenren.gameplay.flight.SecondStageService;
@@ -159,7 +158,7 @@ public final class BodyOverloadGameTests {
 
         assertEquals(max - FIRST_HIT - recoil, player.getHealth(), DELTA);
         assertEquals(frames, player.invulnerableTime);
-        assertEquals(FIRST_HIT, ((LastHurtView) player).guzhenren$getLastHurt(), DELTA);
+        assertEquals(FIRST_HIT, player.lastHurt, DELTA);
 
         float before = player.getHealth();
         assertTrue(player.hurt(player.damageSources().generic(), SECOND_HIT), "the second hit did not land");
