@@ -34,9 +34,11 @@ import org.jetbrains.annotations.Nullable;
  *   <li>荡魂山石同基岩加入凋灵免疫、末影龙免疫与地物不可替换三个标签，否则凋灵会啃穿山体、树等地物会覆盖山表；胆石加入
  *       镐挖掘（只加速，不要求工具）。两者都进 {@link ModBlockTags#MORTAL_AS_BEFORE_IMMUNE}：荡魂山只有仙蛊能还原，凡蛊
  *       山如故、江如故跳过它们。</li>
- *   <li>{@link ModBlockTags#NOT_GROUND}：福地地图与选址找真实地面时，没有碰撞箱的方块本就跳过，这里补上碰撞箱很小的薄件
- *       （地毯、雪层、灯笼、蜡烛、花盆、头颅、锁链、梯子、末地烛、避雷针、中继器、比较器、海泡菜、紫水晶芽簇、滴水石锥、
- *       海龟蛋、胆石），整合包可再扩充；胆石进来是为了福地地图不画它（Alex 定）。</li>
+ *   <li>{@link ModBlockTags#NOT_GROUND}：福地找真实地面（开垦、圈地、传送、选址）时，没有碰撞箱的方块本就跳过，这里补上
+ *       碰撞箱很小的薄件（地毯、雪层、灯笼、蜡烛、花盆、头颅、锁链、梯子、末地烛、避雷针、中继器、比较器、海泡菜、紫水晶
+ *       芽簇、滴水石锥、海龟蛋、胆石），整合包可再扩充；地图画不画不归它管。</li>
+ *   <li>{@code ModBlockTags.MAP_*}：福地地图显示白名单，一类一个，尽量引用原版与 {@code c:} 通用标签，他模组方块进了通用
+ *       标签就自动显示；各类收录与数量见 Wiki《福地洞天#地图》（Alex 定）。</li>
  * </ul>
  */
 
@@ -75,6 +77,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 Blocks.CREEPER_HEAD, Blocks.CREEPER_WALL_HEAD, Blocks.DRAGON_HEAD, Blocks.DRAGON_WALL_HEAD,
                 Blocks.PIGLIN_HEAD, Blocks.PIGLIN_WALL_HEAD, ModBlocks.GUTS_STONE.get())
                 .addTags(BlockTags.WOOL_CARPETS, BlockTags.CANDLES, BlockTags.CANDLE_CAKES, BlockTags.FLOWER_POTS);
+        addMapTags();
         tag(BlockTags.MAINTAINS_FARMLAND).add(ModBlocks.INTIMATE_GRASS_CROP.get());
         tag(UNAFFECTED_BY_RICH_SOIL).add(ModBlocks.INTIMATE_GRASS_CROP.get());
         tag(BlockTags.MINEABLE_WITH_SHOVEL).add(ModBlocks.BLACK_SOIL_FARMLAND.get());
@@ -90,4 +93,37 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 .addTags(Tags.Blocks.ORES, Tags.Blocks.STORAGE_BLOCKS_RAW_IRON, Tags.Blocks.STORAGE_BLOCKS_RAW_COPPER,
                         Tags.Blocks.STORAGE_BLOCKS_RAW_GOLD);
     }
+
+    //region Land map [福地地图]
+    private void addMapTags() {
+        tag(ModBlockTags.MAP_GRASS).add(Blocks.GRASS_BLOCK, Blocks.MOSS_BLOCK);
+        tag(ModBlockTags.MAP_FOLIAGE).addTag(BlockTags.LEAVES)
+                .add(Blocks.RED_MUSHROOM_BLOCK, Blocks.BROWN_MUSHROOM_BLOCK, Blocks.CACTUS, Blocks.BAMBOO);
+        tag(ModBlockTags.MAP_WOOD)
+                .addTags(BlockTags.LOGS, BlockTags.PLANKS, BlockTags.WOODEN_SLABS, BlockTags.WOODEN_STAIRS)
+                .add(Blocks.MUSHROOM_STEM, Blocks.BAMBOO_BLOCK, Blocks.STRIPPED_BAMBOO_BLOCK);
+        tag(ModBlockTags.MAP_FENCE).addTags(BlockTags.FENCES, BlockTags.FENCE_GATES, BlockTags.WALLS);
+        tag(ModBlockTags.MAP_STONE)
+                .addTags(Tags.Blocks.STONES, Tags.Blocks.COBBLESTONES, Tags.Blocks.ORES, BlockTags.STONE_BRICKS,
+                        BlockTags.TERRACOTTA, Tags.Blocks.OBSIDIANS)
+                .add(Blocks.CALCITE, Blocks.DRIPSTONE_BLOCK, Blocks.SMOOTH_BASALT, Blocks.SMOOTH_STONE,
+                        Blocks.AMETHYST_BLOCK, Blocks.BUDDING_AMETHYST, Blocks.INFESTED_STONE,
+                        Blocks.INFESTED_DEEPSLATE);
+        tag(ModBlockTags.MAP_DIRT).add(Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.MYCELIUM,
+                Blocks.ROOTED_DIRT, Blocks.CLAY);
+        tag(ModBlockTags.MAP_MUD).add(Blocks.MUD, Blocks.MUDDY_MANGROVE_ROOTS, Blocks.PACKED_MUD);
+        tag(ModBlockTags.MAP_SAND).addTags(Tags.Blocks.SANDS, Tags.Blocks.SANDSTONE_BLOCKS).add(Blocks.SUSPICIOUS_SAND);
+        tag(ModBlockTags.MAP_GRAVEL).addTag(Tags.Blocks.GRAVELS).add(Blocks.SUSPICIOUS_GRAVEL);
+        tag(ModBlockTags.MAP_SNOW).addTag(BlockTags.SNOW);
+        tag(ModBlockTags.MAP_ICE).addTag(BlockTags.ICE);
+        tag(ModBlockTags.MAP_FARMLAND).add(Blocks.FARMLAND, ModBlocks.BLACK_SOIL_FARMLAND.get())
+                .addTag(Tags.Blocks.VILLAGER_FARMLANDS);
+        tag(ModBlockTags.MAP_PATH).add(Blocks.DIRT_PATH);
+        tag(ModBlockTags.MAP_SOULSUNDER_STONE).add(ModBlocks.SOULSUNDER_STONE.get());
+        tag(ModBlockTags.MAP_BUILDING)
+                .addTags(Tags.Blocks.GLASS_BLOCKS, BlockTags.WOOL, Tags.Blocks.CONCRETES,
+                        Tags.Blocks.GLAZED_TERRACOTTAS, Tags.Blocks.STORAGE_BLOCKS)
+                .add(Blocks.BRICKS);
+    }
+    //endregion
 }

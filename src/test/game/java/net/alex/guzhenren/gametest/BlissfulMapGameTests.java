@@ -1,15 +1,19 @@
 package net.alex.guzhenren.gametest;
 
+import java.util.List;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.MapScanner;
 import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.MapTerrain;
 import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.MapTile;
 import net.alex.guzhenren.gameplay.immortalaperture.state.Territory;
+import net.alex.guzhenren.registry.block.ModBlockTags;
 import net.alex.guzhenren.registry.block.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -25,7 +29,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 福地地图[Land Map]的区块扫描：地面高跟真实方块一致（树叶、栅栏、作物、花、甘蔗、火把、地毯、雪层跳过，台阶仍算地面），
  * 每列的段只记真实方块（悬空方块、悬空树冠下的空气不成段，树干、灌木、栅栏各成一段，薄件压平给下面那段上色），流体列与
- * 方块实体列的标志、地貌归类，以及已割弃区块给整片虚空。只扫测试区所在的主世界区块，不碰福地维度。
+ * 方块实体列的标志、白名单地貌归类（各类一个代表方块、不在白名单的不画、建筑与地面断段），以及已割弃区块给整片虚空。
+ * 只扫测试区所在的主世界区块，不碰福地维度。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -208,6 +213,95 @@ public final class BlissfulMapGameTests {
                 "a guts stone lies flat, the mountain under it tops the column");
         helper.assertValueEqual(tile.groundAt(mountain.getX(), mountain.getZ()), mountain.getY(),
                 "a guts stone is not the ground");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9", skyAccess = true)
+    public static void gutsStonesLeaveNoStripDownTheCliff(GameTestHelper helper) {
+        GameTestPlayers.ground(helper);
+        for (int y = 1; y <= 6; y++) helper.setBlock(new BlockPos(4, y, 4), ModBlocks.SOULSUNDER_STONE.get());
+        helper.setBlock(new BlockPos(4, 7, 4), ModBlocks.GUTS_STONE.get());
+
+        BlockPos top = helper.absolutePos(new BlockPos(4, 6, 4));
+        MapTile tile = tileAt(helper, new BlockPos(4, 6, 4));
+        assertRun(helper, tile, top, 0, top.getY(), MapTerrain.SOULSUNDER_STONE, "the cliff reads as mountain");
+        int bottom = tile.runBottom(tile.run(index(top), 0));
+        helper.assertTrue(tile.isOpen(tile.run(index(top), 0)) || bottom <= top.getY() - 5,
+                "one mountain run spans the whole cliff face, no guts-coloured strip");
+        helper.succeed();
+    }
+
+    private static final List<TagKey<Block>> MAP_TAGS = List.of(ModBlockTags.MAP_GRASS, ModBlockTags.MAP_FOLIAGE,
+            ModBlockTags.MAP_WOOD, ModBlockTags.MAP_FENCE, ModBlockTags.MAP_STONE, ModBlockTags.MAP_DIRT,
+            ModBlockTags.MAP_MUD, ModBlockTags.MAP_SAND, ModBlockTags.MAP_GRAVEL, ModBlockTags.MAP_SNOW,
+            ModBlockTags.MAP_ICE, ModBlockTags.MAP_FARMLAND, ModBlockTags.MAP_PATH, ModBlockTags.MAP_SOULSUNDER_STONE,
+            ModBlockTags.MAP_BUILDING);
+
+    @GameTest(template = "empty9x9x9")
+    public static void mapWhitelistsDoNotOverlap(GameTestHelper helper) {
+        for (Block block : BuiltInRegistries.BLOCK) {
+            BlockState state = block.defaultBlockState();
+            long tags = MAP_TAGS.stream().filter(state::is).count();
+            helper.assertTrue(tags <= 1, BuiltInRegistries.BLOCK.getKey(block) + " sits in " + tags + " map tags");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9", skyAccess = true)
+    public static void eachMapClassReadsFromItsWhitelist(GameTestHelper helper) {
+        GameTestPlayers.ground(helper);
+        Block[] blocks = { Blocks.GRASS_BLOCK, Blocks.MOSS_BLOCK, Blocks.ANDESITE, Blocks.DIRT, Blocks.MUD, Blocks.SAND,
+                Blocks.GRAVEL, Blocks.SNOW_BLOCK, Blocks.PACKED_ICE, Blocks.FARMLAND, Blocks.DIRT_PATH,
+                ModBlocks.SOULSUNDER_STONE.get(), Blocks.OAK_PLANKS, Blocks.WHITE_WOOL, Blocks.COBBLESTONE_WALL,
+                Blocks.RED_MUSHROOM_BLOCK };
+        MapTerrain[] reads = { MapTerrain.GRASS, MapTerrain.GRASS, MapTerrain.STONE, MapTerrain.DIRT, MapTerrain.MUD,
+                MapTerrain.SAND, MapTerrain.GRAVEL, MapTerrain.SNOW, MapTerrain.ICE, MapTerrain.FARMLAND,
+                MapTerrain.PATH, MapTerrain.SOULSUNDER_STONE, MapTerrain.WOOD, MapTerrain.OTHER, MapTerrain.FENCE,
+                MapTerrain.FOLIAGE };
+        for (int i = 0; i < blocks.length; i++) {
+            BlockPos relative = new BlockPos(1 + i % 4 * 2, 1, 1 + i / 4 * 2);
+            helper.setBlock(relative, blocks[i]);
+            BlockPos at = helper.absolutePos(relative);
+            MapTile tile = tileAt(helper, relative);
+            assertRun(helper, tile, at, 0, at.getY(), reads[i], BuiltInRegistries.BLOCK.getKey(blocks[i]) + " reads");
+        }
+        BlockPos planks = helper.absolutePos(new BlockPos(1, 1, 7));
+        MapTile tile = tileAt(helper, new BlockPos(1, 1, 7));
+        assertRun(helper, tile, planks, 1, planks.getY() - 1, MapTerrain.STONE,
+                "a plank floor is a run of its own, its colour does not run down the floor under it");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9", skyAccess = true)
+    public static void unlistedBlocksAreLeftOffTheMap(GameTestHelper helper) {
+        GameTestPlayers.ground(helper);
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.GRASS_BLOCK);
+        helper.setBlock(new BlockPos(1, 2, 1), Blocks.PUMPKIN);
+        for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(4, y, 1), Blocks.ANDESITE);
+        helper.setBlock(new BlockPos(4, 2, 1), Blocks.PUMPKIN);
+        for (int x = 3; x <= 5; x++) {
+            for (int z = 3; z <= 5; z++) {
+                for (int y = 0; y <= 8; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.ANDESITE);
+            }
+        }
+        for (int y = 0; y <= 8; y++) helper.setBlock(new BlockPos(4, y, 4), Blocks.PUMPKIN);
+
+        BlockPos grass = helper.absolutePos(new BlockPos(1, 1, 1));
+        MapTile tile = tileAt(helper, new BlockPos(1, 1, 1));
+        assertRun(helper, tile, grass, 0, grass.getY(), MapTerrain.GRASS, "a pumpkin is not drawn, the grass tops");
+
+        BlockPos pillar = helper.absolutePos(new BlockPos(4, 3, 1));
+        tile = tileAt(helper, new BlockPos(4, 3, 1));
+        int run = tile.run(index(pillar), 0);
+        assertRun(helper, tile, pillar, 0, pillar.getY(), MapTerrain.STONE, "the pillar head");
+        helper.assertTrue(tile.isOpen(run) || tile.runBottom(run) <= pillar.getY() - 2,
+                "a pumpkin inside the pillar leaves no hole");
+
+        BlockPos well = helper.absolutePos(new BlockPos(4, 0, 4));
+        tile = tileAt(helper, new BlockPos(4, 0, 4));
+        assertRun(helper, tile, well, 0, well.getY(), MapTerrain.OTHER,
+                "eight blocks under the top, the scan floor draws the first unlisted block as other");
+        helper.assertTrue(tile.isOpen(tile.run(index(well), 0)), "and stops there");
         helper.succeed();
     }
 

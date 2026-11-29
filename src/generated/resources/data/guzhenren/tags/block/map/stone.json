@@ -1,0 +1,18 @@
+{
+  "values": [
+    "#c:stones",
+    "#c:cobblestones",
+    "#c:ores",
+    "#minecraft:stone_bricks",
+    "#minecraft:terracotta",
+    "#c:obsidians",
+    "minecraft:calcite",
+    "minecraft:dripstone_block",
+    "minecraft:smooth_basalt",
+    "minecraft:smooth_stone",
+    "minecraft:amethyst_block",
+    "minecraft:budding_amethyst",
+    "minecraft:infested_stone",
+    "minecraft:infested_deepslate"
+  ]
+}
