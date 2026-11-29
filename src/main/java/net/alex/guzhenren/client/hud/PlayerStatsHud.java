@@ -1,5 +1,6 @@
 package net.alex.guzhenren.client.hud;
 
+import com.google.common.math.LongMath;
 import java.util.ArrayList;
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
@@ -34,8 +35,10 @@ import org.jetbrains.annotations.Nullable;
  *       [16岁]」；十绝体压力倒计时时再下一行写朱砂字。铭牌、读数与寿元都是米白字加原版阴影。</li>
  *   <li>条沿用双珠前的 130×9 尺寸：内凹斜面槽，填充 128×7 五阶灰度乘数据色，九宫格贴图。读数放不下（命令改出的超大
  *       魂魄）时各条一起加宽，否则所有条同宽、只按比例填充。</li>
- *   <li>真元条每只空窍一条、不写标签（两窍时上为主空窍），条色取 {@link ApertureSea} 的境界配色；条左端深色段是精炼
- *       真元，不画分界线（竖线贴着读数会读成「1」，Alex 定）。未开窍或六转以上不画真元条；魂魄条在最下。</li>
+ *   <li>真元条每只空窍一条、不写标签（两窍时上为主空窍），条色取 {@link ApertureSea} 的境界配色。精炼真元（只在酒虫
+ *       精炼期间有）画在条左端，着同转下一小境界的中色，普通真元紧接其后；不画分界线（竖线贴着读数会读成「1」）。读
+ *       数是普通加精炼合计（精炼按 1 点计，花时一点当两点）/ 上限，合计超上限时填充夹满（均 Alex 定）。未开窍或六转
+ *       以上不画真元条；魂魄条在最下。</li>
  *   <li>数值经 {@link ModDisplayText#formatHudPool} 写全数，居中压在条上，字顶对齐填充首行。</li>
  *   <li>内容只取决于空窍、肉身、魂魄附件与压力倒计时整秒数，仅在 {@link Key} 变化时重建 {@link Layout}，静帧零文字分
  *       配；各条合批一个 {@link SpriteBatch}，文字合批一个 {@link GuiBatch}。</li>
@@ -120,10 +123,12 @@ public final class PlayerStatsHud {
         for (int i = 0; data.hasAperture() && i < data.count(); i++) {
             Aperture pool = data.get(i);
             int[] colors = ApertureSea.getColors(pool);
-            if (colors == null) continue;
-            long essence = pool.currentEssence();
-            pools.add(new Pool(essence, Math.min(pool.distilledEssence(), essence), pool.getMaxEssence(),
-                    colors[ApertureSea.MID], colors[ApertureSea.DEEP]));
+            int[] refinedColors = ApertureSea.getRefinedColors(pool);
+            if (colors == null || refinedColors == null) continue;
+            long refined = pool.distilledEssence();
+            long total = LongMath.saturatedAdd(pool.currentEssence(), refined);
+            pools.add(new Pool(total, refined, pool.getMaxEssence(), colors[ApertureSea.MID],
+                    refinedColors[ApertureSea.MID]));
         }
         SoulData soul = key.soul();
         pools.add(new Pool(soul.currentSoul(), 0L, soul.maxSoul(), ModPalette.SOUL, ModPalette.SOUL));
@@ -143,7 +148,7 @@ public final class PlayerStatsHud {
         for (Pool pool : pools) {
             String number = pool.number();
             rows.add(new Row(y, fill(pool.amount(), pool.max(), track), fill(pool.refined(), pool.max(), track),
-                    pool.fill(), pool.deep(), number, LEFT + (barWidth - font.width(number) + 1) / 2));
+                    pool.fill(), pool.refinedFill(), number, LEFT + (barWidth - font.width(number) + 1) / 2));
             y += ROW_PITCH;
         }
         return rows;
@@ -161,7 +166,7 @@ public final class PlayerStatsHud {
         for (Row row : layout.rows()) {
             sprites.blit(BAR_BACKGROUND, LEFT, row.y(), layout.barWidth(), BAR_HEIGHT);
             sprites.blit(BAR_FILL, LEFT + 1, row.y() + 1, row.filled(), FILL_HEIGHT, row.fill());
-            sprites.blit(BAR_FILL, LEFT + 1, row.y() + 1, row.refined(), FILL_HEIGHT, row.deep());
+            sprites.blit(BAR_FILL, LEFT + 1, row.y() + 1, row.refined(), FILL_HEIGHT, row.refinedFill());
         }
     }
 
@@ -179,12 +184,12 @@ public final class PlayerStatsHud {
 
     private record Key(ApertureData data, BodyData body, SoulData soul, long seconds) {}
 
-    private record Pool(long amount, long refined, long max, int fill, int deep) {
+    private record Pool(long amount, long refined, long max, int fill, int refinedFill) {
 
         String number() { return ModDisplayText.formatHudPool(amount, max); }
     }
 
-    private record Row(int y, int filled, int refined, int fill, int deep, String number, int textX) {}
+    private record Row(int y, int filled, int refined, int fill, int refinedFill, String number, int textX) {}
 
     private record Layout(int barWidth, List<Row> rows, Component header, Component lifespan, int lifespanY,
                           @Nullable Component pressure, int pressureY) {

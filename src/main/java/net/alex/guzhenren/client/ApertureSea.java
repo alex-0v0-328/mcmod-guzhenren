@@ -10,12 +10,13 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>共 20 种境界配色，色号按 {@code (转 - 1) × 4 + 阶} 计算（初 0、中 1、高 2、巅峰 3）；每种配色四阶由暗到亮为
  *       深、中、浅、浪尖。未开窍或六转及以上没有配色（{@link #getColors} 返回 {@code null}）。</li>
+ *   <li>精炼真元是同转下一小境界的真元，{@link #getRefinedColors} 取下一小境界的配色（Alex 定）；巅峰不能精炼，退回本
+ *       境界配色。</li>
  * </ul>
  */
 
 public final class ApertureSea {
 
-    public static final int DEEP = 0;
     public static final int MID = 1;
     private static final int STAGES = 4;
     private static final int[][] COLORS = {
@@ -44,10 +45,21 @@ public final class ApertureSea {
     private ApertureSea() {}
 
     public static int @Nullable [] getColors(Aperture aperture) {
-        Rank rank = aperture.rank();
-        if (rank == Rank.NONE || rank.compareTo(Rank.FIVE) > 0 || aperture.stage() == Stage.NONE) return null;
+        int index = getIndex(aperture);
+        return index < 0 ? null : COLORS[index];
+    }
 
-        return COLORS[(rank.ordinal() - Rank.ONE.ordinal()) * STAGES + aperture.stage().ordinal()
-                - Stage.INITIAL.ordinal()];
+    public static int @Nullable [] getRefinedColors(Aperture aperture) {
+        int index = getIndex(aperture);
+        if (index < 0) return null;
+
+        return COLORS[aperture.stage() == Stage.HIGHEST ? index : index + 1];
+    }
+
+    private static int getIndex(Aperture aperture) {
+        Rank rank = aperture.rank();
+        if (rank == Rank.NONE || rank.compareTo(Rank.FIVE) > 0 || aperture.stage() == Stage.NONE) return -1;
+
+        return (rank.ordinal() - Rank.ONE.ordinal()) * STAGES + aperture.stage().ordinal() - Stage.INITIAL.ordinal();
     }
 }
