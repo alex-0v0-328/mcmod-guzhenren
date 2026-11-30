@@ -12,5 +12,5 @@ public final class SoulsunderMountainRules {
 
     public static final int MOVE_LIMIT = 64;
     public static final int MOVE_ATTEMPTS = 16;
-    public static final int MOVE_COOLDOWN_TICKS = 60 * Ticks.SECOND;
+    public static final int MOVE_COOLDOWN_TICKS = Ticks.SECOND;
 }

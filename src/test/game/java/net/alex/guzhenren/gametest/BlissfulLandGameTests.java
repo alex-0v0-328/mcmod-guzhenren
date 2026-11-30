@@ -230,7 +230,7 @@ public final class BlissfulLandGameTests {
                 .is(ModBlocks.SOULSUNDER_STONE.get()), "the pig stands on soulsunder stone");
         helper.assertFalse(site.contains(named), "the named pig stays put");
         helper.assertValueEqual(SoulsunderMountainWork.moveCooldown(helper.getLevel(), data),
-                (long) SoulsunderMountainRules.MOVE_COOLDOWN_TICKS, "moving starts the sixty-second cooldown");
+                (long) SoulsunderMountainRules.MOVE_COOLDOWN_TICKS, "moving starts the one-second cooldown");
         helper.succeed();
     }
 
