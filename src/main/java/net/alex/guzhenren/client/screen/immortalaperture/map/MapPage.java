@@ -173,6 +173,7 @@ public class MapPage extends PanelPage {
         panByKeys();
         sync();
         hover = pick(mouseX, mouseY);
+        rail.follow(surface.lowest(), surface.highest(), hover);
         List<MapPlots.Plot> plots = land.plots();
         if (pendingCrop != CropKeys.NONE && !plots.isEmpty()) {
             selectCropFields(pendingCrop);
@@ -206,13 +207,13 @@ public class MapPage extends PanelPage {
         SpriteBatch.draw(graphics, sprites -> {
             hud.sprites(sprites, font(), land);
             controls.sprites(sprites);
-            rail.sprites(sprites, font(), surface.lowest(), surface.highest(), hover);
+            rail.sprites(sprites, font());
             legend.sprites(sprites, mouseX, mouseY);
             tools.sprites(sprites, font(), mouseX, mouseY, !fields && pen == null);
             if (fields) fieldBar.sprites(sprites, totals, selection, font(), mouseX, mouseY);
             else if (pen != null) penBar.sprites(sprites, pen, font(), mouseX, mouseY);
         });
-        rail.fills(graphics, surface.lowest(), surface.highest(), hover);
+        rail.fills(graphics);
         legend.fills(graphics);
         tools.fills(graphics);
         if (fields) fieldBar.fills(graphics, totals);
@@ -224,7 +225,7 @@ public class MapPage extends PanelPage {
     protected void texts(GuiGraphics graphics, int x, int y, int mouseX, int mouseY) {
         MapScene.labels(graphics, font(), camera, surface, TOP, guiScale());
         hud.texts(graphics, font(), land);
-        rail.texts(graphics, font(), surface.lowest(), surface.highest(), hover);
+        rail.texts(graphics, font());
         boolean fields = selection.hasFields();
         tools.texts(graphics, font(), !fields && pasture == null);
         if (fields) fieldBar.texts(graphics, font(), totals);
