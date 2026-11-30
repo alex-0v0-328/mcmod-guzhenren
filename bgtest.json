@@ -1,0 +1,10 @@
+{
+  "gradle": ["python", "-B", "tools/project_runtime.py", "gradlew.bat"],
+  "tasks": ["classes", "gametestClasses"],
+  "modFolders": {
+    "guzhenren": ["build/classes/java/main", "build/resources/main", "build/classes/java/gametest", "build/resources/gametest"]
+  },
+  "pack": "run",
+  "tempRoot": "../../Temps/guzhenren",
+  "mcpfabric": { "jar": "../mcmod-bgtest/launcher/cache/mcpfabric-neoforge-1.0.1+1.21.1.jar", "port": 25599 }
+}
