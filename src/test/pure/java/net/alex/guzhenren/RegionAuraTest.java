@@ -52,7 +52,7 @@ class RegionAuraTest {
         assertRealm(Rank.THREE, Stage.UPPER, SOUTH, north);
         assertRealm(Rank.FOUR, Stage.MIDDLE, SOUTH, north.moveTo(SOUTH));
 
-        north = north.withStage(Stage.MIDDLE).withRank(Rank.FOUR);
+        north = north.withRealm(Rank.FOUR, Stage.MIDDLE);
         assertRealm(Rank.FOUR, Stage.MIDDLE, SOUTH, north);
         assertFalse(north.isSuppressed());
 
@@ -91,6 +91,27 @@ class RegionAuraTest {
         Aperture back = south.moveTo(NORTH);
         assertRealm(Rank.FOUR, Stage.INITIAL, SOUTH, back);
         assertEquals(0, back.nourishProgress());
+    }
+
+    @Test
+    @DisplayName("a drop abroad never lands below the floor; at home it lands and the floor follows")
+    void floorHoldsOnTheSpot() {
+        Aperture north = born(SOUTH, Rank.FOUR, Stage.PEAK).moveTo(NORTH);
+        assertRealm(Rank.THREE, Stage.PEAK, SOUTH, north.withStage(Stage.UPPER));
+        assertRealm(Rank.THREE, Stage.PEAK, SOUTH, north.withRealm(Rank.ONE, Stage.INITIAL));
+
+        Aperture south = north.moveTo(SOUTH).withStage(Stage.UPPER);
+        assertRealm(Rank.FOUR, Stage.UPPER, SOUTH, south);
+        assertRealm(Rank.THREE, Stage.UPPER, SOUTH, south.moveTo(CENTRAL));
+        assertRealm(Rank.THREE, Stage.PEAK, SOUTH, south.moveTo(NORTH));
+    }
+
+    @Test
+    @DisplayName("breaking through abroad into a tie with the aura's region keeps the aura")
+    void breakthroughIntoATieKeepsTheAura() {
+        Aperture north = born(SOUTH, Rank.FOUR, Stage.INITIAL).moveTo(NORTH).withStage(Stage.PEAK);
+        assertRealm(Rank.FOUR, Stage.INITIAL, SOUTH, north.withRealm(Rank.FOUR, Stage.INITIAL));
+        assertRealm(Rank.FOUR, Stage.MIDDLE, NORTH, north.withRealm(Rank.FOUR, Stage.MIDDLE));
     }
 
     @Test

@@ -119,6 +119,10 @@ public final class ApertureService {
         set(player, index, getAperture(player, index).withRank(value));
     }
 
+    public static void setRealm(@NotNull ServerPlayer player, int index, @NotNull Rank rank, @NotNull Stage stage) {
+        set(player, index, getAperture(player, index).withRealm(rank, stage));
+    }
+
     public static void setStage(@NotNull ServerPlayer player, @NotNull Stage value) {
         setStage(player, ApertureData.PRIMARY, value);
     }

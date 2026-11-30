@@ -26,7 +26,9 @@ import org.jetbrains.annotations.Nullable;
  *       的修为存于 {@code elsewhere}（不含 {@code site}）。{@link #moveTo} 是换域的唯一入口：新域取「当地记录」与「全域
  *       最高修为降一转」（{@link Cultivation#lowered}）中较高者，两池真元按上限比例缩放。</li>
  *   <li>⚠ 区域气息[Regional Aura] {@code aura} 恒指向修为最高的一域：紧凑构造器在别域修为超过它时改写，打平不改；
- *       {@link #isSuppressed} 即当前修为低于全域最高。</li>
+ *       {@link #isSuppressed} 即当前修为低于全域最高。紧凑构造器另把当前修为托在保底之上（掉阶不会低于保底）。</li>
+ *   <li>⚠ 同时改转数与小境界一律用 {@link #withRealm} 一次写入：{@code withRank} 接 {@code withStage} 会经过一个更
+ *       高的中间修为，打平时误把气息改到所在域。</li>
  *   <li>十三参构造器把气息与所在域记为中州、无他域记录；{@link #bornIn} 给新开的空窍盖上出生域。</li>
  * </ul>
  */
@@ -121,6 +123,12 @@ public record Aperture(
     }
 
     public Aperture {
+        elsewhere = copyWithout(elsewhere, site);
+        Cultivation floor = peakOf(elsewhere);
+        if (floor != null && new Cultivation(rank, stage, 0).compareTo(floor.lowered()) < 0) {
+            rank = floor.lowered().rank();
+            stage = floor.lowered().stage();
+        }
         baseEssence = baseEssence <= 0 ? 0 : Mth.clamp(baseEssence, MIN_BASE, MAX_BASE);
         currentEssence = Math.clamp(currentEssence, 0L, computeMaxEssence(rank, stage, baseEssence));
         distilledEssence = Math.clamp(distilledEssence, 0L, computeMaxEssence(rank, stage, baseEssence));
@@ -128,7 +136,6 @@ public record Aperture(
         pressureDeadlineTick = pressure == PRESSURE_COUNTDOWN_START ? Math.max(0L, pressureDeadlineTick) : 0L;
         nourishProgress = Mth.clamp(nourishProgress, 0, ApertureNourishData.FULL);
         if (secondaryPath != null && secondaryPath == primaryPath) secondaryPath = null;
-        elsewhere = copyWithout(elsewhere, site);
         aura = resolveAura(aura, site, new Cultivation(rank, stage, nourishProgress), elsewhere);
     }
 
@@ -146,6 +153,12 @@ public record Aperture(
         copy.putAll(source);
         copy.remove(site);
         return Collections.unmodifiableMap(copy);
+    }
+
+    private static @Nullable Cultivation peakOf(Map<Region, Cultivation> elsewhere) {
+        Cultivation peak = null;
+        for (Cultivation other : elsewhere.values()) if (peak == null || other.compareTo(peak) > 0) peak = other;
+        return peak;
     }
 
     private static Region resolveAura(Region aura, Region site, Cultivation here, Map<Region, Cultivation> elsewhere) {
@@ -223,6 +236,12 @@ public record Aperture(
     public Aperture withRank(Rank value) {
         return new Aperture(value, stage, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence,
                 pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second, aura, site, elsewhere);
+    }
+
+    public Aperture withRealm(Rank rankValue, Stage stageValue) {
+        return new Aperture(rankValue, stageValue, baseEssence, currentEssence, primaryPath, secondaryPath,
+                distilledEssence, pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second, aura,
+                site, elsewhere);
     }
 
     public Aperture withStage(Stage value) {

@@ -95,9 +95,8 @@ public final class ApertureCommand {
                              @Nullable UnaryOperator<Stage> stage) throws CommandSyntaxException {
         return applyOnAperture(context, (player, index) -> {
             Aperture aperture = ApertureService.getAperture(player, index);
-            if (rank != null) aperture = aperture.withRank(rank.apply(aperture.rank()));
-            if (stage != null) aperture = aperture.withStage(stage.apply(aperture.stage()));
-            ApertureService.set(player, index, aperture);
+            ApertureService.setRealm(player, index, rank != null ? rank.apply(aperture.rank()) : aperture.rank(),
+                    stage != null ? stage.apply(aperture.stage()) : aperture.stage());
         });
     }
     //endregion

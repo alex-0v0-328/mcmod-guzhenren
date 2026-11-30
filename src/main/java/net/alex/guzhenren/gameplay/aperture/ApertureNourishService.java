@@ -218,8 +218,7 @@ public final class ApertureNourishService {
         if (!aperture.petrified() || aperture.rank() == Rank.HIGHEST) return false;
 
         ApertureService.set(player, ApertureData.PRIMARY, aperture
-                .withRank(aperture.rank().shift(1))
-                .withStage(Stage.LOWEST)
+                .withRealm(aperture.rank().shift(1), Stage.LOWEST)
                 .withNourishProgress(0)
                 .withPetrified(false));
         reachRealm(player, ApertureData.PRIMARY);
@@ -245,8 +244,7 @@ public final class ApertureNourishService {
 
         switch (outcome) {
             case SUCCESS -> {
-                ApertureService.setRank(player, aperture.rank().shift(1));
-                ApertureService.setStage(player, Stage.LOWEST);
+                ApertureService.setRealm(player, ApertureData.PRIMARY, aperture.rank().shift(1), Stage.LOWEST);
                 reachRealm(player, ApertureData.PRIMARY);
                 AperturePressureService.relieve(player, IMPACT_PRESSURE_RELIEF);
                 ActionBar.inform(player, IMPACT_SUCCESS);
@@ -254,7 +252,8 @@ public final class ApertureNourishService {
             case HOLD -> ActionBar.inform(player, IMPACT_HOLD);
             case DROP_STAGE -> {
                 ApertureService.setStage(player, aperture.stage().shift(-1));
-                ActionBar.inform(player, IMPACT_DROP_STAGE);
+                boolean dropped = ApertureService.getStage(player) != aperture.stage();
+                ActionBar.inform(player, dropped ? IMPACT_DROP_STAGE : IMPACT_HOLD);
             }
             case DROP_BASE -> {
                 int loss = Math.min(aperture.baseEssence() - Aperture.MIN_BASE,
