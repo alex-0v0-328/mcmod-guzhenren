@@ -13,6 +13,7 @@ import net.alex.guzhenren.gameplay.aperture.ApertureNourishData;
 import net.alex.guzhenren.gameplay.aperture.ApertureNourishService;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
+import net.alex.guzhenren.gameplay.aperture.Region;
 import net.alex.guzhenren.gameplay.aperture.Stage;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.gameplay.clock.Beat;
@@ -31,7 +32,7 @@ import static net.alex.guzhenren.gametest.GameTestApertures.awakenedMortal;
 import static net.alex.guzhenren.gametest.GameTestApertures.mortal;
 
 /**
- * 空窍[Aperture]布局与写入：先二后一放入、生命只取第一空窍、等级命令、面板标题行、温养[Nourish]、真元[Essence]级联。
+ * 空窍[Aperture]布局与写入：先二后一放入、生命只取第一空窍、等级命令、面板标题行、温养[Nourish]、真元[Essence]级联、区域气息[Regional Aura]。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -215,6 +216,58 @@ public final class ApertureGameTests {
                 "distilled paid");
         helper.assertValueEqual(ApertureService.getAperture(player, 0).currentEssence(), 1L,
                 "pool paid");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void foreignAuraLowersTheFirstApertureByOneRank(GameTestHelper helper) {
+        ServerPlayer player = awakenedMortal(helper);
+        Supplier<Aperture> first = () -> ApertureService.getAperture(player, ApertureData.PRIMARY);
+        helper.assertValueEqual(first.get().aura(), Region.CENTRAL_CONTINENT, "the Overworld stamps Central Continent");
+
+        ApertureService.setRank(player, ApertureData.PRIMARY, Rank.THREE);
+        ApertureEssenceService.refill(player);
+        long homeMax = first.get().getMaxEssence();
+        GameTestPlayers.command(player, "gzr aperture aura set southern_border");
+        helper.assertValueEqual(first.get().aura(), Region.SOUTHERN_BORDER, "aura set rebirths the aperture");
+        helper.assertValueEqual(first.get().rank(), Rank.TWO, "a Southern Border aperture drops a rank here");
+        helper.assertTrue(first.get().isSuppressed(), "the aperture reads suppressed");
+        helper.assertValueEqual(first.get().currentEssence(), homeMax / 10L, "the full pool stays full, one rank down");
+        helper.assertValueEqual(player.getMaxHealth(), 40.0F, "max health follows the lowered rank");
+        helper.assertTrue(InfoModel.buildApertureRows(player).stream().map(InfoModel.Row::entry)
+                .anyMatch(InfoModel.AuraRow.class::isInstance), "the panel lists the aura");
+
+        ApertureData settled = ApertureService.get(player);
+        ApertureService.relocate(player);
+        helper.assertValueEqual(ApertureService.get(player), settled, "relocating twice changes nothing");
+
+        ApertureService.shiftStage(player, 1);
+        helper.assertValueEqual(first.get().aura(), Region.SOUTHERN_BORDER, "climbing back keeps the aura");
+        ApertureService.setRank(player, ApertureData.PRIMARY, Rank.THREE);
+        helper.assertValueEqual(first.get().aura(), Region.CENTRAL_CONTINENT, "passing the old peak moves the aura");
+        helper.assertTrue(!first.get().isSuppressed(), "the new peak is not suppressed");
+        helper.assertValueEqual(player.getMaxHealth(), 60.0F, "max health follows the regained rank");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void eachApertureKeepsItsOwnAura(GameTestHelper helper) {
+        ServerPlayer player = awakenedMortal(helper);
+        ApertureService.setRank(player, ApertureData.PRIMARY, Rank.FOUR);
+        ApertureService.setBirthRegion(player, ApertureData.PRIMARY, Region.NORTHERN_PLAINS);
+        ApertureService.openSecond(player, Rank.TWO);
+        helper.assertTrue(ApertureService.getAperture(player, 0).isSuppressed(), "the first aperture is abroad");
+        helper.assertTrue(!ApertureService.getAperture(player, 1).isSuppressed(), "the second was opened here");
+        helper.assertValueEqual(ApertureService.getAperture(player, 1).aura(), Region.CENTRAL_CONTINENT,
+                "the second aperture takes the region it was opened in");
+
+        ApertureService.setBirthRegion(player, 1, Region.EASTERN_SEA);
+        helper.assertValueEqual(ApertureService.getAperture(player, 1).rank(), Rank.ONE, "the second drops a rank");
+        ApertureService.openSecond(player, Rank.FOUR);
+        Aperture replaced = ApertureService.getAperture(player, 1);
+        helper.assertValueEqual(replaced.aura(), Region.CENTRAL_CONTINENT, "a replaced second aperture is reborn here");
+        helper.assertValueEqual(replaced.rank(), Rank.FOUR, "the replacement keeps its full rank");
+        helper.assertTrue(replaced.elsewhere().isEmpty(), "the replacement drops the old records");
         helper.succeed();
     }
 

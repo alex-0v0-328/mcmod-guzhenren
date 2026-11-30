@@ -17,6 +17,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  *   <li>死亡与换维度时调 {@link ApertureNourishService#cancel} 停止温养[Nourish]：温养记录随死亡继承，不停则
  *       {@code keepInventory} 重生后仍锁移动、每秒扣真元；宝黄天[Treasure Yellow Heaven]不许温养。死亡在最低优先级处
  *       理，被图腾等取消的死亡收不到。</li>
+ *   <li>换维度后调 {@link ApertureService#relocate} 按新维度结算区域气息[Regional Aura]（登录与重生由
+ *       {@code PlayerDataService} 调）。</li>
  * </ul>
  */
 
@@ -37,6 +39,9 @@ public final class ApertureEvents {
 
     @SubscribeEvent
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) ApertureNourishService.cancel(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+
+        ApertureNourishService.cancel(player);
+        ApertureService.relocate(player);
     }
 }

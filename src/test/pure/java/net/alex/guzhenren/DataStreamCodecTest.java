@@ -2,13 +2,16 @@ package net.alex.guzhenren;
 
 import io.netty.handler.codec.DecoderException;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.alex.guzhenren.core.ModByteBufs;
 import net.alex.guzhenren.gameplay.aperture.Aperture;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
+import net.alex.guzhenren.gameplay.aperture.Cultivation;
 import net.alex.guzhenren.gameplay.aperture.Rank;
+import net.alex.guzhenren.gameplay.aperture.Region;
 import net.alex.guzhenren.gameplay.aperture.Stage;
 import net.alex.guzhenren.gameplay.body.Anatomy;
 import net.alex.guzhenren.gameplay.body.Appendage;
@@ -37,10 +40,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class DataStreamCodecTest {
 
     @Test
-    @DisplayName("Aperture stream codec preserves nullable paths, the second flag and all sentinels")
+    @DisplayName("Aperture stream codec preserves nullable paths, the second flag, the regions and all sentinels")
     void apertureRoundTrip() {
+        Map<Region, Cultivation> elsewhere =
+                Map.of(Region.SOUTHERN_BORDER, new Cultivation(Rank.FOUR, Stage.MIDDLE, 7));
         Aperture expected = new Aperture(Rank.THREE, Stage.UPPER, 83, 12_345L, GuPath.TIME, null, 678L, 73,
-                987_654L, 42, true, true, true);
+                987_654L, 42, true, true, true, Region.SOUTHERN_BORDER, Region.NORTHERN_PLAINS, elsewhere);
         withBuffer(buffer -> {
             Aperture.encode(buffer, expected);
             assertEquals(expected.rank(), ModByteBufs.readEnum(buffer, Rank.class));
@@ -56,6 +61,9 @@ class DataStreamCodecTest {
             assertEquals(expected.petrified(), buffer.readBoolean());
             assertEquals(expected.distilling(), buffer.readBoolean());
             assertEquals(expected.second(), buffer.readBoolean());
+            assertEquals(expected.aura(), ModByteBufs.readEnum(buffer, Region.class));
+            assertEquals(expected.site(), ModByteBufs.readEnum(buffer, Region.class));
+            assertEquals(elsewhere, ModByteBufs.readEnumMap(buffer, Region.class, Cultivation::decode));
             assertEquals(0, buffer.readableBytes());
 
             ModByteBufs.writeEnum(buffer, expected.rank());
@@ -71,6 +79,9 @@ class DataStreamCodecTest {
             buffer.writeBoolean(expected.petrified());
             buffer.writeBoolean(expected.distilling());
             buffer.writeBoolean(expected.second());
+            ModByteBufs.writeEnum(buffer, expected.aura());
+            ModByteBufs.writeEnum(buffer, expected.site());
+            ModByteBufs.writeEnumMap(buffer, elsewhere, Cultivation::encode);
             assertEquals(expected, Aperture.decode(buffer));
             assertEquals(0, buffer.readableBytes());
         });

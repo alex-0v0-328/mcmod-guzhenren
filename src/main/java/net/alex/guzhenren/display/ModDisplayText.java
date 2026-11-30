@@ -26,7 +26,8 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>作为跨界面共享措辞的唯一来源，凡两处界面表述同一事实时均应在此统一格式化，避免各自拼接导致文案分歧。</li>
  *   <li>方括号（如 {@code [无]}、{@code [太日阳莽体]}）写在语言文件译文中而非在此硬编码拼接；{@link #formatNone} 输出占
- *       位文本，{@link #formatDetail} 包装暗灰色旁注，{@link #formatTalentLine} 为资质[Aptitude]追加基础真元成数。</li>
+ *       位文本，{@link #formatDetail} 包装暗灰色旁注，{@link #formatTalentLine} 为资质[Aptitude]追加基础真元成数，
+ *       {@link #formatAura} 在空窍受异域压制时给区域气息[Regional Aura]追加旁注。</li>
  *   <li>{@link #getCountdownSeconds} 将剩余刻数向上取整为整秒供界面按秒缓存文本，{@link #formatEffectTime} 则将剩余整秒
  *       或 {@code PathEffect.PERMANENT} 格式化为倒计时或永久标记。</li>
  *   <li>{@link #formatMarks} 并列格式化道痕[Path Marks]的整数条数与散点数（使用千位分隔符且互不进位换算），为 0 的分量
@@ -63,6 +64,14 @@ public final class ModDisplayText {
     public static MutableComponent formatTalentLine(Aperture aperture, boolean awakened) {
         MutableComponent line = formatTalent(aperture);
         if (awakened) line.append(formatDetail(Talent.formatPercent(aperture.baseEssence())));
+        return line;
+    }
+
+    public static MutableComponent formatAura(Aperture aperture) {
+        MutableComponent line = Component.translatable(aperture.aura().getTranslationKey());
+        if (aperture.isSuppressed()) {
+            line.append(formatDetail(Component.translatable("guzhenren.display.aura_suppressed")));
+        }
         return line;
     }
 

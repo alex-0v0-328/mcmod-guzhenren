@@ -6,6 +6,7 @@ import net.alex.guzhenren.core.NamedEnum;
 import net.alex.guzhenren.core.Refusals;
 import net.alex.guzhenren.gameplay.aperture.ApertureStatus;
 import net.alex.guzhenren.gameplay.aperture.Rank;
+import net.alex.guzhenren.gameplay.aperture.Region;
 import net.alex.guzhenren.gameplay.aperture.Stage;
 import net.alex.guzhenren.gameplay.aperture.Talent;
 import net.alex.guzhenren.gameplay.aperture.Title;
@@ -113,6 +114,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.display.realm",                       "%s%s");
         add("guzhenren.display.realm_title",                 "%s%s");
         add("guzhenren.display.detail",                      " [%s]");
+        add("guzhenren.display.aura_suppressed",             "异域压制");
         add("guzhenren.display.brilliance_rate",             "每秒%s个念头");
         add("guzhenren.display.aptitude_line",               "%s [%s]");
         add("guzhenren.display.gu_line",                     "%s%s%s");
@@ -311,6 +313,8 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.screen.impact",                      "冲刷窍壁");
         add("guzhenren.screen.button.storage",              "空窍存储");
         add("guzhenren.nourish.stage_up",                   "小境界提升");
+        add("guzhenren.aperture.suppressed",                "身处%s，空窍受异域压制：%s%s");
+        add("guzhenren.aperture.restored",                  "空窍不再受压制：%s%s");
         add("guzhenren.impact.success",                     "大境界提升");
         add("guzhenren.impact.hold",                        "冲刷失败，大境界未变");
         add("guzhenren.impact.drop_stage",                  "冲刷失败，小境界掉落");
@@ -318,6 +322,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.screen.label.realm",                 "修为");
         add("guzhenren.screen.label.aperture_status",       "空窍状态");
         add("guzhenren.screen.label.talent",                "天赋");
+        add("guzhenren.screen.label.aura",                  "区域气息");
         add("guzhenren.screen.label.essence",               "真元");
         add("guzhenren.screen.label.distilled",             "精炼真元");
         add("guzhenren.screen.label.physique",              "体质");
@@ -822,6 +827,7 @@ public class ModLanguageProvider extends LanguageProvider {
         addRank();
         addStage();
         addApertureStatus();
+        addRegion();
         addTalent();
         addTenExtreme();
         addPhysique();
@@ -987,6 +993,14 @@ public class ModLanguageProvider extends LanguageProvider {
     private void addApertureStatus() {
         add(ApertureStatus.NORMAL, "正常");
         add(ApertureStatus.DEAD,   "死窍");
+    }
+
+    private void addRegion() {
+        add(Region.CENTRAL_CONTINENT, "中州");
+        add(Region.SOUTHERN_BORDER,   "南疆");
+        add(Region.WESTERN_DESERT,    "西漠");
+        add(Region.EASTERN_SEA,       "东海");
+        add(Region.NORTHERN_PLAINS,   "北原");
     }
 
     private void addTalent() {

@@ -134,6 +134,8 @@ final class InfoRowRenderer {
             case InfoModel.Status status -> formatNamed(indent, "aperture_status", status.status().getTranslationKey());
             case InfoModel.TalentRow talent -> new ScreenRow(indent, formatLabel("talent"),
                     ModDisplayText.formatTalentLine(talent.aperture(), talent.awakened()));
+            case InfoModel.AuraRow aura ->
+                    new ScreenRow(indent, formatLabel("aura"), ModDisplayText.formatAura(aura.aperture()));
             case InfoModel.Essence essence -> new ScreenRow(indent, formatLabel("essence"),
                     formatPool(essence.aperture().currentEssence(), essence.aperture().getMaxEssence()));
             case InfoModel.Distilled distilled -> new ScreenRow(indent, formatLabel("distilled"),

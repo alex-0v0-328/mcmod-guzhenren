@@ -51,6 +51,7 @@ public final class PlayerDataService {
         if (!PlayerData.get(player).isBorn()) onBirth(player);
         BodyService.skipOfflineLifespan(player);
         ApertureService.syncTalentEffect(player);
+        ApertureService.relocate(player);
         BodyService.syncRaceTalent(player);
         StateEffects.sync(player);
         refreshBody(player);
@@ -100,6 +101,7 @@ public final class PlayerDataService {
 
     public static void onRespawn(@NotNull ServerPlayer player) {
         BodyService.revive(player);
+        ApertureService.relocate(player);
         if (AperturePressureService.isFull(player)) AperturePressureService.set(player, ApertureData.PRIMARY, 0);
         if (BodyService.get(player).isExhausted()) {
             BodyService.setLifespan(player, BodyData.DEFAULT_LIFESPAN);

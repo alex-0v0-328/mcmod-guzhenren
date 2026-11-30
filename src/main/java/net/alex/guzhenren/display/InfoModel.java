@@ -104,6 +104,8 @@ public final class InfoModel {
 
     public record TalentRow(Aperture aperture, boolean awakened) implements ApertureEntry {}
 
+    public record AuraRow(Aperture aperture) implements ApertureEntry {}
+
     public record Essence(Aperture aperture) implements ApertureEntry {}
 
     public record Distilled(Aperture aperture) implements ApertureEntry {}
@@ -213,6 +215,7 @@ public final class InfoModel {
         rows.add(new Row(indent, new Realm(aperture)));
         rows.add(new Row(indent, new TalentRow(aperture, awakened)));
         if (awakened) {
+            rows.add(new Row(indent, new AuraRow(aperture)));
             rows.add(new Row(indent, new Status(status)));
             rows.add(new Row(indent, new Essence(aperture)));
             if (aperture.distilledEssence() > 0L) rows.add(new Row(indent, new Distilled(aperture)));

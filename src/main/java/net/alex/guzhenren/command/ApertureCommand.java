@@ -20,6 +20,7 @@ import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
+import net.alex.guzhenren.gameplay.aperture.Region;
 import net.alex.guzhenren.gameplay.aperture.Stage;
 import net.alex.guzhenren.gameplay.aperture.Talent;
 import net.alex.guzhenren.gameplay.body.BodyService;
@@ -43,6 +44,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@code talent set} 仅作用于第一空窍：设置常规资质[Aptitude]会重掷基础真元并清除十绝体，设置
  *       {@code ten_extreme:<physique>} 则写入十绝体并通过事件将第一空窍基础真元锁定为满值；因此 {@code essence base} 的
  *       上限设为满值减一，并拒绝修改十绝体玩家的第一空窍基础真元。</li>
+ *   <li>{@code aura set <域>} 让所选空窍带着全域最高修为在该域重生：区域气息[Regional Aura]改为该域、清空各域修为
+ *       记录，再按玩家所在维度重新结算。</li>
  *   <li>⚠ {@link #getSelector} 通过遍历 {@code context.getNodes()} 匹配节点名 {@value #FIRST} 与 {@value #SECOND} 来判
  *       断选窍，同一命令路径上的其他节点严禁复用这两个字面量名称。</li>
  * </ul>
@@ -68,6 +71,7 @@ public final class ApertureCommand {
                                 .then(buildStage(rank))))
                 .then(buildStage(null))
                 .then(buildTalent())
+                .then(buildAura())
                 .then(buildEssence());
     }
 
@@ -97,6 +101,15 @@ public final class ApertureCommand {
         });
     }
     //endregion
+
+    private static ArgumentBuilder<CommandSourceStack, ?> buildAura() {
+        LiteralArgumentBuilder<CommandSourceStack> set = Commands.literal("set");
+        for (Region region : Region.values()) {
+            set.then(withSelector(Commands.literal(region.getSerializedName()), context -> applyOnAperture(context,
+                    (player, index) -> ApertureService.setBirthRegion(player, index, region))));
+        }
+        return Commands.literal("aura").then(set);
+    }
 
     private static ArgumentBuilder<CommandSourceStack, ?> buildTalent() {
         LiteralArgumentBuilder<CommandSourceStack> set = Commands.literal("set");

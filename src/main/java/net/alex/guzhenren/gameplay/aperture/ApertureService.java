@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.core.ActionBar;
 import net.alex.guzhenren.core.ModEvents;
 import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.gameplay.body.ExtremePhysique;
@@ -14,6 +15,7 @@ import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -45,6 +47,9 @@ import org.jetbrains.annotations.Nullable;
  *       开启并暂居下标 {@code 0}；后续希望蛊开启第一空窍时会插入到下标 {@code 0}，发布
  *       {@link FirstApertureInsertedEvent} 并后移温养目标下标。更高转第二空窍蛊[Second Aperture Gu]覆盖已有第二空窍时重
  *       置为初阶，保留已绑定的主修与兼修流派（存储中的本命蛊保持原位）。</li>
+ *   <li>⚠ {@link #relocate} 是按玩家所在维度结算区域气息[Regional Aura]的唯一入口（登录、重生、换维度时调）：五域内
+ *       逐窍 {@link Aperture#moveTo} 到该域，五域之外按各窍自己的气息域结算（不受压制）；主空窍修为因此变化时在动作栏
+ *       提示。新开与被覆盖的空窍经 {@code Aperture.bornIn} 盖上所在域（五域之外记中州）。</li>
  * </ul>
  */
 
@@ -54,6 +59,8 @@ public final class ApertureService {
 
     public static final long TALENT_MARK_TOTAL = 1200L;
     public static final ResourceLocation TALENT_SOURCE = Guzhenren.id("innate/extreme_physique");
+    private static final String SUPPRESSED = "guzhenren.aperture.suppressed";
+    private static final String RESTORED = "guzhenren.aperture.restored";
 
     static long getTalentMarksPerPath(ExtremePhysique physique) {
         int paths = physique.getTalentPaths().size();
@@ -175,6 +182,39 @@ public final class ApertureService {
         return set(player, index, getAperture(player, index).withBaseEssence(clamped));
     }
 
+    //region regional aura [区域气息]
+    public static void relocate(@NotNull ServerPlayer player) {
+        Region here = Region.of(player.level().dimension());
+        ApertureData before = get(player);
+        ApertureData after = before;
+        for (int i = 0; i < before.count(); i++) {
+            Aperture aperture = before.get(i);
+            after = after.with(i, aperture.moveTo(here != null ? here : aperture.aura()));
+        }
+        if (after.equals(before)) return;
+
+        store(player, after);
+        Aperture now = after.getPrimary();
+        if (now.getCultivation().compareTo(before.getPrimary().getCultivation()) == 0) return;
+        Component rank = Component.translatable(now.rank().getTranslationKey());
+        Component stage = Component.translatable(now.stage().getTranslationKey());
+        if (now.isSuppressed()) {
+            ActionBar.inform(player, SUPPRESSED, Component.translatable(now.site().getTranslationKey()), rank, stage);
+        } else {
+            ActionBar.inform(player, RESTORED, rank, stage);
+        }
+    }
+
+    public static void setBirthRegion(@NotNull ServerPlayer player, int index, @NotNull Region region) {
+        Aperture aperture = getAperture(player, index);
+        if (set(player, index, aperture.moveTo(aperture.aura()).bornIn(region))) relocate(player);
+    }
+
+    private static Aperture stamp(ServerPlayer player, Aperture aperture) {
+        return aperture.bornIn(Region.ofOrCentral(player.level().dimension()));
+    }
+    //endregion
+
     public static void awaken(@NotNull ServerPlayer player) {
         open(player, Aperture.createOpened(), ExtremePhysique.NONE);
     }
@@ -189,7 +229,7 @@ public final class ApertureService {
 
     public static void openSecond(@NotNull ServerPlayer player, @NotNull Rank rank) {
         ApertureData data = get(player);
-        Aperture opened = Aperture.createSecond(rank);
+        Aperture opened = stamp(player, Aperture.createSecond(rank));
         int index = data.getSecondIndex();
         if (index < 0) {
             store(player, data.withOpened(opened));
@@ -199,9 +239,10 @@ public final class ApertureService {
         set(player, index, opened.withPrimaryPath(old.primaryPath()).withSecondaryPath(old.secondaryPath()));
     }
 
-    private static void open(ServerPlayer player, Aperture aperture, ExtremePhysique tenExtreme) {
+    private static void open(ServerPlayer player, Aperture fresh, ExtremePhysique tenExtreme) {
         ApertureData data = get(player);
         if (data.isFull()) return;
+        Aperture aperture = stamp(player, fresh);
         if (data.count() == 1 && data.get(0).second()) {
             store(player, data.insertFirst(aperture));
             ModEvents.post(new FirstApertureInsertedEvent(player));

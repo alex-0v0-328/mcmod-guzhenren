@@ -2,6 +2,9 @@ package net.alex.guzhenren.gameplay.aperture;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 import net.alex.guzhenren.core.ModByteBufs;
 import net.alex.guzhenren.gameplay.path.GuPath;
@@ -19,6 +22,12 @@ import org.jetbrains.annotations.Nullable;
  *       {@link #decode} 为手写实现；兼修流派与主修相同时在紧凑构造器中自动清空。</li>
  *   <li>⚠ {@code second} 标记该空窍由第二空窍蛊[Second Aperture Gu]开启（而非希望蛊[Hope Gu]）：列表下标仅反映当前
  *       排位，此标记才是区分第一、第二空窍的身份依据。</li>
+ *   <li>⚠ {@code rank}、{@code stage}、{@code nourishProgress} 是玩家所在域（{@code site}）的修为；其余各域在当地修到
+ *       的修为存于 {@code elsewhere}（不含 {@code site}）。{@link #moveTo} 是换域的唯一入口：新域取「当地记录」与「全域
+ *       最高修为降一转」（{@link Cultivation#lowered}）中较高者，两池真元按上限比例缩放。</li>
+ *   <li>⚠ 区域气息[Regional Aura] {@code aura} 恒指向修为最高的一域：紧凑构造器在别域修为超过它时改写，打平不改；
+ *       {@link #isSuppressed} 即当前修为低于全域最高。</li>
+ *   <li>十三参构造器把气息与所在域记为中州、无他域记录；{@link #bornIn} 给新开的空窍盖上出生域。</li>
  * </ul>
  */
 
@@ -35,7 +44,10 @@ public record Aperture(
         int nourishProgress,
         boolean petrified,
         boolean distilling,
-        boolean second
+        boolean second,
+        Region aura,
+        Region site,
+        Map<Region, Cultivation> elsewhere
 ) {
 
     public static final int MIN_BASE = 20;
@@ -60,11 +72,15 @@ public record Aperture(
             Codec.INT.optionalFieldOf("nourish_progress", 0).forGetter(Aperture::nourishProgress),
             Codec.BOOL.optionalFieldOf("petrified", false).forGetter(Aperture::petrified),
             Codec.BOOL.optionalFieldOf("distilling", false).forGetter(Aperture::distilling),
-            Codec.BOOL.optionalFieldOf("second", false).forGetter(Aperture::second)
+            Codec.BOOL.optionalFieldOf("second", false).forGetter(Aperture::second),
+            Region.CODEC.optionalFieldOf("aura", Region.CENTRAL_CONTINENT).forGetter(Aperture::aura),
+            Region.CODEC.optionalFieldOf("site", Region.CENTRAL_CONTINENT).forGetter(Aperture::site),
+            Codec.unboundedMap(Region.CODEC, Cultivation.CODEC).optionalFieldOf("elsewhere", Map.of())
+                    .forGetter(Aperture::elsewhere)
     ).apply(instance, (rank, stage, base, essence, primary, secondary, distilled, pressure, deadline,
-                       nourishProgress, petrified, distilling, second) ->
+                       nourishProgress, petrified, distilling, second, aura, site, elsewhere) ->
             new Aperture(rank, stage, base, essence, primary.orElse(null), secondary.orElse(null), distilled,
-                    pressure, deadline, nourishProgress, petrified, distilling, second)));
+                    pressure, deadline, nourishProgress, petrified, distilling, second, aura, site, elsewhere)));
     public static @NotNull Aperture decode(@NotNull FriendlyByteBuf buf) {
         return new Aperture(
                 ModByteBufs.readEnum(buf, Rank.class),
@@ -79,7 +95,10 @@ public record Aperture(
                 buf.readVarInt(),
                 buf.readBoolean(),
                 buf.readBoolean(),
-                buf.readBoolean());
+                buf.readBoolean(),
+                ModByteBufs.readEnum(buf, Region.class),
+                ModByteBufs.readEnum(buf, Region.class),
+                ModByteBufs.readEnumMap(buf, Region.class, Cultivation::decode));
     }
 
     public static void encode(@NotNull FriendlyByteBuf buf, @NotNull Aperture value) {
@@ -96,6 +115,9 @@ public record Aperture(
         buf.writeBoolean(value.petrified());
         buf.writeBoolean(value.distilling());
         buf.writeBoolean(value.second());
+        ModByteBufs.writeEnum(buf, value.aura());
+        ModByteBufs.writeEnum(buf, value.site());
+        ModByteBufs.writeEnumMap(buf, value.elsewhere(), Cultivation::encode);
     }
 
     public Aperture {
@@ -106,7 +128,75 @@ public record Aperture(
         pressureDeadlineTick = pressure == PRESSURE_COUNTDOWN_START ? Math.max(0L, pressureDeadlineTick) : 0L;
         nourishProgress = Mth.clamp(nourishProgress, 0, ApertureNourishData.FULL);
         if (secondaryPath != null && secondaryPath == primaryPath) secondaryPath = null;
+        elsewhere = copyWithout(elsewhere, site);
+        aura = resolveAura(aura, site, new Cultivation(rank, stage, nourishProgress), elsewhere);
     }
+
+    public Aperture(Rank rank, Stage stage, int baseEssence, long currentEssence, @Nullable GuPath primaryPath,
+                    @Nullable GuPath secondaryPath, long distilledEssence, int pressure, long pressureDeadlineTick,
+                    int nourishProgress, boolean petrified, boolean distilling, boolean second) {
+        this(rank, stage, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence, pressure,
+                pressureDeadlineTick, nourishProgress, petrified, distilling, second, Region.CENTRAL_CONTINENT,
+                Region.CENTRAL_CONTINENT, Map.of());
+    }
+
+    //region regional aura [区域气息]
+    private static Map<Region, Cultivation> copyWithout(Map<Region, Cultivation> source, Region site) {
+        EnumMap<Region, Cultivation> copy = new EnumMap<>(Region.class);
+        copy.putAll(source);
+        copy.remove(site);
+        return Collections.unmodifiableMap(copy);
+    }
+
+    private static Region resolveAura(Region aura, Region site, Cultivation here, Map<Region, Cultivation> elsewhere) {
+        Cultivation peak = here;
+        Region holder = site;
+        for (Map.Entry<Region, Cultivation> entry : elsewhere.entrySet()) {
+            if (entry.getValue().compareTo(peak) > 0) {
+                peak = entry.getValue();
+                holder = entry.getKey();
+            }
+        }
+        Cultivation kept = aura == site ? here : elsewhere.get(aura);
+        return kept != null && kept.compareTo(peak) == 0 ? aura : holder;
+    }
+
+    public Cultivation getCultivation() { return new Cultivation(rank, stage, nourishProgress); }
+
+    public Cultivation getPeak() {
+        Cultivation peak = getCultivation();
+        for (Cultivation other : elsewhere.values()) if (other.compareTo(peak) > 0) peak = other;
+        return peak;
+    }
+
+    public boolean isSuppressed() { return getCultivation().compareTo(getPeak()) < 0; }
+
+    public Aperture bornIn(Region region) {
+        return new Aperture(rank, stage, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence,
+                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second, region, region,
+                Map.of());
+    }
+
+    public Aperture moveTo(Region to) {
+        if (to == site) return this;
+
+        Map<Region, Cultivation> ledger = new EnumMap<>(Region.class);
+        ledger.putAll(elsewhere);
+        ledger.put(site, getCultivation());
+        Cultivation floor = getPeak().lowered();
+        Cultivation kept = ledger.remove(to);
+        Cultivation next = kept != null && kept.compareTo(floor) >= 0 ? kept : floor;
+        long before = getMaxEssence();
+        long after = computeMaxEssence(next.rank(), next.stage(), baseEssence);
+        return new Aperture(next.rank(), next.stage(), baseEssence, rescale(currentEssence, before, after),
+                primaryPath, secondaryPath, rescale(distilledEssence, before, after), pressure,
+                pressureDeadlineTick, next.nourishProgress(), petrified, distilling, second, aura, to, ledger);
+    }
+
+    private static long rescale(long value, long before, long after) {
+        return before <= 0L ? 0L : value * after / before;
+    }
+    //endregion
 
     public static Aperture createOpened() { return createOpenedAt(Talent.randomPercent(Talent.randomTalent())); }
 
@@ -132,66 +222,66 @@ public record Aperture(
 
     public Aperture withRank(Rank value) {
         return new Aperture(value, stage, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence,
-                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second);
+                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withStage(Stage value) {
         return new Aperture(rank, value, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence,
-                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second);
+                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withBaseEssence(int value) {
         return new Aperture(rank, stage, value, currentEssence, primaryPath, secondaryPath, distilledEssence,
-                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second);
+                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withCurrentEssence(long value) {
         return new Aperture(rank, stage, baseEssence, value, primaryPath, secondaryPath, distilledEssence,
-                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second);
+                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withPrimaryPath(@Nullable GuPath value) {
         return new Aperture(rank, stage, baseEssence, currentEssence, value, secondaryPath, distilledEssence,
-                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second);
+                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withSecondaryPath(@Nullable GuPath value) {
         return new Aperture(rank, stage, baseEssence, currentEssence, primaryPath, value, distilledEssence,
-                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second);
+                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withDistilledEssence(long value) {
         return new Aperture(rank, stage, baseEssence, currentEssence, primaryPath, secondaryPath, value,
-                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second);
+                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withPressure(int value) {
         return new Aperture(rank, stage, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence,
-                value, 0L, nourishProgress, petrified, distilling, second);
+                value, 0L, nourishProgress, petrified, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withPressureAndDeadline(int value, long deadline) {
         return new Aperture(rank, stage, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence,
-                value, deadline, nourishProgress, petrified, distilling, second);
+                value, deadline, nourishProgress, petrified, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withNourishProgress(int value) {
         return new Aperture(rank, stage, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence,
-                pressure, pressureDeadlineTick, value, petrified, distilling, second);
+                pressure, pressureDeadlineTick, value, petrified, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withPetrified(boolean value) {
         return new Aperture(rank, stage, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence,
-                pressure, pressureDeadlineTick, nourishProgress, value, distilling, second);
+                pressure, pressureDeadlineTick, nourishProgress, value, distilling, second, aura, site, elsewhere);
     }
 
     public Aperture withDistilling(boolean value) {
         return new Aperture(rank, stage, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence,
-                pressure, pressureDeadlineTick, nourishProgress, petrified, value, second);
+                pressure, pressureDeadlineTick, nourishProgress, petrified, value, second, aura, site, elsewhere);
     }
 
     public Aperture withSecond(boolean value) {
         return new Aperture(rank, stage, baseEssence, currentEssence, primaryPath, secondaryPath, distilledEssence,
-                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, value);
+                pressure, pressureDeadlineTick, nourishProgress, petrified, distilling, value, aura, site, elsewhere);
     }
 }
