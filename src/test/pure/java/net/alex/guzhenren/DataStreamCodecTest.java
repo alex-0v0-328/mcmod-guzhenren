@@ -43,7 +43,7 @@ class DataStreamCodecTest {
     @DisplayName("Aperture stream codec preserves nullable paths, the second flag, the regions and all sentinels")
     void apertureRoundTrip() {
         Map<Region, Cultivation> elsewhere =
-                Map.of(Region.SOUTHERN_BORDER, new Cultivation(Rank.FOUR, Stage.MIDDLE, 7));
+                Map.of(Region.SOUTHERN_BORDER, new Cultivation(Rank.FOUR, Stage.MIDDLE));
         Aperture expected = new Aperture(Rank.THREE, Stage.UPPER, 83, 12_345L, GuPath.TIME, null, 678L, 73,
                 987_654L, 42, true, true, true, Region.SOUTHERN_BORDER, Region.NORTHERN_PLAINS, elsewhere);
         withBuffer(buffer -> {

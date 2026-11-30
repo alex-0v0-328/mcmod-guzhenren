@@ -90,7 +90,6 @@ class RegionAuraTest {
         Aperture south = north.moveTo(SOUTH).withRank(Rank.FIVE).withStage(Stage.INITIAL);
         Aperture back = south.moveTo(NORTH);
         assertRealm(Rank.FOUR, Stage.INITIAL, SOUTH, back);
-        assertEquals(0, back.nourishProgress());
     }
 
     @Test
@@ -115,15 +114,14 @@ class RegionAuraTest {
     }
 
     @Test
-    @DisplayName("nourish progress stays with the region it was earned in")
-    void nourishProgressIsPerRegion() {
-        Aperture south = born(SOUTH, Rank.FOUR, Stage.MIDDLE).withNourishProgress(40);
-        Aperture north = south.moveTo(NORTH);
-        assertEquals(0, north.nourishProgress());
+    @DisplayName("nourish progress is one value for the whole aperture and crosses regions untouched")
+    void nourishProgressIgnoresRegions() {
+        Aperture north = born(SOUTH, Rank.FOUR, Stage.MIDDLE).withNourishProgress(40).moveTo(NORTH);
+        assertEquals(40, north.nourishProgress());
 
         north = north.withNourishProgress(70);
-        assertEquals(40, north.moveTo(SOUTH).nourishProgress());
-        assertEquals(70, north.moveTo(SOUTH).moveTo(NORTH).nourishProgress());
+        assertEquals(70, north.moveTo(SOUTH).nourishProgress());
+        assertEquals(70, north.moveTo(SOUTH).moveTo(CENTRAL).nourishProgress());
     }
 
     @Test
@@ -184,7 +182,7 @@ class RegionAuraTest {
         Aperture moved = born(SOUTH, Rank.FOUR, Stage.MIDDLE).withNourishProgress(40).moveTo(NORTH);
         JsonElement json = Aperture.CODEC.encodeStart(JsonOps.INSTANCE, moved).getOrThrow();
         assertEquals(moved, Aperture.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
-        assertEquals(new Cultivation(Rank.FOUR, Stage.MIDDLE, 40), moved.elsewhere().get(SOUTH));
+        assertEquals(new Cultivation(Rank.FOUR, Stage.MIDDLE), moved.elsewhere().get(SOUTH));
 
         Aperture plain = Aperture.CODEC.parse(JsonOps.INSTANCE,
                 JsonParser.parseString("{\"rank\":\"two\",\"stage\":\"middle\",\"base_essence\":80}")).getOrThrow();

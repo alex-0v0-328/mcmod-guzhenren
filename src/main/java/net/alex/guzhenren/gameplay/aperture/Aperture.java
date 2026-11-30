@@ -22,8 +22,8 @@ import org.jetbrains.annotations.Nullable;
  *       {@link #decode} 为手写实现；兼修流派与主修相同时在紧凑构造器中自动清空。</li>
  *   <li>⚠ {@code second} 标记该空窍由第二空窍蛊[Second Aperture Gu]开启（而非希望蛊[Hope Gu]）：列表下标仅反映当前
  *       排位，此标记才是区分第一、第二空窍的身份依据。</li>
- *   <li>⚠ {@code rank}、{@code stage}、{@code nourishProgress} 是玩家所在域（{@code site}）的修为；其余各域在当地修到
- *       的修为存于 {@code elsewhere}（不含 {@code site}）。{@link #moveTo} 是换域的唯一入口：新域取「当地记录」与「全域
+ *   <li>⚠ {@code rank}、{@code stage} 是玩家所在域（{@code site}）的修为；其余各域在当地修到的修为存于
+ *       {@code elsewhere}（不含 {@code site}）；温养进度全窍一份，换域不变。{@link #moveTo} 是换域的唯一入口：新域取「当地记录」与「全域
  *       最高修为降一转」（{@link Cultivation#lowered}）中较高者，两池真元按上限比例缩放。</li>
  *   <li>⚠ 区域气息[Regional Aura] {@code aura} 恒指向修为最高的一域：紧凑构造器在别域修为超过它时改写，打平不改；
  *       {@link #isSuppressed} 即当前修为低于全域最高。紧凑构造器另把当前修为托在保底之上（掉阶不会低于保底）。</li>
@@ -125,7 +125,7 @@ public record Aperture(
     public Aperture {
         elsewhere = copyWithout(elsewhere, site);
         Cultivation floor = peakOf(elsewhere);
-        if (floor != null && new Cultivation(rank, stage, 0).compareTo(floor.lowered()) < 0) {
+        if (floor != null && new Cultivation(rank, stage).compareTo(floor.lowered()) < 0) {
             rank = floor.lowered().rank();
             stage = floor.lowered().stage();
         }
@@ -136,7 +136,7 @@ public record Aperture(
         pressureDeadlineTick = pressure == PRESSURE_COUNTDOWN_START ? Math.max(0L, pressureDeadlineTick) : 0L;
         nourishProgress = Mth.clamp(nourishProgress, 0, ApertureNourishData.FULL);
         if (secondaryPath != null && secondaryPath == primaryPath) secondaryPath = null;
-        aura = resolveAura(aura, site, new Cultivation(rank, stage, nourishProgress), elsewhere);
+        aura = resolveAura(aura, site, new Cultivation(rank, stage), elsewhere);
     }
 
     public Aperture(Rank rank, Stage stage, int baseEssence, long currentEssence, @Nullable GuPath primaryPath,
@@ -174,7 +174,7 @@ public record Aperture(
         return kept != null && kept.compareTo(peak) == 0 ? aura : holder;
     }
 
-    public Cultivation getCultivation() { return new Cultivation(rank, stage, nourishProgress); }
+    public Cultivation getCultivation() { return new Cultivation(rank, stage); }
 
     public Cultivation getPeak() {
         Cultivation peak = getCultivation();
@@ -203,7 +203,7 @@ public record Aperture(
         long after = computeMaxEssence(next.rank(), next.stage(), baseEssence);
         return new Aperture(next.rank(), next.stage(), baseEssence, rescale(currentEssence, before, after),
                 primaryPath, secondaryPath, rescale(distilledEssence, before, after), pressure,
-                pressureDeadlineTick, next.nourishProgress(), petrified, distilling, second, aura, to, ledger);
+                pressureDeadlineTick, nourishProgress, petrified, distilling, second, aura, to, ledger);
     }
 
     private static long rescale(long value, long before, long after) {
