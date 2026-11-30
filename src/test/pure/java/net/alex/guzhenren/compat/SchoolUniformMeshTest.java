@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 学堂制服[School Uniform]的 Epic Fight 蒙皮网格：EF 按物品 id 读 {@code animmodels/armor/<id>.json}，缺失时退回自动转换
  * （衣身只挂 Torso、下摆被大腿穿过）。坐标为 EF Blender 系（单位为格，Z 向上，−X 为左）。
- * 袖子在 EF 网格与 GeckoLib geo 中各有配 4 像素宽、3 像素宽皮肤手臂的两份：内袖与腕绷带贴手臂，外袖外偏 1 像素
+ * 袖子在 EF 网格与 GeckoLib geo 中各有配 4 像素宽、3 像素宽皮肤手臂的两份：内袖与腕绷带贴手臂，直筒外袖每侧宽出 0.5 像素
  * （geo 左臂在 +X，EF 左臂在 −X）。
  */
 
@@ -105,27 +105,29 @@ class SchoolUniformMeshTest {
     }
 
     @Test
-    @DisplayName("each skin arm width gets its own sleeves: inner sleeve and bandage on the arm, outer sleeves half a pixel out")
+    @DisplayName("each skin arm width gets its own sleeves: inner sleeve and bandage on the arm, outer sleeve half a pixel past each side")
     void eachArmWidthGetsItsOwnSleeves() throws IOException {
         Map<String, JsonObject> bones = new HashMap<>();
         read(GEO).getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")
                 .forEach(bone -> bones.put(bone.getAsJsonObject().get("name").getAsString(), bone.getAsJsonObject()));
-        Map<String, double[]> arms = Map.of("left_arm_wide", new double[] {4, 8, 0.5}, "left_arm_slim", new double[] {4, 7, 0.5},
-                "right_arm_wide", new double[] {-8, -4, -0.5}, "right_arm_slim", new double[] {-7, -4, -0.5});
+        Map<String, double[]> arms = Map.of("left_arm_wide", new double[] {4, 8}, "left_arm_slim", new double[] {4, 7},
+                "right_arm_wide", new double[] {-8, -4}, "right_arm_slim", new double[] {-7, -4});
         for (var arm : arms.entrySet()) {
             JsonObject bone = bones.get(arm.getKey());
             assertNotNull(bone, arm.getKey() + " ships");
             double[] skin = arm.getValue();
-            assertEquals(4, bone.getAsJsonArray("cubes").size(), arm.getKey());
+            assertEquals(3, bone.getAsJsonArray("cubes").size(), arm.getKey());
             for (var element : bone.getAsJsonArray("cubes")) {
                 JsonObject cube = element.getAsJsonObject();
                 double x0 = cube.getAsJsonArray("origin").get(0).getAsDouble();
                 double width = cube.getAsJsonArray("size").get(0).getAsDouble();
                 double inflate = cube.get("inflate").getAsDouble();
                 boolean inner = cube.getAsJsonArray("size").get(2).getAsDouble() == 4.0D;
-                assertEquals(skin[1] - skin[0], width, 1.0E-6D, arm.getKey() + " sleeve as wide as the arm");
-                assertEquals(skin[0] + (inner ? 0.0D : skin[2]), x0, 1.0E-6D,
-                        arm.getKey() + (inner ? " inner layer on the arm" : " outer sleeve half a pixel out"));
+                double margin = inner ? 0.0D : 0.5D;
+                assertEquals(skin[1] - skin[0] + 2.0D * margin, width, 1.0E-6D,
+                        arm.getKey() + (inner ? " inner layer as wide as the arm" : " outer sleeve a pixel wider than the arm"));
+                assertEquals(skin[0] - margin, x0, 1.0E-6D,
+                        arm.getKey() + (inner ? " inner layer on the arm" : " outer sleeve half a pixel past each side"));
                 if (inner) assertTrue(inflate <= HUG, arm.getKey() + " inner layer stands " + inflate + " px off");
             }
         }

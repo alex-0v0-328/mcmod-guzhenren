@@ -48,12 +48,10 @@ KNEE = (6.03, 6.0, 5.98)
 SLOTS = {
     'school_uniform_chestplate': {
         'torso': ['body_tunic', 'body_belt', 'body_hem_front', 'body_hem_back'],
-        'leftArm': ['left_sleeve_front', 'left_sleeve_back', 'left_inner_sleeve', 'left_sleeve_bandage'],
-        'leftArmSlim': ['left_sleeve_front_slim', 'left_sleeve_back_slim', 'left_inner_sleeve_slim',
-                        'left_sleeve_bandage_slim'],
-        'rightArm': ['right_sleeve_front', 'right_sleeve_back', 'right_inner_sleeve', 'right_sleeve_bandage'],
-        'rightArmSlim': ['right_sleeve_front_slim', 'right_sleeve_back_slim', 'right_inner_sleeve_slim',
-                         'right_sleeve_bandage_slim'],
+        'leftArm': ['left_outer_sleeve', 'left_inner_sleeve', 'left_sleeve_bandage'],
+        'leftArmSlim': ['left_outer_sleeve_slim', 'left_inner_sleeve_slim', 'left_sleeve_bandage_slim'],
+        'rightArm': ['right_outer_sleeve', 'right_inner_sleeve', 'right_sleeve_bandage'],
+        'rightArmSlim': ['right_outer_sleeve_slim', 'right_inner_sleeve_slim', 'right_sleeve_bandage_slim'],
     },
     'school_uniform_leggings': {
         'noGroups': ['left_leg_pants', 'left_leg_puttee', 'right_leg_pants', 'right_leg_puttee'],

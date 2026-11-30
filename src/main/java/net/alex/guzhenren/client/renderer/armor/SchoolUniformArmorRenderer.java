@@ -26,7 +26,7 @@ import software.bernie.geckolib.util.Color;
  *       （{@code school_uniform_base.png}：白领缘、素白腰带、滚边、绷带与黑面白底布鞋）通过 {@link BaseDetailLayer}
  *       以纯白 {@code 0xFFFFFFFF} 叠绘其上，不受染色影响并保留附魔光效。</li>
  *   <li>袖子（外袖、内袖、腕绷带）按手臂宽度分两份骨骼：{@code *_arm_wide} 配 4 像素宽手臂，{@code *_arm_slim} 配纤细
- *       皮肤的 3 像素宽手臂；内袖与腕绷带贴手臂，外袖都比手臂外偏 1 像素保持宽大。{@link #preRender} 按穿戴者皮肤
+ *       皮肤的 3 像素宽手臂；内袖与腕绷带贴手臂，直筒外袖每侧比手臂宽 0.5 像素套在内袖外。{@link #preRender} 按穿戴者皮肤
  *       （{@link #isSlimArmed}）隐藏不匹配的一份。</li>
  *   <li>Epic Fight 下不走本渲染器：EF 读 {@code animmodels/armor/<物品 id>.json} 三份蒙皮网格（几何与 UV 同
  *       {@code school_uniform.geo.json}，下摆随大腿，袖子同样分 {@code leftArm} / {@code leftArmSlim} 等部件），改 geo
