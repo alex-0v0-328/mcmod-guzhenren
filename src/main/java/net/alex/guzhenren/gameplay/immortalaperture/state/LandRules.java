@@ -27,7 +27,7 @@ import org.jetbrains.annotations.NotNull;
  *   <li>{@link #FILL_DEPTH}、{@link #CLEAR_HEIGHT}：开垦整平时地面下补土、地面上清空的格数；地图片只认这个范围内的方块
  *       实体（地下矿井里的箱子不挡开田）。</li>
  *   <li>{@link #isManaged}：活着的非玩家 {@link Mob}，排除地灵、已驯服（有主人 UUID）、已命名、拴着绳和
- *       {@link ModEntityTypeTags#SOULSUNDER_IMMUNE} 的。</li>
+ *       {@link ModEntityTypeTags#SOULSUNDER_IMMUNE} 的；{@link #wasManaged} 同判但不查死活（死亡事件里用）。</li>
  * </ul>
  */
 
@@ -53,8 +53,10 @@ public final class LandRules {
         return state.getBlock() instanceof BushBlock || state.is(Blocks.SUGAR_CANE);
     }
 
-    public static boolean isManaged(@NotNull Entity entity) {
-        if (!(entity instanceof Mob mob) || !mob.isAlive() || entity instanceof EarthSpiritEntity) return false;
+    public static boolean isManaged(@NotNull Entity entity) { return entity.isAlive() && wasManaged(entity); }
+
+    public static boolean wasManaged(@NotNull Entity entity) {
+        if (!(entity instanceof Mob mob) || entity instanceof EarthSpiritEntity) return false;
         if (mob instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) return false;
         if (mob.hasCustomName() || mob.isLeashed()) return false;
         return !mob.getType().is(ModEntityTypeTags.SOULSUNDER_IMMUNE);

@@ -34,6 +34,7 @@ import net.alex.guzhenren.gameplay.secretrealm.SoulsunderShakeEvent;
 import net.alex.guzhenren.gameplay.soul.SoulService;
 import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.alex.guzhenren.registry.block.ModBlocks;
+import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.ChatFormatting;
@@ -47,11 +48,13 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -231,6 +234,41 @@ public final class BlissfulLandGameTests {
         helper.assertFalse(site.contains(named), "the named pig stays put");
         helper.assertValueEqual(SoulsunderMountainWork.moveCooldown(helper.getLevel(), data),
                 (long) SoulsunderMountainRules.MOVE_COOLDOWN_TICKS, "moving starts the one-second cooldown");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void shakenDeathsStoreTheirDropsAndPayTheOwner(GameTestHelper helper) {
+        GameTestPlayers.ground(helper);
+        ServerLevel level = helper.getLevel();
+        BlissfulLandData data = BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL);
+        BlissfulStorage storage = BlissfulStorage.of(data);
+        ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-shaken-mock").onGround();
+        Pig pig = helper.spawn(EntityType.PIG, new BlockPos(2, 1, 2));
+        Pig named = helper.spawn(EntityType.PIG, new BlockPos(6, 1, 2));
+        named.setCustomName(Component.literal("Named"));
+        DamageSource shake = ModDamageTypes.source(pig, ModDamageTypes.SOULSUNDER);
+        int experience = owner.totalExperience;
+
+        helper.assertValueEqual(SoulsunderMountainWork.collectDrops(level, data, pig, shake, drops(level, pig), false,
+                owner), 0, "an ownerless land leaves the drops on the ground");
+        data.setOwner(owner.getUUID(), owner.getGameProfile().getName());
+        helper.assertValueEqual(SoulsunderMountainWork.collectDrops(level, data, pig,
+                level.damageSources().generic(), drops(level, pig), false, owner), 0, "only the shake collects");
+        helper.assertValueEqual(SoulsunderMountainWork.collectDrops(level, data, named, shake, drops(level, named),
+                false, owner), 0, "a named mob is not the earth spirit's to collect");
+        helper.assertValueEqual(owner.totalExperience, experience, "nothing collected pays nothing");
+
+        List<ItemEntity> drops = drops(level, pig);
+        helper.assertValueEqual(SoulsunderMountainWork.collectDrops(level, data, pig, shake, drops, true, owner), 2,
+                "both porkchops go into storage");
+        helper.assertValueEqual(storage.count(stack -> stack.is(Items.PORKCHOP)), 2L, "storage holds the porkchops");
+        helper.assertValueEqual(drops.size(), 1, "storage refuses the Guts Gu, so it stays a drop");
+        helper.assertTrue(SoulsunderMountain.isGutsGu(drops.getFirst().getItem()), "the drop left is the Guts Gu");
+        helper.assertValueEqual(owner.totalExperience, experience, "a recent player hit already dropped vanilla orbs");
+
+        SoulsunderMountainWork.collectDrops(level, data, pig, shake, drops(level, pig), false, owner);
+        helper.assertTrue(owner.totalExperience > experience, "the owner gets the death experience");
         helper.succeed();
     }
 
@@ -456,6 +494,14 @@ public final class BlissfulLandGameTests {
     }
 
     private static long wheat(BlissfulStorage storage) { return storage.count(stack -> stack.is(Items.WHEAT)); }
+
+    private static List<ItemEntity> drops(ServerLevel level, Entity entity) {
+        List<ItemEntity> drops = new ArrayList<>();
+        for (ItemStack stack : List.of(new ItemStack(Items.PORKCHOP, 2), new ItemStack(ModItems.GUTS_GU_1.get()))) {
+            drops.add(new ItemEntity(level, entity.getX(), entity.getY(), entity.getZ(), stack));
+        }
+        return drops;
+    }
 
     private static EarthSpiritEntity spawnSpirit(GameTestHelper helper) {
         return helper.spawn(ModEntityTypes.EARTH_SPIRIT_BLISSFUL_LAND_FOX_IMMORTAL.get(), CENTER_POS.offset(1, 0, 1));
