@@ -119,7 +119,8 @@ import org.jetbrains.annotations.Nullable;
  *       须与 Java 常量名及贴图文件名一致，蛊虫默认带转数后缀（{@code _1} 至 {@code _5}，唯寿蛊[Lifespan Gu]、希望蛊
  *       [Hope Gu]、舍利蛊[Relics Gu]不带后缀），蛊材用裸 ID 以跨转通用。</li>
  *   <li>特殊物品映射：{@link #SPIRIT_SPRING} 为元泉[Spirit Spring]的 {@code BlockItem}（与方块共用翻译键并平铺流体静止
- *       贴图）；{@link #INTIMATE_GRASS_SEEDS} 为 {@link ItemNameBlockItem}（名字归物品，作物方块另有独立键）；
+ *       贴图）；{@link #INTIMATE_GRASS_SEEDS} 与 {@link #BLUE_DEGREE_GRASS_SEEDS} 为 {@link ItemNameBlockItem}（名字归
+ *       物品，作物方块另有独立键），共用布包贴图（{@link ItemModel#CLOTH_BAG}）；
  *       {@link #BLACK_SOIL_FARMLAND} 仅进创造栏，生存通过腐泥冻土（{@link RottenFrozenMudItem}）右键转化；
  *       {@link #PURE_WATER_BUCKET} 负责纯水桶交互，{@link #ADVANCEMENT_ICON}（{@link AdvancementIconItem}）为仅供修为进
  *       度展示数字的虚拟物品。</li>
@@ -926,7 +927,14 @@ public final class ModItems {
             .lang("知心草束").register();
     public static final DeferredItem<Item> INTIMATE_GRASS_SEEDS = REGISTRAR.item("intimate_grass_seeds",
             () -> new ItemNameBlockItem(ModBlocks.INTIMATE_GRASS_CROP.get(), new Item.Properties()))
-            .lang("知心草种子").tag(Tags.Items.SEEDS).tab(ModCreativeTabs.GU_MATERIAL)
+            .lang("知心草籽").model(ItemModel.CLOTH_BAG).tag(Tags.Items.SEEDS).tab(ModCreativeTabs.GU_MATERIAL)
+            .register();
+    public static final DeferredItem<Item> BLUE_DEGREE_GRASS_BUNDLE = REGISTRAR.item("blue_degree_grass_bundle",
+            () -> new GuMaterialItem(new Item.Properties(), Rank.ONE, GuPath.POISON))
+            .lang("蓝度草束").register();
+    public static final DeferredItem<Item> BLUE_DEGREE_GRASS_SEEDS = REGISTRAR.item("blue_degree_grass_seeds",
+            () -> new ItemNameBlockItem(ModBlocks.BLUE_DEGREE_GRASS_CROP.get(), new Item.Properties()))
+            .lang("蓝度草籽").model(ItemModel.CLOTH_BAG).tag(Tags.Items.SEEDS).tab(ModCreativeTabs.GU_MATERIAL)
             .register();
     public static final DeferredItem<Item> MOON_ORCHID_PETALS = REGISTRAR.item("moon_orchid_petals",
             () -> new GuMaterialItem(new Item.Properties(), Rank.ONE, GuPath.WOOD))

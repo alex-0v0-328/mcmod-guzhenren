@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "guzhenren:block/blue_degree_grass_bottom"
+    },
+    "half=upper": {
+      "model": "guzhenren:block/blue_degree_grass_top"
+    }
+  }
+}

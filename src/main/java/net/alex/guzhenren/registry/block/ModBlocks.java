@@ -2,6 +2,8 @@ package net.alex.guzhenren.registry.block;
 
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.block.BlackSoilFarmlandBlock;
+import net.alex.guzhenren.block.BlueDegreeGrassBlock;
+import net.alex.guzhenren.block.BlueDegreeGrassCropBlock;
 import net.alex.guzhenren.block.GutsStoneBlock;
 import net.alex.guzhenren.block.IntimateGrassCropBlock;
 import net.alex.guzhenren.block.SoulsunderStoneBlock;
@@ -34,7 +36,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  *       位而不对外提供）。</li>
  *   <li>{@link #INTIMATE_GRASS} 与 {@link #INTIMATE_GRASS_CROP}（知心草及其作物）：前者为两格高草丛（贴图自带色彩、不随
  *       群系染色，无 {@code BlockItem}，无需工具即可掉落草束与种子，由 Gu World 生成），后者沿用小麦属性并由知心草种子
- *       种植（{@link IntimateGrassCropBlock}）。</li>
+ *       种植（{@link IntimateGrassCropBlock}）；{@link #BLUE_DEGREE_GRASS} 与 {@link #BLUE_DEGREE_GRASS_CROP}（蓝度草
+ *       及其作物）同此分工，野生的为 {@link BlueDegreeGrassBlock}、作物为 {@link BlueDegreeGrassCropBlock}。</li>
  *   <li>{@link #BLACK_SOIL_FARMLAND} 与 {@link #STEEL_BLOCK}：黑土耕地（{@link BlackSoilFarmlandBlock}）沿用原版耕地属
  *       性并由腐泥冻土右键转化（挖毁掉落泥土，{@code BlockItem} 仅进创造栏）；钢块则沿用铁块属性与 9 个钢锭互合。</li>
  *   <li>{@link #SOULSUNDER_STONE} 与 {@link #GUTS_STONE}（荡魂山石与胆石[Guts Stone]）：前者硬度 -1、爆炸抗性同基岩、禁
@@ -78,6 +81,11 @@ public final class ModBlocks {
     public static final DeferredBlock<IntimateGrassCropBlock> INTIMATE_GRASS_CROP = BLOCKS.register(
             "intimate_grass_crop",
             () -> new IntimateGrassCropBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.WHEAT)));
+    public static final DeferredBlock<BlueDegreeGrassBlock> BLUE_DEGREE_GRASS = BLOCKS.register("blue_degree_grass",
+            () -> new BlueDegreeGrassBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TALL_GRASS)));
+    public static final DeferredBlock<BlueDegreeGrassCropBlock> BLUE_DEGREE_GRASS_CROP = BLOCKS.register(
+            "blue_degree_grass_crop",
+            () -> new BlueDegreeGrassCropBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.WHEAT)));
     public static final DeferredBlock<BlackSoilFarmlandBlock> BLACK_SOIL_FARMLAND = BLOCKS.register(
             "black_soil_farmland",
             () -> new BlackSoilFarmlandBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.FARMLAND)));

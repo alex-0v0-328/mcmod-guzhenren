@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "guzhenren:block/blue_degree_grass_crop_stage0"
+    },
+    "age=1": {
+      "model": "guzhenren:block/blue_degree_grass_crop_stage1"
+    }
+  }
+}

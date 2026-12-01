@@ -32,7 +32,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  *       材、下排为本模组其余四页；未安装的模组 ID 被 NeoForge 排序忽略。</li>
  *   <li>谓词按传入顺序分轮列出：书页先列蛊方（按客户端配方表每张列一本），再列杀招书，最后列书册（图册在前、史书按节在
  *       后，即注册顺序）；同一轮内按注册顺序，显式声明 {@code tab} 的物品只在第一轮列出。</li>
- *   <li>通过注册链 {@code tab} 参数声明的物品（如元泉[Spirit Spring] {@code BlockItem}、纯水桶、钢锭、钢块、知心草种子
+ *   <li>通过注册链 {@code tab} 参数声明的物品（如元泉[Spirit Spring] {@code BlockItem}、纯水桶、钢锭、钢块、蛊植种子
  *       与黑土耕地）直接归入指定栏位并覆盖按类默认规则。</li>
  *   <li>⚠ 既不符合任意栏位谓词又未显式指定 {@code tab} 的物品会静默跳过而不进入任何创造栏（进度图标物品即有意如此）。
  *       </li>

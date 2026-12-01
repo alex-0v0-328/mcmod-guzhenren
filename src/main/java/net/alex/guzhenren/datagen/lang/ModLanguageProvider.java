@@ -356,8 +356,10 @@ public class ModLanguageProvider extends LanguageProvider {
     private void addItemKeys() {
         addBlock(ModBlocks.PURE_WATER,                               "纯水");
         addBlock(ModBlocks.NINE_LEAF_VITALITY_GRASS_3,               "三转九叶生机草");
-        addBlock(ModBlocks.INTIMATE_GRASS,                           "知心草");
-        addBlock(ModBlocks.INTIMATE_GRASS_CROP,                      "知心草作物");
+        addBlock(ModBlocks.INTIMATE_GRASS,                           "野生知心草");
+        addBlock(ModBlocks.INTIMATE_GRASS_CROP,                      "知心草");
+        addBlock(ModBlocks.BLUE_DEGREE_GRASS,                        "野生蓝度草");
+        addBlock(ModBlocks.BLUE_DEGREE_GRASS_CROP,                   "蓝度草");
         addBlock(ModBlocks.SOULSUNDER_STONE,                          "荡魂山石");
         addBlock(ModBlocks.GUTS_STONE,                               "胆石");
 

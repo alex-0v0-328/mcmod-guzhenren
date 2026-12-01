@@ -69,7 +69,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(BlockTags.BEACON_BASE_BLOCKS).add(ModBlocks.STEEL_BLOCK.get());
         tag(STORAGE_BLOCKS_STEEL).add(ModBlocks.STEEL_BLOCK.get());
         tag(Tags.Blocks.STORAGE_BLOCKS).addTag(STORAGE_BLOCKS_STEEL);
-        tag(BlockTags.CROPS).add(ModBlocks.INTIMATE_GRASS_CROP.get());
+        tag(BlockTags.CROPS).add(ModBlocks.INTIMATE_GRASS_CROP.get(), ModBlocks.BLUE_DEGREE_GRASS_CROP.get());
         tag(ModBlockTags.NOT_GROUND, BlockTags.WOOL_CARPETS, BlockTags.CANDLES, BlockTags.CANDLE_CAKES,
                 BlockTags.FLOWER_POTS).add(Blocks.MOSS_CARPET, Blocks.SNOW, Blocks.LANTERN, Blocks.SOUL_LANTERN,
                 Blocks.CHAIN, Blocks.LADDER, Blocks.END_ROD, Blocks.LIGHTNING_ROD, Blocks.REPEATER, Blocks.COMPARATOR,
@@ -80,8 +80,9 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 Blocks.CREEPER_HEAD, Blocks.CREEPER_WALL_HEAD, Blocks.DRAGON_HEAD, Blocks.DRAGON_WALL_HEAD,
                 Blocks.PIGLIN_HEAD, Blocks.PIGLIN_WALL_HEAD, ModBlocks.GUTS_STONE.get());
         addMapTags();
-        tag(BlockTags.MAINTAINS_FARMLAND).add(ModBlocks.INTIMATE_GRASS_CROP.get());
-        tag(UNAFFECTED_BY_RICH_SOIL).add(ModBlocks.INTIMATE_GRASS_CROP.get());
+        tag(BlockTags.MAINTAINS_FARMLAND)
+                .add(ModBlocks.INTIMATE_GRASS_CROP.get(), ModBlocks.BLUE_DEGREE_GRASS_CROP.get());
+        tag(UNAFFECTED_BY_RICH_SOIL).add(ModBlocks.INTIMATE_GRASS_CROP.get(), ModBlocks.BLUE_DEGREE_GRASS_CROP.get());
         tag(BlockTags.MINEABLE_WITH_SHOVEL).add(ModBlocks.BLACK_SOIL_FARMLAND.get());
         tag(BlockTags.BIG_DRIPLEAF_PLACEABLE).add(ModBlocks.BLACK_SOIL_FARMLAND.get());
         tag(Tags.Blocks.VILLAGER_FARMLANDS).add(ModBlocks.BLACK_SOIL_FARMLAND.get());

@@ -23,9 +23,9 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
  *       液面由流体渲染器根据 {@code FluidType} 客户端扩展绘制
  *       （{@link net.alex.guzhenren.client.fluid.SpiritSpringClientExtensions}）。</li>
  *   <li>单格植物（三转九叶生机草[Nine Leaf Vitality Grass]）使用原版镂空 {@code block/cross} 模板，并直接复用其物品的
- *       {@code _full} 贴图；双层植物（野生知心草）按上下半格分别生成独立的 {@code block/cross} 镂空模型。</li>
- *   <li>知心草作物按 {@code age}（0–7）生成 8 个原版井字形 {@code block/crop} 模型（共用
- *       {@code intimate_grass_stage0..7} 贴图）；黑土耕地对齐原版耕地生成干、湿两个继承自
+ *       {@code _full} 贴图；双层植物（野生知心草、野生蓝度草）按上下半格分别生成独立的 {@code block/cross} 镂空模型。</li>
+ *   <li>作物按各自年龄属性每阶段生成一个原版井字形 {@code block/crop} 模型（知心草 0–7 用
+ *       {@code intimate_grass_stage0..7}，蓝度草 0–1 用 {@code blue_degree_grass_stage0..1}）；黑土耕地对齐原版耕地生成干、湿两个继承自
  *       {@code block/template_farmland} 的模型，仅在 {@code moisture} 满值时切换为湿润顶面。</li>
  *   <li>荡魂山石生成 {@code soulsunder_stone}、{@code _1}、{@code _2} 三个半透明 {@code cube_all} 模型并等权随机，大面
  *       积平铺不显重复；胆石按块数 1–3 引用手写模型 {@code guzhenren:block/guts_stone}、{@code _2}、{@code _3}。</li>
@@ -48,6 +48,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 Guzhenren.id("item/nine_leaf_vitality_grass_3_full"));
         registerDoublePlantBlock(ModBlocks.INTIMATE_GRASS.get());
         registerCropBlock(ModBlocks.INTIMATE_GRASS_CROP.get(), "intimate_grass");
+        registerDoublePlantBlock(ModBlocks.BLUE_DEGREE_GRASS.get());
+        registerCropBlock(ModBlocks.BLUE_DEGREE_GRASS_CROP.get(), "blue_degree_grass");
         registerFarmlandBlock(ModBlocks.BLACK_SOIL_FARMLAND.get());
         simpleBlock(ModBlocks.STEEL_BLOCK.get());
         registerSoulsunderStone(ModBlocks.SOULSUNDER_STONE.get());
