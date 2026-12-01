@@ -1,5 +1,9 @@
 package net.alex.guzhenren.gametest;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import java.io.IOException;
+import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +18,7 @@ import net.alex.guzhenren.gameplay.place.PlaceTitleEvent;
 import net.alex.guzhenren.gameplay.place.PlaceTitles;
 import net.alex.guzhenren.gameplay.secretrealm.GutsStones;
 import net.alex.guzhenren.gameplay.secretrealm.RealmSite;
+import net.alex.guzhenren.gameplay.secretrealm.SecretRealm;
 import net.alex.guzhenren.gameplay.secretrealm.SecretRealms;
 import net.alex.guzhenren.gameplay.secretrealm.SoulsunderMountain;
 import net.alex.guzhenren.gameplay.soul.SoulService;
@@ -23,12 +28,16 @@ import net.alex.guzhenren.registry.item.ModItems;
 import net.alex.guzhenren.vault.ApertureStorageMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -45,7 +54,12 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 import net.minecraft.world.level.material.Fluids;
@@ -71,7 +85,8 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
  * 扣魂扣血与 128 格玩家门槛，胆识蛊[Guts Gu]催动门槛、出山消散与不进收纳容器。
  * 效果方法接受显式小半径范围，不影响并排测试；需钉住全局山心的门槛与心跳用例单独成批，结束即清除。长胆石用例开
  * {@code skyAccess}，否则测试区的屏障天花板会成为高度图顶层。山心定位（{@link SecretRealms#findChunk}）用只在一个区块
- * 命中的假放置器：扫描范围内命中即取，范围外不算。
+ * 命中的假放置器：扫描范围内命中即取，范围外不算；装了 Gu World 时另按种子 {@link #FAR_SITE_SEED} 新建狐仙福地的结构
+ * 状态，扫描找得到荡魂山山心（该种子山心在区块 [4, 64]，曾超出扫描范围），未装时直接通过。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -85,6 +100,7 @@ public final class SecretRealmGameTests {
     private static final int CRACKED_CELLS = 12;
     private static final int DEATHS = 16;
     private static final int FAR_SITE = 100_000;
+    private static final long FAR_SITE_SEED = 12345L;
 
     private SecretRealmGameTests() {}
 
@@ -669,6 +685,32 @@ public final class SecretRealmGameTests {
                 "the hit at the rim of the scan");
         helper.assertTrue(SecretRealms.findChunk(state, hitOnly(reach + 1, 0)) == null,
                 "a hit beyond the scan still counts");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9", timeoutTicks = 1200)
+    public static void findChunkReachesTheBlissfulLandSite(GameTestHelper helper) throws IOException {
+        SecretRealm realm = SoulsunderMountain.INSTANCE;
+        RegistryAccess registries = helper.getLevel().registryAccess();
+        StructureSet set = registries.registryOrThrow(Registries.STRUCTURE_SET).get(realm.structureSet());
+        ResourceLocation file = realm.dimension().location().withPath(path -> "dimension/" + path + ".json");
+        Optional<Resource> stem = helper.getLevel().getServer().getResourceManager().getResource(file);
+        if (set == null || stem.isEmpty()) {
+            helper.succeed();
+            return;
+        }
+        ChunkGenerator generator;
+        try (Reader reader = stem.get().openAsReader()) {
+            generator = LevelStem.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries),
+                    JsonParser.parseReader(reader)).getOrThrow(IllegalStateException::new).generator();
+        }
+        helper.assertTrue(generator instanceof NoiseBasedChunkGenerator, file + " is not a noise generator");
+        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) generator).generatorSettings().value(),
+                registries.lookupOrThrow(Registries.NOISE), FAR_SITE_SEED);
+        ChunkGeneratorStructureState state = generator.createState(registries.lookupOrThrow(Registries.STRUCTURE_SET),
+                random, FAR_SITE_SEED);
+        helper.assertTrue(SecretRealms.findChunk(state, set.placement()) != null,
+                "seed " + FAR_SITE_SEED + ": the scan misses the Soulsunder Mountain site");
         helper.succeed();
     }
 
