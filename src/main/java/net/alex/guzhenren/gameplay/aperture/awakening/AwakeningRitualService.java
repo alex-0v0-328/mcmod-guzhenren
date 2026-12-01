@@ -22,8 +22,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 开窍[Awakening]仪式服务：希望蛊[Hope Gu]右键开启第一空窍的唯一业务路径，独家写入 {@link AwakeningRitual}。
  * <ul>
- *   <li>{@link #start} 启动仪式时即预先掷定资质与十绝体[Ten Extreme Physiques]，并将悬停锚点设在眼前
- *       {@link #ANCHOR_DISTANCE} 格；中途被打断或重登只会跳过剩余动画并落地同一结果，无法通过强退重掷。</li>
+ *   <li>{@link #start} 启动仪式时即预先掷定资质与十绝体[Ten Extreme Physiques]，并将悬停点定在视线前方
+ *       {@link #ANCHOR_DISTANCE} 格（相对眼睛，随惯性滑行跟随）；中途被打断或重登只会跳过剩余动画并落地同一结果，
+ *       无法通过强退重掷。</li>
  *   <li>{@link #tick} 按 {@link AwakeningTimeline} 依次执行开窍、揭晓（全服播报与本人提示音，{@link #getAptitudeName}
  *       对十绝天资直接返回十绝体名称）与结束清理；客户端依据同步的仪式附件渲染特效与牌匾。</li>
  *   <li>{@link #holdsStill} 供双端共读定身状态：客户端锁定移动与视角输入，服务端拒绝冲刺与温养[Nourish]。</li>
@@ -79,9 +80,9 @@ public final class AwakeningRitualService {
     public static void start(@NotNull ServerPlayer player, int base) {
         ExtremePhysique physique = Talent.fromPercent(base) == Talent.TEN_EXTREMES
                 ? ExtremePhysique.randomTenExtreme() : ExtremePhysique.NONE;
-        Vec3 anchor = player.getEyePosition().add(player.getLookAngle().scale(ANCHOR_DISTANCE));
+        Vec3 offset = player.getLookAngle().scale(ANCHOR_DISTANCE);
         PlayerData.get(player).setAwakeningRitual(
-                new AwakeningRitual(player.level().getGameTime(), base, physique, anchor, false));
+                new AwakeningRitual(player.level().getGameTime(), base, physique, offset, false));
         playSound(player, START_SOUND, START_PITCH);
     }
 

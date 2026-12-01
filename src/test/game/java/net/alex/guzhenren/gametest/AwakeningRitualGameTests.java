@@ -40,7 +40,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 开窍[Awakening]仪式。
  * <ul>
- *   <li>希望蛊[Hope Gu]一点即开始：收蛊、定悬浮点；{@link AwakeningTimeline#AWAKEN_TICKS} 按点击所掷基数开窍，不早一
+ *   <li>希望蛊[Hope Gu]一点即开始：收蛊、定眼前悬浮点并随玩家滑行；{@link AwakeningTimeline#AWAKEN_TICKS} 按点击所掷基数开窍，不早一
  *       tick；{@link AwakeningTimeline#RELEASE_TICKS} 揭晓并解除定身；{@link AwakeningTimeline#END_TICKS} 结束。</li>
  *   <li>十绝天资点击时定体质并开该体质；换维度、登录、死亡立即完成，重置则清除不开窍。</li>
  *   <li>希望蛊拒绝已开窍、仪式中、刚被生物击中、附近有怪（按床判定，虎不算）者；定身中不能温养[Nourish]；沿用旧版持握仪
@@ -56,6 +56,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 public final class AwakeningRitualGameTests {
 
     private static final Vec3 STAND = new Vec3(4.5D, 2.0D, 4.5D);
+    private static final Vec3 SLIDE = new Vec3(1.5D, 0.0D, 1.5D);
     private static final int SECOND_GRADE_BASE = 65;
     private static final int TEN_EXTREMES_BASE = 100;
     private static final int LEGACY_BASE = 87;
@@ -66,7 +67,7 @@ public final class AwakeningRitualGameTests {
     public static void clickStartsTheRitualAndTakesTheGu(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = player.getMainHandItem();
-        Vec3 expected = player.getEyePosition().add(player.getLookAngle().scale(AwakeningRitualService.ANCHOR_DISTANCE));
+        Vec3 ahead = player.getLookAngle().scale(AwakeningRitualService.ANCHOR_DISTANCE);
 
         gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 
@@ -77,7 +78,11 @@ public final class AwakeningRitualGameTests {
         assertFalse(ApertureService.isAwakened(player), "the click awakened before the ritual");
         assertEquals(helper.getLevel().getGameTime(), ritual.startTick(), "the ritual did not start on the click");
         assertTrue(ritual.base() >= 20 && ritual.base() <= 100, "the rolled base is outside the grades");
-        assertTrue(ritual.anchor().distanceTo(expected) < 1.0E-6, "the Gu does not hover before the eyes");
+        assertTrue(ritual.hoverPoint(player, 1.0F).distanceTo(player.getEyePosition().add(ahead)) < 1.0E-6,
+                "the Gu does not hover before the eyes");
+        player.setPos(player.position().add(SLIDE));
+        assertTrue(ritual.hoverPoint(player, 1.0F).distanceTo(player.getEyePosition().add(ahead)) < 1.0E-6,
+                "the Gu stayed behind when the player slid on");
         helper.succeed();
     }
 
@@ -260,6 +265,6 @@ public final class AwakeningRitualGameTests {
         AwakeningRitual ritual = AwakeningRitualService.get(player);
         assertTrue(ritual != null, "no ritual to move back");
         PlayerData.get(player).setAwakeningRitual(new AwakeningRitual(player.level().getGameTime() - ticks,
-                ritual.base(), ritual.physique(), ritual.anchor(), ritual.revealed()));
+                ritual.base(), ritual.physique(), ritual.offset(), ritual.revealed()));
     }
 }

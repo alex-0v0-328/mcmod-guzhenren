@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.alex.guzhenren.gameplay.body.ExtremePhysique;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
@@ -16,10 +17,12 @@ import org.jetbrains.annotations.NotNull;
  *       {@code hasData} 为准。</li>
  *   <li>预掷的十绝体[Ten Extreme Physiques]（非十绝为 {@code NONE}）随此附件同步给所有追踪客户端，以便周围玩家在肉身附
  *       件仅同步本人的情况下也能渲染出正确的十绝牌匾。</li>
+ *   <li>{@code offset} 为悬停点相对眼睛的偏移而非世界坐标：定身只清按键不清惯性，起手后玩家仍会滑行一段，
+ *       {@link #hoverPoint} 随玩家当前眼睛位置平移，蛊始终停在视线前方。</li>
  * </ul>
  */
 
-public record AwakeningRitual(long startTick, int base, @NotNull ExtremePhysique physique, @NotNull Vec3 anchor,
+public record AwakeningRitual(long startTick, int base, @NotNull ExtremePhysique physique, @NotNull Vec3 offset,
                               boolean revealed) {
 
     public static final AwakeningRitual DEFAULT =
@@ -29,7 +32,7 @@ public record AwakeningRitual(long startTick, int base, @NotNull ExtremePhysique
             Codec.INT.optionalFieldOf("base", 0).forGetter(AwakeningRitual::base),
             ExtremePhysique.CODEC.optionalFieldOf("physique", ExtremePhysique.NONE)
                     .forGetter(AwakeningRitual::physique),
-            Vec3.CODEC.optionalFieldOf("anchor", Vec3.ZERO).forGetter(AwakeningRitual::anchor),
+            Vec3.CODEC.optionalFieldOf("offset", Vec3.ZERO).forGetter(AwakeningRitual::offset),
             Codec.BOOL.optionalFieldOf("revealed", false).forGetter(AwakeningRitual::revealed)
     ).apply(instance, AwakeningRitual::new));
 
@@ -42,11 +45,15 @@ public record AwakeningRitual(long startTick, int base, @NotNull ExtremePhysique
         buf.writeVarLong(value.startTick());
         buf.writeVarInt(value.base());
         buf.writeEnum(value.physique());
-        buf.writeVec3(value.anchor());
+        buf.writeVec3(value.offset());
         buf.writeBoolean(value.revealed());
     }
 
-    public @NotNull AwakeningRitual reveal() { return new AwakeningRitual(startTick, base, physique, anchor, true); }
+    public @NotNull AwakeningRitual reveal() { return new AwakeningRitual(startTick, base, physique, offset, true); }
+
+    public @NotNull Vec3 hoverPoint(@NotNull Player player, float partialTick) {
+        return player.getEyePosition(partialTick).add(offset);
+    }
 
     public float getElapsed(long gameTime, float partialTick) { return (float) (gameTime - startTick) + partialTick; }
 }

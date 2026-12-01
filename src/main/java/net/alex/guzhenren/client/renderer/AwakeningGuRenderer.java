@@ -24,8 +24,8 @@ import org.joml.Matrix4f;
  * 开窍仪式期间希望蛊[Hope Gu]的世界内渲染器。
  * <ul>
  *   <li>绘制当前客户端可见的每场开窍仪式：希望蛊从玩家主手位置（眼前 {@link #HAND_FORWARD} 格、主手侧
- *       {@link #HAND_SIDE} 格、下方 {@link #HAND_DROP} 格，本人第一人称下呈现从视野右下角升起）飞向同步的悬停点并上下
- *       浮动；{@link #getGuPosition} 同时为余烬与火星粒子提供发射坐标。</li>
+ *       {@link #HAND_SIDE} 格、下方 {@link #HAND_DROP} 格，本人第一人称下呈现从视野右下角升起）飞向视线前方随身的悬停点
+ *       并上下浮动；{@link #getGuPosition} 同时为余烬与火星粒子提供发射坐标。</li>
  *   <li>由 {@code AwakeningEvents} 每帧在实体渲染之后调用一次：绘制燃烬序列贴图 {@code hope_burnout} 的当前帧（
  *       {@link AwakeningTimeline#getBurnoutFrame}，第 0 帧即常规物品图标），始终朝向镜头、全亮、尺寸为
  *       {@link #PIXELS} 像素宽（即 {@code PIXELS × BLOCKS_PER_PIXEL} 格，与像素粒子密度一致），不做缩放并在燃尽后停
@@ -77,7 +77,8 @@ public final class AwakeningGuRenderer {
 
     public static @NotNull Vec3 getGuPosition(@NotNull Player player, @NotNull AwakeningRitual ritual, float elapsed,
                                               float partialTick) {
-        return getHand(player, partialTick).lerp(ritual.anchor(), AwakeningTimeline.getFlight(elapsed))
+        return getHand(player, partialTick)
+                .lerp(ritual.hoverPoint(player, partialTick), AwakeningTimeline.getFlight(elapsed))
                 .add(0.0, AwakeningTimeline.getBob(elapsed), 0.0);
     }
 
