@@ -1,8 +1,12 @@
 package net.alex.guzhenren.client.renderer;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
 import javax.imageio.ImageIO;
@@ -33,6 +37,19 @@ class MoonBladeRendererTest {
     @DisplayName("the moonlight blade reads lighter than the moonglow blade")
     void moonlightIsLighterThanMoonglow() throws IOException {
         assertTrue(lightness(Variant.MOONLIGHT) > lightness(Variant.MOONGLOW));
+    }
+
+    @Test
+    @DisplayName("every moon blade lights its surroundings at 10 under LambDynamicLights")
+    void bladeIsADynamicLight() throws IOException {
+        String path = "/assets/guzhenren/dynamiclights/entity/moon_blade.json";
+        try (InputStream input = MoonBladeRendererTest.class.getResourceAsStream(path)) {
+            assertNotNull(input, "Missing packaged resource " + path);
+            JsonObject light = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+            assertEquals("guzhenren:moon_blade", light.getAsJsonObject("match").get("type").getAsString());
+            assertEquals(10, light.get("luminance").getAsInt());
+        }
     }
 
     private static double lightness(Variant variant) throws IOException {
