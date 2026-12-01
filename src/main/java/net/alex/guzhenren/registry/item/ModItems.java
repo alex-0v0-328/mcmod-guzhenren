@@ -523,11 +523,11 @@ public final class ModItems {
     //region Moon Path [月道]
     public static final DeferredItem<Item> MOONLIGHT_GU_1 = REGISTRAR.item("moonlight_gu_1",
             () -> createMoonBladeGu(Rank.ONE, GuPath.MOON, ModItemTags.MOONLIGHT_FEED,
-                    MoonBladeEntity.Variant.MOON, MOONLIGHT_DAMAGE))
+                    MoonBladeEntity.Variant.MOONLIGHT, MOONLIGHT_DAMAGE))
             .lang("一转月光蛊").register();
     public static final DeferredItem<Item> MOONGLOW_GU_2 = REGISTRAR.item("moonglow_gu_2",
             () -> createMoonBladeGu(Rank.TWO, GuPath.MOON, ModItemTags.MOONLIGHT_FEED,
-                    MoonBladeEntity.Variant.MOON, 3 * MOONLIGHT_DAMAGE))
+                    MoonBladeEntity.Variant.MOONGLOW, 3 * MOONLIGHT_DAMAGE))
             .lang("二转月芒蛊").register();
 
     private static TendedGuItem createMoonBladeGu(Rank rank, GuPath path, TagKey<Item> feed,

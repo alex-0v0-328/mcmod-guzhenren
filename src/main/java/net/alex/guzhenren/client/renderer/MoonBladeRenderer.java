@@ -35,9 +35,10 @@ import org.joml.Vector3f;
 
 public final class MoonBladeRenderer extends EntityRenderer<MoonBladeEntity> {
 
-    private static final ResourceLocation MOON = Guzhenren.id("textures/entity/moon_blade.png");
+    private static final ResourceLocation MOONLIGHT = Guzhenren.id("textures/entity/moonlight_blade.png");
+    private static final ResourceLocation MOONGLOW = Guzhenren.id("textures/entity/moonglow_blade.png");
     private static final ResourceLocation BLOOD = Guzhenren.id("textures/entity/blood_moon_blade.png");
-    private static final int FRAMES = 7;
+    static final int FRAMES = 7;
     private static final int FULL_FRAME = 3;
     private static final float HALF_SIZE = 0.75F;
     private static final int COLOR = FastColor.ARGB32.color(255, 255, 255, 255);
@@ -121,6 +122,14 @@ public final class MoonBladeRenderer extends EntityRenderer<MoonBladeEntity> {
 
     @Override
     public @NotNull ResourceLocation getTextureLocation(@NotNull MoonBladeEntity blade) {
-        return blade.getVariant() == MoonBladeEntity.Variant.BLOOD ? BLOOD : MOON;
+        return getTexture(blade.getVariant());
+    }
+
+    static ResourceLocation getTexture(MoonBladeEntity.Variant variant) {
+        return switch (variant) {
+            case MOONLIGHT -> MOONLIGHT;
+            case MOONGLOW -> MOONGLOW;
+            case BLOOD -> BLOOD;
+        };
     }
 }

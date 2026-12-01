@@ -142,7 +142,7 @@ public final class MoonBladeGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aMissedBladeVanishesAfterItsLifetimeAndIsNeverSaved(GameTestHelper helper) {
         ServerPlayer player = shooter(helper);
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOON, 6.0F);
+        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F);
         MoonBladeEntity blade = blades(helper, player).getFirst();
         blade.setDeltaMovement(Vec3.ZERO);
         assertFalse(blade.shouldBeSaved(), "a blade is never written to a chunk");
@@ -170,7 +170,7 @@ public final class MoonBladeGameTests {
     public static void aLockedBladeFollowsATargetWalkingSideways(GameTestHelper helper) {
         ServerPlayer player = shooter(helper, new Vec3(1.5, 1.0, 1.5));
         Villager villager = target(helper, new BlockPos(1, 1, 7));
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOON, 6.0F, villager);
+        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F, villager);
         MoonBladeEntity blade = blades(helper, player).getFirst();
         assertTrue(blade.isLocked(), "the blade is locked on");
         helper.onEachTick(() -> {
@@ -190,7 +190,7 @@ public final class MoonBladeGameTests {
     public static void anUnlockedBladeFliesStraightPastATargetOffTheLine(GameTestHelper helper) {
         ServerPlayer player = shooter(helper);
         Villager villager = target(helper, OFF_LINE_TARGET);
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOON, 6.0F);
+        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F);
         MoonBladeEntity blade = blades(helper, player).getFirst();
         double x = blade.getX();
         assertFalse(blade.isLocked(), "no target, no lock");
@@ -214,7 +214,7 @@ public final class MoonBladeGameTests {
         }
         ServerPlayer player = shooter(helper);
         Villager villager = target(helper);
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOON, 6.0F, villager);
+        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F, villager);
         MoonBladeEntity blade = blades(helper, player).getFirst();
         assertTrue(blade.isLocked(), "the blade is locked on");
 
@@ -246,7 +246,7 @@ public final class MoonBladeGameTests {
         wolf.tame(player);
         float before = wolf.getHealth();
 
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOON, 6.0F);
+        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F);
 
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertEquals(6.0, before - wolf.getHealth(), 0.0001);
@@ -259,8 +259,8 @@ public final class MoonBladeGameTests {
         ServerPlayer player = shooter(helper);
         ArmorStand stand = helper.spawn(EntityType.ARMOR_STAND, TARGET);
 
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOON, 6.0F);
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOON, 6.0F);
+        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F);
+        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F);
 
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertTrue(stand.isRemoved(), "the blades did not hurt the armor stand");
@@ -275,7 +275,7 @@ public final class MoonBladeGameTests {
                 .pastSpawnInvulnerability().at(new Vec3(4.5, 1.0, 5.5));
         Villager villager = target(helper);
 
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOON, 6.0F);
+        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F);
 
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertEquals(6.0, TARGET_HEALTH - villager.getHealth(), 0.0001);
@@ -288,7 +288,7 @@ public final class MoonBladeGameTests {
     public static void aBladeNeverLocksOntoItsCasterNorHitsThemOnLeaving(GameTestHelper helper) {
         ServerPlayer player = vulnerable(helper, STAND);
 
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOON, 6.0F, player);
+        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F, player);
         MoonBladeEntity blade = blades(helper, player).getFirst();
         assertFalse(blade.isLocked(), "the blade locked onto its caster");
 
@@ -318,7 +318,7 @@ public final class MoonBladeGameTests {
 
     private static void lockedShotLands(GameTestHelper helper, Villager villager) {
         ServerPlayer player = shooter(helper);
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOON, 6.0F, villager);
+        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F, villager);
         MoonBladeEntity blade = blades(helper, player).getFirst();
         assertTrue(blade.isLocked(), "the blade is locked on");
         assertNotNull(blade.getArc(), () -> "a locked blade flies an arc");
