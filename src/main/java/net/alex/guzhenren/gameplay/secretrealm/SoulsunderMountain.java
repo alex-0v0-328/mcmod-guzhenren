@@ -38,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 荡魂山[Soulsunder Mountain]：狐仙福地[Fox Immortal Blissful Land]唯一的半透明山，由 Gu World 结构集
- * {@code guworld:soulsunder_mountain} 定位（原点 ±512 格内自动挑缓地落位）；九转魂道秘境（{@link #rank}、
+ * {@code guworld:soulsunder_mountain} 定位（原点 ±1,280 格内自动挑缓地落位）；九转魂道秘境（{@link #rank}、
  * {@link #path}）。
  * <ul>
  *   <li>山巅最高一层荡魂山石比山底高 {@value #SUMMIT_RISE} 格（Gu World 山形最高列跨度顶）。</li>
