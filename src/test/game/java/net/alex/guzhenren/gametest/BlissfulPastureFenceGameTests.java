@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.immortalaperture.herd.PastureWork;
+import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLand;
+import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -38,7 +40,8 @@ public final class BlissfulPastureFenceGameTests {
         BlockPos high = helper.absolutePos(new BlockPos(7, 0, 7));
         PastureWork.Pasture pasture = new PastureWork.Pasture(Math.min(low.getX(), high.getX()),
                 Math.min(low.getZ(), high.getZ()), Math.max(low.getX(), high.getX()), Math.max(low.getZ(), high.getZ()));
-        helper.assertTrue(PastureWork.enclose(helper.getLevel(), pasture, owner) != null, "the owner may enclose");
+        helper.assertTrue(PastureWork.enclose(helper.getLevel(),
+                BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL), pasture, owner) != null, "the owner may enclose");
         return pasture;
     }
 

@@ -12,6 +12,7 @@ import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandData;
 import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandLookup;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandCensus;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandRules;
+import net.alex.guzhenren.gameplay.immortalaperture.state.TreeFelling;
 import net.alex.guzhenren.gameplay.immortalaperture.storage.BlissfulStorage;
 import net.alex.guzhenren.registry.block.ModBlocks;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -39,17 +40,18 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>{@link #reclaim}：先同步加载田所在区块；每列从地表往下找真实地面（跳过 {@link LandRules#isPassable}），任一列先
  *       碰到流体就不开（选址已查过，这里只防开垦前地形变了）；以 {@link FieldPlot#layer}（列数最多的地面层）为耕地层，
- *       把整块田整平（上方清空至地表、至多 {@value LandRules#CLEAR_HEIGHT} 格，树一并清掉；下方向下补土至多
- *       {@value LandRules#FILL_DEPTH} 格），按 {@link FieldPlot} 铺土径、水与耕地，记账（作物未选，普通田），不播种：开垦 → 选作物
- *       → 种植（Alex 定）。改地形先过 {@link ModEvents#canGrief}。</li>
- *   <li>⚠ {@link #reclaim} 清整不掉落任何方块，田上玩家搭的普通方块会被直接抹掉；有方块实体的区块选址时已拒。</li>
+ *       整平前先 {@link TreeFelling#fell} 砍掉田里各列地面以上的树（整棵连伸出田外的部分，掉落进库藏），再把整块田整平
+ *       （上方清空至地表、至多 {@value LandRules#CLEAR_HEIGHT} 格；下方向下补土至多 {@value LandRules#FILL_DEPTH} 格），
+ *       按 {@link FieldPlot} 铺土径、水与耕地，记账（作物未选，普通田），不播种：开垦 → 选作物 → 种植（Alex 定）。改地形
+ *       先过 {@link ModEvents#canGrief}。</li>
+ *   <li>⚠ {@link #reclaim} 除树以外清整不掉落任何方块，田上玩家搭的普通方块会被直接抹掉；有方块实体的区块选址时已拒。</li>
  *   <li>{@link #remove}：作物（熟不熟都算）按方块战利品表全收进库藏，耕地层的耕地（含黑土耕地）、水、土径换回泥土，撤这
  *       块田的强加载；腐泥冻土不返还。</li>
  *   <li>{@link #retype}：改蛊植田一次从库藏扣 {@link FieldPlot#farmland()} 个腐泥冻土（不够就不改），耕地层的耕地与被踩
  *       的泥土全换黑土耕地；改回普通田黑土换原版耕地、不返还。湿润度与作物都保留。</li>
  *   <li>⚠ 换耕地层与往空格播种都带 {@code UPDATE_KNOWN_SHAPE}：否则相邻作物重新校验存活，亮度不足 8 的直接掉落（同
  *       {@code RottenFrozenMudItem}）；刚整平切出坡体或刚清掉树冠的格子当刻光照还没重算（仍是 0），不带就会种一株弹一株。</li>
- *   <li>作物只认 {@link FarmRules#crops()}（小麦、胡萝卜、马铃薯、甜菜根、知心草），种子也只认对应的物品；只在标准田里清点
+ *   <li>作物只认 {@link FarmRules#crops()}（小麦、胡萝卜、马铃薯、甜菜根、知心草、蓝度草），种子也只认对应的物品；只在标准田里清点
  *       与收割。地狱疣要灵魂沙田，本阶段不做。</li>
  *   <li>{@link #harvest}：成熟作物按方块战利品表掉落，补种这块田的作物，从掉落里扣 1 份种子（没有就从库藏扣，库藏也没有
  *       就留空），其余进库藏；未选作物的田只收不种。每块田收割后再补空格：空耕地（被踩成泥土的先重新耕成原版耕地）种这块田
@@ -99,14 +101,17 @@ public final class FarmWork {
 
         for (ChunkPos chunk : plot.chunks()) level.getChunk(chunk.x, chunk.z);
         int[] grounds = new int[plot.size() * plot.size()];
+        List<BlockPos> columns = new ArrayList<>(grounds.length);
         int index = 0;
         for (int x = plot.minX(); x <= plot.maxX(); x++) {
             for (int z = plot.minZ(); z <= plot.maxZ(); z++) {
                 int ground = groundY(level, x, z);
                 if (ground == NO_GROUND) return null;
                 grounds[index++] = ground;
+                columns.add(new BlockPos(x, ground, z));
             }
         }
+        TreeFelling.fell(level, BlissfulStorage.of(data)::insert, columns);
         FieldPlot field = plot.atY(FieldPlot.layer(grounds));
         for (int x = field.minX(); x <= field.maxX(); x++) {
             for (int z = field.minZ(); z <= field.maxZ(); z++) {

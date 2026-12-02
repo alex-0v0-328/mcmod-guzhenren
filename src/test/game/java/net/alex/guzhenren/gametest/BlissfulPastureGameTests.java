@@ -42,6 +42,8 @@ public final class BlissfulPastureGameTests {
 
     private BlissfulPastureGameTests() {}
 
+    private static BlissfulLandData land() { return BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL); }
+
     private static PastureWork.Pasture pasture(GameTestHelper helper, int min, int max) {
         BlockPos low = helper.absolutePos(new BlockPos(min, 0, min));
         BlockPos high = helper.absolutePos(new BlockPos(max, 0, max));
@@ -62,7 +64,7 @@ public final class BlissfulPastureGameTests {
         level.setBlockAndUpdate(pool, Blocks.WATER.defaultBlockState());
         level.setBlockAndUpdate(wall, Blocks.STONE_BRICKS.defaultBlockState());
         level.setBlockAndUpdate(mound, Blocks.STONE.defaultBlockState());
-        PastureWork.Enclosed first = PastureWork.enclose(level, pasture, owner);
+        PastureWork.Enclosed first = PastureWork.enclose(level, land(), pasture, owner);
         helper.assertTrue(first != null, "the owner may enclose");
         helper.assertValueEqual(first.blocked(), 1, "only the water column is blocked");
         helper.assertTrue(level.getBlockState(wall).is(Blocks.STONE_BRICKS), "a player's block is kept");
@@ -81,7 +83,7 @@ public final class BlissfulPastureGameTests {
                 && corner.getValue(FenceBlock.SOUTH), "the north-west corner joins both of its sides");
 
         level.setBlockAndUpdate(pool, Blocks.AIR.defaultBlockState());
-        helper.assertValueEqual(PastureWork.enclose(level, pasture, owner), new PastureWork.Enclosed(1, 0),
+        helper.assertValueEqual(PastureWork.enclose(level, land(), pasture, owner), new PastureWork.Enclosed(1, 0),
                 "enclosing again fills only the gap");
         helper.succeed();
     }
@@ -107,7 +109,7 @@ public final class BlissfulPastureGameTests {
         for (int dy = 0; dy < 3; dy++) level.setBlock(cane.above(dy), Blocks.SUGAR_CANE.defaultBlockState(), quiet);
         level.setBlock(outside, Blocks.DANDELION.defaultBlockState(), quiet);
 
-        PastureWork.Enclosed done = PastureWork.enclose(level, pasture, owner);
+        PastureWork.Enclosed done = PastureWork.enclose(level, land(), pasture, owner);
         helper.assertTrue(done != null, "the owner may enclose");
         helper.assertValueEqual(done.blocked(), 0, "no plant blocks the line");
         for (BlockPos pos : List.of(flower, sapling, rose, cane)) {
@@ -127,7 +129,7 @@ public final class BlissfulPastureGameTests {
         ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-unfence-mock").onGround();
         PastureWork.Pasture pasture = pasture(helper, 1, 7);
         int fenceY = helper.absolutePos(BlockPos.ZERO).getY() + 1;
-        PastureWork.Enclosed done = PastureWork.enclose(level, pasture, owner);
+        PastureWork.Enclosed done = PastureWork.enclose(level, land(), pasture, owner);
         helper.assertTrue(done != null, "the pasture is enclosed");
         BlockPos extra = new BlockPos(pasture.maxX(), fenceY + 1, pasture.minZ() + 1);
         level.setBlockAndUpdate(extra, Blocks.SPRUCE_FENCE.defaultBlockState());

@@ -149,7 +149,7 @@ public final class HerdPart implements PanelSectionSource<HerdPart.Section> {
             if (reason != Siting.Reason.OK) return refused(reason);
 
             PastureWork.Pasture pasture = PastureWork.Pasture.at(chunkX, chunkZ);
-            PastureWork.Enclosed done = PastureWork.enclose(level, pasture, context.player());
+            PastureWork.Enclosed done = PastureWork.enclose(level, data, pasture, context.player());
             if (done == null) return LandNoticeEvent.text("grief_denied");
             HerdState.of(data).addPasture(new ChunkPos(chunkX, chunkZ));
             PastureSettings.of(data).forget(new ChunkPos(chunkX, chunkZ));
@@ -179,7 +179,7 @@ public final class HerdPart implements PanelSectionSource<HerdPart.Section> {
             if (PastureWork.unfence(level, from, context.player()) == null) {
                 return LandNoticeEvent.text("grief_denied");
             }
-            PastureWork.Enclosed done = PastureWork.enclose(level, to, context.player());
+            PastureWork.Enclosed done = PastureWork.enclose(level, data, to, context.player());
             if (done == null) return LandNoticeEvent.text("grief_denied");
             HerdState.of(data).setPasture(index, new ChunkPos(chunkX, chunkZ));
             PastureSettings.of(data).move(old, new ChunkPos(chunkX, chunkZ));

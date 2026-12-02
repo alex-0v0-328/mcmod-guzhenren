@@ -15,6 +15,8 @@ import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandData;
 import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandLookup;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandNoticeEvent;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandRules;
+import net.alex.guzhenren.gameplay.immortalaperture.state.TreeFelling;
+import net.alex.guzhenren.gameplay.immortalaperture.storage.BlissfulStorage;
 import net.alex.guzhenren.registry.entity.ModEntityTypeTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -51,8 +53,9 @@ import org.jetbrains.annotations.Nullable;
  *       只看实体坐标，不看栅栏。</li>
  *   <li>养殖的清点、托管、一键喂养与宰杀只看栏内（{@link #penned}）；总览页的动物数照旧数全福地。「挪生物上山」与活物
  *       标记用 {@link #penner}。</li>
- *   <li>{@link #enclose}：周界每列从真实地面（{@link LandRules#isPassable} 不算地面，花草、栅栏都跳过）上一格起叠橡木
- *       栅栏，叠到顶端比 8 邻列真实地面都高至少 1 格（邻列是流体按流体表面算）；不放门（Alex 定：门开着动物就走出去）。
+ *   <li>{@link #enclose}：先 {@link TreeFelling#fell} 砍掉方格内各列地面以上的树（整棵连伸出栏外的部分，掉落进库藏），
+ *       再在周界每列从真实地面（{@link LandRules#isPassable} 不算地面，花草、栅栏都跳过）上一格起叠橡木栅栏，叠到顶端
+ *       比 8 邻列真实地面都高至少 1 格（邻列是流体按流体表面算）；不放门（Alex 定：门开着动物就走出去）。
  *       已是栅栏或门的格子跳过，可替换方块、树叶、原木、植物（{@link LandRules#isPlant}）换掉，栅栏顶上连着的植物（甘蔗
  *       上段）清掉，其余方块（多半是玩家的）不动、该列就此计为挡住，流体列也计为挡住。放完再按四邻重算形状，栅栏才连得
  *       上。改地形先过 {@link ModEvents#canGrief}；再圈一次只补缺的。</li>
@@ -182,11 +185,19 @@ public final class PastureWork {
     //endregion
 
     //region Fence [圈地与拆栅栏]
-    public static @Nullable Enclosed enclose(@NotNull ServerLevel level, @NotNull Pasture pasture,
-                                             @NotNull ServerPlayer owner) {
+    public static @Nullable Enclosed enclose(@NotNull ServerLevel level, @NotNull BlissfulLandData data,
+                                             @NotNull Pasture pasture, @NotNull ServerPlayer owner) {
         if (!ModEvents.canGrief(level, owner)) return null;
 
         for (ChunkPos chunk : pasture.chunks()) level.getChunk(chunk.x, chunk.z);
+        List<BlockPos> columns = new ArrayList<>();
+        for (int x = pasture.minX(); x <= pasture.maxX(); x++) {
+            for (int z = pasture.minZ(); z <= pasture.maxZ(); z++) {
+                int ground = groundY(level, x, z, false);
+                if (ground != NO_GROUND) columns.add(new BlockPos(x, ground, z));
+            }
+        }
+        TreeFelling.fell(level, BlissfulStorage.of(data)::insert, columns);
         List<BlockPos> placed = new ArrayList<>();
         int blocked = 0;
         for (BlockPos column : pasture.ring()) {
