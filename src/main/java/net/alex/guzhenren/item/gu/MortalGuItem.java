@@ -71,6 +71,7 @@ import org.jetbrains.annotations.Nullable;
 public abstract class MortalGuItem extends GuItem {
 
     public static final int REFINE_DONE_COOLDOWN_TICKS = 2 * Ticks.SECOND;
+    public static final int CONSUMED_COOLDOWN_TICKS = Ticks.HALF_SECOND;
     public static final int USE_FAST_TICKS = Ticks.SECOND / 4;
     public static final int USE_SAME_TICKS = Ticks.HALF_SECOND;
     public static final int USE_SLOW_TICKS = Ticks.SECOND;

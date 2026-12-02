@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 即时一次性消耗凡蛊宿主：继承 {@link MortalGuItem}，右键单击一步完成炼化与催动并消耗物品栈，自身不维护任何物品栈状态。
  * <ul>
- *   <li>{@link #useDurationTicks} 恒为 0，催动后施加 {@link #REFINE_DONE_COOLDOWN_TICKS}（2 秒）冷却；{@link #checkUse}
+ *   <li>{@link #useDurationTicks} 恒为 0，催动后施加 {@link #CONSUMED_COOLDOWN_TICKS}（0.5 秒）冷却；{@link #checkUse}
  *       先按 {@link #getRefineCost} 校验真元门槛，通过后再依次校验行为列表；{@link #performUse} 一次性扣除炼化真元、执
  *       行全部行为并消耗 1 只蛊虫（希望蛊[Hope Gu]因需启动持续开窍[Awakening]仪式而直接继承 {@link MortalGuItem}，不走
  *       本类）。原地催动（功倍驱动）的 {@link #checkInPlaceUse} 同样先校验真元门槛，但创造模式放行。</li>
@@ -57,7 +57,7 @@ public class OneShotGuItem extends MortalGuItem {
     protected final int useDurationTicks(Player player, ItemStack stack) { return 0; }
 
     @Override
-    protected int getCooldownTicks(ItemStack stack) { return REFINE_DONE_COOLDOWN_TICKS; }
+    protected int getCooldownTicks(ItemStack stack) { return CONSUMED_COOLDOWN_TICKS; }
 
     @Override
     public long getUseEssence() { return getRefineCost(); }

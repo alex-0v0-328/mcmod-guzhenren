@@ -309,7 +309,7 @@ public final class ModItems {
                 .effect(EffectCarrier.BODY)
                 .refine(refineEssence(rank))
                 .costPerUse(0)
-                .cooldown(Ticks.SECOND),
+                .cooldown(MortalGuItem.CONSUMED_COOLDOWN_TICKS),
                 new WatchBehavior(form, 5 * Ticks.MINUTE));
     }
 
@@ -494,7 +494,7 @@ public final class ModItems {
                 .effect(EffectCarrier.APERTURE)
                 .refine(refineEssence(rank))
                 .costPerUse(0)
-                .cooldown(Ticks.SECOND),
+                .cooldown(MortalGuItem.CONSUMED_COOLDOWN_TICKS),
                 new PetrifyBehavior());
     }
     //endregion
@@ -773,7 +773,7 @@ public final class ModItems {
                 .hungerBar(hungerBar, 1)
                 .hungerPerUse(0)
                 .feed(ModItemTags.CASUAL_FEED, 1)
-                .cooldown(Ticks.SECOND),
+                .cooldown(MortalGuItem.CONSUMED_COOLDOWN_TICKS),
                 new ThoughtBehavior(ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 0,
                         CasualGuEffect.DURATION_TICKS));
     }
@@ -787,7 +787,7 @@ public final class ModItems {
                 .hungerBar(hungerBar, 1)
                 .hungerPerUse(0)
                 .feed(ModItemTags.MALICIOUS_THOUGHT_FEED, 1)
-                .cooldown(Ticks.SECOND),
+                .cooldown(MortalGuItem.CONSUMED_COOLDOWN_TICKS),
                 new ThoughtBurstBehavior(thoughts, ThoughtTag.EVIL),
                 new ThoughtBehavior(ModPathEffectTypes.MALICIOUS_THOUGHT, ModEffects.MALICIOUS_THOUGHT_GU, -1,
                         MaliciousThoughtGuEffect.DURATION_TICKS));
