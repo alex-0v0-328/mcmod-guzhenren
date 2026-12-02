@@ -417,6 +417,16 @@ class WindowsToolTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 3, 'the command ran without the lock')
         self.assertIn('4242', result.stderr)
 
+    def test_bare_wrapper_resolves_to_the_working_directory_then_this_checkout(self):
+        own = str(env.REPOSITORY_ROOT / 'gradlew.bat')
+        self.assertEqual(env.resolve_wrapper(['gradlew.bat', 'build'], self.root), [own, 'build'])
+        self.assertEqual(env.resolve_wrapper(['GRADLEW', 'build'], self.root), [own, 'build'])
+        (self.root / 'gradlew.bat').write_text('@exit /b 0\r\n')
+        local = str(self.root / 'gradlew.bat')
+        self.assertEqual(env.resolve_wrapper(['gradlew', '-q'], self.root), [local, '-q'])
+        self.assertEqual(env.resolve_wrapper(['.\\gradlew.bat'], self.root), ['.\\gradlew.bat'])
+        self.assertEqual(env.resolve_wrapper(['git', 'status'], self.root), ['git', 'status'])
+
     def test_interruption_cleans_owned_process_before_releasing_lock(self):
         self.assertTrue(hasattr(env.Process, '__exit__'), 'owned processes need exception-safe cleanup')
         log = env.Log('interrupt', self.root)

@@ -809,6 +809,17 @@ def junit_totals(results_dir):
     return totals
 
 
+def resolve_wrapper(command, cwd=None):
+    """The command with a bare gradlew or gradlew.bat replaced by a wrapper path: the working directory's, else this
+    checkout's. Agent shells set NoDefaultCurrentDirectoryInExePath, so CreateProcess skips the working directory."""
+    if not command or command[0].casefold() not in ('gradlew', 'gradlew.bat'):
+        return list(command)
+    for folder in (Path(cwd or os.getcwd()), REPOSITORY_ROOT):
+        if (folder / 'gradlew.bat').is_file():
+            return [str(folder / 'gradlew.bat'), *command[1:]]
+    return list(command)
+
+
 def main(argv=None):
     """Runs a hand-started command (a manual Gradle build) under the shared Gradle lock; returns its exit code."""
     parser = argparse.ArgumentParser(description='Run a command under the shared Gradle lock, queueing up to '
@@ -819,7 +830,7 @@ def main(argv=None):
         parser.error('a command is required')
     require_windows()
     with Lock(wait=LOCK_WAIT):
-        return subprocess.call(args.command)
+        return subprocess.call(resolve_wrapper(args.command))
 
 
 if __name__ == '__main__':
