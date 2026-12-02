@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 import port_terrain as port
@@ -49,7 +50,8 @@ class PortTest(unittest.TestCase):
               {'type': 'tectonic:config_constant', 'key': 'ocean_offset'})
         write(tectonic / 'data', 'tectonic/worldgen/density_function/noise/erosion.json', {'type': 'minecraft:add'})
         write(tectonic / 'data', 'tectonic/worldgen/density_function/temperature.json', {
-            'type': 'minecraft:flat_cache', 'argument': {'type': 'minecraft:shifted_noise', 'noise': 'minecraft:temperature'}})
+            'type': 'minecraft:flat_cache',
+            'argument': {'type': 'minecraft:shifted_noise', 'noise': 'minecraft:temperature'}})
         write(tectonic / 'data', 'tectonic/lithostitched/worldgen_modifier/lanterns.json', {
             'predicate': {'type': 'tectonic:config', 'key': 'river_lanterns'}, 'type': 'lithostitched:add_features',
             'biomes': '#minecraft:is_overworld', 'features': 'tectonic:lanterns', 'step': 'vegetal_decoration'})
@@ -63,11 +65,35 @@ class PortTest(unittest.TestCase):
         write(tectonic / 'overlay.terratonic/data', 'minecraft/worldgen/noise_settings/overworld.json', {
             'surface_rule': {'old': True}, 'noise_router': {
                 'continents': 'tectonic:__constants/ocean_offset', 'erosion': 'tectonic:noise/erosion',
-                'temperature': 'tectonic:temperature', 'preliminary_surface_level': 'minecraft:gone'}})
+                'temperature': 'tectonic:temperature', 'final_density': 'tectonic:caves',
+                'preliminary_surface_level': 'minecraft:gone'}})
         write(terralith, 'minecraft/worldgen/noise/temperature.json', {'firstOctave': -9})
         lang = self.assets / port.TERRALITH / '_extracted/assets/terralith/lang/zh_cn.json'
         write(lang.parent, 'zh_cn.json', {'biome.terralith.dunes': '沙丘'})
-        port.port(self.assets, self.out)
+        write(terralith, 'terralith/worldgen/placed_feature/sakura/birch.json',
+              {'feature': 'terralith:sakura/birch', 'placement': [{'type': 'minecraft:count'}]})
+        write(terralith, 'terralith/worldgen/biome/sakura.json', {'features': [['terralith:sakura/birch']]})
+        write(terralith, 'minecraft/tags/block/nylium.json', {'values': ['moss_block', 'terralith:gone']})
+        write(terralith, 'minecraft/wolf_variant/ashen.json', {'biomes': '#c:has_wolf_variant/ashen'})
+        write(tectonic / 'data', 'minecraft/worldgen/noise/badlands_surface.json', {'firstOctave': -7})
+        write(terralith, 'minecraft/worldgen/noise/spaghetti_2d_thickness.json', {'firstOctave': -11})
+        write(tectonic / 'data', 'tectonic/worldgen/density_function/caves.json',
+              {'type': 'minecraft:add', 'argument1': 'minecraft:overworld/caves/spaghetti_2d',
+               'argument2': 'tectonic:temperature'})
+        overworld = read(terralith, 'minecraft/dimension/overworld.json')
+        overworld['generator']['biome_source']['biomes'] += [{'biome': 'minecraft:ocean', 'parameters': {}},
+                                                              {'biome': 'minecraft:river', 'parameters': {}},
+                                                              {'biome': 'terralith:sakura', 'parameters': {}}]
+        write(terralith, 'minecraft/dimension/overworld.json', overworld)
+        self.jar = base / 'vanilla.jar'
+        with zipfile.ZipFile(self.jar, 'w') as jar:
+            jar.writestr('data/minecraft/worldgen/density_function/overworld/caves/spaghetti_2d.json',
+                         json.dumps({'type': 'minecraft:noise', 'noise': 'minecraft:spaghetti_2d_thickness'}))
+            jar.writestr('data/minecraft/worldgen/density_function/y.json', json.dumps({'type': 'minecraft:y'}))
+            jar.writestr('data/minecraft/worldgen/biome/ocean.json',
+                         json.dumps({'features': [['minecraft:disk_sand']]}))
+            jar.writestr('data/minecraft/worldgen/biome/river.json', json.dumps({'features': [['minecraft:kelp']]}))
+        port.port(self.assets, self.out, self.jar)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -78,7 +104,7 @@ class PortTest(unittest.TestCase):
         self.assertEqual('minecraft:overworld', overworld['type'])
         self.assertEqual('guworld:terrain', overworld['generator']['settings'])
         self.assertNotIn('neoforge:conditions', overworld)
-        self.assertEqual(['guworld:dunes', 'minecraft:plains'],
+        self.assertEqual(['guworld:dunes', 'minecraft:plains', 'minecraft:ocean', 'minecraft:river', 'guworld:sakura'],
                          [row['biome'] for row in overworld['generator']['biome_source']['biomes']])
         self.assertEqual('minecraft:nether', preset['minecraft:the_nether']['generator']['settings'])
         self.assertFalse((self.out / 'data/minecraft/dimension').exists())
@@ -93,7 +119,8 @@ class PortTest(unittest.TestCase):
         self.assertEqual([['guworld:disk_sand', 'guworld:dunes/rock']],
                          read(self.out, 'data/guworld/worldgen/biome/dunes.json')['features'])
         self.assertEqual(['guworld:canyon'], read(self.out, 'data/guworld/worldgen/biome/dunes.json')['carvers'])
-        self.assertEqual([['guworld:disk_sand']], read(self.out, 'data/minecraft/worldgen/biome/plains.json')['features'])
+        self.assertEqual([['guworld:disk_sand']],
+                         read(self.out, 'data/minecraft/worldgen/biome/plains.json')['features'])
         self.assertEqual('minecraft:disk_sand',
                          read(self.out, 'data/guworld/worldgen/placed_feature/disk_sand.json')['feature'])
         self.assertEqual('minecraft:forest_rock',
@@ -121,6 +148,23 @@ class PortTest(unittest.TestCase):
         self.assertEqual({'type': 'guworld:sample_density', 'density_function': 'guworld:noise/erosion',
                           'min_inclusive': 1, 'max_inclusive': 1}, placement[0])
         self.assertEqual('guworld:noise_slope', placement[1]['type'])
+
+    def test_vanilla_gaps_are_filled_from_the_data_jar(self):
+        caves = read(self.out, 'data/guworld/worldgen/density_function/caves.json')['argument']
+        self.assertEqual('guworld:overworld/caves/spaghetti_2d', caves['argument1'])
+        self.assertEqual('guworld:spaghetti_2d_thickness', read(
+            self.out, 'data/guworld/worldgen/density_function/overworld/caves/spaghetti_2d.json')['argument']['noise'])
+        self.assertFalse((self.out / 'data/guworld/worldgen/density_function/y.json').exists())
+        self.assertEqual([['guworld:disk_sand']],
+                         read(self.out, 'data/minecraft/worldgen/biome/ocean.json')['features'])
+        self.assertFalse((self.out / 'data/minecraft/worldgen/biome/river.json').exists())
+
+    def test_read_by_id_noises_tags_variants_and_biome_filters(self):
+        self.assertEqual({'firstOctave': -7}, read(self.out, 'data/minecraft/worldgen/noise/badlands_surface.json'))
+        self.assertEqual(['moss_block'], read(self.out, 'data/minecraft/tags/block/nylium.json')['values'])
+        self.assertTrue((self.out / 'data/minecraft/wolf_variant/ashen.json').exists())
+        self.assertEqual({'type': 'minecraft:biome'},
+                         read(self.out, 'data/guworld/worldgen/placed_feature/sakura/birch.json')['placement'][-1])
 
     def test_names_come_from_terralith_chinese(self):
         names = self.out.parent / 'names.json'

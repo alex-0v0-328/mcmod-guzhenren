@@ -1,6 +1,6 @@
 """Port the Tectonic and Terralith world generation data into Gu World, renamed to the guworld namespace.
 
-    python -B tools/port_terrain.py [--assets DIR] [--guworld DIR]
+    python -B tools/port_terrain.py [--assets DIR] [--guworld DIR] [--vanilla JAR]
 
 Reads the extracted mods under ../Assets/RE-mods/terrain (read only, never executed) and rewrites Gu World's
 src/ported/resources from scratch, so an upstream upgrade is: extract the new jars, bump the folder names below, rerun.
@@ -27,7 +27,13 @@ Renaming, so no terralith: or tectonic: id is left:
     minecraft:X placed/configured features, carvers -> guworld:X, rewritten only where a biome lists them and where a
                                                      placed feature names its configured feature (elsewhere the same
                                                      string can be a feature type)
-    minecraft:X biomes, minecraft: and c: tags stay where they are (中州 overrides)
+    minecraft:X biomes, minecraft: and c: tags, wolf variants stay where they are (中州 overrides), and so do the
+    two badlands noises Tectonic overrides (badlands_pillar_roof, badlands_surface): vanilla SurfaceSystem reads them
+    by id, so they are global overrides as in the real pack
+Vanilla's own data (the Minecraft data jar, --vanilla) fills two gaps the renaming would leave: vanilla density
+functions that read an overridden function or noise become guworld: copies, and vanilla biomes of the overworld that
+list an overridden feature or carver are written back with those renamed (see pull_vanilla). Four Terralith placed
+features get the biome filter they lack (BIOME_FILTERED); every minecraft: block tag Terralith adds to is kept.
 Terralith's overworld dimension becomes the overworld of the default world preset (minecraft:normal) instead: a
 datapack dimension would beat every preset (WorldDimensions.bake), so superflat, amplified and large biomes keep
 their vanilla overworld.
@@ -42,6 +48,7 @@ import argparse
 import json
 import shutil
 import sys
+import zipfile
 from collections import deque
 from pathlib import Path
 
@@ -54,10 +61,17 @@ NS = 'guworld'
 MODIFIERS = 'lithostitched/worldgen_modifier'
 REGISTRIES = ('dimension', 'worldgen/biome', 'worldgen/configured_carver', 'worldgen/configured_feature',
               'worldgen/density_function', 'worldgen/noise', 'worldgen/noise_settings', 'worldgen/placed_feature',
-              'tags/block', 'tags/worldgen/biome', MODIFIERS)
+              'tags/block', 'tags/worldgen/biome', 'wolf_variant', MODIFIERS)
 # Overridden vanilla entries whose id string also names a feature or carver type, so they are renamed by field only.
 FIELD_RENAMED = ('worldgen/configured_carver', 'worldgen/configured_feature', 'worldgen/placed_feature')
-KEPT_VANILLA = ('dimension', 'worldgen/biome', 'tags/block', 'tags/worldgen/biome')
+KEPT_VANILLA = ('dimension', 'worldgen/biome', 'tags/block', 'tags/worldgen/biome', 'wolf_variant')
+VANILLA_REGISTRIES = ('worldgen/biome', 'worldgen/density_function', 'worldgen/noise')
+# Overridden vanilla noises that vanilla code reads by id (SurfaceSystem): renamed they would do nothing, so they stay.
+READ_BY_ID = {('minecraft', 'worldgen/noise', 'badlands_pillar_roof'),
+              ('minecraft', 'worldgen/noise', 'badlands_surface')}
+# Placed features Terralith lists in biomes without the trailing biome filter, so they spill over biome edges.
+BIOME_FILTERED = {('terralith', 'worldgen/placed_feature', path) for path in
+                  ('sakura/birch', 'sakura/birch_sparse', 'volcano/crater_fixer', 'desert/spires/calcite_tip')}
 TYPES = {'tectonic:config_constant': 'knob', 'tectonic:config_noise': 'knob_noise',
          'tectonic:config_clamp': 'knob_clamp', 'tectonic:invert': 'invert',
          'lithostitched:noise_slope': 'noise_slope'}
@@ -85,13 +99,58 @@ def layers(assets: Path) -> list[Path]:
     return [assets / TERRALITH / '_extracted/data', tectonic / 'data', tectonic / 'overlay.terratonic/data']
 
 
-def load(roots: list[Path]) -> dict[Key, object]:
+def load(roots: list[Path], vanilla: Path | None = None) -> dict[Key, object]:
     """Every kept JSON file of the stacked layers, keyed by (namespace, registry, path); later layers win, except the
     noise settings' surface rule: terratonic's copy is an older Terralith's (icy_spires, no deep_warm_ocean), so the
-    surface rule comes from Terralith itself and the rest of the settings (the noise router) from Tectonic."""
+    surface rule comes from Terralith itself and the rest of the settings (the noise router) from Tectonic. With the
+    vanilla data jar, the vanilla entries the renaming reaches join in (see pull_vanilla)."""
     entries = stack(roots)
     entries[SETTINGS]['surface_rule'] = stack(roots[:1])[SETTINGS]['surface_rule']
+    if vanilla is not None:
+        pull_vanilla(entries, read_vanilla(vanilla))
     return entries
+
+
+def read_vanilla(jar: Path) -> dict[Key, object]:
+    """Minecraft's own biome, density function and noise JSON from its data jar (moddev's client-extra jar)."""
+    entries: dict[Key, object] = {}
+    with zipfile.ZipFile(jar) as archive:
+        for name in archive.namelist():
+            for registry in VANILLA_REGISTRIES:
+                prefix = f'data/minecraft/{registry}/'
+                if name.startswith(prefix) and name.endswith('.json'):
+                    entries[('minecraft', registry, name[len(prefix):-len('.json')])] = \
+                        json.loads(archive.read(name).decode('utf-8'))
+    return entries
+
+
+def pull_vanilla(entries: dict[Key, object], vanilla: dict[Key, object]) -> None:
+    """Adds the vanilla entries the renaming would otherwise cut off: every vanilla density function that reads an
+    overridden density function or noise, directly or through another such function (it becomes a guworld: copy, so
+    it reads the override, as in the real pack), and every vanilla biome the overworld lists that names an overridden
+    placed feature or carver (written back as a minecraft: biome with those renamed, like Terralith's own)."""
+    overridden = {f'minecraft:{key[2]}' for key in entries if key[0] == 'minecraft' and key not in READ_BY_ID
+                  and key[1] in ('worldgen/density_function', 'worldgen/noise')}
+    functions = {key: value for key, value in vanilla.items() if key[1] == 'worldgen/density_function'
+                 and key not in entries}
+    tainted: set[Key] = set()
+    while True:
+        found = {key for key, value in functions.items() if key not in tainted
+                 and any(text in overridden for text in strings(value))}
+        if not found:
+            break
+        tainted |= found
+        overridden |= {f'minecraft:{key[2]}' for key in found}
+    for key in tainted:
+        entries[key] = functions[key]
+    renamed_features = {f'minecraft:{key[2]}' for key in entries if key[0] == 'minecraft'
+                        and key[1] in ('worldgen/placed_feature', 'worldgen/configured_carver')}
+    table = entries[('minecraft', 'dimension', 'overworld')]['generator']['biome_source']['biomes']
+    for biome in {row['biome'] for row in table if row['biome'].startswith('minecraft:')}:
+        key = ('minecraft', 'worldgen/biome', biome.split(':', 1)[1])
+        if key not in entries and key in vanilla \
+                and any(item in renamed_features for item, _ in listed(key, vanilla[key])):
+            entries[key] = vanilla[key]
 
 
 def stack(roots: list[Path]) -> dict[Key, object]:
@@ -111,6 +170,8 @@ def renamed(key: Key) -> Key:
     namespace, registry, path = key
     if key == SETTINGS:
         return NS, registry, 'terrain'
+    if key in READ_BY_ID:
+        return key
     if namespace in ('terralith', 'tectonic') or namespace == 'minecraft' and registry not in KEPT_VANILLA:
         return NS, registry, path
     return key
@@ -175,7 +236,10 @@ def reach(entries: dict[Key, object]) -> set[Key]:
         if key[1].startswith('tags/'):
             by_id.setdefault(f'#{key[0]}:{key[2]}', []).append(key)
     roots = [('minecraft', 'dimension', 'overworld')] + [k for k in entries if k[1] == 'tags/worldgen/biome'
-                                                          and k[0] in ('minecraft', 'c')]         + [k for k in entries if k[1] == MODIFIERS and is_added(entries[k])]
+                                                          and k[0] in ('minecraft', 'c')] \
+        + [k for k in entries if k[1] == MODIFIERS and is_added(entries[k])] \
+        + [k for k in entries if k[0] == 'minecraft' and k[1] in ('tags/block', 'wolf_variant')] \
+        + [k for k in READ_BY_ID if k in entries]
     seen = set(roots)
     pending = deque(roots)
     while pending:
@@ -195,7 +259,8 @@ def reach(entries: dict[Key, object]) -> set[Key]:
 def is_added(modifier) -> bool:
     """Whether a Lithostitched worldgen modifier adds features under Tectonic's default config."""
     predicate = modifier.get('predicate')
-    return modifier.get('type') == 'lithostitched:add_features'         and (predicate is None or TESTS[predicate['key']])
+    return modifier.get('type') == 'lithostitched:add_features' and (predicate is None
+                                                                     or TESTS[predicate['key']])
 
 
 def biome_modifier(modifier):
@@ -269,8 +334,8 @@ def trim_tag(value, existing: set[str]):
     kept = []
     for entry in value.get('values', []):
         name = entry['id'] if isinstance(entry, dict) else entry
-        if name.startswith('minecraft:') or name.startswith('#minecraft:') or name.startswith('#c:') \
-                or name in existing:
+        if ':' not in name or name.startswith('minecraft:') or name.startswith('#minecraft:') \
+                or name.startswith('#c:') or name in existing:
             kept.append(entry)
     return {'replace': value.get('replace', False), 'values': kept}
 
@@ -286,8 +351,8 @@ def clear(out: Path) -> None:
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def port(assets: Path, out: Path) -> dict[str, int]:
-    entries = load(layers(assets))
+def port(assets: Path, out: Path, vanilla: Path | None = None) -> dict[str, int]:
+    entries = load(layers(assets), vanilla)
     everywhere, by_field = plan(entries)
     kept = reach(entries)
     existing = set()
@@ -303,6 +368,8 @@ def port(assets: Path, out: Path) -> dict[str, int]:
             value = trim_tag(value, existing)
             if not value['values']:
                 continue
+        if key in BIOME_FILTERED and {'type': 'minecraft:biome'} not in value['placement']:
+            value['placement'].append({'type': 'minecraft:biome'})
         if key[1] == 'worldgen/density_function' and isinstance(value, dict):
             value = {'type': f'{NS}:shared', 'argument': column_cached(value, key[2] in COLUMNS)}
         namespace, registry, path = renamed(key)
@@ -333,8 +400,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--assets', type=Path, default=ROOT.parent / 'Assets/RE-mods/terrain')
     parser.add_argument('--guworld', type=Path, default=ROOT.parent / 'mcmod-guworld')
+    parser.add_argument('--vanilla', type=Path, help='Minecraft data jar (default: moddev client-extra in Gu World)')
     args = parser.parse_args(argv)
-    counts = port(args.assets, args.guworld / OUT)
+    vanilla = args.vanilla or next(iter(sorted((args.guworld / 'build/moddev/artifacts').glob(
+        '*-client-extra-aka-minecraft-resources.jar'))), None)
+    if vanilla is None or not vanilla.exists():
+        sys.exit('no Minecraft data jar: build Gu World once (gradlew.bat build) or pass --vanilla')
+    counts = port(args.assets, args.guworld / OUT, vanilla)
     biomes = args.guworld / OUT / 'data' / NS / 'worldgen/biome'
     write_names(args.assets, [f.relative_to(biomes).with_suffix('').as_posix() for f in biomes.rglob('*.json')],
                 args.guworld / NAMES)
