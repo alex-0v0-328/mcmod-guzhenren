@@ -18,7 +18,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestApertures.awakenedMortal;
 
 /**
- * 本命蛊可丢弃：Q 键与容器界面外拖出都让它落地，落地后仍是主人的现任本命蛊且永不自然消失。
+ * 本命蛊可丢弃：Q 键与容器界面外拖出都让它落地，落地后仍是主人的现任本命蛊且永不自然消失。只数本测试玩家的本命蛊：相邻
+ * 测试的掉落物可能落进范围。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -63,7 +64,8 @@ public final class VitalGuTossGameTests {
 
     private static void assertDroppedVital(GameTestHelper helper, ServerPlayer player) {
         List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
-                player.getBoundingBox().inflate(4.0D), drop -> drop.getItem().is(ModItems.LIQUOR_WORM_1.get()));
+                player.getBoundingBox().inflate(4.0D), drop -> drop.getItem().is(ModItems.LIQUOR_WORM_1.get())
+                        && VitalGuState.isCurrentVital(drop.getItem(), player));
         helper.assertValueEqual(drops.size(), 1, "dropped vital gu");
         ItemEntity drop = drops.getFirst();
         helper.assertTrue(VitalGuState.isCurrentVital(drop.getItem(), player), "the dropped gu lost its vital binding");
