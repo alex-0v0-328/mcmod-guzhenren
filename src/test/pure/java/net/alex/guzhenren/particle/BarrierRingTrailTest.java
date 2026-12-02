@@ -56,9 +56,10 @@ class BarrierRingTrailTest {
     }
 
     @Test
-    @DisplayName("then one ring every 16 blocks while the flight stays fast")
-    void fastFlightFormsARingEverySixteenBlocks() {
-        List<BarrierRingTrail.Ring> rings = new Flight().fly(FULL, 200).rings;
+    @DisplayName("then one ring every 64 blocks while the flight stays fast")
+    void fastFlightFormsARingEverySixtyFourBlocks() {
+        assertEquals(64.0D, BarrierRingTrail.SPACING, EPS);
+        List<BarrierRingTrail.Ring> rings = new Flight().fly(FULL, 400).rings;
         assertTrue(rings.size() > 10, "rings: " + rings.size());
         for (int i = 1; i < rings.size(); i++) {
             assertEquals(BarrierRingTrail.SPACING, rings.get(i).center().x - rings.get(i - 1).center().x, EPS);

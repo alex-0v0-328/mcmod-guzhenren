@@ -12,8 +12,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li>刚进入二段飞行时已有入场音爆环，因此在最初 {@link #QUIET_TICKS} 刻内保持静默；静默期结束后，只要平滑速度达到
  *       {@link #BARRIER_SPEED}（创造模式满速普通飞行 {@link SecondStageCruise#PLAIN_FLIGHT_SPEED} 的 3 倍），由于
  *       {@link #start} 初始自带满间距 {@link #SPACING}，会立即触发首个音障环。</li>
- *   <li>之后每实际三维移动 {@link #SPACING} 格经 {@link RingTrailSpacing} 铺设一环（6 倍飞行速度下约每 5 刻 1 环、每秒
- *       4 环），低于音障速度时既不成环也不累计距离。</li>
+ *   <li>之后每实际三维移动 {@link #SPACING} 格经 {@link RingTrailSpacing} 铺设一环（6 倍飞行速度下约每 20 刻 1 环、每秒
+ *       1 环），低于音障速度时既不成环也不累计距离。</li>
  *   <li>每刻位移经 {@link #SMOOTHING} 系数做指数平滑，以抵消服务端按网络包到达顺序处理移动时偶发的一刻两次移动包抖
  *       动。</li>
  *   <li>每次生成的 {@link Ring} 位于轨迹点前缘 {@link #HEAD_LEAD} 格（由发射器抬高至身体中部）并面朝前进方向，使飞行者
@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 record BarrierRingTrail(Vec3 lastPos, double carry, double speed, int age) {
 
     static final int QUIET_TICKS = 40;
-    static final double SPACING = 16.0D;
+    static final double SPACING = 64.0D;
     static final double BARRIER_SPEED = SecondStageCruise.BARRIER_SPEED;
     static final double HEAD_LEAD = 1.0D;
     static final double TELEPORT_DISTANCE = 16.0D;

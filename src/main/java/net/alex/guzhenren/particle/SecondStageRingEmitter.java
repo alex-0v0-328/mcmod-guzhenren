@@ -22,8 +22,8 @@ import net.minecraft.world.phys.Vec3;
  *       {@link #BOOM_BEHIND} 格生成一枚面向视线的 {@code sonic_boom_ring}，以 {@link #BOOM_VOLUME} 音量播放约 32 格可
  *       闻的监守者音爆声，并初始化 {@link BarrierRingTrail}。</li>
  *   <li>{@link #tick} 由 {@link SecondStageRingEvents} 在玩家刻末尾调用：在 {@link SecondStageService#isActive} 期间推
- *       进轨迹并沿身体中部发射 {@code barrier_ring}（前 2 秒静默，之后达到 3 倍普通飞行速度时约每 16 格 1 环、满速约每
- *       秒 4 环且每个粒子存活 15 刻并扩散至 4 倍后淡出）；若因切换维度导致轨迹缺失但仍处于飞行态，则就地重建轨迹并重新
+ *       进轨迹并沿身体中部发射 {@code barrier_ring}（前 2 秒静默，之后达到 3 倍普通飞行速度时约每 64 格 1 环、满速约每
+ *       秒 1 环且每个粒子存活 15 刻并扩散至 4 倍后淡出）；若因切换维度导致轨迹缺失但仍处于飞行态，则就地重建轨迹并重新
  *       静默。</li>
  *   <li>{@link #crash} 响应服务端 {@link SecondStageCrashEvent}：在身体中部沿航向前方 {@link #CRASH_AHEAD} 格贴近撞击面
  *       生成三维朝向航向的 {@code sonic_boom_ring}（垂直俯冲或爬升时由 {@code RingGeometry#getFacing} 处理法线使环面贴
