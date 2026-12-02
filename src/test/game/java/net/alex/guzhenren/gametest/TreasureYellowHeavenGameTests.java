@@ -3,7 +3,6 @@ package net.alex.guzhenren.gametest;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
 import net.alex.guzhenren.Guzhenren;
-import net.alex.guzhenren.core.TossedItems;
 import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.gameplay.dimension.DimensionReturnData;
 import net.alex.guzhenren.gameplay.dimension.DimensionTravelService;
@@ -21,7 +20,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -293,33 +291,6 @@ public final class TreasureYellowHeavenGameTests {
         var pig = helper.spawn(EntityType.PIG, CENTER_POS);
         helper.assertTrue(TreasureYellowHeavenGuard.isSoulTrader(trader), "a soul trader is not exempt");
         helper.assertTrue(!TreasureYellowHeavenGuard.isSoulTrader(pig), "a pig is exempt");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void cancelledTossStowsWhatFitsAndFloatsTheRest(GameTestHelper helper) {
-        ServerPlayer player = survivalMock(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(4.5D, 2.5D, 4.5D)));
-        Inventory bag = player.getInventory();
-        bag.setItem(0, new ItemStack(Items.DIRT, 62));
-        for (int slot = 1; slot < Inventory.INVENTORY_SIZE; slot++) bag.setItem(slot, new ItemStack(Items.STONE, 64));
-
-        ItemEntity overflow = new ItemEntity(helper.getLevel(), player.getX(), player.getY(), player.getZ(),
-                new ItemStack(Items.DIRT, 5));
-        overflow.setDeltaMovement(new Vec3(0.2D, 0.2D, 0.2D));
-        helper.assertTrue(!TossedItems.stow(player, overflow),
-                "a toss that does not fit was reported as stowed");
-        helper.assertValueEqual(bag.countItem(Items.DIRT), 64, "the fitting part was not stowed");
-        helper.assertValueEqual(overflow.getItem().getCount(), 3, "the floating remainder");
-        helper.assertTrue(overflow.isNoGravity(), "the remainder falls into the void");
-        helper.assertTrue(overflow.getDeltaMovement().lengthSqr() == 0.0D, "the remainder keeps drifting");
-
-        bag.setItem(1, ItemStack.EMPTY);
-        ItemEntity fits = new ItemEntity(helper.getLevel(), player.getX(), player.getY(), player.getZ(),
-                new ItemStack(Items.DIAMOND, 5));
-        helper.assertTrue(TossedItems.stow(player, fits), "a fitting toss was not stowed");
-        helper.assertValueEqual(bag.countItem(Items.DIAMOND), 5, "the stowed diamonds");
-
         helper.succeed();
     }
 

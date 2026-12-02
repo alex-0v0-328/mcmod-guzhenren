@@ -27,7 +27,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.jetbrains.annotations.NotNull;
@@ -62,9 +61,7 @@ import org.jetbrains.annotations.Nullable;
  *       开窍玩家。</li>
  *   <li>所有成功催动均以 {@link #spend} 收尾：设置冷却、扣减物品栈后在事件总线发布 {@link GuUsedEvent}，作为监听凡蛊催
  *       动的唯一公共接缝；催动蓄力时长按持有者与蛊虫的转数差分为三档（{@link #useChargeByGap}），与小阶段无关。</li>
- *   <li>⚠ 本命蛊绑定状态存于物品栈组件并仅通过 {@link VitalGuState} 读写，本类负责渲染本命前缀名称、附魔光效并拦截丢
- *       弃；当 {@link #onDroppedByPlayer} 拦截 Q 键丢弃时，由于客户端已先行清空快捷栏槽位，服务端必须将该槽位的远端同步
- *       快照置空以强制下一帧重发原物品。</li>
+ *   <li>本命蛊绑定状态存于物品栈组件并仅通过 {@link VitalGuState} 读写，本类只负责渲染本命前缀名称与附魔光效。</li>
  * </ul>
  */
 
@@ -246,15 +243,4 @@ public abstract class MortalGuItem extends GuItem {
         return Component.translatable(TYPE_BRANCH_KEY, Component.translatable(parent.getTranslationKey()), name);
     }
     //endregion
-
-    @Override
-    public boolean onDroppedByPlayer(@NotNull ItemStack stack, @NotNull Player player) {
-        if (!VitalGuState.isVital(stack)) return true;
-
-        if (player instanceof ServerPlayer server) {
-            server.inventoryMenu.setRemoteSlot(InventoryMenu.USE_ROW_SLOT_START + server.getInventory().selected,
-                    ItemStack.EMPTY);
-        }
-        return false;
-    }
 }
