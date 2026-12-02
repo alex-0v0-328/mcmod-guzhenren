@@ -191,8 +191,8 @@ public final class WikiItemsGameTests {
             switch (table) {
                 case CHANNEL -> {
                     List<GuHunger.HungerBar> bars = hungers.stream().map(GuHunger.HungerBar.class::cast).toList();
-                    row.expect("一轮耗饱食", values(items, g -> g.guProperties.getHungerPerRound()));
-                    row.expect("饱食上限", collapse(bars.stream().map(b -> (long) b.max()).toList()));
+                    row.expect("每轮份数", values(items, g -> g.guProperties.getHungerPerRound()));
+                    row.expect("满条份数", collapse(bars.stream().map(b -> (long) b.max()).toList()));
                     HumanStrengthBehavior human = items.getFirst().getBehavior(HumanStrengthBehavior.class);
                     if (human != null) {
                         String cap = "最高叠加 " + human.kind().getMaxLayers() + " 层";
@@ -203,16 +203,16 @@ public final class WikiItemsGameTests {
                 }
                 case HIGH, LOW -> {
                     List<GuHunger.DayBar> bars = hungers.stream().map(GuHunger.DayBar.class::cast).toList();
-                    row.expect("存粮天数", collapse(bars.stream().map(b -> (long) b.max()).toList()));
-                    row.expect("当天次数", collapse(bars.stream().map(b -> (long) b.perDay()).toList()));
-                    row.expect("透支", collapse(bars.stream().map(b -> (long) b.maxOverdraft()).toList()));
+                    row.expect("维持天数", collapse(bars.stream().map(b -> (long) b.max()).toList()));
+                    row.expect("每日最多次数", collapse(bars.stream().map(b -> (long) b.perDay()).toList()));
+                    row.expect("最多透支次数", collapse(bars.stream().map(b -> (long) b.maxOverdraft()).toList()));
                     assertEquals(collapse(tended.stream().map(WikiItemsGameTests::recastCell).toList()),
                             lines(row.cell("冷却中再催")), row.location() + " recast");
                 }
                 case DAILY -> {
                     List<GuHunger.DailyBar> bars = hungers.stream().map(GuHunger.DailyBar.class::cast).toList();
-                    row.expect("当天次数", collapse(bars.stream().map(b -> (long) b.perDay()).toList()));
-                    row.expect("透支", collapse(bars.stream().map(b -> (long) b.maxOverdraft()).toList()));
+                    row.expect("每日最多次数", collapse(bars.stream().map(b -> (long) b.perDay()).toList()));
+                    row.expect("最多透支次数", collapse(bars.stream().map(b -> (long) b.maxOverdraft()).toList()));
                     List<String> penalty = collapse(bars.stream()
                             .map(b -> String.format("之后 %d 天各少 1 次", b.penaltyDays())).toList());
                     assertEquals(1, penalty.size(), row.location() + " overdraft penalties differ " + penalty);
@@ -487,12 +487,13 @@ public final class WikiItemsGameTests {
     /** 一张 wiki 表：饱食类别标题词（没有则为 {@code null}）及其确切列名。 */
     private enum Table {
         ONE_SHOT(null, "蛊", "转", "道", "类型", "效果"),
-        CHANNEL("道痕蚀刻类", "蛊", "转", "道", "炼化真元", "使用真元", "饱食上限", "一轮耗饱食", "食物", "一轮结果"),
-        HIGH("高频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "存粮天数", "当天次数", "透支", "食物",
-                "冷却", "冷却中再催", "效果"),
-        LOW("低频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "存粮天数", "当天次数", "透支", "食物",
-                "冷却", "冷却中再催", "效果"),
-        DAILY("每日次数条", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "当天次数", "透支", "冷却", "效果"),
+        CHANNEL("道痕蚀刻类", "蛊", "转", "道", "炼化真元", "使用真元", "满条份数", "每轮份数", "食物", "一轮结果"),
+        HIGH("高频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
+                "食物", "冷却", "冷却中再催", "效果"),
+        LOW("低频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
+                "食物", "冷却", "冷却中再催", "效果"),
+        DAILY("每日次数条", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "每日最多次数", "最多透支次数", "冷却",
+                "效果"),
         NO_CLOCK("无饱食条", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "冷却", "用后", "效果"),
         MATERIAL(null, "分组", "数量", "内容");
 
