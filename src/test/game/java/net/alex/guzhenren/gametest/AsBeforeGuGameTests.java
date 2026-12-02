@@ -1,7 +1,7 @@
 package net.alex.guzhenren.gametest;
 
+import java.util.List;
 import net.alex.guzhenren.Guzhenren;
-import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.data.PlayerData;
@@ -10,7 +10,7 @@ import net.alex.guzhenren.gameplay.rewind.PlayerRewindData;
 import net.alex.guzhenren.gameplay.rewind.PlayerSnapshot;
 import net.alex.guzhenren.gameplay.rewind.RewindClock;
 import net.alex.guzhenren.item.gu.mortal.path.time.AsBeforeGuItem;
-import net.alex.guzhenren.item.gu.stack.RefinedGuState;
+import net.alex.guzhenren.item.gu.stack.GuDailyUses;
 import net.alex.guzhenren.item.gu.tending.GuHunger;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.item.ModDataComponents;
@@ -33,12 +33,13 @@ import static net.alex.guzhenren.gametest.GameTestGu.charge;
 import static net.alex.guzhenren.gametest.GameTestPlayers.STAND;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
+import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
  * 三种如故蛊[As Before Gu]。
  * <ul>
- *   <li>人如故[Man As Before Gu]无记忆或记忆不足一天则拒绝、零消耗，满一天则复原身体、扣 2 点；点数每 1/3 天回 1 点至
- *       满。</li>
+ *   <li>人如故[Man As Before Gu]无记忆或记忆不足一天则拒绝、零消耗，满一天则复原身体、记 1 次；每天 5 次，用完可透支 2
+ *       次、第 3 次即力竭，每次透支让之后两天各少 1 次，罚期过后透支清零。</li>
  *   <li>江如故[River As Before Gu]陆上拒绝；山如故[Mountain As Before Gu]在 {@code mobGriefing} 关闭时拒绝，否则把远处
  *       区块复原为生成原貌。</li>
  *   <li>点击为真实 {@code use} + {@code finishUsingItem}；测试体在一 tick 内跑完，故记忆用过去时间戳预置；GameTest 群系
@@ -50,7 +51,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 @PrefixGameTestTemplate(false)
 public final class AsBeforeGuGameTests {
     private static final long MAN_COST = 163_840L;
-    private static final int PACE = Ticks.DAY / 3;
+    private static final int PER_DAY = 5;
 
     private AsBeforeGuGameTests() {}
 
@@ -64,7 +65,7 @@ public final class AsBeforeGuGameTests {
 
         assertFalse(player.isUsingItem(), "no memory refuses before the charge starts");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refusal spends no essence");
-        assertEquals(bar(gu).max(), bar(gu).getPoints(gu), "a refusal spends no point");
+        assertEquals(PER_DAY, bar(gu).getLeft(gu), "a refusal spends no use");
         helper.succeed();
     }
 
@@ -95,31 +96,46 @@ public final class AsBeforeGuGameTests {
         charge(helper, player, gu);
 
         assertEquals(player.getMaxHealth(), player.getHealth(), 0.001);
-        assertEquals(bar(gu).max() - 2, bar(gu).getPoints(gu), "a use spends two points");
+        assertEquals(PER_DAY - 1, bar(gu).getLeft(gu), "a use counts one");
         assertEquals(essence - MAN_COST, ApertureEssenceService.getSpendable(player), "a use pays its essence");
-        assertEquals(PACE, bar(gu).getTicksToNextPoint(gu, now), "a spend from a full bar restarts the wait");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void barRefillsOnePointPerThirdOfADay(GameTestHelper helper) {
+    public static void fiveUsesADayThenTwoOverdraftsThenTheThirdExhausts(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = refined(player, ModItems.MAN_AS_BEFORE_GU_5);
-        long now = helper.getLevel().getGameTime();
-        GuHunger.RecoverBar bar = bar(gu);
-        gu.set(ModDataComponents.REFINED_GU_STATE,
-                TendedGuItem.getState(gu).withHunger(0));
-        gu.set(ModDataComponents.RECOVERED_AT, now - PACE - 5L);
+        GuHunger.DailyBar bar = bar(gu);
 
-        assertEquals(1, bar.getPoints(gu, now), "a third of a day refills one point");
-        assertEquals(PACE - 5, bar.getTicksToNextPoint(gu, now), "the second point keeps its progress");
-        bar.settle(gu, now);
-        assertEquals(1, bar.getPoints(gu), "settling stores the point");
-        assertEquals(2, bar.getPoints(gu, now + PACE), "another third of a day gives the second point");
-        assertEquals(PACE - 5, bar.getTicksToNextPoint(gu, now + PACE),
-                "the third point keeps its progress");
-        assertEquals(bar.max(), bar.getPoints(gu, now + 9L * PACE), "three days fill the bar");
-        assertEquals(0, bar.getTicksToNextPoint(gu, now + 9L * PACE), "a full bar waits for nothing");
+        for (int i = 0; i < PER_DAY; i++) assertFalse(bar.spendUse(player, gu, 1), "a paid use was forced");
+        assertEquals(0, bar.getLeft(gu), "five uses empty the day");
+        assertFalse(bar.isShortOfUse(player, gu, 2), "a doubled use could not take both overdrafts");
+        assertTrue(bar.isShortOfUse(player, gu, 3), "a tripled use fit two overdrafts");
+        assertFalse(bar.spendUse(player, gu, 1), "the first overdraft was forced");
+        assertFalse(bar.spendUse(player, gu, 1), "the second overdraft was forced");
+        assertEquals(2, bar.getOverdraft(gu), "two overdrafts were not counted");
+        assertTrue(bar.isShortOfUse(player, gu, 1), "a full overdraft could still pay");
+        assertTrue(bar.spendUse(player, gu, 1), "the third overdraft was not forced");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void eachOverdraftCutsOneUseFromEachOfTheNextTwoDays(GameTestHelper helper) {
+        ServerPlayer player = holder(helper);
+        ItemStack gu = refined(player, ModItems.MAN_AS_BEFORE_GU_5);
+        long today = GameTestGu.today();
+
+        assertEquals(PER_DAY - 2, openedWith(player, gu, today, List.of(today - 1, today - 1)),
+                "the day after two overdrafts lost two uses");
+        assertEquals(PER_DAY - 1, openedWith(player, gu, today, List.of(today - 2)),
+                "the second day after an overdraft lost a use");
+        assertEquals(1, bar(gu).getOverdraft(gu), "an overdraft cleared inside its two days");
+        assertEquals(PER_DAY - 1, openedWith(player, gu, today, List.of(today - 3, today - 1)),
+                "a later overdraft kept an earlier one past its two days");
+        assertEquals(1, bar(gu).getOverdraft(gu), "the expired overdraft still counts");
+        assertEquals(PER_DAY, openedWith(player, gu, today, List.of(today - 3, today - 3)),
+                "the third day after an overdraft still lost uses");
+        assertEquals(0, bar(gu).getOverdraft(gu), "the overdrafts outlived their two days");
         helper.succeed();
     }
 
@@ -145,7 +161,7 @@ public final class AsBeforeGuGameTests {
             gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 
             assertFalse(player.isUsingItem(), "mobGriefing off refuses");
-            assertEquals(bar(gu).max(), bar(gu).getPoints(gu), "a refusal spends nothing");
+            assertEquals(PER_DAY, bar(gu).getLeft(gu), "a refusal spends nothing");
         } finally {
             griefing.set(was, helper.getLevel().getServer());
         }
@@ -164,7 +180,7 @@ public final class AsBeforeGuGameTests {
 
         charge(helper, player, gu);
 
-        assertEquals(bar(gu).max() - 2, bar(gu).getPoints(gu), "a use spends two points");
+        assertEquals(PER_DAY - 1, bar(gu).getLeft(gu), "a use counts one");
         helper.succeedWhen(() -> {
             helper.assertTrue(ChunkRewindService.getGenerating() == 0 && ChunkRewindService.getQueued() == 0,
                     "the rewind is still running");
@@ -178,16 +194,19 @@ public final class AsBeforeGuGameTests {
     }
 
     private static ItemStack refined(ServerPlayer player, DeferredItem<Item> item) {
-        ItemStack stack = new ItemStack(item.get());
-        AsBeforeGuItem gu = (AsBeforeGuItem) stack.getItem();
-        stack.set(ModDataComponents.REFINED_GU_STATE,
-                new RefinedGuState(true, gu.getRefineCost(), 0, bar(stack).max()));
-        stack.set(ModDataComponents.RECOVERED_AT, player.level().getGameTime());
+        ItemStack stack = GameTestGu.refined(item.get(), PER_DAY);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         return stack;
     }
 
-    private static GuHunger.RecoverBar bar(ItemStack stack) {
-        return ((AsBeforeGuItem) stack.getItem()).getBar();
+    // Yesterday spent in full with these overdrafts, then today opens.
+    private static int openedWith(ServerPlayer player, ItemStack gu, long today, List<Long> debts) {
+        gu.set(ModDataComponents.GU_DAILY_USES, new GuDailyUses(today - 1, PER_DAY, 0, debts));
+        bar(gu).feed((TendedGuItem) gu.getItem(), player, gu);
+        return bar(gu).getLeft(gu);
+    }
+
+    private static GuHunger.DailyBar bar(ItemStack stack) {
+        return (GuHunger.DailyBar) ((AsBeforeGuItem) stack.getItem()).getHunger();
     }
 }

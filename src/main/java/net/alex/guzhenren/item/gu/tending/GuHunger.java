@@ -5,6 +5,7 @@ import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.immortalaperture.BlissfulLands;
 import net.alex.guzhenren.gameplay.immortalaperture.storage.BlissfulStorage;
 import net.alex.guzhenren.item.gu.GuProperties;
+import net.alex.guzhenren.item.gu.stack.GuDailyUses;
 import net.alex.guzhenren.item.gu.stack.GuRation;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.registry.item.ModDataComponents;
@@ -16,57 +17,52 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 持续照顾型蛊[Tended Gu]的饱食[Hunger]密封接口：由 {@link GuProperties#buildHunger} 按蛊虫规格构造对应实现。
+ * 持续照顾型蛊[Tended Gu]的饱食[Hunger]密封接口：由 {@link GuProperties#buildHunger} 按蛊虫规格构造对应实现；没有哪种
+ * 实现会饿死蛊虫（Alex 定），付不起只会强行催动[Forced Use]或拒绝灌注。
  * <ul>
  *   <li>包含四种实现：{@link DayBar} 按天数计饱食（当天次数用满才开下一天，不用不扣，天数归零后可透支，全部状态存
- *       {@link GuRation}）；{@link HungerBar} 按游戏日扣减饱食（灌注类与保质期类）；{@link RecoverBar} 用于如故蛊
- *       [As Before Gu]，随世界时钟自动回复满条而不按日扣减；{@link NoClock} 表示永不饥饿（如元老蛊[Primeval Elder Gu]、
- *       天元宝莲[Heavenly Essence Treasure Lotus Gu]、九叶生机草[Nine Leaf Vitality Grass]、更蛊[Watch Gu]与
- *       石窍蛊[Stone Aperture Gu]）。饱食条与回复条的点数存 {@link RefinedGuState#hunger()}。</li>
- *   <li>接口默认实现即 {@link NoClock}：不饿、不吃、不封顶、催动不缺不扣、无条；其余各条只覆写用得到的部分
+ *       {@link GuRation}）；{@link HungerBar} 仅用于道痕蚀刻类，满条够半轮，按轮内进度逐点扣、闲置不掉（点数存
+ *       {@link RefinedGuState#hunger()}）；{@link DailyBar} 用于如故蛊[As Before Gu]，不吃食、每天刷新次数，透支罚之后
+ *       几天的次数（状态存 {@link GuDailyUses}）；{@link NoClock} 表示没有饱食条（如元老蛊[Primeval Elder Gu]、天元宝莲
+ *       [Heavenly Essence Treasure Lotus Gu]、更蛊[Watch Gu]、石窍蛊[Stone Aperture Gu]与随意蛊、恶念蛊等一次性用完
+ *       的蛊）。</li>
+ *   <li>接口默认实现即 {@link NoClock}：不吃、不封顶、催动不缺不扣、无条；其余各条只覆写用得到的部分
  *       （{@link HungerBar} 催动也不扣）。</li>
  *   <li>⚠ {@link #feed} 是唯一的自动进食入口：扫描玩家背包全部槽位（含副手）补充饱食条，仅在条有空缺时触发；1 份食物
  *       补 1 点（天数条即 1 天），只吃补足缺口的份数，桶、瓶等容器归还；食物只补饱食、不治伤势（伤势归
- *       {@link GuHealth}），具体调用时机由 {@code TendedGuItem} 决定。</li>
+ *       {@link GuHealth}），具体调用时机由 {@code TendedGuItem} 决定；{@link DailyBar} 借这一入口在催动前结算日
+ *       切。</li>
  *   <li>蛊粮直供：背包吃完仍有空缺、且人在自己当主人的福地里时（{@code BlissfulLands#storageHere}；只在福地里、先背
  *       包，Alex 定），{@link Eater#feedFrom} 再从那块福地的库藏一次取一组，照背包规则吃，剩下的放回库藏；
  *       {@link #carriesFood} 在服务端同样算上库藏。</li>
- *   <li>⚠ {@link DayBar} 的「今天」取主世界 {@code dayTime} 日序号（同 {@code BodyService} 日钟，不随自身时间加速）；日
- *       切心跳（{@link #tickStarvation}）清掉过期的当天次数，所以提示行与物品条可直接读存值。透支上限不超过当天次数
+ *   <li>⚠ {@link DayBar} 与 {@link DailyBar} 的「今天」取主世界 {@code dayTime} 日序号（同 {@code BodyService} 日钟，不
+ *       随自身时间加速）；日切心跳（{@link #tickDay}）清掉过期的当天次数与过了罚期的透支，所以随身与空窍里的蛊的提示行
+ *       与物品条可直接读存值（箱子里的蛊显示旧值，催动前 {@link #feed} 会先结算）。天数条透支上限不超过当天次数
  *       （{@code GuProperties.validate} 把关），1 份食物即可还清透支。</li>
  *   <li>物品条与杀招提示按 {@link #getLeft} / {@link #getCapacity} 画：天数条为「今日剩余 + 天数 × 当天次数」对「天数
- *       上限 × 当天次数」（Alex 定，首次催动只掉 1 次），透支时为空条。</li>
- *   <li>⚠ {@link RecoverBar} 参照 {@code LeafGrowth} 基于 {@code RECOVERED_AT} 时间戳惰性结
- *       算：{@link RecoverBar#getPoints} 仅做推算而不落盘，{@link RecoverBar#settle} 仅在真正长出至少 1 点时才写回组件
- *       （避免随身满条每秒反复写入），日时钟每次心跳也会同步结算随身回复条，最多滞后 1 秒。</li>
- *   <li>⚠ 满条状态下的时间戳按设计会逐渐过期：从满条状态扣减点数时必须立即调用 {@link RecoverBar#restart}（如
- *       {@code AsBeforeGuItem.performOwnUse}），否则下次结算会把旧时间差重新补回。</li>
+ *       上限 × 当天次数」（Alex 定，首次催动只掉 1 次），每日次数条为当天剩余对每天次数，透支时为空条。</li>
  *   <li>灌注[Channel]类蛊按轮内进度逐点扣减饱食而非直接消耗真元，每轮对应 {@code perRound} 点饱食；
- *       {@link #getEssenceAboveHungerFloor} 将 {@link #CHANNEL_HUNGER_FLOOR} 之上的饱食点数按轮折算回真元上限，作为单步
- *       灌注的封顶值。</li>
- *   <li>{@link #isShortOfUse} 判断本次催动（含增幅倍数）是否付不起，作为强行催动[Forced Use]的判据；{@link #spendUse}
- *       负责实际扣量并返回是否属于强行扣减（后援蛊同样记 1 次）；付不起即强行，不弹确认（Alex 定）。</li>
- *   <li>⚠ 「饥饿」：{@link HungerBar} 指下次跨日扣量时将饿死（阈值为每日扣量 {@code perDay} 而非单顿食量）；
- *       {@link DayBar} 指正在透支，只在刚开始透支与透支用满两次提示（{@link #warning}）。</li>
+ *       {@link #getEssenceCoveredByHunger} 将剩余饱食点数按轮折算回真元上限，作为单步灌注的封顶值，条空即停。</li>
+ *   <li>{@link #isShortOfUse} 判断本次催动（含增幅倍数）是否付不起，作为强行催动的判据；{@link #spendUse} 负责实际扣量
+ *       并返回是否属于强行扣减（后援蛊同样记 1 次）；付不起即强行，不弹确认（Alex 定）。</li>
+ *   <li>透支提示只在刚开始透支与透支用满两次发出（{@link #warning}）。</li>
  *   <li>本文件有意超过 300 行：密封接口与其四个 {@code record} 实现共用背包扫描与取食逻辑，并排维护可读性最佳。</li>
  * </ul>
  */
 
 public sealed interface GuHunger {
 
-    String MSG_HUNGRY = "guzhenren.item.gu.hungry";
     String MSG_OVERDRAWING = "guzhenren.item.gu.overdrawing";
+    String MSG_OVERDRAWING_TODAY = "guzhenren.item.gu.overdrawing_today";
     String MSG_OVERDRAWN = "guzhenren.item.gu.overdrawn";
 
     default void bind(ServerPlayer player, ItemStack stack) {}
 
-    default boolean tickStarvation(ServerPlayer player, ItemStack stack, long days) { return false; }
-
-    default boolean isHungry(ItemStack stack) { return false; }
+    default void tickDay(ServerPlayer player, ItemStack stack, long days) {}
 
     default void feed(TendedGuItem gu, ServerPlayer player, ItemStack stack) {}
 
-    default int getEssenceAboveHungerFloor(ItemStack stack) { return Integer.MAX_VALUE; }
+    default int getEssenceCoveredByHunger(ItemStack stack) { return Integer.MAX_VALUE; }
 
     default void billHungerForEssence(ItemStack stack, int from, int to) {}
 
@@ -77,7 +73,7 @@ public sealed interface GuHunger {
     default int getOverdraft(ItemStack stack) { return 0; }
 
     /** 扣量并进食后要发的聊天提示键；{@code owedBefore} 为扣量前的透支次数。 */
-    default @Nullable String warning(ItemStack stack, int owedBefore) { return isHungry(stack) ? MSG_HUNGRY : null; }
+    default @Nullable String warning(ItemStack stack, int owedBefore) { return null; }
 
     /** 条上的剩余量；无条为 0。 */
     default int getLeft(ItemStack stack) { return 0; }
@@ -183,14 +179,10 @@ public sealed interface GuHunger {
         public void bind(ServerPlayer player, ItemStack stack) { setRation(stack, GuRation.NONE.withDays(max)); }
 
         @Override
-        public boolean tickStarvation(ServerPlayer player, ItemStack stack, long days) {
+        public void tickDay(ServerPlayer player, ItemStack stack, long days) {
             GuRation ration = getRation(stack);
             if (days > 0L && ration.openDay() != today(player)) setRation(stack, ration.withoutToday());
-            return false;
         }
-
-        @Override
-        public boolean isHungry(ItemStack stack) { return getOverdraft(stack) > 0; }
 
         @Override
         public int room(ItemStack stack) { return (getOverdraft(stack) > 0 ? 1 : 0) + max - getDays(stack); }
@@ -238,9 +230,7 @@ public sealed interface GuHunger {
 
         @Override
         public @Nullable String warning(ItemStack stack, int owedBefore) {
-            int owed = getOverdraft(stack);
-            if (owed >= maxOverdraft && owedBefore < maxOverdraft) return MSG_OVERDRAWN;
-            return owed > 0 && owedBefore == 0 ? MSG_OVERDRAWING : null;
+            return overdraftWarning(getOverdraft(stack), owedBefore, maxOverdraft, MSG_OVERDRAWING);
         }
 
         /** 提示行里「今日」已用次数：只认存值，过期的当天次数已由日切心跳清掉。 */
@@ -257,36 +247,21 @@ public sealed interface GuHunger {
 
         @Override
         public int getCapacity() { return max * perDay; }
-
-        private static long today(ServerPlayer player) { return player.server.overworld().getDayTime() / Ticks.DAY; }
     }
     //endregion
 
     //region the hunger bar [饱食条]
-    record HungerBar(int max, int essencePerRound, int perRound, int perDay) implements Eater {
+    record HungerBar(int max, int essencePerRound, int perRound) implements Eater {
 
-        private void setHunger(ItemStack stack, int value) { storeBar(stack, value, max); }
+        private void setHunger(ItemStack stack, int value) {
+            RefinedGuState state = TendedGuItem.getState(stack);
+            stack.set(ModDataComponents.REFINED_GU_STATE, state.withHunger(Mth.clamp(value, 0, max)));
+        }
 
         private int getHunger(ItemStack stack) { return TendedGuItem.getState(stack).hunger(); }
 
         @Override
         public void bind(ServerPlayer player, ItemStack stack) { setHunger(stack, max); }
-
-        @Override
-        public boolean tickStarvation(ServerPlayer player, ItemStack stack, long days) {
-            if (days <= 0L) return false;
-
-            int left = getHunger(stack) - (int) Math.min(days * perDay, max);
-            if (left > 0) {
-                setHunger(stack, left);
-                return false;
-            }
-            setHunger(stack, 0);
-            return !player.getAbilities().instabuild;
-        }
-
-        @Override
-        public boolean isHungry(ItemStack stack) { return getHunger(stack) <= perDay; }
 
         @Override
         public int room(ItemStack stack) { return max - getHunger(stack); }
@@ -295,8 +270,8 @@ public sealed interface GuHunger {
         public void gain(ItemStack stack, int points) { setHunger(stack, getHunger(stack) + points); }
 
         @Override
-        public int getEssenceAboveHungerFloor(ItemStack stack) {
-            return Math.max(0, getHunger(stack) - CHANNEL_HUNGER_FLOOR) * (essencePerRound / perRound);
+        public int getEssenceCoveredByHunger(ItemStack stack) {
+            return getHunger(stack) * (essencePerRound / perRound);
         }
 
         @Override
@@ -314,91 +289,89 @@ public sealed interface GuHunger {
     }
     //endregion
 
-    //region the recover bar [回复条]
-    record RecoverBar(int max, int ticksPerPoint, int perUse) implements GuHunger {
+    //region the daily bar [每日次数条]
+    record DailyBar(int perDay, int maxOverdraft, int penaltyDays) implements GuHunger {
 
-        private void setPoints(ItemStack stack, int value) { storeBar(stack, value, max); }
-
-        public int getPoints(ItemStack stack) { return TendedGuItem.getState(stack).hunger(); }
-
-        public int getPoints(ItemStack stack, long now) {
-            Long stamp = stack.get(ModDataComponents.RECOVERED_AT);
-            int points = getPoints(stack);
-            if (stamp == null || now < stamp || points >= max) return points;
-            return (int) Math.min(max, points + (now - stamp) / ticksPerPoint);
+        public static GuDailyUses getUses(ItemStack stack) {
+            return stack.getOrDefault(ModDataComponents.GU_DAILY_USES, GuDailyUses.NONE);
         }
 
-        public int getTicksToNextPoint(ItemStack stack, long now) {
-            Long stamp = stack.get(ModDataComponents.RECOVERED_AT);
-            if (getPoints(stack, now) >= max) return 0;
-            if (stamp == null || now < stamp) return ticksPerPoint;
-            return (int) (ticksPerPoint - (now - stamp) % ticksPerPoint);
+        private static void setUses(ItemStack stack, GuDailyUses uses) {
+            stack.set(ModDataComponents.GU_DAILY_USES, uses);
         }
 
-        public void settle(ItemStack stack, long now) {
-            Long stamp = stack.get(ModDataComponents.RECOVERED_AT);
-            if (stamp == null || now < stamp) {
-                stack.set(ModDataComponents.RECOVERED_AT, now);
-                return;
-            }
-            int points = getPoints(stack);
-            if (points >= max) return;
+        /** 每笔透支各过罚期即清，再按今天开天：可用次数为每天次数减去此前几天仍在罚期内的透支笔数。 */
+        private GuDailyUses settled(GuDailyUses uses, long today) {
+            uses = uses.withoutDebtsBefore(today - penaltyDays);
+            if (uses.day() == today) return uses;
 
-            long grown = (now - stamp) / ticksPerPoint;
-            if (grown <= 0L) return;
-
-            if (points + grown >= max) {
-                setPoints(stack, max);
-                stack.set(ModDataComponents.RECOVERED_AT, now);
-                return;
-            }
-            setPoints(stack, points + (int) grown);
-            stack.set(ModDataComponents.RECOVERED_AT, stamp + grown * ticksPerPoint);
+            return uses.opened(today, Math.max(0, perDay - uses.debtsBefore(today)));
         }
 
-        public void restart(ItemStack stack, long now) {
-            stack.set(ModDataComponents.RECOVERED_AT, now);
+        private void settle(ServerPlayer player, ItemStack stack) {
+            GuDailyUses uses = getUses(stack);
+            GuDailyUses settled = settled(uses, today(player));
+            if (!settled.equals(uses)) setUses(stack, settled);
         }
 
         @Override
         public void bind(ServerPlayer player, ItemStack stack) {
-            setPoints(stack, max);
-            restart(stack, player.level().getGameTime());
+            setUses(stack, settled(GuDailyUses.NONE, today(player)));
         }
 
         @Override
-        public boolean tickStarvation(ServerPlayer player, ItemStack stack, long days) {
-            settle(stack, player.level().getGameTime());
-            return false;
+        public void tickDay(ServerPlayer player, ItemStack stack, long days) {
+            if (days > 0L) settle(player, stack);
         }
+
+        @Override
+        public void feed(TendedGuItem gu, ServerPlayer player, ItemStack stack) { settle(player, stack); }
 
         @Override
         public boolean isShortOfUse(ServerPlayer player, ItemStack stack, int multiplier) {
-            return getPoints(stack) < perUse;
+            GuDailyUses uses = settled(getUses(stack), today(player));
+            return uses.left() + Math.max(0, maxOverdraft - uses.overdraft()) < multiplier;
         }
 
         @Override
         public boolean spendUse(ServerPlayer player, ItemStack stack, int multiplier) {
             boolean forced = isShortOfUse(player, stack, multiplier);
-            setPoints(stack, getPoints(stack) - perUse);
+            long today = today(player);
+            GuDailyUses uses = settled(getUses(stack), today);
+            for (int i = 0; i < multiplier; i++) {
+                uses = uses.left() > 0
+                        ? uses.withLeft(uses.left() - 1)
+                        : uses.overdraft() < maxOverdraft ? uses.overdrawn(today) : uses;
+            }
+            setUses(stack, uses);
             return forced;
         }
 
         @Override
-        public int getLeft(ItemStack stack) { return getPoints(stack); }
+        public int getOverdraft(ItemStack stack) { return getUses(stack).overdraft(); }
 
         @Override
-        public int getCapacity() { return max; }
+        public @Nullable String warning(ItemStack stack, int owedBefore) {
+            return overdraftWarning(getOverdraft(stack), owedBefore, maxOverdraft, MSG_OVERDRAWING_TODAY);
+        }
+
+        @Override
+        public int getLeft(ItemStack stack) {
+            GuDailyUses uses = getUses(stack);
+            return uses.day() == GuDailyUses.NO_DAY ? perDay : uses.left();
+        }
+
+        @Override
+        public int getCapacity() { return perDay; }
     }
     //endregion
 
     record NoClock() implements GuHunger {}
 
-    int HUNGRY_THRESHOLD = 1;
-    int CHANNEL_HUNGER_FLOOR = HUNGRY_THRESHOLD + 1;
-
-    private static void storeBar(ItemStack stack, int value, int max) {
-        RefinedGuState state = TendedGuItem.getState(stack);
-        stack.set(ModDataComponents.REFINED_GU_STATE, state.withHunger(Mth.clamp(value, 0, max)));
+    private static @Nullable String overdraftWarning(int owed, int owedBefore, int maxOverdraft, String starting) {
+        if (owed >= maxOverdraft && owedBefore < maxOverdraft) return MSG_OVERDRAWN;
+        return owed > 0 && owedBefore == 0 ? starting : null;
     }
+
+    private static long today(ServerPlayer player) { return player.server.overworld().getDayTime() / Ticks.DAY; }
 }

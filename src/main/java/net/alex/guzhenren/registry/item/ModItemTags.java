@@ -74,12 +74,6 @@ public final class ModItemTags {
     public static final TagKey<Item> ALL_OUT_FEED = feed("all_out_feed", () -> Items.STONE);
     //endregion
 
-    //region Wisdom Path [智道]
-    public static final TagKey<Item> CASUAL_FEED = feed("casual_feed", () -> Items.WHEAT_SEEDS);
-    //  TODO(placeholder): dirt is a placeholder food for the Malicious Thought Gu, pending Alex's real food.
-    public static final TagKey<Item> MALICIOUS_THOUGHT_FEED = feed("malicious_thought_feed", () -> Items.DIRT);
-    //endregion
-
     //region Blood Path [血道]
     public static final TagKey<Item> BLOOD_MOON_FEED = key("blood_moon_feed");
     //endregion

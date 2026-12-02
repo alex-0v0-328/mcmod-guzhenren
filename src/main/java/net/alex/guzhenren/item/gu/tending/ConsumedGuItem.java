@@ -15,8 +15,7 @@ import net.minecraft.world.item.ItemStack;
  *       区分，将其与 {@link OneShotGuItem} 及常规持续照顾型蛊区分开。</li>
  *   <li>⚠ 既已注定在催动后消失，便无需为其执行催动前后的自动进食：{@link #drive} 仅调用 {@code trySpendAndApply} 扣费
  *       并生效，跳过基类的进食流程。</li>
- *   <li>催动本身不消耗饱食[Hunger]，不存在因催动产生的饱食缺口，但仍会在跨日结算时与其他持续照顾型蛊一样按日扣量并自动
- *       进食。</li>
+ *   <li>现有一次性用完的蛊（更蛊、石窍蛊、随意蛊、恶念蛊）都没有饱食[Hunger]条，不扣、不吃。</li>
  * </ul>
  */
 

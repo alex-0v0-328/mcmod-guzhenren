@@ -56,7 +56,7 @@ public final class VitalGuGameTests {
 
         ApertureService.awaken(player, 80);
         ApertureService.setPrimaryPath(player, ApertureData.PRIMARY, GuPath.WOOD);
-        GuDeaths.starve(player, player.getInventory().getItem(9));
+        GuDeaths.exhaust(player, player.getInventory().getItem(9));
         serverTicks(player, VitalLossService.OFFLINE_VITAL_SETTLE_AFTER_TICKS + Ticks.SECOND);
 
         helper.assertTrue(ApertureService.getAperture(player, 0).primaryPath() == GuPath.WOOD,
@@ -119,7 +119,7 @@ public final class VitalGuGameTests {
         menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
 
         helper.assertTrue(!VitalGuState.isVital(menu.getCarried()), "the replaced vital kept its mark");
-        GuDeaths.starve(player, former);
+        GuDeaths.exhaust(player, former);
         serverTicks(player, VitalLossService.OFFLINE_VITAL_SETTLE_AFTER_TICKS + Ticks.SECOND);
 
         helper.assertTrue(ApertureService.getAperture(player, 0).primaryPath() == GuPath.STRENGTH,
@@ -135,7 +135,7 @@ public final class VitalGuGameTests {
         UUID offlineOwner = UUID.randomUUID();
         PendingVitalPenalties ledger = PendingVitalPenalties.get(helper.getLevel().getServer());
 
-        GuDeaths.starve(holder, vitalOwnedBy(offlineOwner, ApertureData.PRIMARY));
+        GuDeaths.exhaust(holder, vitalOwnedBy(offlineOwner, ApertureData.PRIMARY));
         helper.assertValueEqual(ledger.count(offlineOwner), 1, "offline owner's vital loss recorded");
 
         PendingVitalPenalties reloaded = PendingVitalPenalties.load(

@@ -123,7 +123,7 @@ class WikiTableTest {
             | Boar | 一 | 800 |
             | Boar | 二 | 8,000 |
 
-            | 蛊虫 | 转 | 每天扣 |
+            | 蛊虫 | 转 | 一轮耗饱食 |
             |---|---|---|
             | Boar | 一 | 1 |
             | Boar | 二 | 2 |
@@ -137,7 +137,7 @@ class WikiTableTest {
         assertEquals("Boar", first.cell("蛊虫"));
         assertEquals("力", first.cell("道"));
         first.expect("炼化真元", List.of(800L));
-        first.expect("每天扣", List.of(1L));
+        first.expect("一轮耗饱食", List.of(1L));
         assertEquals("gu.md:9", first.location());
     }
 
@@ -146,12 +146,12 @@ class WikiTableTest {
         WikiTable.Row second = WikiTable.parse("gu.md", GU_ENTRY).guRows().get(1);
         second.expect("转", List.of(2L));
         second.expect("炼化真元", List.of(8000L));
-        second.expect("每天扣", List.of(2L));
+        second.expect("一轮耗饱食", List.of(2L));
     }
 
     @Test
     void duplicateGuFieldsFailEvenWhenTheValuesMatch() {
-        String duplicate = GU_ENTRY + "\n| 蛊虫 | 转 | 每天扣 |\n|---|---|---|\n| Boar | 一 | 1 |\n";
+        String duplicate = GU_ENTRY + "\n| 蛊虫 | 转 | 一轮耗饱食 |\n|---|---|---|\n| Boar | 一 | 1 |\n";
         assertThrows(AssertionError.class, () -> WikiTable.parse("gu.md", duplicate).guRows());
     }
 
@@ -406,10 +406,10 @@ class WikiTableTest {
 
             **类型**：防御
 
-            | 蛊虫 | 流派 | 真元<br>炼化/使用 | 饱食度<br>上限/每次/每天 | 食物 | CD | 条件 |
+            | 蛊虫 | 流派 | 真元<br>炼化/使用 | 饱食度<br>上限/每轮 | 食物 | CD | 条件 |
             |---|---|---|---|---|---|---|
-            | 一转玉皮蛊 | 土道 | 800 / 12 | 14 / 3 / 1 | 玉<br>翡翠 | 30 秒 | 条件：<br>未开窍<br>拒绝：<br>皮肤非原生<br>在宝黄天 |
-            | 二转元老蛊 | 宇道 | 1,600 / 0 | 9 / 2 / N/A | N/A | N/A | 拒绝：<br>满了<br>条件：<br>空手 |
+            | 一转玉皮蛊 | 土道 | 800 / 12 | 14 / 3 | 玉<br>翡翠 | 30 秒 | 条件：<br>未开窍<br>拒绝：<br>皮肤非原生<br>在宝黄天 |
+            | 二转元老蛊 | 宇道 | 1,600 / 0 | 9 / N/A | N/A | N/A | 拒绝：<br>满了<br>条件：<br>空手 |
             """;
 
     @Test
@@ -422,8 +422,7 @@ class WikiTableTest {
         first.expect("炼化真元", List.of(800L));
         first.expect("使用真元", List.of(12L));
         first.expect("饱食上限", List.of(14L));
-        first.expect("每次扣", List.of(3L));
-        first.expect("每天扣", List.of(1L));
+        first.expect("一轮耗饱食", List.of(3L));
         assertEquals("玉<br>翡翠", first.cell("食物"));
         assertEquals("30 秒", first.cell("冷却"));
         assertEquals("皮肤非原生<br>在宝黄天", first.cell("拒绝"));
@@ -431,14 +430,14 @@ class WikiTableTest {
         WikiTable.Row last = rows.getLast();
         assertEquals("元老蛊", last.cell("蛊虫"));
         last.expect("饱食上限", List.of(9L));
-        assertEquals("N/A", last.cell("每天扣"));
+        assertEquals("N/A", last.cell("一轮耗饱食"));
         assertEquals("满了", last.cell("拒绝"));
         assertEquals("条件：<br>空手", last.cell("条件"));
     }
 
     @Test
     void aSlashCellWithTheWrongValueCountFails() {
-        assertThrows(AssertionError.class, () -> WikiTable.parse("gu.md", SLASH_GU.replace("14 / 3 / 1", "14 / 3")));
+        assertThrows(AssertionError.class, () -> WikiTable.parse("gu.md", SLASH_GU.replace("14 / 3 |", "14 / 3 / 1 |")));
     }
 
 }

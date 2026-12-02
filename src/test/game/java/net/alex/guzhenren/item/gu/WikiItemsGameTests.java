@@ -49,7 +49,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *       {@link AssertionError} 转为 GameTest 失败。</li>
  *   <li>蛊系列由相邻分转表与共享字段组成，先拼接再校验；{@link Table#fits} 按字段把系列归入饱食类别，
  *       因页面只靠数值体现类别；覆盖检查拒绝缺失或重复的蛊/转条目；汇总计数与技术时钟另有页面；
- *       单份食物回复量（恒为 1 点）与回复时钟是全页规则，所有蛊同值。</li>
+ *       单份食物回复量（恒为 1 点）与如故蛊透支罚期是全页规则，所有蛊同值。</li>
  *   <li>单元格按页面原文比较：{@link #lines} 按 {@code <br>} 拆行，去掉行首的 {@code 标签：}；{@link #cooldownCell} 为
  *       N/A，否则取效果与物品冷却较长者。</li>
  *   <li>冷却中可再催、用后消失是效果行，页面只在成立时写，由 {@link #effectFlag} 读；{@link #typeCell}
@@ -190,9 +190,8 @@ public final class WikiItemsGameTests {
             row.expect("使用真元", values(items, WikiItemsGameTests::useEssence));
             switch (table) {
                 case CHANNEL -> {
-                    List<GuHunger.HungerBar> bars = bars(hungers);
-                    row.expect("每次扣", values(items, g -> g.guProperties.getHungerPerRound()));
-                    row.expect("每天扣", collapse(bars.stream().map(b -> (long) b.perDay()).toList()));
+                    List<GuHunger.HungerBar> bars = hungers.stream().map(GuHunger.HungerBar.class::cast).toList();
+                    row.expect("一轮耗饱食", values(items, g -> g.guProperties.getHungerPerRound()));
                     row.expect("饱食上限", collapse(bars.stream().map(b -> (long) b.max()).toList()));
                     HumanStrengthBehavior human = items.getFirst().getBehavior(HumanStrengthBehavior.class);
                     if (human != null) {
@@ -210,21 +209,16 @@ public final class WikiItemsGameTests {
                     assertEquals(collapse(tended.stream().map(WikiItemsGameTests::recastCell).toList()),
                             lines(row.cell("冷却中再催")), row.location() + " recast");
                 }
-                case SHELF -> {
-                    List<GuHunger.HungerBar> bars = bars(hungers);
-                    row.expect("保质上限", collapse(bars.stream().map(b -> (long) b.max()).toList()));
-                    row.expect("每天扣", collapse(bars.stream().map(b -> (long) b.perDay()).toList()));
-                    assertEquals(List.of("消失"), lines(row.cell("用后")), row.location() + " after use");
-                }
-                case RECOVER -> {
-                    List<GuHunger.RecoverBar> bars = hungers.stream().map(GuHunger.RecoverBar.class::cast).toList();
-                    row.expect("每次扣", collapse(bars.stream().map(b -> (long) b.perUse()).toList()));
-                    row.expect("点数上限", collapse(bars.stream().map(b -> (long) b.max()).toList()));
-                    List<String> clock = collapse(bars.stream()
-                            .map(b -> String.format("每 %,d tick 回 1", b.ticksPerPoint())).toList());
-                    assertEquals(1, clock.size(), row.location() + " recover clocks differ " + clock);
+                case DAILY -> {
+                    List<GuHunger.DailyBar> bars = hungers.stream().map(GuHunger.DailyBar.class::cast).toList();
+                    row.expect("当天次数", collapse(bars.stream().map(b -> (long) b.perDay()).toList()));
+                    row.expect("透支", collapse(bars.stream().map(b -> (long) b.maxOverdraft()).toList()));
+                    List<String> penalty = collapse(bars.stream()
+                            .map(b -> String.format("之后 %d 天各少 1 次", b.penaltyDays())).toList());
+                    assertEquals(1, penalty.size(), row.location() + " overdraft penalties differ " + penalty);
                     WikiTable.Row rule = page.row("饱食类别", table.title);
-                    assertTrue(rule.cell("日常变化").contains(clock.getFirst()), rule.location() + " recover clock");
+                    assertTrue(rule.cell("不够一次或耗尽").contains(penalty.getFirst()),
+                            rule.location() + " overdraft penalty");
                 }
                 case NO_CLOCK -> assertEquals(collapse(items.stream()
                                 .map(g -> g instanceof ConsumedGuItem ? "消失" : "保留").toList()),
@@ -280,10 +274,6 @@ public final class WikiItemsGameTests {
         return String.join("<br>", collapse(rows.stream()
                 .map(r -> Arrays.asList(mechanisms.get(documentedKey(r.cell("蛊虫"), r.cell("转")))
                         .cell("效果").split("<br>")).contains(line) ? present : absent).toList()));
-    }
-
-    private static List<GuHunger.HungerBar> bars(List<GuHunger> hungers) {
-        return hungers.stream().map(GuHunger.HungerBar.class::cast).toList();
     }
 
     // A drive pays the properties' cost, which is also its essence gate. Little Light's switch replaces the drive and gates
@@ -464,11 +454,11 @@ public final class WikiItemsGameTests {
                 group(Table.LOW, "游僵蛊<br>毛僵蛊<br>跳僵蛊", "roaming_zombie_gu_2 hairy_zombie_gu_3 hopping_zombie_gu_4"),
                 group(Table.LOW, "天魔尸蛊<br>梦魇尸蛊<br>修罗尸蛊<br>地魁尸蛊<br>病瘟尸蛊<br>血鬼尸蛊", "heavenly_demon_zombie_gu_5 "
                         + "nightmare_zombie_gu_5 asura_zombie_gu_5 earth_chief_zombie_gu_5 plague_zombie_gu_5 blood_wight_gu_5"),
-                group(Table.SHELF, "恶念蛊", ladder("malicious_thought_gu_", 2, 5)),
-                group(Table.SHELF, "随意蛊", ladder("casual_gu_", 1, 2)),
-                group(Table.RECOVER, "人如故", "man_as_before_gu_5"),
-                group(Table.RECOVER, "山如故", "mountain_as_before_gu_5"),
-                group(Table.RECOVER, "江如故", "river_as_before_gu_5"),
+                group(Table.NO_CLOCK, "恶念蛊", ladder("malicious_thought_gu_", 2, 5)),
+                group(Table.NO_CLOCK, "随意蛊", ladder("casual_gu_", 1, 2)),
+                group(Table.DAILY, "人如故", "man_as_before_gu_5"),
+                group(Table.DAILY, "山如故", "mountain_as_before_gu_5"),
+                group(Table.DAILY, "江如故", "river_as_before_gu_5"),
                 group(Table.NO_CLOCK, "元老蛊", ladder("primeval_elder_gu_", 1, 5)),
                 group(Table.NO_CLOCK, "天元宝莲<br>天元宝君莲<br>天元宝王莲", "heavenly_essence_treasure_lotus_gu_3 "
                         + "heavenly_essence_treasure_monarch_lotus_gu_4 heavenly_essence_treasure_king_lotus_gu_5"),
@@ -497,16 +487,12 @@ public final class WikiItemsGameTests {
     /** 一张 wiki 表：即时型下的标题词（没有则为 {@code null}）及其确切列名。 */
     private enum Table {
         ONE_SHOT(null, "蛊", "转", "道", "类型", "效果"),
-        CHANNEL(null, "蛊", "转", "道", "炼化真元", "使用真元", "每次扣", "每天扣", "饱食上限", "食物",
-                "一轮结果"),
+        CHANNEL(null, "蛊", "转", "道", "炼化真元", "使用真元", "饱食上限", "一轮耗饱食", "食物", "一轮结果"),
         HIGH("高频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "存粮天数", "当天次数", "透支", "食物",
                 "冷却", "冷却中再催", "效果"),
         LOW("低频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "存粮天数", "当天次数", "透支", "食物",
                 "冷却", "冷却中再催", "效果"),
-        SHELF("保质期型", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "保质上限", "每天扣", "食物",
-                "冷却", "用后", "效果"),
-        RECOVER("回复条", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "每次扣", "点数上限",
-                "冷却", "效果"),
+        DAILY("每日次数条", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "当天次数", "透支", "冷却", "效果"),
         NO_CLOCK("无饱食条", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "冷却", "用后", "效果"),
         MATERIAL(null, "分组", "数量", "内容");
 
@@ -518,17 +504,18 @@ public final class WikiItemsGameTests {
             this.headers = List.of(headers);
         }
 
-        // The tiers as ModItems builds them: days r(r+3)/2, then 40 uses and 5 overdraft (high) or 10 and 3 (low).
+        // The tiers as ModItems builds them: days r(r+3)/2, then 40 uses and 5 overdraft (high) or 10 and 3 (low);
+        // a channel bar holds half a round, 2r + 2 points.
         boolean fits(TendedGuItem gu, GuHunger hunger) {
             int r = gu.getRank().ordinal();
             return switch (this) {
-                case CHANNEL -> hunger instanceof GuHunger.HungerBar;
+                case CHANNEL -> hunger instanceof GuHunger.HungerBar b && b.max() == 2 * r + 2
+                        && b.perRound() == 2 * b.max();
                 case HIGH -> hunger instanceof GuHunger.DayBar b && b.max() == r * (r + 3) / 2 && b.perDay() == 40
                         && b.maxOverdraft() == 5;
                 case LOW -> hunger instanceof GuHunger.DayBar b && b.max() == r * (r + 3) / 2 && b.perDay() == 10
                         && b.maxOverdraft() == 3;
-                case SHELF -> hunger instanceof GuHunger.HungerBar && gu instanceof ConsumedGuItem;
-                case RECOVER -> hunger instanceof GuHunger.RecoverBar;
+                case DAILY -> hunger instanceof GuHunger.DailyBar;
                 case NO_CLOCK -> hunger instanceof GuHunger.NoClock;
                 case ONE_SHOT, MATERIAL -> false;
             };

@@ -20,21 +20,22 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 单只凡蛊的静态数值规格：在注册时通过流式构建链声明，作为该蛊数值身份的唯一权威来源。
  * <ul>
- *   <li>集中声明炼化消耗、灌注[Channel]每轮或单次催动的真元消耗、饱食[Hunger]条规格（按天数计的 {@link #dayBar}、按日
- *       扣减的 {@link #hungerBar}，或随世界时间自动恢复、无需喂食的 {@link #recoverBar}）、补食标签（1 份食物补 1 点，天数条即 1 天）、
- *       效果冷却与物品冷却、用途分类（{@link GuType}，可空）以及流派效果（载体与本流派道痕[Path Marks]）。</li>
+ *   <li>集中声明炼化消耗、灌注[Channel]每轮或单次催动的真元消耗、饱食[Hunger]条规格（按天数计的 {@link #dayBar}、灌注
+ *       专用的 {@link #hungerBar}，或不吃食、每天刷新次数的 {@link #dailyBar}；都不声明即无饱食条）、补食标签（1 份食
+ *       物补 1 点，天数条即 1 天）、效果冷却与物品冷却、用途分类（{@link GuType}，可空）以及流派效果（载体与本流派道痕
+ *       [Path Marks]）。</li>
  *   <li>实例保存在 {@link MortalGuItem} 中，供 {@link TendedGuItem}、物品提示框与 HUD 读取，并用于构建 {@link GuHunger}；
  *       行为专属参数（如持续时长、效果等级）留在 {@link GuBehavior} 中；蛊虫伤势只有三态、不设生命数值，不经构建链配
  *       置。</li>
- *   <li>催动扣饱食只有天数条（记当天次数）与回复条（{@link #recoverBar} 第三参数的点数）；饱食条用于灌注与恶念蛊
- *       [Malicious Thought Gu]、随意蛊[Casual Gu]的保质期，催动不扣。</li>
+ *   <li>催动扣饱食只有天数条与每日次数条（都记当天次数）；饱食条只用于灌注，按轮内进度扣点，催动不扣。</li>
  *   <li>{@link #effect(EffectCarrier)} 赋予按转数计算的默认道痕点数（{@link #getDefaultPoints}：一转 12 点，每升一转乘
  *       4），{@link #effect(EffectCarrier, long)} 指定点数，{@link #effect(EffectCarrier, PathMarks)} 直接指定完整道
  *       痕；未调用者表示不施加持续流派效果、不携带道痕（如瞬发蛊或纯数值修改蛊）；{@link #createEffect} 用于构建交由
  *       {@code PathEffectService.apply} 施加的流派效果实例。</li>
  *   <li>⚠ {@link #validate} 在物品注册阶段执行启动校验，是防止配置错误的底线护栏（绝不可绕过）：天数条透支超过当天次
- *       数（1 份食物还不清）、灌注真元不能被每轮饱食整除、声明了效果载体却无道痕、或凡蛊效果携带了整条道痕（凡蛊只
- *       能携带道痕点）时，均会直接点名该蛊并抛出异常阻止启动。</li>
+ *       数（1 份食物还不清）、饱食条不灌注或灌注无饱食条、每日次数条吃食或灌注、灌注真元不能被每轮饱食整除、声明了
+ *       效果载体却无道痕、或凡蛊效果携带了整条道痕（凡蛊只能携带道痕点）时，均会直接点名该蛊并抛出异常阻止启动。
+ *       </li>
  * </ul>
  */
 
@@ -48,12 +49,10 @@ public final class GuProperties {
     private int essencePerRound;
     private boolean channels;
     private int maxHunger;
-    private int recoverTicks;
     private int hungerPerRound;
-    private int pointsPerUse;
-    private int hungerPerDay = 1;
     private int usesPerDay;
     private int maxOverdraft;
+    private int penaltyDays;
     private @Nullable TagKey<Item> feedTag;
     private int effectCooldownTicks;
     private int itemCooldownTicks;
@@ -99,20 +98,15 @@ public final class GuProperties {
         return this;
     }
 
-    public GuProperties recoverBar(int max, int ticksPerPoint, int pointsPerUse) {
-        this.maxHunger = max;
-        this.recoverTicks = ticksPerPoint;
-        this.pointsPerUse = pointsPerUse;
+    public GuProperties dailyBar(int usesPerDay, int maxOverdraft, int penaltyDays) {
+        this.usesPerDay = usesPerDay;
+        this.maxOverdraft = maxOverdraft;
+        this.penaltyDays = penaltyDays;
         return this;
     }
 
     public GuProperties hungerPerRound(int points) {
         this.hungerPerRound = points;
-        return this;
-    }
-
-    public GuProperties hungerPerDay(int points) {
-        this.hungerPerDay = points;
         return this;
     }
 
@@ -201,9 +195,9 @@ public final class GuProperties {
     }
 
     public GuHunger buildHunger() {
-        if (recoverTicks > 0) return new GuHunger.RecoverBar(maxHunger, recoverTicks, pointsPerUse);
+        if (penaltyDays > 0) return new GuHunger.DailyBar(usesPerDay, maxOverdraft, penaltyDays);
         if (usesPerDay > 0) return new GuHunger.DayBar(maxHunger, usesPerDay, maxOverdraft);
-        if (maxHunger > 0) return new GuHunger.HungerBar(maxHunger, essencePerRound, hungerPerRound, hungerPerDay);
+        if (maxHunger > 0) return new GuHunger.HungerBar(maxHunger, essencePerRound, hungerPerRound);
         return new GuHunger.NoClock();
     }
 
@@ -214,12 +208,13 @@ public final class GuProperties {
     public void validate(String id) {
         if (refineCost < 0) throw fault(id, "refine cost is negative");
         if (essencePerRound < 0) throw fault(id, "essence per round is negative");
-        if (hungerPerDay <= 0) throw fault(id, "drains no hunger a day");
-        if (recoverTicks > 0 && maxHunger <= 0) throw fault(id, "recovers with time but has no bar");
-        if (recoverTicks > 0 && (channels || feedTag != null)) {
-            throw fault(id, "recovers with time but channels or feeds");
+        if (penaltyDays > 0) {
+            validateDailyBar(id);
+        } else if (usesPerDay > 0) {
+            validateDayBar(id);
+        } else if (maxHunger > 0 != channels) {
+            throw fault(id, channels ? "channels but has no hunger bar" : "has a hunger bar but never channels");
         }
-        if (usesPerDay > 0) validateDayBar(id);
         if (effectCarrier != null) validateEffect(id);
 
         if (!channels) return;
@@ -232,8 +227,15 @@ public final class GuProperties {
         }
     }
 
+    private void validateDailyBar(String id) {
+        if (usesPerDay <= 0 || maxHunger > 0 || channels || feedTag != null) {
+            throw fault(id, "counts daily uses but stores days, channels or feeds");
+        }
+        if (maxOverdraft < 0) throw fault(id, "overdraft is negative");
+    }
+
     private void validateDayBar(String id) {
-        if (maxHunger <= 0 || recoverTicks > 0 || channels) throw fault(id, "counts days but has no plain day bar");
+        if (maxHunger <= 0 || channels) throw fault(id, "counts days but has no plain day bar");
         if (maxOverdraft < 0 || maxOverdraft > usesPerDay) {
             throw fault(id, "overdraft %d is not cleared by one day of %d uses".formatted(maxOverdraft, usesPerDay));
         }

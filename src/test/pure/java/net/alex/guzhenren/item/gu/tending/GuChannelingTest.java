@@ -87,15 +87,15 @@ class GuChannelingTest {
     }
 
     @Test
-    void aStepIsCappedByTheEssenceAboveTheHungerFloor() {
+    void aStepIsCappedByTheEssenceTheHungerCovers() {
         assertEquals(3, channeling.stepAmount(1_000, true, 0, 0, 3, NORMAL, random));
         assertEquals(0, channeling.stepAmount(1_000, true, 0, 0, 0, NORMAL, random));
     }
 
     @Test
-    void creativeIgnoresTheHungerFloorAndSizesFromAtLeastTheFloor() {
-        assertEquals(Long.MAX_VALUE, GuChanneling.getEssenceAboveHungerFloor(true, 0));
-        assertEquals(7L, GuChanneling.getEssenceAboveHungerFloor(false, 7));
+    void creativeIgnoresTheHungerCapAndSizesFromAtLeastTheFloor() {
+        assertEquals(Long.MAX_VALUE, GuChanneling.getEssenceCoveredByHunger(true, 0));
+        assertEquals(7L, GuChanneling.getEssenceCoveredByHunger(false, 7));
         assertEquals(GuChanneling.ESSENCE_FLOOR, GuChanneling.getStepPool(0, true));
         assertEquals(500, GuChanneling.getStepPool(500, true));
         assertEquals(0, GuChanneling.getStepPool(0, false));

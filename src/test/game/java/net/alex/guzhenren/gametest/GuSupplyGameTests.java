@@ -42,11 +42,11 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * 活玩家持续照顾型蛊[Tended Gu]的两种自动补给。
  * <ul>
  *   <li>补食：饱食[Hunger]有空位时催动前从背包吃，每次扣量（催动、灌注[Channel]一步、日钟；随身或在空窍[Aperture]里）后
- *       也吃；总吃满，食物不治伤；天数条日切不扣只补；按日扣的条日钟扣前也吃，故其后背包得食的饿蛊能活过日切。</li>
+ *       也吃；总吃满，食物不治伤；日切不扣只补，没有蛊会饿死。</li>
  *   <li>元石[Primeval Stone]：付费时真元[Essence]池低于一半补到 80%，余缺也烧元石；门槛计随身元石；散装先于元老蛊
  *       [Primeval Elder Gu]存量；元老蛊任意格可付，存储中的最后付；炼化逐步烧；无空窍时无用；创造模式不耗。</li>
  *   <li>花豕蛊[Flower Boar Gu]为普通催动（一转，40 真元，存粮 2 天、每天 10 次，猪排每块 1 天）；白豕蛊[White Boar Gu]为灌注（每轮
- *       1,800 真元、18 饱食，条 20），经 {@code onUseTick} 逐步驱动，按蛊节奏一轮 8 步、每步 225、隔 2 tick。</li>
+ *       1,800 真元、8 饱食，满条 4 够半轮），经 {@code onUseTick} 逐步驱动，按蛊节奏一轮 8 步、每步 225、隔 2 tick。</li>
  *   <li>一转基数 80 的空窍容 80 真元，低于 40 起补、补到 64；二转容 800（白豕蛊炼化费）；元石每块 100，溢出作废。</li>
  * </ul>
  */
@@ -111,7 +111,7 @@ public final class GuSupplyGameTests {
         ItemStack stored = refined(ModItems.FLOWER_BOAR_GU_1.get(), 1);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 5);
 
-        assertFalse(GuUpkeep.tickInContainer(player, stored, 1L), "a fed Gu starved");
+        GuUpkeep.tickInContainer(player, stored, 1L);
 
         assertEquals(2, hunger(stored));
         assertEquals(4, pork.getCount());
@@ -119,7 +119,7 @@ public final class GuSupplyGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aHungryCarriedGuGivenFoodLaterEatsBeforeTheDayDrain(GameTestHelper helper) {
+    public static void aCarriedChannelGuEatsToFullOnlyAtTheRollover(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.ONE);
         ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 1);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 25);
@@ -129,14 +129,14 @@ public final class GuSupplyGameTests {
 
         GuUpkeep.tickCarried(player, 1L);
 
-        assertTrue(player.getMainHandItem() == boar, "a hungry Gu with food in the bag starved at the rollover");
-        assertEquals(20, hunger(boar));
-        assertEquals(5, pork.getCount(), "19 before the drain and 1 after");
+        assertTrue(player.getMainHandItem() == boar, "the channel Gu left the hand at the rollover");
+        assertEquals(4, hunger(boar));
+        assertEquals(22, pork.getCount(), "the rollover ate other than the 3 points missing");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aHungryGuInTheApertureGivenFoodLaterEatsBeforeTheDayDrain(GameTestHelper helper) {
+    public static void aChannelGuInTheApertureEatsToFullAtTheRollover(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.ONE);
         PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY,
                 List.of(refined(ModItems.WHITE_BOAR_GU_1.get(), 1))));
@@ -146,30 +146,30 @@ public final class GuSupplyGameTests {
 
         List<ItemStack> after = ApertureStorageService.getItems(player, ApertureData.PRIMARY);
         assertTrue(!after.isEmpty() && after.getFirst().is(ModItems.WHITE_BOAR_GU_1.get()),
-                "a hungry stored Gu with food in the bag starved at the rollover");
-        assertEquals(20, hunger(after.getFirst()));
-        assertEquals(5, pork.getCount(), "19 before the drain and 1 after");
+                "the stored channel Gu left the aperture at the rollover");
+        assertEquals(4, hunger(after.getFirst()));
+        assertEquals(22, pork.getCount(), "the rollover ate other than the 3 points missing");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
     public static void aChannelStepEatsBackToFull(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.FIVE);
-        ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 20);
+        ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 4);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 10);
 
         boar.getItem().onUseTick(helper.getLevel(), player, boar, boar.getUseDuration(player));
 
         assertEquals(225, TendedGuItem.getState(boar).investedEssence(), "a Gu-paced step pours an eighth of a round");
-        assertEquals(20, hunger(boar), "not fed back to full after the step");
-        assertEquals(8, pork.getCount(), "an eighth of a round bills the 2 points it has passed");
+        assertEquals(4, hunger(boar), "not fed back to full after the step");
+        assertEquals(9, pork.getCount(), "an eighth of a round bills the 1 point it has passed");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aGuPacedRoundTakesSixteenTicksAndEighteenPoints(GameTestHelper helper) {
+    public static void aGuPacedRoundTakesSixteenTicksAndTwoFullBars(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.FIVE);
-        ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 20);
+        ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 4);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 20);
         int start = boar.getUseDuration(player);
 
@@ -178,14 +178,14 @@ public final class GuSupplyGameTests {
         }
         assertFalse(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "the round landed before its last step");
         assertEquals(1_575, TendedGuItem.getState(boar).investedEssence(), "seven steps pour seven eighths");
-        assertEquals(5, pork.getCount(), "seven eighths of a round bill 15 points");
+        assertEquals(13, pork.getCount(), "seven eighths of a round bill 7 points");
 
         boar.getItem().onUseTick(helper.getLevel(), player, boar, start - 14);
 
         assertTrue(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "the eighth step did not land the round");
         assertEquals(0, TendedGuItem.getState(boar).investedEssence(), "the round did not reset");
-        assertEquals(20, hunger(boar), "not fed back to full after the round");
-        assertEquals(2, pork.getCount(), "a round billed other than 18 points");
+        assertEquals(4, hunger(boar), "not fed back to full after the round");
+        assertEquals(12, pork.getCount(), "a round billed other than 8 points");
         helper.succeed();
     }
     //endregion

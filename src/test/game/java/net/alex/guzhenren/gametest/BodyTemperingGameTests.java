@@ -248,15 +248,15 @@ public final class BodyTemperingGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aCreativeChannelAtTheHungerFloorWithNoCopperStillTempers(GameTestHelper helper) {
+    public static void aCreativeChannelOnAnEmptyBarWithNoCopperStillTempers(GameTestHelper helper) {
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-tempering-gametest").creative(() -> true)
                 .onGround();
         player.getAbilities().instabuild = true;
         GameTestGu.awakened(player, Rank.FIVE);
-        ItemStack gu = hold(player, ModItems.BRONZE_SKIN_GU_1.get(), 2);
+        ItemStack gu = hold(player, ModItems.BRONZE_SKIN_GU_1.get(), 0);
 
         gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        assertTrue(player.isUsingItem(), "creative was refused at the hunger floor");
+        assertTrue(player.isUsingItem(), "creative was refused on an empty bar");
         for (int remaining = player.getUseItemRemainingTicks(); remaining >= 1 && player.isUsingItem(); remaining--) {
             gu.onUseTick(helper.getLevel(), player, remaining);
         }

@@ -107,7 +107,7 @@ public final class StrengthSettlementGameTests {
     private static final int RANK_FIVE_TIER = 4;
     private static final int SETTLE_TICKS = 2;
     private static final int SHIELD_RAISE_TICKS = 8;
-    private static final int GU_HUNGER = 12;
+    private static final int GU_HUNGER = 4;
     private static final String NEEDS_BRANCH = "guzhenren.item.failed.all_out_needs_branch";
     private static final String HUMAN_CAPACITY = "guzhenren.item.failed.human_strength_capacity";
     private static final double DELTA = 0.001D;

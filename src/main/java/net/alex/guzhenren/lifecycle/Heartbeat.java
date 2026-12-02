@@ -45,7 +45,7 @@ import net.minecraft.server.level.ServerPlayer;
  *   <li>{@code ApertureStorageTick.tickStored}：按第 (1) 步的天数推进空窍存储与本命槽内蛊虫的日钟养护。</li>
  *   <li>{@code ApertureStorageView.refresh}（仅玩家正打开存储或本命蛊界面时）：必须在第 (3) 步之后，防止旧界面视图写回时覆盖刚
  *       完成的养护推进。</li>
- *   <li>{@code VitalLossService.settleOfflineVitalLoss}：紧跟可能令在线本命蛊饿死的第 (2)、(3) 步执行，并保证魂魄与脑海
+ *   <li>{@code VitalLossService.settleOfflineVitalLoss}：紧跟第 (2)、(3) 步的蛊虫养护执行，并保证魂魄与脑海
  *       减半早于第 (15)、(20) 步生效。</li>
  *   <li>{@code PathEffectService.tick}：必须在第 (5) 步之后、后续读取形态或资源池之前摘除到期流派效果并重投剩余图标，使
  *       本拍读取到最新效果状态。</li>

@@ -15,7 +15,6 @@ import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.network.ClientIntents;
 import net.alex.guzhenren.registry.effect.ModEffects;
-import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -42,12 +41,12 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * <ul>
  *   <li>天数条蛊（{@code GuHunger.DayBar}）透支用满后再催不警告：效果落地后力竭而死（Alex 定）；背包食物先还透支，够一次
  *       就照常催动。</li>
- *   <li>回复条（如故蛊[As Before Gu]）点数不够同样不警告：首催即落地后力竭（Alex 定）。</li>
- *   <li>保质期蛊（随意蛊[Casual Gu]）催动不扣饱食，空条照常用掉、不算力竭。</li>
+ *   <li>每日次数条（如故蛊[As Before Gu]）今日用尽且透支用满同样不警告：再催即落地后力竭（Alex 定）。</li>
+ *   <li>一次性用完的随意蛊[Casual Gu]没有饱食条，照常用掉、不算力竭。</li>
  *   <li>本命蛊只拒绝；创造模式不警告、不死；自动催动静默跳过。</li>
  *   <li>功倍蛊[Amplify Effect Gu]驱动的蛊与杀招[Killing Move]主蛊同流程，力竭的只有那只付不起的蛊。</li>
  *   <li>花豕蛊[Flower Boar Gu]为普通催动（一转，40 真元[Essence]，猪排每块 1 天）；二转自力更生蛊[Self Reliance Gu]生命低
- *       于 75% 自启；人如故[Man As Before Gu]扣 9 点中 2 点。</li>
+ *       于 75% 自启；人如故[Man As Before Gu]每天 5 次、透支 2 次。</li>
  *   <li>动作栏不捕获，警告由未发生的事推断，死亡由收件箱力竭消息判断。</li>
  * </ul>
  */
@@ -81,21 +80,21 @@ public final class ForcedUseGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aShelfGuOnAnEmptyBarIsUsedUpWithoutExhausting(GameTestHelper helper) {
+    public static void aOneUseGuWithoutABarIsUsedUpWithoutExhausting(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
         ServerPlayer player = holder(helper, Rank.ONE, inbox);
         ItemStack casual = refined(ModItems.CASUAL_GU_1.get(), 0);
 
         click(helper, player, casual);
 
-        assertTrue(player.hasEffect(ModEffects.CASUAL_GU), "the shelf Gu's use did not land");
-        assertTrue(casual.isEmpty(), "the shelf Gu outlived its use");
-        assertFalse(exhausted(inbox), "an empty shelf bar exhausted the Gu");
+        assertTrue(player.hasEffect(ModEffects.CASUAL_GU), "the one-use Gu's use did not land");
+        assertTrue(casual.isEmpty(), "the one-use Gu outlived its use");
+        assertFalse(exhausted(inbox), "a one-use Gu was exhausted");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void anAsBeforeGuShortOfPointsLandsOnceWithoutWarningAndExhausts(GameTestHelper helper) {
+    public static void anAsBeforeGuPastItsOverdraftLandsOnceWithoutWarningAndExhausts(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
         ServerPlayer player = holder(helper, Rank.FIVE, inbox);
         ItemStack gu = shortAsBefore(helper, player);
@@ -221,11 +220,10 @@ public final class ForcedUseGameTests {
         helper.succeed();
     }
 
-    // Man As Before short of its two points, with a day-old snapshot to rewind to and the holder at 4 health.
+    // Man As Before with today's uses and overdraft spent, a day-old snapshot and the holder at 4 health.
     private static ItemStack shortAsBefore(GameTestHelper helper, ServerPlayer player) {
-        ItemStack gu = refined(ModItems.MAN_AS_BEFORE_GU_5.get(), 1);
+        ItemStack gu = spent(refined(ModItems.MAN_AS_BEFORE_GU_5.get(), 0));
         long now = helper.getLevel().getGameTime();
-        gu.set(ModDataComponents.RECOVERED_AT, now);
         player.setHealth(player.getMaxHealth());
         PlayerData.get(player).setRewind(PlayerRewindData.DEFAULT
                 .with(PlayerSnapshot.capture(player, now - RewindClock.DAY_TICKS)));

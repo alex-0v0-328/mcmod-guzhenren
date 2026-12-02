@@ -309,7 +309,7 @@ public final class ApertureStorageMenuGameTests {
                 "over-load swap copied the vital gu");
     }
 
-    // A Liquor Worm one day's drain can leave short of its full 8 but never starve, with food in the holder's bag.
+    // A Liquor Worm short of its 2 days, with food in the holder's bag to eat at the rollover.
     private static ServerPlayer wormPlayer(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
         ItemStack worm = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 1);

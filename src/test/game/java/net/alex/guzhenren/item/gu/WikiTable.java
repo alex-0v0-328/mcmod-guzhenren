@@ -27,15 +27,15 @@ final class WikiTable {
     private static final String GU_PATH = "(冰雪|变化|[天律宇宙人金木水火土雷云气音光暗月毒力梦炼智信偷运杀血魂奴食阵画])道";
 
     private static final java.util.Set<String> GU_FIELDS = java.util.Set.of(
-            "蛊虫", "转", "道", "类型", "饱食类别", "炼化真元", "使用真元", "真元 / 轮", "每次扣", "一轮耗饱食",
-            "每天扣", "饱食上限", "保质上限", "点数上限", "存粮天数", "当天次数", "透支", "食物", "单食回", "回点",
+            "蛊虫", "转", "道", "类型", "饱食类别", "炼化真元", "使用真元", "真元 / 轮", "一轮耗饱食",
+            "饱食上限", "存粮天数", "当天次数", "透支", "食物",
             "冷却", "冷却中再催", "扣饱食时机", "堆叠", "用后", "拒绝");
 
     private static final Map<String, String> GU_COLUMNS = Map.of("流派", "道", "CD", "冷却");
 
     private static final Map<String, List<String>> GU_SLASH_COLUMNS = Map.of(
             "真元<br>炼化/使用", List.of("炼化真元", "使用真元"),
-            "饱食度<br>上限/每次/每天", List.of("饱食上限", "每次扣", "每天扣"),
+            "饱食度<br>上限/每轮", List.of("饱食上限", "一轮耗饱食"),
             "饱食度<br>存粮/当天/透支", List.of("存粮天数", "当天次数", "透支"));
 
     private static final Pattern RANKED_GU = Pattern.compile("([一二三四五])转(.+)");

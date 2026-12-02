@@ -7,8 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 持续照顾型蛊[Tended Gu]的四种死因：饿死 {@link #starve}、力竭 {@link #exhaust}、炼废 {@link #ruin}、伤重
- * {@link #dieOfWounds}。
+ * 持续照顾型蛊[Tended Gu]的三种死因：力竭 {@link #exhaust}、炼废 {@link #ruin}、伤重 {@link #dieOfWounds}；蛊不会饿死。
  * <ul>
  *   <li>本类是全部死因的唯一汇流点，也是 {@link VitalGuLostEvent} 的唯一发布方；新增死因必须经由此处统一收口。</li>
  *   <li>只向持有者公告并为本命蛊[Vital Gu]发布事件，不动物品栈：移除、清槽由调用方负责。</li>
@@ -17,14 +16,11 @@ import net.minecraft.world.item.ItemStack;
 
 public final class GuDeaths {
 
-    private static final String MSG_STARVED = "guzhenren.item.gu.starved";
     private static final String MSG_FORCED_DEAD = "guzhenren.item.gu.forced_dead";
     private static final String MSG_REFINE_DEAD = "guzhenren.item.gu.refine_dead";
     private static final String MSG_WOUND_DEAD = "guzhenren.item.gu.wound_dead";
 
     private GuDeaths() {}
-
-    public static void starve(ServerPlayer holder, ItemStack stack) { die(holder, stack, MSG_STARVED); }
 
     public static void exhaust(ServerPlayer holder, ItemStack stack) { die(holder, stack, MSG_FORCED_DEAD); }
 

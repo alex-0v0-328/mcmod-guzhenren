@@ -71,13 +71,13 @@ public final class MarkInterferenceGameTests {
         assertFalse(PathStrengthService.addHumanStrength(player, HumanStrength.JIN, 1), "the service wrote a layer");
         assertEquals(0, PathStrengthService.getHumanStrength(player, HumanStrength.JIN));
 
-        ItemStack stack = refined(ModItems.JIN_STRENGTH_GU_1.get(), 12);
+        ItemStack stack = refined(ModItems.JIN_STRENGTH_GU_1.get(), 4);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         long essence = ApertureEssenceService.getSpendable(player);
         click(helper, player, stack);
         assertEquals(0, PathStrengthService.getHumanStrength(player, HumanStrength.JIN), "the refused use wrote");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "the refused use spent essence");
-        assertEquals(12, hunger(stack), "the refused use fed on the Gu");
+        assertEquals(4, hunger(stack), "the refused use fed on the Gu");
         assertSame(stack, player.getMainHandItem());
         helper.succeed();
     }

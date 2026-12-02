@@ -11,6 +11,7 @@ import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.PrimevalStoneSupply;
 import net.alex.guzhenren.item.gu.stack.GuCondition;
 import net.alex.guzhenren.item.gu.stack.GuCooldowns;
+import net.alex.guzhenren.item.gu.stack.GuDailyUses;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.registry.item.ModDataComponents;
@@ -39,11 +40,10 @@ import org.jetbrains.annotations.Nullable;
  *       {@link GuUpkeep}，灌注定额归 {@link GuChanneling}，长冷却门控归 {@link GuRefineCooldown}。</li>
  *   <li>⚠ 已炼化的蛊仅通过 {@link #feed} 自动取食（规则见 {@link GuHunger}）：仅在催动前与每次扣减饱食后触发；扣减来
  *       源包括主动催动（{@link #drive}）、后援搭档扣费（{@link #billAsPartner}）、灌注每步、跨日心跳（
- *       {@link GuUpkeep}，涵盖随身与空窍内蛊虫且扣前也会进食）以及小光蛊[Little Light Gu]开启，其余场景均不进食。</li>
- *   <li>食物不走右键喂食交互，也没有单独的喂食手势；处于饱食下限的灌注类蛊仅在玩家背包完全没有对应食物时才会被拒绝继续
- *       灌注（{@link GuHunger#carriesFood}）。</li>
- *   <li>⚠ 创造模式下忽略饱食下限：饱食条仍会降至 0 用于界面展示，但蛊虫照常灌注，因为创造模式下强行催动不会导致力竭死
- *       亡。</li>
+ *       {@link GuUpkeep}，涵盖随身与空窍内蛊虫）以及小光蛊[Little Light Gu]开启，其余场景均不进食。</li>
+ *   <li>食物不走右键喂食交互，也没有单独的喂食手势；饱食条已空的道痕蚀刻类蛊仅在玩家背包完全没有对应食物时才会被拒绝
+ *       继续灌注（{@link GuHunger#carriesFood}）。</li>
+ *   <li>⚠ 创造模式下灌注不看饱食：饱食条仍会降至 0 用于界面展示，但蛊虫照常灌注。</li>
  *   <li>⚠ 进食后仍付不起饱食（{@code GuHunger.isShortOfUse}，含增幅倍数）即强行催动[Forced Use]，不警告（Alex 定）：执
  *       行 {@code trySpendAndApply} 并在效果后使蛊力竭死亡，此时 {@code drive} 返回 1 表示力竭耗尽而非正常消耗，部分行为
  *       可通过 {@code GuBehavior.defersForcedDeath} 将死亡延迟到该轮结束。</li>
@@ -59,7 +59,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@link #isRefining} 与 {@link #isChanneling} 读取实体正在使用的物品栈，使服务端与可见范围内的客户端都能判断玩家
  *       是否正在按住炼化或灌注，供 Epic Fight 桥接切换对应动作姿态。</li>
  *   <li>⚠ {@link #canBeVital} 负责拦截催动即消失的一次性蛊成为本命蛊，防止玩家首次点击即失去本命蛊并受反噬。</li>
- *   <li>蛊的死亡（饿死、力竭、炼废、伤重）一律经 {@link GuDeaths} 公告，它也是 {@link VitalGuLostEvent} 的唯一发布方。</li>
+ *   <li>蛊的死亡（力竭、炼废、伤重）一律经 {@link GuDeaths} 公告，它也是 {@link VitalGuLostEvent} 的唯一发布方。</li>
  *   <li>本文件有意超过 300 行：除上述规则外余下为原版 {@code Item} 覆写与行为钩子；灌注本身即本类的 {@code onUseTick}，
  *       直接驱动进食、付费与效果，而 {@code GuChanneling} 仅做纯数值定量且不持有物品逻辑。</li>
  * </ul>
@@ -76,6 +76,7 @@ public class TendedGuItem extends MortalGuItem {
     private static final String FAILED_VITAL_NO_FORCED_USE = "guzhenren.item.failed.vital_no_forced_use";
     private static final String TOOLTIP_RATION = "guzhenren.item.gu.ration";
     private static final String TOOLTIP_OVERDRAFT = "guzhenren.item.gu.ration_overdraft";
+    private static final String TOOLTIP_DAILY = "guzhenren.item.gu.daily_uses";
     protected static final int REFUSED = -1;
     protected final GuHunger hunger;
     private final GuChanneling channeling;
@@ -225,7 +226,7 @@ public class TendedGuItem extends MortalGuItem {
         Refusal poor = checkEssenceGate(player, useThreshold(stack), Refusal.ESSENCE);
         if (poor != null) return poor;
 
-        if (guProperties.isChanneled() && channeling.getEssenceAboveHungerFloor(player, stack) <= 0
+        if (guProperties.isChanneled() && channeling.getEssenceCoveredByHunger(player, stack) <= 0
                 && !hunger.carriesFood(this, player)) {
             return new Refusal(Refusal.GU_HUNGRY);
         }
@@ -369,11 +370,6 @@ public class TendedGuItem extends MortalGuItem {
         if (warning != null) announce(player, stack, warning);
     }
 
-    /** 日切后进食与警告：天数条不在日切提示。 */
-    final void feedAndWarn(ServerPlayer player, ItemStack stack) {
-        feedAndWarn(player, stack, hunger.getOverdraft(stack));
-    }
-
     /** 为不算催动的开销（杀招[Killing Move]启动）记一次使用的饱食[Hunger]，不耗真元；付不起时为 false。 */
     public final boolean takeUse(ServerPlayer player, ItemStack stack) {
         if (hunger.isShortOfUse(player, stack, 1)) return false;
@@ -428,6 +424,7 @@ public class TendedGuItem extends MortalGuItem {
         }
         return switch (hunger) {
             case GuHunger.DayBar bar -> formatRationLine(bar, stack);
+            case GuHunger.DailyBar bar -> formatDailyLine(bar, stack);
             case GuHunger.NoClock ignored -> null;
             default -> Component.translatable(TOOLTIP_HUNGER, hunger.getLeft(stack), hunger.getCapacity());
         };
@@ -436,8 +433,18 @@ public class TendedGuItem extends MortalGuItem {
     private static MutableComponent formatRationLine(GuHunger.DayBar bar, ItemStack stack) {
         MutableComponent line = Component.translatable(TOOLTIP_RATION, bar.getDays(stack), bar.getUsedToday(stack),
                 bar.perDay());
-        int owed = bar.getOverdraft(stack);
-        return owed > 0 ? line.append(Component.translatable(TOOLTIP_OVERDRAFT, owed, bar.maxOverdraft())) : line;
+        return withOverdraft(line, bar.getOverdraft(stack), bar.maxOverdraft());
+    }
+
+    private static MutableComponent formatDailyLine(GuHunger.DailyBar bar, ItemStack stack) {
+        GuDailyUses uses = GuHunger.DailyBar.getUses(stack);
+        int cap = uses.day() == GuDailyUses.NO_DAY ? bar.perDay() : uses.cap();
+        MutableComponent line = Component.translatable(TOOLTIP_DAILY, cap - bar.getLeft(stack), cap);
+        return withOverdraft(line, uses.overdraft(), bar.maxOverdraft());
+    }
+
+    private static MutableComponent withOverdraft(MutableComponent line, int owed, int maxOverdraft) {
+        return owed > 0 ? line.append(Component.translatable(TOOLTIP_OVERDRAFT, owed, maxOverdraft)) : line;
     }
 
     @Override

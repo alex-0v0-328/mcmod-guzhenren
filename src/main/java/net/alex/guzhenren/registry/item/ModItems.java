@@ -110,11 +110,12 @@ import org.jetbrains.annotations.Nullable;
  *       </li>
  *   <li>饱食规则（Alex 定）：催动类蛊按天数计（{@link #createDayBarProperties}）：存粮 r(r+3)/2 天（2/5/9/14/20），
  *       高/低频（随真元档）分当天次数 {@value #FREQUENT_USES_PER_DAY}/{@value #INFREQUENT_USES_PER_DAY} 与透支
- *       {@value #FREQUENT_OVERDRAFT}/{@value #INFREQUENT_OVERDRAFT}，五转同数；{@link #createChannelProperties} 用于灌注
- *       类蛊[Channeled Gu]，每轮耗力道 {@value #STRENGTH_ROUND_ESSENCE} × 10^(r-1) 或炼体
- *       {@value #TEMPERING_ROUND_ESSENCE} × 10^(r-1)（每 {@value #ROUND_ESSENCE_PER_HUNGER} × 10^(r-1) 计 1 饱食），一二
- *       转按 1 轮、三转起按 3 轮外加同等缓冲计算；月刃蛊的 {@value #MOON_BLADE_COOLDOWN_TICKS} 刻间隔为自身连发节奏而非
- *       冷却遮罩。</li>
+ *       {@value #FREQUENT_OVERDRAFT}/{@value #INFREQUENT_OVERDRAFT}，五转同数；{@link #createChannelProperties} 用于道痕
+ *       蚀刻类蛊[Channeled Gu]，每轮耗力道 {@value #STRENGTH_ROUND_ESSENCE} × 10^(r-1) 或炼体
+ *       {@value #TEMPERING_ROUND_ESSENCE} × 10^(r-1)，满条够半轮、为 2r + 2 点（4/6/8/10/12），闲置不掉；如故蛊不吃食，
+ *       每天 {@value #AS_BEFORE_USES_PER_DAY} 次、透支 {@value #AS_BEFORE_OVERDRAFT} 次，每次透支让之后
+ *       {@value #AS_BEFORE_PENALTY_DAYS} 天各少 1 次；月刃蛊的 {@value #MOON_BLADE_COOLDOWN_TICKS} 刻间隔为自身连发节奏
+ *       而非冷却遮罩。</li>
  *   <li>注册链与命名：每件物品通过 {@link ItemRegistrar} 链依次绑定工厂、简体中文名称、模型、标签与可选创造栏（注册顺序
  *       即创造栏展示顺序）；{@link #findGuWith} 用于由流派效果反查可产生对应肉身状态的蛊。</li>
  *   <li>⚠ 蛊虫区段必须严格按 {@link GuPath} 顺序组织（一道一区、道内按分支或蛊族划分），蛊材、书册与图标收尾；物品 ID
@@ -138,18 +139,19 @@ public final class ModItems {
     private static final long PRIMEVAL_STONE_ESSENCE = 100L;
     private static final float MOONLIGHT_DAMAGE = 6.0F;
     private static final int MOON_BLADE_COOLDOWN_TICKS = 2;
-    private static final int HUNGER_PER_DAY = 1;
     private static final int REFINE_ESSENCE = 800;
     private static final int FREQUENT_USE_ESSENCE = 10;
     private static final int INFREQUENT_USE_ESSENCE = 40;
     private static final int ESSENCE_GROWTH_PER_RANK = 8;
     private static final int STRENGTH_ROUND_ESSENCE = 1_800;
     private static final int TEMPERING_ROUND_ESSENCE = 1_200;
-    private static final int ROUND_ESSENCE_PER_HUNGER = 100;
     private static final int FREQUENT_USES_PER_DAY = 40;
     private static final int INFREQUENT_USES_PER_DAY = 10;
     private static final int FREQUENT_OVERDRAFT = 5;
     private static final int INFREQUENT_OVERDRAFT = 3;
+    private static final int AS_BEFORE_USES_PER_DAY = 5;
+    private static final int AS_BEFORE_OVERDRAFT = 2;
+    private static final int AS_BEFORE_PENALTY_DAYS = 2;
 
     public static <T extends Item> @Nullable T findGu(Class<T> type, Predicate<T> test) {
         for (DeferredHolder<Item, ? extends Item> entry : ITEMS.getEntries()) {
@@ -186,13 +188,11 @@ public final class ModItems {
     }
 
     private static GuProperties createChannelProperties(Rank rank, GuPath path, int rankOneRound) {
-        int rounds = rank.compareTo(Rank.THREE) < 0 ? 1 : 3;
-        int hungerPerRound = rankOneRound / ROUND_ESSENCE_PER_HUNGER;
+        int halfRound = 2 * rank.ordinal() + 2;
         return GuProperties.of(rank, path)
                 .channel(IntMath.checkedMultiply(rankOneRound, Math.toIntExact(rank.getRankBase())))
-                .hungerBar(rounds * hungerPerRound + 2 * HUNGER_PER_DAY)
-                .hungerPerRound(hungerPerRound)
-                .hungerPerDay(HUNGER_PER_DAY);
+                .hungerBar(halfRound)
+                .hungerPerRound(2 * halfRound);
     }
     //endregion
 
@@ -329,7 +329,7 @@ public final class ModItems {
         return GuProperties.of(Rank.FIVE, GuPath.TIME)
                 .refine(refineEssence(Rank.FIVE))
                 .costPerUse(infrequentUseEssence(Rank.FIVE))
-                .recoverBar(9, Ticks.DAY / 3, 2)
+                .dailyBar(AS_BEFORE_USES_PER_DAY, AS_BEFORE_OVERDRAFT, AS_BEFORE_PENALTY_DAYS)
                 .cooldown(Ticks.SECOND);
     }
     //endregion
@@ -745,45 +745,41 @@ public final class ModItems {
 
     //region Wisdom Path [智道]
     public static final DeferredItem<Item> CASUAL_GU_1 = REGISTRAR.item("casual_gu_1",
-            () -> createCasualGu(Rank.ONE, 8))
+            () -> createCasualGu(Rank.ONE))
             .lang("一转随意蛊").register();
     public static final DeferredItem<Item> CASUAL_GU_2 = REGISTRAR.item("casual_gu_2",
-            () -> createCasualGu(Rank.TWO, 10))
+            () -> createCasualGu(Rank.TWO))
             .lang("二转随意蛊").register();
     public static final DeferredItem<Item> MALICIOUS_THOUGHT_GU_2 = REGISTRAR.item("malicious_thought_gu_2",
-            () -> createMaliciousThoughtGu(Rank.TWO, 10, 64L))
+            () -> createMaliciousThoughtGu(Rank.TWO, 64L))
             .lang("二转恶念蛊").register();
     public static final DeferredItem<Item> MALICIOUS_THOUGHT_GU_3 = REGISTRAR.item("malicious_thought_gu_3",
-            () -> createMaliciousThoughtGu(Rank.THREE, 12, 640L))
+            () -> createMaliciousThoughtGu(Rank.THREE, 640L))
             .lang("三转恶念蛊").register();
     public static final DeferredItem<Item> MALICIOUS_THOUGHT_GU_4 = REGISTRAR.item("malicious_thought_gu_4",
-            () -> createMaliciousThoughtGu(Rank.FOUR, 14, 6_400L))
+            () -> createMaliciousThoughtGu(Rank.FOUR, 6_400L))
             .lang("四转恶念蛊").register();
     public static final DeferredItem<Item> MALICIOUS_THOUGHT_GU_5 = REGISTRAR.item("malicious_thought_gu_5",
-            () -> createMaliciousThoughtGu(Rank.FIVE, 16, 64_000L))
+            () -> createMaliciousThoughtGu(Rank.FIVE, 64_000L))
             .lang("五转恶念蛊").register();
 
-    private static ConsumedGuItem createCasualGu(Rank rank, int hungerBar) {
+    private static ConsumedGuItem createCasualGu(Rank rank) {
         return new ConsumedGuItem(GuProperties.of(rank, GuPath.WISDOM)
                 .type(GuType.CULTIVATION)
                 .effect(EffectCarrier.MIND)
                 .refine(refineEssence(rank))
                 .costPerUse(0)
-                .hungerBar(hungerBar)
-                .feed(ModItemTags.CASUAL_FEED)
                 .cooldown(MortalGuItem.CONSUMED_COOLDOWN_TICKS),
                 new ThoughtBehavior(ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 0,
                         CasualGuEffect.DURATION_TICKS));
     }
 
-    private static ConsumedGuItem createMaliciousThoughtGu(Rank rank, int hungerBar, long thoughts) {
+    private static ConsumedGuItem createMaliciousThoughtGu(Rank rank, long thoughts) {
         return new ConsumedGuItem(GuProperties.of(rank, GuPath.WISDOM)
                 .type(GuType.CULTIVATION)
                 .effect(EffectCarrier.MIND)
                 .refine(refineEssence(rank))
                 .costPerUse(0)
-                .hungerBar(hungerBar)
-                .feed(ModItemTags.MALICIOUS_THOUGHT_FEED)
                 .cooldown(MortalGuItem.CONSUMED_COOLDOWN_TICKS),
                 new ThoughtBurstBehavior(thoughts, ThoughtTag.EVIL),
                 new ThoughtBehavior(ModPathEffectTypes.MALICIOUS_THOUGHT, ModEffects.MALICIOUS_THOUGHT_GU, -1,

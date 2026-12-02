@@ -24,22 +24,20 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import static net.alex.guzhenren.gametest.GameTestPlayers.messages;
 
 /**
- * 持续照顾型蛊[Tended Gu]的饱食[Hunger]日钟，及天数条（{@code GuHunger.DayBar}）的天数、当天次数与透支。
+ * 持续照顾型蛊[Tended Gu]的饱食[Hunger]日钟：道痕蚀刻类饱食条满条半轮、闲置不掉，天数条（{@code GuHunger.DayBar}）的
+ * 天数、当天次数与透支；没有哪只蛊会饿死。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class GuHungerGameTests {
-    private static final String HUNGRY_KEY = "guzhenren.item.gu.hungry";
-    private static final String STARVED_KEY = "guzhenren.item.gu.starved";
 
     private GuHungerGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void tendedGuHungerClock(GameTestHelper helper) {
+    public static void anIdleChannelGuKeepsItsBarAcrossDays(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-gametest-mock").inbox(inbox).unconnected()
                 .build();
@@ -47,26 +45,25 @@ public final class GuHungerGameTests {
         gu.set(ModDataComponents.REFINED_GU_STATE, new RefinedGuState(true, 0, 0, 3));
         player.getInventory().setItem(0, gu);
 
-        GuUpkeep.tickCarried(player, 0L);
-        helper.assertValueEqual(TendedGuItem.getState(gu).hunger(), 3, "hunger without a day boundary");
-        helper.assertTrue(messages(inbox, HUNGRY_KEY).isEmpty(), "hungry broadcast without a day boundary");
+        GuUpkeep.tickCarried(player, 30L);
+        helper.assertValueEqual(TendedGuItem.getState(gu).hunger(), 3, "an idle channel Gu lost hunger");
+        helper.assertTrue(gu == player.getInventory().getItem(0), "the idle channel Gu left the bag");
+        helper.assertTrue(inbox.isEmpty(), "an idle channel Gu sent a message");
+        helper.succeed();
+    }
 
-        GuUpkeep.tickCarried(player, 1L);
-        helper.assertValueEqual(TendedGuItem.getState(gu).hunger(), 2, "hunger after one day");
-        helper.assertTrue(messages(inbox, HUNGRY_KEY).isEmpty(), "hungry broadcast while above the threshold");
-
-        GuUpkeep.tickCarried(player, 1L);
-        helper.assertValueEqual(TendedGuItem.getState(gu).hunger(), 1, "hunger at the hungry threshold");
-        helper.assertValueEqual(messages(inbox, HUNGRY_KEY).size(), 1, "hungry broadcast count");
-
-        GuUpkeep.tickCarried(player, 0L);
-        helper.assertValueEqual(messages(inbox, HUNGRY_KEY).size(), 1,
-                "hungry broadcast latched to once per day");
-
-        GuUpkeep.tickCarried(player, 1L);
-        helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "starved Gu was removed from the inventory");
-        helper.assertValueEqual(TendedGuItem.getState(gu).hunger(), 0, "hunger after starving");
-        helper.assertValueEqual(messages(inbox, STARVED_KEY).size(), 1, "starved broadcast count");
+    @GameTest(template = "empty9x9x9")
+    public static void aFullChannelBarHoldsHalfARoundOfTwoRPlusTwoPoints(GameTestHelper helper) {
+        List<Supplier<Item>> channels = List.of(ModItems.WHITE_BOAR_GU_1, ModItems.TENS_JIN_STRENGTH_GU_2,
+                ModItems.JUN_STRENGTH_GU_3, ModItems.TENS_JUN_STRENGTH_GU_4, ModItems.HUNDREDS_JUN_STRENGTH_GU_5,
+                ModItems.IRON_BONE_GU_3, ModItems.IRON_BONE_GU_4);
+        int[] bar = {0, 4, 6, 8, 10, 12};
+        for (Supplier<Item> entry : channels) {
+            TendedGuItem gu = (TendedGuItem) entry.get();
+            GuHunger.HungerBar hunger = (GuHunger.HungerBar) gu.getGuProperties().buildHunger();
+            helper.assertValueEqual(hunger.max(), bar[gu.getGuProperties().getRank().ordinal()], gu + " bar");
+            helper.assertValueEqual(hunger.perRound(), 2 * hunger.max(), gu + " round");
+        }
         helper.succeed();
     }
 
@@ -130,8 +127,7 @@ public final class GuHungerGameTests {
 
         GuUpkeep.tickCarried(player, 30L);
         helper.assertValueEqual(GameTestGu.hunger(player.getInventory().getItem(0)), 1, "an unused day cost a day");
-        helper.assertTrue(messages(inbox, HUNGRY_KEY).isEmpty() && messages(inbox, STARVED_KEY).isEmpty(),
-                "an idle Gu was warned or starved");
+        helper.assertTrue(inbox.isEmpty(), "an idle Gu was warned");
         helper.assertTrue(gu == player.getInventory().getItem(0), "the idle Gu left the bag");
         helper.succeed();
     }
