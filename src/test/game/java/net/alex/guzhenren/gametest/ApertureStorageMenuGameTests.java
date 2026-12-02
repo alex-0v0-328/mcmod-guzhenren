@@ -42,7 +42,7 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.serverTicks;
 @GameTestHolder(Guzhenren.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class ApertureStorageMenuGameTests {
-    private static final int WORM_FULL = 8;
+    private static final int WORM_FULL = 2;
     private static final int FIFTH_RANK_FULL = 8;
     private static final long ELDER_STONES = 10L;
     private static final int ITEM_SIZE = 16;
@@ -316,7 +316,7 @@ public final class ApertureStorageMenuGameTests {
     private static ServerPlayer wormPlayer(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
         ItemStack worm = new ItemStack(ModItems.LIQUOR_WORM_1.get());
-        worm.set(ModDataComponents.REFINED_GU_STATE, new RefinedGuState(true, 0, 0, 4));
+        worm.set(ModDataComponents.REFINED_GU_STATE, new RefinedGuState(true, 0, 0, 1));
         PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY, List.of(worm)));
         player.getInventory().setItem(9, new ItemStack(ModItems.LIQUOR.get(), 16));
         return player;

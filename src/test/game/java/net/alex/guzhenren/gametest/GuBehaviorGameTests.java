@@ -21,7 +21,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import static net.alex.guzhenren.gametest.GameTestGu.awakened;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
-import static net.alex.guzhenren.gametest.GameTestGu.hunger;
+import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
@@ -60,13 +60,13 @@ public final class GuBehaviorGameTests {
         long essence = ApertureEssenceService.getSpendable(player);
 
         click(helper, player, stack);
-        assertEquals(14 - 3, hunger(stack));
+        assertEquals(1, used(stack));
         assertTrue(gu.getEffectCooldownLeft(player, stack) > 0, "the use left no effect cooldown");
         player.getCooldowns().removeCooldown(gu);
 
         click(helper, player, stack);
         assertEquals(essence - 80L, ApertureEssenceService.getSpendable(player), "the recast was refused");
-        assertEquals(14 - 3 - 2 * 3, hunger(stack), "the recast did not pay double hunger");
+        assertEquals(1 + 2, used(stack), "the recast did not pay double hunger");
         assertTrue(TimedEffects.hasBuff(player, ModEffects.FLOWER_BOAR_GU), "the recast lost the buff");
         helper.succeed();
     }

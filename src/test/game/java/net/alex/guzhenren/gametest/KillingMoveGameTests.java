@@ -34,9 +34,10 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
-import static net.alex.guzhenren.gametest.GameTestGu.hunger;
 import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
 import static net.alex.guzhenren.gametest.GameTestGu.refined;
+import static net.alex.guzhenren.gametest.GameTestGu.spent;
+import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.GameTestPlayers.exhausted;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
@@ -75,10 +76,8 @@ public final class KillingMoveGameTests {
     private static final int PARTNER_SLOT = 2;
     private static final String MOVE = KillingMove.LITTLE_LIGHT_AMPLIFY.getId();
     private static final long BLADE_ESSENCE = 10L;
-    private static final int BLADE_HUNGER = 3;
     private static final long BLOOD_MOON_ESSENCE = 640L;
     private static final long PARTNER_ESSENCE = KillingMove.LITTLE_LIGHT_AMPLIFY.getPartnerEssence();
-    private static final int START_HUNGER = KillingMove.LITTLE_LIGHT_AMPLIFY.getStartHunger();
 
     @GameTest(template = "empty9x9x9")
     public static void aPlainUseFiresOneBladeAndLeavesThePartnerUnbilled(GameTestHelper helper) {
@@ -92,8 +91,8 @@ public final class KillingMoveGameTests {
 
         assertEquals(1, blades(helper));
         assertEquals(essence - BLADE_ESSENCE, ApertureEssenceService.getSpendable(player));
-        assertEquals(12 - BLADE_HUNGER, hunger(moonlight));
-        assertEquals(12, hunger(light));
+        assertEquals(1, used(moonlight));
+        assertEquals(0, used(light));
         assertTrue(player.getCooldowns().isOnCooldown(moonlight.getItem()), "the plain use took no cooldown");
         helper.succeedWhen(() -> assertEquals(100.0D - 6.0D, golem.getHealth()));
     }
@@ -147,11 +146,11 @@ public final class KillingMoveGameTests {
         ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
         assertEquals(0, blades(helper));
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
-        assertEquals(12, hunger(light));
+        assertEquals(0, used(light));
 
         ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
         assertEquals(1, blades(helper));
-        assertEquals(12, hunger(light));
+        assertEquals(0, used(light));
         helper.succeed();
     }
 
@@ -180,15 +179,15 @@ public final class KillingMoveGameTests {
         assertTrue(KillingMoveService.isActive(player, KillingMove.LITTLE_LIGHT_AMPLIFY), "the pick did not switch on");
         assertEquals(0, blades(helper));
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "the start took essence");
-        assertEquals(12 - START_HUNGER, hunger(light));
+        assertEquals(1, used(light));
 
         ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
         float afterwards = KillingMoveService.getDamageFactor(player, (MortalGuItem) moonlight.getItem());
 
         assertEquals(1, blades(helper));
         assertEquals(essence - BLADE_ESSENCE - PARTNER_ESSENCE, ApertureEssenceService.getSpendable(player));
-        assertEquals(12 - BLADE_HUNGER, hunger(moonlight));
-        assertEquals(12 - START_HUNGER, hunger(light), "a cast took the partner's hunger");
+        assertEquals(1, used(moonlight));
+        assertEquals(1, used(light), "a cast took the partner's hunger");
         assertEquals(1.0D, afterwards);
         assertTrue(KillingMoveService.isActive(player, KillingMove.LITTLE_LIGHT_AMPLIFY), "a cast switched off");
         helper.succeedWhen(() -> assertEquals(100.0D - 12.0D, golem.getHealth()));
@@ -209,9 +208,9 @@ public final class KillingMoveGameTests {
         KillingMoveService.Used main = cast.used().get(0);
         KillingMoveService.Used partner = cast.used().get(1);
         assertEquals(moonlight, main.stack().getItem());
-        assertEquals(12 - BLADE_HUNGER, hunger(main.stack()));
+        assertEquals(1, used(main.stack()));
         assertEquals(ModItems.LITTLE_LIGHT_GU_1.get(), partner.stack().getItem());
-        assertEquals(12 - START_HUNGER, hunger(partner.stack()));
+        assertEquals(1, used(partner.stack()));
         assertFalse(main.spent() || partner.spent(), "a living Gu came back spent");
 
         assertNull(KillingMoveService.drive(player, MOVE));
@@ -236,8 +235,8 @@ public final class KillingMoveGameTests {
 
         assertEquals(0, blades(helper));
         assertEquals(left, ApertureEssenceService.getSpendable(player));
-        assertEquals(12, hunger(moonlight));
-        assertEquals(12 - START_HUNGER, hunger(light));
+        assertEquals(0, used(moonlight));
+        assertEquals(1, used(light));
         assertFalse(player.getCooldowns().isOnCooldown(moonlight.getItem()), "a refused cast took a cooldown");
         assertTrue(KillingMoveService.isActive(player, KillingMove.LITTLE_LIGHT_AMPLIFY), "a refused cast switched off");
         helper.succeed();
@@ -306,8 +305,8 @@ public final class KillingMoveGameTests {
                 "a refined partner on the vanilla cooldown kept the move from switching on");
         assertEquals(0, blades(helper));
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
-        assertEquals(12, hunger(moonlight));
-        assertEquals(12 - START_HUNGER, hunger(light));
+        assertEquals(0, used(moonlight));
+        assertEquals(1, used(light));
         helper.succeed();
     }
 
@@ -324,7 +323,7 @@ public final class KillingMoveGameTests {
         ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
 
         assertEquals(1, blades(helper));
-        assertEquals(12 - START_HUNGER, hunger(light));
+        assertEquals(1, used(light));
         helper.succeedWhen(() -> assertEquals(100.0D - 12.0D, golem.getHealth()));
     }
 
@@ -342,7 +341,7 @@ public final class KillingMoveGameTests {
         ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
 
         assertEquals(1, blades(helper));
-        assertEquals(12 - START_HUNGER, hunger(light));
+        assertEquals(1, used(light));
         helper.succeedWhen(() -> assertEquals(100.0D - 12.0D, golem.getHealth()));
     }
 
@@ -361,13 +360,13 @@ public final class KillingMoveGameTests {
         assertEquals(List.of(KillingMove.LITTLE_LIGHT_AMPLIFY),
                 KillingMoveService.listUsable(player, ModItems.MOONLIGHT_GU_1.get()));
         ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
-        assertEquals(12 - START_HUNGER, hunger(ApertureStorageService.getItems(player, ApertureData.PRIMARY).get(1)),
+        assertEquals(1, used(ApertureStorageService.getItems(player, ApertureData.PRIMARY).get(1)),
                 "the start hunger was not written back to the store");
         ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
 
         assertEquals(1, blades(helper));
         assertEquals(essence - BLADE_ESSENCE - PARTNER_ESSENCE, ApertureEssenceService.getSpendable(player));
-        assertEquals(12 - START_HUNGER, hunger(ApertureStorageService.getItems(player, ApertureData.PRIMARY).get(1)));
+        assertEquals(1, used(ApertureStorageService.getItems(player, ApertureData.PRIMARY).get(1)));
         helper.succeedWhen(() -> assertEquals(100.0D - 12.0D, golem.getHealth()));
     }
 
@@ -375,13 +374,13 @@ public final class KillingMoveGameTests {
     public static void aPartnerBelowTheStartHungerRefusesToStart(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
         hold(player, ModItems.MOONLIGHT_GU_1.get(), 12);
-        ItemStack light = inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), START_HUNGER - 1);
+        ItemStack light = spent(inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 0));
         long essence = ApertureEssenceService.getSpendable(player);
 
         ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
 
         assertNull(KillingMoveService.getActive(player));
-        assertEquals(START_HUNGER - 1, hunger(light));
+        assertEquals(0, used(light));
         assertEquals(0, blades(helper));
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
 
@@ -418,11 +417,11 @@ public final class KillingMoveGameTests {
                 "a Blood Moon Gu listed a killing move");
         ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
         assertEquals(0, blades(helper));
-        assertEquals(48, hunger(bloodMoon));
+        assertEquals(0, used(bloodMoon));
 
         ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
         assertEquals(1, blades(helper));
-        assertEquals(12, hunger(light));
+        assertEquals(0, used(light));
         helper.succeed();
     }
 
@@ -439,8 +438,8 @@ public final class KillingMoveGameTests {
 
         assertEquals(1.0D, factor);
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
-        assertEquals(12, hunger(light));
-        assertEquals(12, hunger(offhand));
+        assertEquals(0, used(light));
+        assertEquals(0, used(offhand));
         helper.succeed();
     }
 
@@ -457,7 +456,7 @@ public final class KillingMoveGameTests {
 
         assertEquals(0, blades(helper));
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
-        assertEquals(12, hunger(moonlight));
+        assertEquals(0, used(moonlight));
         assertNull(KillingMoveService.getActive(player));
         helper.succeed();
     }
@@ -473,7 +472,7 @@ public final class KillingMoveGameTests {
         ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
 
         assertNull(KillingMoveService.getActive(player));
-        assertEquals(12 - START_HUNGER, hunger(light), "switching off changed the partner's hunger");
+        assertEquals(1, used(light), "switching off changed the partner's hunger");
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
         ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
         assertEquals(1, blades(helper));
@@ -495,7 +494,7 @@ public final class KillingMoveGameTests {
         assertEquals(1, blades(helper));
         assertEquals(essence - BLOOD_MOON_ESSENCE, ApertureEssenceService.getSpendable(player),
                 "a Blood Moon tap billed the partner");
-        assertEquals(12 - START_HUNGER, hunger(light));
+        assertEquals(1, used(light));
         assertTrue(KillingMoveService.isActive(player, KillingMove.LITTLE_LIGHT_AMPLIFY), "the move switched off");
         helper.succeed();
     }
@@ -516,7 +515,7 @@ public final class KillingMoveGameTests {
     public static void anAmplifierOnAnEmptyBarStillDiesAfterItsRadialDrive(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
         ServerPlayer player = awakened(helper, inbox);
-        hold(player, ModItems.AMPLIFY_EFFECT_GU_2.get(), 0);
+        spent(hold(player, ModItems.AMPLIFY_EFFECT_GU_2.get(), 0));
         player.getInventory().setItem(4, new ItemStack(ModItems.VITALITY_LEAF_GU_1.get()));
 
         ClientIntents.amplifyDrive(player, 4);

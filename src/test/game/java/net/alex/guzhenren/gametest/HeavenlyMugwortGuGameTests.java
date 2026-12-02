@@ -21,7 +21,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
-import static net.alex.guzhenren.gametest.GameTestGu.hunger;
+import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
@@ -55,7 +55,7 @@ public final class HeavenlyMugwortGuGameTests {
                 () -> "shield effect missing");
         assertEquals(30 * Ticks.SECOND, effect.getDuration());
         assertEquals(essence - 2_560L, ApertureEssenceService.getSpendable(player));
-        assertEquals(50 - 3, hunger(gu));
+        assertEquals(1, used(gu));
         helper.succeed();
     }
 

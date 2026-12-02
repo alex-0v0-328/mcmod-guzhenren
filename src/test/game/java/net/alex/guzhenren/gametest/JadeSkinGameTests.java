@@ -33,7 +33,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
-import static net.alex.guzhenren.gametest.GameTestGu.hunger;
+import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER;
 import static net.alex.guzhenren.gametest.GameTestPlayers.ground;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
@@ -254,12 +254,12 @@ public final class JadeSkinGameTests {
 
         assertEquals(Skin.JADE_SKIN, BodyService.getSkin(player));
         assertEquals(essence - 40L, ApertureEssenceService.getSpendable(player));
-        assertEquals(14 - 3, hunger(stack));
+        assertEquals(1, used(stack));
         assertTrue(player.getCooldowns().isOnCooldown(item), "no item cooldown after the use");
 
         click(helper, player, stack);
         assertEquals(essence - 40L, ApertureEssenceService.getSpendable(player), "a refused use still paid");
-        assertEquals(14 - 3, hunger(stack), "a refused use still ate");
+        assertEquals(1, used(stack), "a refused use still ate");
         helper.succeed();
     }
 

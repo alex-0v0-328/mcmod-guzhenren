@@ -34,7 +34,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
-import static net.alex.guzhenren.gametest.GameTestGu.hunger;
+import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
@@ -81,13 +81,13 @@ public final class BigStrengthGameTests {
         assertEquals(0, snapshot.overloadPoints(snapshot.settledPoints()), "32 points under 72 overloaded");
 
         long essence = ApertureEssenceService.getSpendable(player);
-        int hunger = hunger(gu);
+        int used = used(gu);
         GuItem.Refusal active = assertNotNull(item.getBehavior(BigStrengthBehavior.class).checkEffect(item, player, gu),
                 () -> "no refusal while the big strength runs");
         assertEquals(GuItem.Refusal.EFFECT_ACTIVE, active.key());
         click(helper, player, gu);
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "the refused use paid essence");
-        assertEquals(hunger, hunger(gu), "the refused use paid hunger");
+        assertEquals(used, used(gu), "the refused use paid hunger");
 
         PathEffectService.removeType(player, ModPathEffectTypes.BIG_STRENGTH);
         assertFalse(BigStrength.isActive(player), "the big strength was not ended");

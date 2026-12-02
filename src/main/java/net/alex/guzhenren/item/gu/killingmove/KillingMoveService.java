@@ -41,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
  *       于客户端无法直接读取服务端空窍存储，存储辅蛊的可用性由 {@link KillingMoveEvents} 调 {@link #refreshStoreBacked}
  *       同步至 {@code KillingMoveData}。</li>
  *   <li>杀招为开关式状态而非单次触发：{@link #toggle} 切换开关（{@code KillingMoveData.active} 仅同步、不存档，死亡清
- *       空）；开启时从辅蛊扣除 {@link KillingMove#getStartHunger} 点饱食[Hunger]（不耗真元），饱食不足则拒绝启动，无可
+ *       空）；开启时辅蛊记一次催动的饱食[Hunger]（{@code TendedGuItem.takeUse}，不耗真元），付不起则拒绝启动，无可
  *       用辅蛊则静默忽略（客户端轮盘不列出）；关闭杀招不消耗资源。</li>
  *   <li>开启杀招后轻点（{@link #PLAIN}）其主蛊即触发杀招施放：主蛊经 {@code tryUseInPlace} 照常校验并扣费，同时由辅蛊额
  *       外支付 {@link KillingMove#getPartnerEssence} 点真元（不扣饱食）；若空窍真元加上随身元石[Primeval Stone]不足以同
@@ -236,7 +236,7 @@ public final class KillingMoveService {
         }
         Partner partner = findPartner(player, move);
         if (partner == null) return;
-        if (!partner.gu().takeHunger(partner.stack(), move.getStartHunger())) {
+        if (!partner.gu().takeUse(player, partner.stack())) {
             ActionBar.refuse(player, Refusal.GU_HUNGRY);
             return;
         }

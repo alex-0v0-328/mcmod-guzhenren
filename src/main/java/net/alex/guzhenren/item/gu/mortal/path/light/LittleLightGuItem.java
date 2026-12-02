@@ -2,7 +2,6 @@ package net.alex.guzhenren.item.gu.mortal.path.light;
 
 import java.util.List;
 import net.alex.guzhenren.item.gu.GuProperties;
-import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.item.gu.tending.GuDeaths;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.item.ModDataComponents;
@@ -70,10 +69,9 @@ public final class LittleLightGuItem extends TendedGuItem {
     }
 
     private void payRound(ServerPlayer player, ItemStack stack) {
-        RefinedGuState state = getState(stack);
-        stack.set(ModDataComponents.REFINED_GU_STATE,
-                state.withHunger(Math.max(0, state.hunger() - guProperties.getHungerPerUse())));
-        feedAndWarn(player, stack);
+        int owedBefore = hunger.getOverdraft(stack);
+        hunger.spendUse(player, stack, 1);
+        feedAndWarn(player, stack, owedBefore);
     }
 
     @Override

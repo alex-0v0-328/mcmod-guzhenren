@@ -55,7 +55,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.registry.entries.EpicFightItems;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
-import static net.alex.guzhenren.gametest.GameTestGu.hunger;
+import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
@@ -143,7 +143,7 @@ public final class StoreStrengthGameTests {
         click(helper, player, gu);
         assertFalse(TimedEffects.hasBuff(player, ModEffects.STORE_STRENGTH_GU), "a body with no branch got the buff");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "the refused use paid essence");
-        assertEquals(GU_HUNGER, hunger(gu), "the refused use paid hunger");
+        assertEquals(0, used(gu), "the refused use paid hunger");
         GuItem.Refusal none = assertNotNull(refusal(item, player, gu), () -> "no refusal without a branch");
         assertEquals("guzhenren.item.failed.all_out_needs_branch", none.key());
 
@@ -152,7 +152,7 @@ public final class StoreStrengthGameTests {
         click(helper, player, gu);
         assertTrue(TimedEffects.hasBuff(player, ModEffects.STORE_STRENGTH_GU), "a body with a branch got no buff");
         assertTrue(ApertureEssenceService.getSpendable(player) < essence, "the use paid no essence");
-        assertTrue(hunger(gu) < GU_HUNGER, "the use paid no hunger");
+        assertTrue(used(gu) > 0, "the use paid no hunger");
         GuItem.Refusal active = assertNotNull(refusal(item, player, gu), () -> "no refusal while the buff runs");
         assertEquals(GuItem.Refusal.EFFECT_ACTIVE, active.key());
         helper.succeed();

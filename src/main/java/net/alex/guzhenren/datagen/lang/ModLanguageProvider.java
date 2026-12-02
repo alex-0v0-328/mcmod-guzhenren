@@ -408,6 +408,8 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.item.gu.refine_progress",                     "炼化 %s/%s");
         add("guzhenren.item.gu.refine_cost",                         "炼化 %s");
         add("guzhenren.item.gu.hunger_progress",                     "饱食 %s/%s");
+        add("guzhenren.item.gu.ration",                              "饱食 %s 天 · 今日 %s/%s");
+        add("guzhenren.item.gu.ration_overdraft",                    " · 透支 %s/%s");
         add("guzhenren.item.gu.stored_stones",                       "存石 %s/%s");
         add("guzhenren.item.gu.leaves",                              "生机叶 %s/%s");
         add("guzhenren.item.gu.next_leaf",                           "下一片需 %s 秒");
@@ -449,6 +451,8 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.item.failed.killing_move_partner_missing",    "缺少杀招关键蛊虫：%s");
         add("guzhenren.item.gu.lifespan_gained",                     "寿元 +%s 年");
         add("guzhenren.item.gu.hungry",                              "%s饥饿");
+        add("guzhenren.item.gu.overdrawing",                         "%s断粮，开始透支");
+        add("guzhenren.item.gu.overdrawn",                           "%s透支已满，再催即力竭");
         add("guzhenren.item.gu.starved",                             "%s饿死");
         add("guzhenren.item.gu.forced_dead",                         "%s强行催动而亡");
         add("guzhenren.item.gu.refine_dead",                         "%s炼制中死亡");

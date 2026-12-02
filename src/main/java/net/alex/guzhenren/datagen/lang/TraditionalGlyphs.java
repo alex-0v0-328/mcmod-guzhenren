@@ -42,7 +42,8 @@ public final class TraditionalGlyphs {
             + " 雾霧 颗顆"
             + " 况況 滚滾 缩縮 针針"
             + " 当當"
-            + " 盘盤 旧舊 设設 异異 处處";
+            + " 盘盤 旧舊 设設 异異 处處"
+            + " 粮糧";
     private static final String PHRASES = "一只一隻 耗尽耗盡 将尽將盡 战斗戰鬥 冲刷沖刷 横冲橫衝 轮回輪迴 回复回復 准大準大 "
             + "准宗準宗 准无準無 喂食餵食 炼制煉製 舍利舍利 游僵遊殭 漏斗漏斗 防御防禦 周围周圍 随后隨後 范围範圍 冲击衝擊 用尽用盡 放回放回 "
             + "躯干軀幹 冲刺衝刺 发出發出 游戏遊戲 获得獲得 分钟分鐘 低于低於 回到回到 回血回血 前后前後 时间后時間後 目标后目標後 "
@@ -77,7 +78,8 @@ public final class TraditionalGlyphs {
             + "型"
             + "平牲畜逆"
             + "近套拖框"
-            + "拓俯指址它肥列搬倒";
+            + "拓俯指址它肥列搬倒"
+            + "透今始";
     private static final Map<String, String> TOKENS = buildTokens();
     private static final int LONGEST = TOKENS.keySet().stream().mapToInt(String::length).max().orElse(1);
 

@@ -34,7 +34,7 @@ import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
-import static net.alex.guzhenren.gametest.GameTestGu.hunger;
+import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
 import static net.alex.guzhenren.gametest.GameTestGu.refined;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
@@ -61,7 +61,6 @@ public final class SelfRelianceGameTests {
 
     private static final int BAG_SLOT = 9;
     private static final double HEALTH_DELTA = 1.0E-3D;
-    private static final int USE_HUNGER = 3;
     private static final long RANK_TWO_ESSENCE = 320L;
     private static final long RANK_FOUR_ESSENCE = 20_480L;
 
@@ -81,7 +80,7 @@ public final class SelfRelianceGameTests {
         assertTrue(heal(player) != null, "it did not start under 75%");
         assertTrue(player.hasEffect(ModEffects.SELF_RELIANCE_GU), "the heal shows no icon");
         assertEquals(essence - RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player), "not billed once");
-        assertEquals(26 - USE_HUNGER, hunger(gu), "not one use of hunger");
+        assertEquals(1, used(gu), "not one use of hunger");
         helper.succeed();
     }
 
@@ -97,8 +96,8 @@ public final class SelfRelianceGameTests {
 
         assertTrue(heal(player) != null, "nothing started");
         assertEquals(essence - RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player), "billed twice");
-        assertEquals(26 - USE_HUNGER, hunger(carried), "the bag copy, first in scan order, did not pay");
-        assertEquals(26, hunger(stored(player)), "the stored copy paid as well");
+        assertEquals(1, used(carried), "the bag copy, first in scan order, did not pay");
+        assertEquals(0, used(stored(player)), "the stored copy paid as well");
         helper.succeed();
     }
 
@@ -113,7 +112,7 @@ public final class SelfRelianceGameTests {
 
         assertTrue(heal(player) != null, "a stored copy did not start");
         assertEquals(essence - RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player));
-        assertEquals(26 - USE_HUNGER, hunger(stored(player)), "the stored copy's bill was not written back");
+        assertEquals(1, used(stored(player)), "the stored copy's bill was not written back");
         helper.succeed();
     }
 
@@ -131,8 +130,8 @@ public final class SelfRelianceGameTests {
         assertEquals(source(ModItems.SELF_RELIANCE_GU_4.get()), heal.source(), "the lower rank started");
         assertEquals(3, heal.payload().grade());
         assertEquals(essence - RANK_FOUR_ESSENCE, ApertureEssenceService.getSpendable(player), "not billed at rank IV");
-        assertEquals(26, hunger(second), "the lower rank paid");
-        assertEquals(98 - USE_HUNGER, hunger(fourth));
+        assertEquals(0, used(second), "the lower rank paid");
+        assertEquals(1, used(fourth));
         helper.succeed();
     }
 
@@ -207,7 +206,7 @@ public final class SelfRelianceGameTests {
         AutoUse.tryStart(player);
         assertTrue(heal(player) != null, "putting it back did not start it");
         assertEquals(essence - 2 * RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player), "the restart was free");
-        assertEquals(26 - 2 * USE_HUNGER, hunger(gu));
+        assertEquals(2, used(gu));
         helper.succeed();
     }
 
@@ -228,7 +227,7 @@ public final class SelfRelianceGameTests {
         AutoUse.tryStart(player);
         assertTrue(heal(player) == null, "it started again inside its effect cooldown");
         assertEquals(essence - RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player));
-        assertEquals(26 - USE_HUNGER, hunger(gu));
+        assertEquals(1, used(gu));
         helper.succeed();
     }
 
@@ -315,7 +314,7 @@ public final class SelfRelianceGameTests {
 
         assertTrue(heal(player) == null, "a hand use started the heal");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refused hand use paid essence");
-        assertEquals(26, hunger(gu), "a refused hand use paid hunger");
+        assertEquals(0, used(gu), "a refused hand use paid hunger");
         TendedGuItem item = (TendedGuItem) gu.getItem();
         GuItem.Refusal refusal = assertNotNull(
                 item.getBehavior(SelfRelianceBehavior.class).checkEffect(item, player, gu), () -> "no refusal");

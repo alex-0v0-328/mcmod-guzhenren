@@ -13,8 +13,8 @@ import org.jetbrains.annotations.Nullable;
  * 杀招[Killing Move]封闭注册表枚举：每一个枚举项定义一式杀招及其配套参数。
  * <ul>
  *   <li>每式杀招包含唯一 ID、主手可主导该招的主蛊列表、唯一辅蛊、伤害倍率以及开启期间每次施放由辅蛊额外支付的真元
- *       （{@link #getPartnerEssence}）；启动杀招时辅蛊须先支付一次自身单次催动的饱食[Hunger]（{@link #getStartHunger}，
- *       直接读取辅蛊的 {@code GuProperties}）；新增杀招只需在此添加枚举项并注册同 ID 的杀招书
+ *       （{@link #getPartnerEssence}）；启动杀招时辅蛊须先记一次自身催动的饱食[Hunger]（{@code TendedGuItem.takeUse}）；
+ *       新增杀招只需在此添加枚举项并注册同 ID 的杀招书
  *       （{@link KillingMoveBookItem}）。例如 {@link #LITTLE_LIGHT_AMPLIFY} 由月光蛊[Moonlight Gu]或月芒蛊[Moonglow Gu]
  *       主导、小光蛊[Little Light Gu]辅助，使月刃伤害翻倍，启动消耗一次小光蛊饱食，每发月刃额外消耗 20 点真元。</li>
  *   <li>主蛊与辅蛊均须为已炼化的持续照顾型蛊[Tended Gu]；{@link #isLedBy}（采用简单循环以便轮盘与提示框在渲染帧内零分配
@@ -54,8 +54,6 @@ public enum KillingMove {
     public ItemLike getPartner() { return partner; }
 
     public float getDamageFactor() { return damageFactor; }
-
-    public int getStartHunger() { return ((TendedGuItem) partner.asItem()).getGuProperties().getHungerPerUse(); }
 
     public int getPartnerEssence() { return partnerEssence; }
 

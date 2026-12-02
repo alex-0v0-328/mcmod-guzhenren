@@ -37,7 +37,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
-import static net.alex.guzhenren.gametest.GameTestGu.hunger;
+import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
@@ -66,7 +66,6 @@ public final class HardshipStrengthGameTests {
 
     private static final int BAG_SLOT = 9;
     private static final int HUNGER = 98;
-    private static final int USE_HUNGER = 3;
     private static final long ESSENCE = 20_480L;
     private static final float[] BOUNDS = { 0.749F, 0.60F, 0.45F, 0.30F, 0.15F, 0.149F };
     private static final int[] DAMAGE_PERCENT = { 10, 20, 30, 40, 50, 50 };
@@ -93,7 +92,7 @@ public final class HardshipStrengthGameTests {
         assertTrue(HardshipStrength.isActive(player), "it did not start under 75%");
         assertTrue(player.hasEffect(ModEffects.HARDSHIP_STRENGTH_GU), "the state shows no icon");
         assertEquals(essence - ESSENCE, ApertureEssenceService.getSpendable(player), "not billed once");
-        assertEquals(HUNGER - USE_HUNGER, hunger(gu), "not one use of hunger");
+        assertEquals(1, used(gu), "not one use of hunger");
         PathEffect<?> state = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.HARDSHIP_STRENGTH),
                 () -> "no state");
         assertEquals(now + 30L * Ticks.SECOND, state.endTick(), "the window is not thirty seconds");
@@ -187,7 +186,7 @@ public final class HardshipStrengthGameTests {
         AutoUse.tryStart(player);
         assertTrue(HardshipStrength.isActive(player), "it did not start");
         long essence = ApertureEssenceService.getSpendable(player);
-        int hunger = hunger(gu);
+        int used = used(gu);
 
         player.removeEffect(ModEffects.HARDSHIP_STRENGTH_GU);
         AutoUse.tryStart(player);
@@ -195,7 +194,7 @@ public final class HardshipStrengthGameTests {
 
         assertTrue(HardshipStrength.isActive(player), "the recheck stopped a state whose conditions still hold");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "the recheck billed essence again");
-        assertEquals(hunger, hunger(gu), "the recheck billed hunger again");
+        assertEquals(used, used(gu), "the recheck billed hunger again");
         helper.succeed();
     }
 
@@ -210,7 +209,7 @@ public final class HardshipStrengthGameTests {
 
         assertFalse(HardshipStrength.isActive(player), "it started with no branch");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "it paid essence");
-        assertEquals(HUNGER, hunger(gu), "it paid hunger");
+        assertEquals(0, used(gu), "it paid hunger");
         helper.succeed();
     }
 
@@ -350,7 +349,7 @@ public final class HardshipStrengthGameTests {
 
         assertFalse(HardshipStrength.isActive(player), "a hand use started the state");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refused hand use paid essence");
-        assertEquals(HUNGER, hunger(gu), "a refused hand use paid hunger");
+        assertEquals(0, used(gu), "a refused hand use paid hunger");
         TendedGuItem item = (TendedGuItem) gu.getItem();
         GuItem.Refusal refusal = assertNotNull(
                 item.getBehavior(HardshipBehavior.class).checkEffect(item, player, gu), () -> "no refusal");
