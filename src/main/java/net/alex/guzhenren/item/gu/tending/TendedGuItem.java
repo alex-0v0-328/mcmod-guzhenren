@@ -44,13 +44,11 @@ import org.jetbrains.annotations.Nullable;
  *       灌注（{@link GuHunger#carriesFood}）。</li>
  *   <li>⚠ 创造模式下忽略饱食下限：饱食条仍会降至 0 用于界面展示，但蛊虫照常灌注，因为创造模式下强行催动不会导致力竭死
  *       亡。</li>
- *   <li>⚠ 进食后仍付不起饱食（{@code GuHunger.isShortOfUse}，含增幅倍数）即强行催动[Forced Use]：天数条透支用满再催直
- *       接强行（Alex 定）；只有回复条（如故蛊[As Before Gu]）先经 {@link GuForcedUse} 二次确认，首次 {@code drive} 弹出
- *       红字警告且不扣费，并返回 {@code WARNED}（{@code spend} 据此跳过冷却），五秒内再次催动才强行。强行时执行
- *       {@code trySpendAndApply} 并在效果后使蛊力竭死亡，此时 {@code drive} 返回 1 表示力竭耗尽而非正常消耗，部分行为
+ *   <li>⚠ 进食后仍付不起饱食（{@code GuHunger.isShortOfUse}，含增幅倍数）即强行催动[Forced Use]，不警告（Alex 定）：执
+ *       行 {@code trySpendAndApply} 并在效果后使蛊力竭死亡，此时 {@code drive} 返回 1 表示力竭耗尽而非正常消耗，部分行为
  *       可通过 {@code GuBehavior.defersForcedDeath} 将死亡延迟到该轮结束。</li>
- *   <li>本命蛊[Vital Gu]只拒绝而绝不强行催动，创造模式不警告也不死亡，{@link #tryAutoUse} 则静默跳过饱食不足的催
- *       动。</li>
+ *   <li>本命蛊[Vital Gu]只拒绝而绝不强行催动（{@code drive} 返回 {@code REFUSED}，{@code spend} 据此跳过冷却），创造模
+ *       式不死亡，{@link #tryAutoUse} 则静默跳过饱食不足的催动。</li>
  *   <li>{@link #billAsPartner} 是功倍蛊[Amplify Effect Gu]后援的唯一扣费入口（杀招[Killing Move]辅蛊只在启动时经
  *       {@link #takeUse} 记 1 次）：扣除真元并在前后自动进食，饱食记 1 次催动；付不起（天数条透支已满）同样力竭死亡，
  *       且延后至所支援的催动结算之后。创造模式付不起真元也照常后援（{@code PrimevalStoneSupply.payOrCreative}），原地
@@ -75,11 +73,10 @@ public class TendedGuItem extends MortalGuItem {
     private static final String TOOLTIP_INJURED = "guzhenren.item.gu.condition.injured";
     private static final String TOOLTIP_DYING = "guzhenren.item.gu.condition.dying";
     private static final String CAPTION_CHANNELING = "guzhenren.hud.using";
-    private static final String FAILED_FORCED_USE_WARNING = "guzhenren.item.failed.forced_use_warning";
     private static final String FAILED_VITAL_NO_FORCED_USE = "guzhenren.item.failed.vital_no_forced_use";
     private static final String TOOLTIP_RATION = "guzhenren.item.gu.ration";
     private static final String TOOLTIP_OVERDRAFT = "guzhenren.item.gu.ration_overdraft";
-    protected static final int WARNED = -1;
+    protected static final int REFUSED = -1;
     protected final GuHunger hunger;
     private final GuChanneling channeling;
     private final GuRefineCooldown refineCooldown;
@@ -95,8 +92,6 @@ public class TendedGuItem extends MortalGuItem {
     protected @Nullable Refusal checkEffect(Player player, ItemStack stack) { return checkModules(player, stack); }
 
     protected void applyEffect(ServerPlayer player, ItemStack stack) { applyModules(player, stack); }
-
-    protected int feedUnits(ItemStack food) { return guProperties.feedUnits(food); }
 
     public boolean canBeVital() { return true; }
     //endregion
@@ -114,6 +109,8 @@ public class TendedGuItem extends MortalGuItem {
     }
 
     public boolean isRefined(ItemStack stack) { return getState(stack).refined(); }
+
+    public GuHunger getHunger() { return hunger; }
     //endregion
 
     //region Gu wounds [蛊虫伤势]
@@ -208,7 +205,7 @@ public class TendedGuItem extends MortalGuItem {
     //region the long cooldown [长冷却]
     @Override
     protected void spend(ServerPlayer player, ItemStack stack, int count) {
-        if (count == WARNED) return;
+        if (count == REFUSED) return;
 
         super.spend(player, stack, count);
         refineCooldown.put(this, player, stack);
@@ -267,32 +264,24 @@ public class TendedGuItem extends MortalGuItem {
 
     protected int drive(ServerPlayer player, ItemStack stack) {
         feed(player, stack);
-        if (stopsShortUse(player, stack)) return WARNED;
+        if (stopsShortUse(player, stack)) return REFUSED;
         int owedBefore = hunger.getOverdraft(stack);
         if (trySpendAndApply(player, stack) || wearUse(player, stack)) return 1;
         feedAndWarn(player, stack, owedBefore);
         return 0;
     }
 
-    /** 饱食[Hunger]不足的催动在此停下时为 true：已警告，或本命蛊直接拒。 */
+    /** 饱食[Hunger]不足的催动在此停下时为 true：只有本命蛊直接拒，其余强行。 */
     protected final boolean stopsShortUse(ServerPlayer player, ItemStack stack) {
-        return isShortOfUse(player, stack) && !confirmForcedUse(player, stack);
+        if (!isShortOfUse(player, stack) || !VitalGuState.isVital(stack)) return false;
+
+        ActionBar.refuse(player, FAILED_VITAL_NO_FORCED_USE);
+        return true;
     }
 
     protected final boolean isShortOfUse(ServerPlayer player, ItemStack stack) {
         return !player.getAbilities().instabuild
                 && hunger.isShortOfUse(player, stack, getHungerCostMultiplier(player, stack));
-    }
-
-    private boolean confirmForcedUse(ServerPlayer player, ItemStack stack) {
-        if (VitalGuState.isVital(stack)) {
-            ActionBar.refuse(player, FAILED_VITAL_NO_FORCED_USE);
-            return false;
-        }
-        if (!hunger.warnsBeforeForcedUse() || GuForcedUse.confirm(player, stack)) return true;
-
-        ActionBar.refuse(player, FAILED_FORCED_USE_WARNING);
-        return false;
     }
 
     protected final boolean trySpendAndApply(ServerPlayer player, ItemStack stack) {
@@ -439,9 +428,8 @@ public class TendedGuItem extends MortalGuItem {
         }
         return switch (hunger) {
             case GuHunger.DayBar bar -> formatRationLine(bar, stack);
-            case GuHunger.HungerBar bar -> Component.translatable(TOOLTIP_HUNGER, getState(stack).hunger(), bar.max());
-            case GuHunger.RecoverBar bar -> Component.translatable(TOOLTIP_HUNGER, getState(stack).hunger(), bar.max());
             case GuHunger.NoClock ignored -> null;
+            default -> Component.translatable(TOOLTIP_HUNGER, hunger.getLeft(stack), hunger.getCapacity());
         };
     }
 

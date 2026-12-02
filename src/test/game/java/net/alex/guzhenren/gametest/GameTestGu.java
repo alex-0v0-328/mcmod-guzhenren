@@ -6,6 +6,7 @@ import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
 import net.alex.guzhenren.item.gu.stack.GuRation;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
+import net.alex.guzhenren.item.gu.tending.GuHunger;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -19,8 +20,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * GameTest 共用的蛊夹具：真元[Essence]满的已开窍空窍[Aperture]、设定饱食[Hunger]的已炼化蛊、仿按住右键跑完整次催动的主
  * 手点击。{@link #click} 容忍被拒，也能驱动瞬发与被拒的蛊；{@link #charge} 为严格版，用于须开始蓄力的蛊，被拒即失败。
- * 天数条蛊（{@code GuHunger.DayBar}）的饱食即天数，{@link #refined} 截到天数上限；{@link #used} 读今天已记次数，
- * {@link #spent} 造出天数与透支都用尽、再催即力竭的蛊。
+ * 天数条蛊（{@code GuHunger.DayBar}）的饱食即天数，存 {@code GU_RATION}，{@link #refined} 截到天数上限；{@link #used}
+ * 读今天已记次数，{@link #spent} 造出天数与透支都用尽、再催即力竭的蛊。
  */
 
 final class GameTestGu {
@@ -39,10 +40,13 @@ final class GameTestGu {
     static ItemStack refined(Item item, int hunger) {
         assertTrue(item instanceof TendedGuItem, item + " is no tended Gu");
         TendedGuItem gu = (TendedGuItem) item;
-        int stored = gu.getGuProperties().getUsesPerDay() > 0 ? Math.min(hunger, gu.getGuProperties().getMaxHunger())
-                : hunger;
         ItemStack stack = new ItemStack(item);
-        stack.set(ModDataComponents.REFINED_GU_STATE, new RefinedGuState(true, gu.getRefineCost(), 0, stored));
+        if (gu.getHunger() instanceof GuHunger.DayBar bar) {
+            stack.set(ModDataComponents.REFINED_GU_STATE, new RefinedGuState(true, gu.getRefineCost(), 0, 0));
+            if (hunger > 0) stack.set(ModDataComponents.GU_RATION, GuRation.NONE.withDays(Math.min(hunger, bar.max())));
+            return stack;
+        }
+        stack.set(ModDataComponents.REFINED_GU_STATE, new RefinedGuState(true, gu.getRefineCost(), 0, hunger));
         return stack;
     }
 
@@ -50,7 +54,7 @@ final class GameTestGu {
     static int used(ItemStack stack) {
         GuRation ration = stack.getOrDefault(ModDataComponents.GU_RATION, GuRation.NONE);
         int perDay = ((TendedGuItem) stack.getItem()).getGuProperties().getUsesPerDay();
-        return ration.day() == GuRation.NO_DAY ? 0 : perDay - ration.usesLeft();
+        return ration.openDay() == GuRation.NO_DAY ? 0 : perDay - ration.usesLeft();
     }
 
     static int owed(ItemStack stack) {
@@ -60,7 +64,6 @@ final class GameTestGu {
     /** 把天数条蛊改成天数 0、透支已满：再催即力竭。 */
     static ItemStack spent(ItemStack stack) {
         TendedGuItem gu = (TendedGuItem) stack.getItem();
-        stack.set(ModDataComponents.REFINED_GU_STATE, TendedGuItem.getState(stack).withHunger(0));
         stack.set(ModDataComponents.GU_RATION, GuRation.NONE.withOverdraft(gu.getGuProperties().getMaxOverdraft()));
         return stack;
     }
@@ -88,7 +91,13 @@ final class GameTestGu {
         return stack;
     }
 
-    static int hunger(ItemStack stack) { return TendedGuItem.getState(stack).hunger(); }
+    /** 饱食[Hunger]存值：天数条为天数，其余为点数。 */
+    static int hunger(ItemStack stack) {
+        if (stack.getItem() instanceof TendedGuItem gu && gu.getHunger() instanceof GuHunger.DayBar bar) {
+            return bar.getDays(stack);
+        }
+        return TendedGuItem.getState(stack).hunger();
+    }
 
     static void click(GameTestHelper helper, ServerPlayer player, ItemStack stack) {
         stack.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);

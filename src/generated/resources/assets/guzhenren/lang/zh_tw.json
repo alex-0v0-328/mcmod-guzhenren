@@ -729,7 +729,6 @@
   "guzhenren.item.failed.effect_active": "該蠱效果未結束",
   "guzhenren.item.failed.essence": "真元不足",
   "guzhenren.item.failed.essence_full": "真元已滿",
-  "guzhenren.item.failed.forced_use_warning": "蠱蟲飢餓，強行催動會死",
   "guzhenren.item.failed.gu_cooldown": "冷卻中 %s 秒",
   "guzhenren.item.failed.gu_hungry": "蠱蟲飢餓",
   "guzhenren.item.failed.gu_recipe_missing": "沒有這張蠱方",

@@ -190,7 +190,7 @@ public final class ModItems {
         int hungerPerRound = rankOneRound / ROUND_ESSENCE_PER_HUNGER;
         return GuProperties.of(rank, path)
                 .channel(IntMath.checkedMultiply(rankOneRound, Math.toIntExact(rank.getRankBase())))
-                .hungerBar(rounds * hungerPerRound + 2 * HUNGER_PER_DAY, 1)
+                .hungerBar(rounds * hungerPerRound + 2 * HUNGER_PER_DAY)
                 .hungerPerRound(hungerPerRound)
                 .hungerPerDay(HUNGER_PER_DAY);
     }
@@ -269,7 +269,7 @@ public final class ModItems {
                 .type(GuType.AMPLIFICATION)
                 .effect(EffectCarrier.BODY)
                 .refine(refineEssence(rank))
-                .feed(ModItemTags.AMPLIFY_EFFECT_FEED, 1));
+                .feed(ModItemTags.AMPLIFY_EFFECT_FEED));
     }
     //endregion
 
@@ -417,7 +417,7 @@ public final class ModItems {
                 .type(GuType.PATH_MARK_CARVING)
                 .effect(EffectCarrier.BODY)
                 .refine(refineEssence(rank))
-                .feed(feed, 1),
+                .feed(feed),
                 tempering);
     }
     //endregion
@@ -462,7 +462,7 @@ public final class ModItems {
                     .type(GuType.DEFENSIVE)
                     .effect(EffectCarrier.BODY)
                     .refine(refineEssence(Rank.THREE))
-                    .feed(ModItemTags.SMOOTH_STONE_FEED, 1)
+                    .feed(ModItemTags.SMOOTH_STONE_FEED)
                     .cooldown(30 * Ticks.SECOND, Ticks.SECOND),
                     new ShieldBehavior(ShieldType.HEAVENLY_MUGWORT, 180.0F, 30 * Ticks.SECOND),
                     new RecastBehavior()))
@@ -492,7 +492,7 @@ public final class ModItems {
                 .type(GuType.DEFENSIVE)
                 .effect(EffectCarrier.BODY)
                 .refine(refineEssence(rank))
-                .feed(feed, 1)
+                .feed(feed)
                 .cooldown(30 * Ticks.SECOND, Ticks.SECOND),
                 new SkinBehavior(skin, durationTicks));
     }
@@ -513,7 +513,7 @@ public final class ModItems {
             () -> new TendedGuItem(createInfrequentProperties(Rank.THREE, GuPath.QI)
                     .effect(EffectCarrier.BODY)
                     .refine(refineEssence(Rank.THREE))
-                    .feed(ModItemTags.BEEF_FEED, 1)
+                    .feed(ModItemTags.BEEF_FEED)
                     .cooldown(30 * Ticks.SECOND, Ticks.SECOND),
                     new TimedBuffBehavior(ModEffects.STRENGTH_QI_GU, StrengthQiGuEffect.DURATION_TICKS),
                     new RecastBehavior()))
@@ -524,7 +524,7 @@ public final class ModItems {
     public static final DeferredItem<Item> LITTLE_LIGHT_GU_1 = REGISTRAR.item("little_light_gu_1",
             () -> new LittleLightGuItem(createInfrequentProperties(Rank.ONE, GuPath.LIGHT)
                     .refine(refineEssence(Rank.ONE))
-                    .feed(ModItemTags.LITTLE_LIGHT_FEED, 1)))
+                    .feed(ModItemTags.LITTLE_LIGHT_FEED)))
             .lang("一转小光蛊").register();
     //endregion
 
@@ -543,7 +543,7 @@ public final class ModItems {
         return new TendedGuItem(createFrequentProperties(rank, path)
                 .type(GuType.OFFENSIVE)
                 .refine(refineEssence(rank))
-                .feed(feed, 1)
+                .feed(feed)
                 .cooldown(MOON_BLADE_COOLDOWN_TICKS),
                 new MoonBladeBehavior(variant, damage));
     }
@@ -597,7 +597,7 @@ public final class ModItems {
                 .strengthPathBranch(StrengthPathBranch.BEAST_STRENGTH_PHANTOM)
                 .effect(EffectCarrier.BODY, PathStrengthData.getMarkPoints(beast.getPoints()))
                 .refine(refineEssence(rank))
-                .feed(feed, 1),
+                .feed(feed),
                 new BeastStrengthBehavior(beast));
     }
 
@@ -607,7 +607,7 @@ public final class ModItems {
                 .strengthPathBranch(StrengthPathBranch.BEAST_STRENGTH_PHANTOM)
                 .effect(EffectCarrier.BODY, PathStrengthData.getMarkPoints(points))
                 .refine(refineEssence(Rank.ONE))
-                .feed(feed, 1)
+                .feed(feed)
                 .cooldown(30 * Ticks.SECOND, Ticks.SECOND);
     }
     //endregion
@@ -635,7 +635,7 @@ public final class ModItems {
                 .strengthPathBranch(StrengthPathBranch.HUMAN_JUN_STRENGTH)
                 .effect(EffectCarrier.BODY, PathStrengthData.getMarkPoints(kind.getJin()))
                 .refine(refineEssence(rank))
-                .feed(feed, 1),
+                .feed(feed),
                 new HumanStrengthBehavior(kind));
     }
     //endregion
@@ -671,7 +671,7 @@ public final class ModItems {
                     .type(GuType.AMPLIFICATION)
                     .effect(EffectCarrier.BODY)
                     .refine(refineEssence(Rank.FOUR))
-                    .feed(ModItemTags.POTATO_FEED, 1)
+                    .feed(ModItemTags.POTATO_FEED)
                     .cooldown(30 * Ticks.SECOND, Ticks.SECOND),
                     new HardshipBehavior()))
             .lang("四转苦力蛊").register();
@@ -695,7 +695,7 @@ public final class ModItems {
                     .type(GuType.AMPLIFICATION)
                     .effect(EffectCarrier.BODY, PathStrengthData.getMarkPoints(BigStrength.POINTS))
                     .refine(refineEssence(Rank.TWO))
-                    .feed(ModItemTags.IRON_FEED, 1)
+                    .feed(ModItemTags.IRON_FEED)
                     .cooldown(30 * Ticks.SECOND),
                     new BigStrengthBehavior(30)))
             .lang("二转大力蛊").register();
@@ -705,7 +705,7 @@ public final class ModItems {
                 .type(GuType.AMPLIFICATION)
                 .effect(EffectCarrier.BODY)
                 .refine(refineEssence(rank))
-                .feed(ModItemTags.ALL_OUT_FEED, 1)
+                .feed(ModItemTags.ALL_OUT_FEED)
                 .cooldown(60 * Ticks.SECOND),
                 new StoreStrengthBehavior(effect, 60));
     }
@@ -715,7 +715,7 @@ public final class ModItems {
                 .type(GuType.MOVEMENT)
                 .effect(EffectCarrier.BODY)
                 .refine(refineEssence(rank))
-                .feed(ModItemTags.ANVIL_FEED, 1)
+                .feed(ModItemTags.ANVIL_FEED)
                 .cooldown(30 * Ticks.SECOND, Ticks.SECOND),
                 crash,
                 new RecastBehavior());
@@ -726,7 +726,7 @@ public final class ModItems {
                 .type(GuType.HEALING)
                 .effect(EffectCarrier.BODY)
                 .refine(refineEssence(rank))
-                .feed(ModItemTags.COBBLESTONE_FEED, 1)
+                .feed(ModItemTags.COBBLESTONE_FEED)
                 .cooldown(15 * Ticks.SECOND, Ticks.SECOND),
                 new SelfRelianceBehavior(grade, pulseHeal, durationSeconds));
     }
@@ -736,7 +736,7 @@ public final class ModItems {
                 .type(GuType.AMPLIFICATION)
                 .effect(EffectCarrier.BODY)
                 .refine(refineEssence(rank))
-                .feed(ModItemTags.ALL_OUT_FEED, 1)
+                .feed(ModItemTags.ALL_OUT_FEED)
                 .cooldown(cooldownSeconds * Ticks.SECOND),
                 new AllOutEffortBehavior(effectSeconds));
     }
@@ -769,8 +769,8 @@ public final class ModItems {
                 .effect(EffectCarrier.MIND)
                 .refine(refineEssence(rank))
                 .costPerUse(0)
-                .hungerBar(hungerBar, 1)
-                .feed(ModItemTags.CASUAL_FEED, 1)
+                .hungerBar(hungerBar)
+                .feed(ModItemTags.CASUAL_FEED)
                 .cooldown(MortalGuItem.CONSUMED_COOLDOWN_TICKS),
                 new ThoughtBehavior(ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 0,
                         CasualGuEffect.DURATION_TICKS));
@@ -782,8 +782,8 @@ public final class ModItems {
                 .effect(EffectCarrier.MIND)
                 .refine(refineEssence(rank))
                 .costPerUse(0)
-                .hungerBar(hungerBar, 1)
-                .feed(ModItemTags.MALICIOUS_THOUGHT_FEED, 1)
+                .hungerBar(hungerBar)
+                .feed(ModItemTags.MALICIOUS_THOUGHT_FEED)
                 .cooldown(MortalGuItem.CONSUMED_COOLDOWN_TICKS),
                 new ThoughtBurstBehavior(thoughts, ThoughtTag.EVIL),
                 new ThoughtBehavior(ModPathEffectTypes.MALICIOUS_THOUGHT, ModEffects.MALICIOUS_THOUGHT_GU, -1,
@@ -826,7 +826,7 @@ public final class ModItems {
                 .type(GuType.CULTIVATION)
                 .effect(EffectCarrier.BODY)
                 .refine(refineEssence(rank))
-                .feed(ModItemTags.LIQUOR_FEED, 1),
+                .feed(ModItemTags.LIQUOR_FEED),
                 new DistillBehavior());
     }
     //endregion
@@ -864,7 +864,7 @@ public final class ModItems {
         return new TendedGuItem(createInfrequentProperties(rank, GuPath.TRANSFORMATION)
                 .effect(EffectCarrier.BODY)
                 .refine(refineEssence(rank))
-                .feed(ModItemTags.ZOMBIE_FEED, 1)
+                .feed(ModItemTags.ZOMBIE_FEED)
                 .cooldown(Ticks.SECOND),
                 new ZombieBehavior(temporaryZombieTicks));
     }

@@ -49,9 +49,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *       {@link AssertionError} 转为 GameTest 失败。</li>
  *   <li>蛊系列由相邻分转表与共享字段组成，先拼接再校验；{@link Table#fits} 按字段把系列归入饱食类别，
  *       因页面只靠数值体现类别；覆盖检查拒绝缺失或重复的蛊/转条目；汇总计数与技术时钟另有页面；
- *       单份食物回复量与回复时钟是全页规则，所有蛊同值。</li>
- *   <li>单元格按页面原文比较：{@link #perFood} 为一份食物回复的饱食点，整数，否则
- *       {@code units/per}；{@link #lines} 按 {@code <br>} 拆行，去掉行首的 {@code 标签：}；{@link #cooldownCell} 为
+ *       单份食物回复量（恒为 1 点）与回复时钟是全页规则，所有蛊同值。</li>
+ *   <li>单元格按页面原文比较：{@link #lines} 按 {@code <br>} 拆行，去掉行首的 {@code 标签：}；{@link #cooldownCell} 为
  *       N/A，否则取效果与物品冷却较长者。</li>
  *   <li>冷却中可再催、用后消失是效果行，页面只在成立时写，由 {@link #effectFlag} 读；{@link #typeCell}
  *       按序列中文类型名，全同只写一个，无则写“无”；{@link #pathCell} 为道名去掉末尾“道”。</li>
@@ -163,7 +162,6 @@ public final class WikiItemsGameTests {
         WikiTable page = page(wiki, ITEMS_PAGE);
         mechanisms = mechanisms(wiki);
         List<String> channelTypes = new ArrayList<>();
-        List<String> foodPoints = new ArrayList<>();
         for (Group group : GROUPS) {
             Table table = group.table();
             if (table == Table.MATERIAL) continue;
@@ -190,7 +188,6 @@ public final class WikiItemsGameTests {
                     row.location() + " does not fit " + table);
             row.expect("炼化真元", values(items, MortalGuItem::getRefineCost));
             row.expect("使用真元", values(items, WikiItemsGameTests::useEssence));
-            if (table.headers.contains("食物")) items.forEach(g -> foodPoints.add(perFood(g)));
             switch (table) {
                 case CHANNEL -> {
                     List<GuHunger.HungerBar> bars = bars(hungers);
@@ -235,9 +232,7 @@ public final class WikiItemsGameTests {
                 default -> throw new AssertionError("Unchecked table " + table);
             }
         }
-        List<String> food = collapse(foodPoints);
-        assertTrue(food.size() == 1 && food.getFirst().matches("\\d+"), ITEMS_PAGE + " per food is not fixed " + food);
-        page.expectMatch("每份食物固定回 \\*\\*(\\d+)\\*\\* 点", List.of(Long.parseLong(food.getFirst())));
+        page.expectMatch("每份食物固定回 \\*\\*(\\d+)\\*\\* 点", List.of(1L));
         List<Long> stacks = values(List.copyOf(registered.values()), g -> new ItemStack(g).getMaxStackSize());
         assertEquals(List.of(1L), stacks, "Gu stack limits");
         page.expectMatch("所有蛊虫堆叠上限 (\\d+)", stacks);
@@ -301,12 +296,6 @@ public final class WikiItemsGameTests {
     private static String recastCell(TendedGuItem gu) {
         if (gu.guProperties.getEffectCooldownTicks() == 0 && gu.guProperties.getItemCooldownTicks() == 0) return NO_RECAST;
         return TendedGuAccess.canUseDuringEffectCooldown(gu) ? RECAST : NO_RECAST;
-    }
-
-    private static String perFood(MortalGuItem gu) {
-        int units = gu.guProperties.getFeedUnits();
-        int per = gu.guProperties.getUnitsPerHunger();
-        return units % per == 0 ? String.valueOf(units / per) : units + "/" + per;
     }
 
     private static List<String> lines(String cell) {

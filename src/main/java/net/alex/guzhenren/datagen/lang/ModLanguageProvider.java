@@ -395,7 +395,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.item.failed.all_out_needs_branch",            "需搭配蛊虫使用");
         add("guzhenren.item.failed.tempering_taken",                 "已是%s");
         add(Refusals.GU_HUNGRY,                                      "蛊虫饥饿");
-        add("guzhenren.item.failed.forced_use_warning",              "蛊虫饥饿，强行催动会死");
         add("guzhenren.item.failed.vital_no_forced_use",             "本命蛊无法强行催动");
         add("guzhenren.item.failed.amplify_needs_hold",              "需要长按选择增幅目标");
         add("guzhenren.item.failed.amplify_no_target",               "快捷栏无可增幅目标");

@@ -11,11 +11,9 @@ import net.alex.guzhenren.gameplay.path.PathEffectType;
 import net.alex.guzhenren.gameplay.path.PathMarks;
 import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.tending.GuHunger;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.Unit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,7 +35,7 @@ class GuPropertiesTest {
         return GuProperties.of(Rank.ONE, GuPath.STRENGTH)
                 .refine(1_000)
                 .channel(4_000)
-                .hungerBar(12, 1)
+                .hungerBar(12)
                 .hungerPerRound(10);
     }
 
@@ -52,7 +50,7 @@ class GuPropertiesTest {
     void instantGuIsNotChecked() {
         assertDoesNotThrow(() -> GuProperties.of(Rank.TWO, GuPath.TRANSFORMATION)
                 .refine(16_000).costPerUse(200)
-                .hungerBar(4, 2)
+                .hungerBar(4)
                 .validate("roaming_zombie_gu_2"));
     }
 
@@ -91,22 +89,6 @@ class GuPropertiesTest {
                 .channel(4_000).hungerPerRound(10).recoverBar(2, 12_000, 1).validate("channels_and_recovers"));
         assertThrows(IllegalStateException.class, () -> GuProperties.of(Rank.FIVE, GuPath.TIME)
                 .recoverBar(0, 12_000, 1).validate("recovers_without_a_bar"));
-    }
-
-    private static GuProperties allOutShape(int feedUnits) {
-        return GuProperties.of(Rank.THREE, GuPath.STRENGTH).refine(80_000).costPerUse(1_600)
-                .hungerBar(48, 1).hungerPerDay(4)
-                .feed(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("guzhenren", "test_feed")),
-                        feedUnits);
-    }
-
-    @Test
-    @DisplayName("a food worth more than one point must divide the bar and a day")
-    void aBigFoodMustDivideTheBar() {
-        assertThrows(IllegalStateException.class, () -> allOutShape(5).validate("all_out_effort_gu_3"));
-        assertDoesNotThrow(() -> allOutShape(4).validate("all_out_effort_gu_3"));
-        assertThrows(IllegalStateException.class,
-                () -> allOutShape(4).hungerPerDay(6).validate("uneven_day"));
     }
 
     @Test
@@ -163,10 +145,10 @@ class GuPropertiesTest {
     @Test
     @DisplayName("a Gu with a bar builds the hunger clock from its chain, and one without builds no clock")
     void aBarBuildsTheHungerClock() {
-        GuProperties bar = GuProperties.of(Rank.THREE, GuPath.STRENGTH).hungerBar(48, 2).channel(900)
+        GuProperties bar = GuProperties.of(Rank.THREE, GuPath.STRENGTH).hungerBar(48).channel(900)
                 .hungerPerRound(3).hungerPerDay(7);
-        assertTrue(bar.buildHunger() instanceof GuHunger.HungerBar(int max, int units, int essence, int round, int day)
-                && max == 48 && units == 2 && essence == 900 && round == 3 && day == 7);
+        assertTrue(bar.buildHunger() instanceof GuHunger.HungerBar(int max, int essence, int round, int day)
+                && max == 48 && essence == 900 && round == 3 && day == 7);
         assertInstanceOf(GuHunger.NoClock.class, GuProperties.of(Rank.THREE, GuPath.STRENGTH).buildHunger());
     }
 
@@ -183,18 +165,7 @@ class GuPropertiesTest {
     @DisplayName("a channel that pours nothing is refused even though zero divides by any hunger")
     void aChannelMustPourSomething() {
         assertThrows(IllegalStateException.class,
-                () -> GuProperties.of(Rank.ONE, GuPath.STRENGTH).channel(0).hungerBar(12, 1).hungerPerRound(10)
+                () -> GuProperties.of(Rank.ONE, GuPath.STRENGTH).channel(0).hungerBar(12).hungerPerRound(10)
                         .validate("pours_nothing"));
-    }
-
-    @Test
-    @DisplayName("a food must be whole points of the bar, and its size in points is what must divide the sizes")
-    void aFoodIsWholePointsOfTheBar() {
-        TagKey<net.minecraft.world.item.Item> feed = TagKey.create(Registries.ITEM,
-                ResourceLocation.fromNamespaceAndPath("guzhenren", "test_feed"));
-        GuProperties halves = GuProperties.of(Rank.THREE, GuPath.STRENGTH).refine(80_000).costPerUse(1_600)
-                .hungerBar(48, 2).hungerPerDay(4);
-        assertThrows(IllegalStateException.class, () -> halves.feed(feed, 5).validate("half_a_point"));
-        assertDoesNotThrow(() -> halves.feed(feed, 8).validate("four_points"));
     }
 }

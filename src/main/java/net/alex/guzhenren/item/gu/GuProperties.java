@@ -21,8 +21,8 @@ import org.jetbrains.annotations.Nullable;
  * 单只凡蛊的静态数值规格：在注册时通过流式构建链声明，作为该蛊数值身份的唯一权威来源。
  * <ul>
  *   <li>集中声明炼化消耗、灌注[Channel]每轮或单次催动的真元消耗、饱食[Hunger]条规格（按天数计的 {@link #dayBar}、按日
- *       扣减的 {@link #hungerBar}，或随世界时间自动恢复、无需喂食的 {@link #recoverBar}）、补食标签与折算单位、效果冷却
- *       与物品冷却、用途分类（{@link GuType}，可空）以及流派效果（载体与本流派道痕[Path Marks]）。</li>
+ *       扣减的 {@link #hungerBar}，或随世界时间自动恢复、无需喂食的 {@link #recoverBar}）、补食标签（1 份食物补 1 点，天数条即 1 天）、
+ *       效果冷却与物品冷却、用途分类（{@link GuType}，可空）以及流派效果（载体与本流派道痕[Path Marks]）。</li>
  *   <li>实例保存在 {@link MortalGuItem} 中，供 {@link TendedGuItem}、物品提示框与 HUD 读取，并用于构建 {@link GuHunger}；
  *       行为专属参数（如持续时长、效果等级）留在 {@link GuBehavior} 中；蛊虫伤势只有三态、不设生命数值，不经构建链配
  *       置。</li>
@@ -33,10 +33,8 @@ import org.jetbrains.annotations.Nullable;
  *       痕；未调用者表示不施加持续流派效果、不携带道痕（如瞬发蛊或纯数值修改蛊）；{@link #createEffect} 用于构建交由
  *       {@code PathEffectService.apply} 施加的流派效果实例。</li>
  *   <li>⚠ {@link #validate} 在物品注册阶段执行启动校验，是防止配置错误的底线护栏（绝不可绕过）：天数条透支超过当天次
- *       数（1 份食物还不清）或 1 份食物不等于 1 天、灌注真元不能被每轮饱食整除、单份折算超过 1 点饱食的食物（
- *       {@code GuMeal} 只整份消耗且绝不超额进食，小于单份食物的缺口将永远无法填补）不能整除饱食上限/每日消耗、声明
- *       了效果载体却无道痕、或凡蛊效果携带了整条道痕（凡蛊只能携带道痕点）时，均会直接点名该蛊并抛出异常阻止启动。
- *       </li>
+ *       数（1 份食物还不清）、灌注真元不能被每轮饱食整除、声明了效果载体却无道痕、或凡蛊效果携带了整条道痕（凡蛊只
+ *       能携带道痕点）时，均会直接点名该蛊并抛出异常阻止启动。</li>
  * </ul>
  */
 
@@ -51,14 +49,12 @@ public final class GuProperties {
     private boolean channels;
     private int maxHunger;
     private int recoverTicks;
-    private int unitsPerHunger = 1;
     private int hungerPerRound;
     private int pointsPerUse;
     private int hungerPerDay = 1;
     private int usesPerDay;
     private int maxOverdraft;
     private @Nullable TagKey<Item> feedTag;
-    private int feedUnits;
     private int effectCooldownTicks;
     private int itemCooldownTicks;
     private static final long DEFAULT_POINTS = 12L;
@@ -91,15 +87,13 @@ public final class GuProperties {
         return this;
     }
 
-    public GuProperties hungerBar(int max, int unitsPerHunger) {
+    public GuProperties hungerBar(int max) {
         this.maxHunger = max;
-        this.unitsPerHunger = unitsPerHunger;
         return this;
     }
 
     public GuProperties dayBar(int days, int usesPerDay, int maxOverdraft) {
         this.maxHunger = days;
-        this.unitsPerHunger = 1;
         this.usesPerDay = usesPerDay;
         this.maxOverdraft = maxOverdraft;
         return this;
@@ -122,9 +116,8 @@ public final class GuProperties {
         return this;
     }
 
-    public GuProperties feed(TagKey<Item> tag, int units) {
+    public GuProperties feed(TagKey<Item> tag) {
         this.feedTag = tag;
-        this.feedUnits = units;
         return this;
     }
 
@@ -182,11 +175,7 @@ public final class GuProperties {
 
     public int getMaxHunger() { return maxHunger; }
 
-    public int getUnitsPerHunger() { return unitsPerHunger; }
-
     public int getHungerPerRound() { return hungerPerRound; }
-
-    public int getFeedUnits() { return feedUnits; }
 
     public int getUsesPerDay() { return usesPerDay; }
 
@@ -213,17 +202,12 @@ public final class GuProperties {
 
     public GuHunger buildHunger() {
         if (recoverTicks > 0) return new GuHunger.RecoverBar(maxHunger, recoverTicks, pointsPerUse);
-        if (usesPerDay > 0) return new GuHunger.DayBar(maxHunger, unitsPerHunger, usesPerDay, maxOverdraft);
-        if (maxHunger > 0) {
-            return new GuHunger.HungerBar(maxHunger, unitsPerHunger, essencePerRound, hungerPerRound,
-                    hungerPerDay);
-        }
+        if (usesPerDay > 0) return new GuHunger.DayBar(maxHunger, usesPerDay, maxOverdraft);
+        if (maxHunger > 0) return new GuHunger.HungerBar(maxHunger, essencePerRound, hungerPerRound, hungerPerDay);
         return new GuHunger.NoClock();
     }
 
-    public int feedUnits(ItemStack food) {
-        return feedTag != null && food.is(feedTag) ? feedUnits : 0;
-    }
+    public boolean eats(ItemStack food) { return feedTag != null && food.is(feedTag); }
     //endregion
 
     //region the startup check [启动校验]
@@ -236,7 +220,6 @@ public final class GuProperties {
             throw fault(id, "recovers with time but channels or feeds");
         }
         if (usesPerDay > 0) validateDayBar(id);
-        if (feedTag != null && feedUnits > unitsPerHunger) checkWholeMeals(id);
         if (effectCarrier != null) validateEffect(id);
 
         if (!channels) return;
@@ -254,7 +237,6 @@ public final class GuProperties {
         if (maxOverdraft < 0 || maxOverdraft > usesPerDay) {
             throw fault(id, "overdraft %d is not cleared by one day of %d uses".formatted(maxOverdraft, usesPerDay));
         }
-        if (feedTag != null && feedUnits != unitsPerHunger) throw fault(id, "counts days but a food is not one day");
     }
 
     private void validateEffect(String id) {
@@ -262,20 +244,6 @@ public final class GuProperties {
         if (rank.ordinal() <= Rank.HIGHEST.ordinal() && effectMarks.marks() > 0L) {
             throw fault(id, "is mortal but declares %d whole marks; a mortal Gu carries points only"
                     .formatted(effectMarks.marks()));
-        }
-    }
-
-    private void checkWholeMeals(String id) {
-        if (feedUnits % unitsPerHunger != 0) {
-            throw fault(id, "food of %d units is not whole points at rate %d".formatted(feedUnits, unitsPerHunger));
-        }
-        int food = feedUnits / unitsPerHunger;
-        int[] sizes = {maxHunger, hungerPerDay};
-        String[] names = {"bar", "day"};
-        for (int i = 0; i < sizes.length; i++) {
-            if (sizes[i] % food != 0) {
-                throw fault(id, "%s %d does not divide by a food of %d".formatted(names[i], sizes[i], food));
-            }
         }
     }
 

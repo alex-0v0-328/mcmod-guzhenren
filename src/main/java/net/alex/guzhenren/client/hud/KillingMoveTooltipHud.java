@@ -184,18 +184,18 @@ public final class KillingMoveTooltipHud {
         }
     }
 
-    /** {@code counter} 为 {@code x/y} 形式的饱食[Hunger]；无饱食的蛊为 null，不画条。 */
+    /** {@code counter} 为 {@code x/y} 形式的饱食[Hunger]剩余（天数条按次数）；无饱食的蛊为 null，不画条。 */
     private record Row(ItemStack stack, boolean spent, Component line, float fraction, @Nullable String counter) {
 
         static Row of(KillingMoveService.Used gu) {
             ItemStack stack = gu.stack();
             Component line = getLine(stack);
-            if (!(stack.getItem() instanceof TendedGuItem tended) || tended.getGuProperties().getMaxHunger() <= 0) {
+            if (!(stack.getItem() instanceof TendedGuItem tended) || tended.getHunger().getCapacity() <= 0) {
                 return new Row(stack, gu.spent(), line, 0.0F, null);
             }
-            int max = tended.getGuProperties().getMaxHunger();
-            int hunger = gu.spent() ? 0 : Math.min(max, TendedGuItem.getState(stack).hunger());
-            return new Row(stack, gu.spent(), line, hunger / (float) max, hunger + "/" + max);
+            int max = tended.getHunger().getCapacity();
+            int left = gu.spent() ? 0 : Math.min(max, tended.getHunger().getLeft(stack));
+            return new Row(stack, gu.spent(), line, left / (float) max, left + "/" + max);
         }
     }
 

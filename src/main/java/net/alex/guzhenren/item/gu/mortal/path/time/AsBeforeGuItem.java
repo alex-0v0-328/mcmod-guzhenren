@@ -24,8 +24,8 @@ import org.jetbrains.annotations.NotNull;
  * 为初始裸地形的 {@link TerrainAsBeforeGuItem}，封装共用的自然恢复进度条、身体快照采样与拒绝提示。
  * <ul>
  *   <li>进度条固定采用随世界时钟自然恢复的 {@link GuHunger.RecoverBar}（{@link RewindClock}），无需喂食也不会饿死；当剩
- *       余点数不足以支付单次催动时，遵循持续照顾型蛊的强行催动[Forced Use]规则，首次按下发出警告、确认后强行催动并力竭
- *       死亡。</li>
+ *       余点数不足以支付单次催动时，遵循持续照顾型蛊的强行催动[Forced Use]规则：不警告，直接强行催动并力竭死亡（Alex
+ *       定）。</li>
  *   <li>⚠ 进度条必须在服务端实际执行催动、判定点数与扣点前才调用 {@link GuHunger.RecoverBar#settle} 结算
  *       （{@link #performOwnUse}），绝不可在双端共跑的门槛检查中写回物品栈；若扣点前进度条原本已满，扣点后必须调用
  *       {@link GuHunger.RecoverBar#restart} 将恢复起点重置为当前时刻（满条期间锚点时间戳已停滞过时）。</li>

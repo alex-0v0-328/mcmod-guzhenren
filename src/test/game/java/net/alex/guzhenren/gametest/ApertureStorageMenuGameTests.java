@@ -11,11 +11,8 @@ import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
-import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.lifecycle.Heartbeat;
-import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.alex.guzhenren.vault.ApertureStorageMenu;
 import net.alex.guzhenren.vault.ApertureStorageTick;
@@ -277,7 +274,7 @@ public final class ApertureStorageMenuGameTests {
         ApertureStorageTick.tickStored(player, 1L);
 
         List<ItemStack> after = ApertureStorageService.getItems(player, ApertureData.PRIMARY);
-        helper.assertValueEqual(TendedGuItem.getState(after.get(0)).hunger(), WORM_FULL, "the worm's feeding was lost");
+        helper.assertValueEqual(GameTestGu.hunger(after.get(0)), WORM_FULL, "the worm's feeding was lost");
         helper.assertTrue(PrimevalElderGuItem.getStored(after.get(2)) > 0L,
                 "stones the lotus minted into the stored elder were written over");
         helper.succeed();
@@ -315,8 +312,7 @@ public final class ApertureStorageMenuGameTests {
     // A Liquor Worm one day's drain can leave short of its full 8 but never starve, with food in the holder's bag.
     private static ServerPlayer wormPlayer(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
-        ItemStack worm = new ItemStack(ModItems.LIQUOR_WORM_1.get());
-        worm.set(ModDataComponents.REFINED_GU_STATE, new RefinedGuState(true, 0, 0, 1));
+        ItemStack worm = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 1);
         PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY, List.of(worm)));
         player.getInventory().setItem(9, new ItemStack(ModItems.LIQUOR.get(), 16));
         return player;

@@ -729,7 +729,6 @@
   "guzhenren.item.failed.effect_active": "该蛊效果未结束",
   "guzhenren.item.failed.essence": "真元不足",
   "guzhenren.item.failed.essence_full": "真元已满",
-  "guzhenren.item.failed.forced_use_warning": "蛊虫饥饿，强行催动会死",
   "guzhenren.item.failed.gu_cooldown": "冷却中 %s 秒",
   "guzhenren.item.failed.gu_hungry": "蛊虫饥饿",
   "guzhenren.item.failed.gu_recipe_missing": "没有这张蛊方",

@@ -58,7 +58,7 @@ public final class LittleLightGuItem extends TendedGuItem {
             turnOff(player, stack);
             return 0;
         }
-        if (stopsShortUse(player, stack)) return WARNED;
+        if (stopsShortUse(player, stack)) return REFUSED;
 
         boolean forced = isShortOfUse(player, stack);
         payRound(player, stack);
