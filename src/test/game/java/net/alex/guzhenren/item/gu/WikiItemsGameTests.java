@@ -66,7 +66,7 @@ public final class WikiItemsGameTests {
     private static final String MECHANISM_SUFFIX = "道蛊虫.md";
     private static final String TIME_PAGE = "开发向-guzhenren/玩家资料维护.md";
     private static final String TOTAL_PAGE = "玩家向/1.0.0/蛊真人Mod-总表.md";
-    private static final List<String> BRANCH_ROWS = List.of("一次性", "灌注型", "即时型");
+    private static final List<String> BRANCH_ROWS = List.of("一次性", "道痕蚀刻型", "即时型");
     private static final String RECAST = "冷却中可再催，饱食 ×2";
     private static final String NO_RECAST = "不可再催";
     private static final String GONE = "用后消失";
@@ -148,7 +148,7 @@ public final class WikiItemsGameTests {
         for (int i = 0; i < BRANCH_ROWS.size(); i++) {
             total.row("分支", BRANCH_ROWS.get(i)).expect("数量", List.of(branches.get(i)));
         }
-        total.expectMatch("需照顾蛊 = 灌注型 \\+ 即时型：(\\d+) 只", List.of(tended));
+        total.expectMatch("需照顾蛊 = 道痕蚀刻型 \\+ 即时型：(\\d+) 只", List.of(tended));
         total.expectMatch("成功使用后消失：(\\d+) 只", List.of(consumed));
         for (Table table : Table.values()) {
             if (table.title != null) total.row("饱食类别", table.title).expect("数量", List.of(count(table)));
@@ -232,7 +232,7 @@ public final class WikiItemsGameTests {
         page.expectMatch("所有蛊虫堆叠上限 (\\d+)", stacks);
         // The channeled table drops the type column because every one shares it, named once above the table.
         assertEquals(1L, channelTypes.stream().distinct().count(), ITEMS_PAGE + " channeled types " + channelTypes);
-        String line = "灌注类：" + channelTypes.getFirst();
+        String line = "灌注的蛊都属：" + channelTypes.getFirst() + "类";
         assertTrue(Files.readString(wiki.resolve(ITEMS_PAGE)).lines().anyMatch(line::equals),
                 ITEMS_PAGE + " missing line " + line);
     }
@@ -484,10 +484,10 @@ public final class WikiItemsGameTests {
                         "school_uniform_chestplate school_uniform_leggings school_uniform_boots"));
     }
 
-    /** 一张 wiki 表：即时型下的标题词（没有则为 {@code null}）及其确切列名。 */
+    /** 一张 wiki 表：饱食类别标题词（没有则为 {@code null}）及其确切列名。 */
     private enum Table {
         ONE_SHOT(null, "蛊", "转", "道", "类型", "效果"),
-        CHANNEL(null, "蛊", "转", "道", "炼化真元", "使用真元", "饱食上限", "一轮耗饱食", "食物", "一轮结果"),
+        CHANNEL("道痕蚀刻类", "蛊", "转", "道", "炼化真元", "使用真元", "饱食上限", "一轮耗饱食", "食物", "一轮结果"),
         HIGH("高频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "存粮天数", "当天次数", "透支", "食物",
                 "冷却", "冷却中再催", "效果"),
         LOW("低频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "存粮天数", "当天次数", "透支", "食物",

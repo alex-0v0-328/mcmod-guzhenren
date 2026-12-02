@@ -167,6 +167,24 @@ public final class GuSupplyGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
+    public static void aChannelOutOfFoodMidRoundStopsAndKeepsItsProgress(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, Rank.FIVE);
+        ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 1);
+        boar.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        int start = player.getUseItemRemainingTicks();
+
+        for (int elapsed = 0; elapsed < 16 && player.isUsingItem(); elapsed++) {
+            boar.getItem().onUseTick(helper.getLevel(), player, boar, start - elapsed);
+        }
+
+        assertFalse(player.isUsingItem(), "an empty bar with no food kept pouring");
+        assertEquals(225, TendedGuItem.getState(boar).investedEssence(), "the one point did not pour one step");
+        assertEquals(0, hunger(boar), "the bar was not spent");
+        assertFalse(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "half a step landed the round");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
     public static void aGuPacedRoundTakesSixteenTicksAndTwoFullBars(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.FIVE);
         ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 4);

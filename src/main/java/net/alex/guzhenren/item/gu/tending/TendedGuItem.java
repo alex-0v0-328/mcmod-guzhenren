@@ -163,6 +163,7 @@ public class TendedGuItem extends MortalGuItem {
         PrimevalStoneSupply.topUpFor(player, GuChanneling.ESSENCE_FLOOR);
         int take = channeling.stepAmount(player, stack, elapsed, isGuPaced(player));
         if (take <= 0 || !PrimevalStoneSupply.pay(player, take)) {
+            if (channeling.getEssenceCoveredByHunger(player, stack) <= 0) ActionBar.refuse(player, Refusal.GU_HUNGRY);
             player.stopUsingItem();
             return;
         }
