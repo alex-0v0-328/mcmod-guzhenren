@@ -329,8 +329,7 @@ public final class ModItems {
         return GuProperties.of(Rank.FIVE, GuPath.TIME)
                 .refine(refineEssence(Rank.FIVE))
                 .costPerUse(infrequentUseEssence(Rank.FIVE))
-                .recoverBar(9, Ticks.DAY / 3)
-                .hungerPerUse(2)
+                .recoverBar(9, Ticks.DAY / 3, 2)
                 .cooldown(Ticks.SECOND);
     }
     //endregion
@@ -771,7 +770,6 @@ public final class ModItems {
                 .refine(refineEssence(rank))
                 .costPerUse(0)
                 .hungerBar(hungerBar, 1)
-                .hungerPerUse(0)
                 .feed(ModItemTags.CASUAL_FEED, 1)
                 .cooldown(MortalGuItem.CONSUMED_COOLDOWN_TICKS),
                 new ThoughtBehavior(ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 0,
@@ -785,7 +783,6 @@ public final class ModItems {
                 .refine(refineEssence(rank))
                 .costPerUse(0)
                 .hungerBar(hungerBar, 1)
-                .hungerPerUse(0)
                 .feed(ModItemTags.MALICIOUS_THOUGHT_FEED, 1)
                 .cooldown(MortalGuItem.CONSUMED_COOLDOWN_TICKS),
                 new ThoughtBurstBehavior(thoughts, ThoughtTag.EVIL),

@@ -52,7 +52,7 @@ class GuPropertiesTest {
     void instantGuIsNotChecked() {
         assertDoesNotThrow(() -> GuProperties.of(Rank.TWO, GuPath.TRANSFORMATION)
                 .refine(16_000).costPerUse(200)
-                .hungerBar(4, 2).hungerPerUse(2)
+                .hungerBar(4, 2)
                 .validate("roaming_zombie_gu_2"));
     }
 
@@ -83,30 +83,30 @@ class GuPropertiesTest {
     @DisplayName("a recover bar builds the clock that refills with time, and refuses to channel or feed")
     void recoverBarBuildsItsOwnClock() {
         GuProperties guProperties = GuProperties.of(Rank.FIVE, GuPath.TIME).refine(1_000_000).costPerUse(320_000)
-                .recoverBar(2, 12_000);
+                .recoverBar(2, 12_000, 1);
         assertDoesNotThrow(() -> guProperties.validate("man_as_before_gu_5"));
         assertTrue(guProperties.buildHunger() instanceof GuHunger.RecoverBar(int max, int ticksPerPoint, int perUse)
                 && max == 2 && ticksPerPoint == 12_000 && perUse == 1);
         assertThrows(IllegalStateException.class, () -> GuProperties.of(Rank.FIVE, GuPath.TIME)
-                .channel(4_000).hungerPerRound(10).recoverBar(2, 12_000).validate("channels_and_recovers"));
+                .channel(4_000).hungerPerRound(10).recoverBar(2, 12_000, 1).validate("channels_and_recovers"));
         assertThrows(IllegalStateException.class, () -> GuProperties.of(Rank.FIVE, GuPath.TIME)
-                .recoverBar(0, 12_000).validate("recovers_without_a_bar"));
+                .recoverBar(0, 12_000, 1).validate("recovers_without_a_bar"));
     }
 
     private static GuProperties allOutShape(int feedUnits) {
         return GuProperties.of(Rank.THREE, GuPath.STRENGTH).refine(80_000).costPerUse(1_600)
-                .hungerBar(48, 1).hungerPerUse(16).hungerPerDay(4)
+                .hungerBar(48, 1).hungerPerDay(4)
                 .feed(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("guzhenren", "test_feed")),
                         feedUnits);
     }
 
     @Test
-    @DisplayName("a food worth more than one point must divide the bar, a use and a day")
+    @DisplayName("a food worth more than one point must divide the bar and a day")
     void aBigFoodMustDivideTheBar() {
         assertThrows(IllegalStateException.class, () -> allOutShape(5).validate("all_out_effort_gu_3"));
         assertDoesNotThrow(() -> allOutShape(4).validate("all_out_effort_gu_3"));
         assertThrows(IllegalStateException.class,
-                () -> allOutShape(4).hungerPerUse(18).validate("uneven_use"));
+                () -> allOutShape(4).hungerPerDay(6).validate("uneven_day"));
     }
 
     @Test
@@ -164,9 +164,9 @@ class GuPropertiesTest {
     @DisplayName("a Gu with a bar builds the hunger clock from its chain, and one without builds no clock")
     void aBarBuildsTheHungerClock() {
         GuProperties bar = GuProperties.of(Rank.THREE, GuPath.STRENGTH).hungerBar(48, 2).channel(900)
-                .hungerPerRound(3).hungerPerUse(5).hungerPerDay(7);
-        assertTrue(bar.buildHunger() instanceof GuHunger.HungerBar(int max, int units, int essence, int round,
-                int use, int day) && max == 48 && units == 2 && essence == 900 && round == 3 && use == 5 && day == 7);
+                .hungerPerRound(3).hungerPerDay(7);
+        assertTrue(bar.buildHunger() instanceof GuHunger.HungerBar(int max, int units, int essence, int round, int day)
+                && max == 48 && units == 2 && essence == 900 && round == 3 && day == 7);
         assertInstanceOf(GuHunger.NoClock.class, GuProperties.of(Rank.THREE, GuPath.STRENGTH).buildHunger());
     }
 
@@ -193,7 +193,7 @@ class GuPropertiesTest {
         TagKey<net.minecraft.world.item.Item> feed = TagKey.create(Registries.ITEM,
                 ResourceLocation.fromNamespaceAndPath("guzhenren", "test_feed"));
         GuProperties halves = GuProperties.of(Rank.THREE, GuPath.STRENGTH).refine(80_000).costPerUse(1_600)
-                .hungerBar(48, 2).hungerPerUse(16).hungerPerDay(4);
+                .hungerBar(48, 2).hungerPerDay(4);
         assertThrows(IllegalStateException.class, () -> halves.feed(feed, 5).validate("half_a_point"));
         assertDoesNotThrow(() -> halves.feed(feed, 8).validate("four_points"));
     }

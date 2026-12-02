@@ -46,6 +46,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *       就照常催动。</li>
  *   <li>回复条（如故蛊[As Before Gu]）点数不够仍走警告：首催警告，不付费、无冷却；5 秒内再催同蛊则落地后力竭；警告 5 秒
  *       失效，同类另一只重新警告。</li>
+ *   <li>保质期蛊（随意蛊[Casual Gu]）催动不扣饱食，空条照常用掉、不算力竭。</li>
  *   <li>本命蛊只拒绝；创造模式不警告、不死；自动催动静默跳过。</li>
  *   <li>功倍蛊[Amplify Effect Gu]驱动的蛊与杀招[Killing Move]主蛊同流程，力竭的只有那只付不起的蛊。</li>
  *   <li>花豕蛊[Flower Boar Gu]为普通催动（一转，40 真元[Essence]，猪排每块 1 天）；二转自力更生蛊[Self Reliance Gu]生命低
@@ -79,6 +80,20 @@ public final class ForcedUseGameTests {
         assertEquals(essence - BOAR_COST, ApertureEssenceService.getSpendable(player), "the forced use paid nothing");
         assertTrue(boar.isEmpty(), "the forced Gu outlived its use");
         assertTrue(exhausted(inbox), "no exhaustion message");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aShelfGuOnAnEmptyBarIsUsedUpWithoutExhausting(GameTestHelper helper) {
+        List<Component> inbox = new ArrayList<>();
+        ServerPlayer player = holder(helper, Rank.ONE, inbox);
+        ItemStack casual = refined(ModItems.CASUAL_GU_1.get(), 0);
+
+        click(helper, player, casual);
+
+        assertTrue(player.hasEffect(ModEffects.CASUAL_GU), "the shelf Gu's use did not land");
+        assertTrue(casual.isEmpty(), "the shelf Gu outlived its use");
+        assertFalse(exhausted(inbox), "an empty shelf bar exhausted the Gu");
         helper.succeed();
     }
 

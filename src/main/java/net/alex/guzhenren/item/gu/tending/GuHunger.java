@@ -36,13 +36,14 @@ import org.jetbrains.annotations.Nullable;
  *       （避免随身满条每秒反复写入），日时钟每次心跳也会同步结算随身回复条，最多滞后 1 秒。</li>
  *   <li>⚠ 满条状态下的时间戳按设计会逐渐过期：从满条状态扣减点数时必须立即调用 {@link RecoverBar#restart}（如
  *       {@code AsBeforeGuItem.performOwnUse}），否则下次结算会把旧时间差重新补回。</li>
- *   <li>灌注[Channel]类蛊按轮内进度逐点扣减饱食而非直接消耗真元，每轮对应 {@code perRound} 点饱
- *       食；{@link #getEssenceAboveHungerFloor} 将 {@link #CHANNEL_HUNGER_FLOOR} 之上的饱食点数按轮折算回真元上限，作为
- *       单步灌注的封顶值。</li>
- *   <li>{@link #isShortOfUse} 判断本次催动（含增幅倍数）是否付不起，作为强行催动[Forced Use]（{@link GuForcedUse}）的
- *       判据；{@link #spendUse} 负责实际扣量并返回是否属于强行扣减；{@link DayBar} 不弹确认（{@link #warnsBeforeForcedUse}
- *       为 false，透支用满再催即力竭，Alex 定）。搭档扣量（{@link #spendAsPartner}）所支援的催动已通过主蛊自检且无独立
- *       警告，{@link HungerBar} 仅在空条时判定为强行扣减。</li>
+ *   <li>接口默认实现即「不饿、不吃、不封顶、催动不缺不扣」，各条只覆写用得到的部分（{@link HungerBar} 催动也不扣）。
+ *       </li>
+ *   <li>灌注[Channel]类蛊按轮内进度逐点扣减饱食而非直接消耗真元，每轮对应 {@code perRound} 点饱食；
+ *       {@link #getEssenceAboveHungerFloor} 将 {@link #CHANNEL_HUNGER_FLOOR} 之上的饱食点数按轮折算回真元上限，作为单步
+ *       灌注的封顶值。</li>
+ *   <li>{@link #isShortOfUse} 判断本次催动（含增幅倍数）是否付不起，作为强行催动[Forced Use]的判据；{@link #spendUse}
+ *       负责实际扣量并返回是否属于强行扣减（后援蛊同样记 1 次）；只有 {@link RecoverBar} 先经 {@link GuForcedUse} 二次确
+ *       认（{@link #warnsBeforeForcedUse}），{@link DayBar} 透支用满再催即力竭（Alex 定）。</li>
  *   <li>⚠ 「饥饿」：{@link HungerBar} 指下次跨日扣量时将饿死（阈值为每日扣量 {@code perDay} 而非单顿食量）；
  *       {@link DayBar} 指正在透支，只在刚开始透支与透支用满两次提示（{@link #warning}）。</li>
  *   <li>本文件有意超过 300 行：密封接口与其四个 {@code record} 实现共用背包扫描与单位换算辅助逻辑，并排维护可读性最
@@ -60,30 +61,28 @@ public sealed interface GuHunger {
 
     boolean tickStarvation(ServerPlayer player, ItemStack stack, long days);
 
-    boolean isHungry(ItemStack stack);
+    boolean isBarVisible(ItemStack stack);
 
-    void feed(TendedGuItem gu, ServerPlayer player, ItemStack stack);
+    float getBarFraction(ItemStack stack);
 
-    int getEssenceAboveHungerFloor(ItemStack stack);
+    default boolean isHungry(ItemStack stack) { return false; }
 
-    void billHungerForEssence(ItemStack stack, int from, int to);
+    default void feed(TendedGuItem gu, ServerPlayer player, ItemStack stack) {}
 
-    boolean isShortOfUse(ServerPlayer player, ItemStack stack, int multiplier);
+    default int getEssenceAboveHungerFloor(ItemStack stack) { return Integer.MAX_VALUE; }
 
-    boolean spendUse(ServerPlayer player, ItemStack stack, int multiplier);
+    default void billHungerForEssence(ItemStack stack, int from, int to) {}
 
-    default boolean spendAsPartner(ServerPlayer player, ItemStack stack) { return spendUse(player, stack, 1); }
+    default boolean isShortOfUse(ServerPlayer player, ItemStack stack, int multiplier) { return false; }
 
-    default boolean warnsBeforeForcedUse() { return true; }
+    default boolean spendUse(ServerPlayer player, ItemStack stack, int multiplier) { return false; }
+
+    default boolean warnsBeforeForcedUse() { return false; }
 
     default int getOverdraft(ItemStack stack) { return 0; }
 
     /** 扣量并进食后要发的聊天提示键；{@code owedBefore} 为扣量前的透支次数。 */
     default @Nullable String warning(ItemStack stack, int owedBefore) { return isHungry(stack) ? MSG_HUNGRY : null; }
-
-    boolean isBarVisible(ItemStack stack);
-
-    float getBarFraction(ItemStack stack);
 
     //region the bag [背包]
     default boolean carriesFood(TendedGuItem gu, Player player) {
@@ -202,12 +201,6 @@ public sealed interface GuHunger {
         }
 
         @Override
-        public int getEssenceAboveHungerFloor(ItemStack stack) { return Integer.MAX_VALUE; }
-
-        @Override
-        public void billHungerForEssence(ItemStack stack, int from, int to) {}
-
-        @Override
         public boolean isShortOfUse(ServerPlayer player, ItemStack stack, int multiplier) {
             GuRation ration = getRation(stack);
             long coverable = ration.usesLeftOn(today(player)) + (long) getDays(stack) * perDay
@@ -238,9 +231,6 @@ public sealed interface GuHunger {
         }
 
         @Override
-        public boolean warnsBeforeForcedUse() { return false; }
-
-        @Override
         public int getOverdraft(ItemStack stack) { return getRation(stack).overdraft(); }
 
         @Override
@@ -267,8 +257,7 @@ public sealed interface GuHunger {
     //endregion
 
     //region the hunger bar [饱食条]
-    record HungerBar(int max, int unitsPerHunger, int essencePerRound, int perRound, int perUse, int perDay)
-            implements Eater {
+    record HungerBar(int max, int unitsPerHunger, int essencePerRound, int perRound, int perDay) implements Eater {
 
         private void setHunger(ItemStack stack, int value) { storeBar(stack, value, max); }
 
@@ -310,25 +299,6 @@ public sealed interface GuHunger {
         }
 
         private int getRoundPoints(int invested) { return (int) ((long) invested * perRound / essencePerRound); }
-
-        @Override
-        public boolean isShortOfUse(ServerPlayer player, ItemStack stack, int multiplier) {
-            return getHunger(stack) < perUse * multiplier;
-        }
-
-        @Override
-        public boolean spendUse(ServerPlayer player, ItemStack stack, int multiplier) {
-            boolean forced = isShortOfUse(player, stack, multiplier);
-            setHunger(stack, getHunger(stack) - perUse * multiplier);
-            return forced;
-        }
-
-        @Override
-        public boolean spendAsPartner(ServerPlayer player, ItemStack stack) {
-            boolean forced = getHunger(stack) <= 0;
-            setHunger(stack, getHunger(stack) - perUse);
-            return forced;
-        }
 
         @Override
         public boolean isBarVisible(ItemStack stack) { return getHunger(stack) < max; }
@@ -397,18 +367,6 @@ public sealed interface GuHunger {
         }
 
         @Override
-        public boolean isHungry(ItemStack stack) { return false; }
-
-        @Override
-        public void feed(TendedGuItem gu, ServerPlayer player, ItemStack stack) {}
-
-        @Override
-        public int getEssenceAboveHungerFloor(ItemStack stack) { return Integer.MAX_VALUE; }
-
-        @Override
-        public void billHungerForEssence(ItemStack stack, int from, int to) {}
-
-        @Override
         public boolean isShortOfUse(ServerPlayer player, ItemStack stack, int multiplier) {
             return getPoints(stack) < perUse;
         }
@@ -419,6 +377,9 @@ public sealed interface GuHunger {
             setPoints(stack, getPoints(stack) - perUse);
             return forced;
         }
+
+        @Override
+        public boolean warnsBeforeForcedUse() { return true; }
 
         @Override
         public boolean isBarVisible(ItemStack stack) { return getPoints(stack) < max; }
@@ -436,24 +397,6 @@ public sealed interface GuHunger {
 
         @Override
         public boolean tickStarvation(ServerPlayer player, ItemStack stack, long days) { return false; }
-
-        @Override
-        public boolean isHungry(ItemStack stack) { return false; }
-
-        @Override
-        public void feed(TendedGuItem gu, ServerPlayer player, ItemStack stack) {}
-
-        @Override
-        public int getEssenceAboveHungerFloor(ItemStack stack) { return Integer.MAX_VALUE; }
-
-        @Override
-        public void billHungerForEssence(ItemStack stack, int from, int to) {}
-
-        @Override
-        public boolean isShortOfUse(ServerPlayer player, ItemStack stack, int multiplier) { return false; }
-
-        @Override
-        public boolean spendUse(ServerPlayer player, ItemStack stack, int multiplier) { return false; }
 
         @Override
         public boolean isBarVisible(ItemStack stack) { return false; }

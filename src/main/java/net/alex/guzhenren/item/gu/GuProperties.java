@@ -26,17 +26,17 @@ import org.jetbrains.annotations.Nullable;
  *   <li>实例保存在 {@link MortalGuItem} 中，供 {@link TendedGuItem}、物品提示框与 HUD 读取，并用于构建 {@link GuHunger}；
  *       行为专属参数（如持续时长、效果等级）留在 {@link GuBehavior} 中；蛊虫伤势只有三态、不设生命数值，不经构建链配
  *       置。</li>
- *   <li>默认每次催动消耗 1 点饱食；显式传入 {@code hungerPerUse(0)} 即为 0 点而不会被兜底改成 1，
- *       恶念蛊[Malicious Thought Gu]与随意蛊[Casual Gu]的保质期计时条依赖此特性。</li>
+ *   <li>催动扣饱食只有天数条（记当天次数）与回复条（{@link #recoverBar} 第三参数的点数）；饱食条用于灌注与恶念蛊
+ *       [Malicious Thought Gu]、随意蛊[Casual Gu]的保质期，催动不扣。</li>
  *   <li>{@link #effect(EffectCarrier)} 赋予按转数计算的默认道痕点数（{@link #getDefaultPoints}：一转 12 点，每升一转乘
  *       4），{@link #effect(EffectCarrier, long)} 指定点数，{@link #effect(EffectCarrier, PathMarks)} 直接指定完整道
  *       痕；未调用者表示不施加持续流派效果、不携带道痕（如瞬发蛊或纯数值修改蛊）；{@link #createEffect} 用于构建交由
  *       {@code PathEffectService.apply} 施加的流派效果实例。</li>
  *   <li>⚠ {@link #validate} 在物品注册阶段执行启动校验，是防止配置错误的底线护栏（绝不可绕过）：天数条透支超过当天次
  *       数（1 份食物还不清）或 1 份食物不等于 1 天、灌注真元不能被每轮饱食整除、单份折算超过 1 点饱食的食物（
- *       {@code GuMeal} 只整份消耗且绝不超额进食，小于单份食物的缺口将永远无法填补）不能整除饱食上限/单次消耗/每日消
- *       耗、声明了效果载体却无道痕、或凡蛊效果携带了整条道痕（凡蛊只能携带道痕
- *       点）时，均会直接点名该蛊并抛出异常阻止启动。</li>
+ *       {@code GuMeal} 只整份消耗且绝不超额进食，小于单份食物的缺口将永远无法填补）不能整除饱食上限/每日消耗、声明
+ *       了效果载体却无道痕、或凡蛊效果携带了整条道痕（凡蛊只能携带道痕点）时，均会直接点名该蛊并抛出异常阻止启动。
+ *       </li>
  * </ul>
  */
 
@@ -53,7 +53,7 @@ public final class GuProperties {
     private int recoverTicks;
     private int unitsPerHunger = 1;
     private int hungerPerRound;
-    private int hungerPerUse = 1;
+    private int pointsPerUse;
     private int hungerPerDay = 1;
     private int usesPerDay;
     private int maxOverdraft;
@@ -105,19 +105,15 @@ public final class GuProperties {
         return this;
     }
 
-    public GuProperties recoverBar(int max, int ticksPerPoint) {
+    public GuProperties recoverBar(int max, int ticksPerPoint, int pointsPerUse) {
         this.maxHunger = max;
         this.recoverTicks = ticksPerPoint;
+        this.pointsPerUse = pointsPerUse;
         return this;
     }
 
     public GuProperties hungerPerRound(int points) {
         this.hungerPerRound = points;
-        return this;
-    }
-
-    public GuProperties hungerPerUse(int points) {
-        this.hungerPerUse = points;
         return this;
     }
 
@@ -216,10 +212,10 @@ public final class GuProperties {
     }
 
     public GuHunger buildHunger() {
-        if (recoverTicks > 0) return new GuHunger.RecoverBar(maxHunger, recoverTicks, hungerPerUse);
+        if (recoverTicks > 0) return new GuHunger.RecoverBar(maxHunger, recoverTicks, pointsPerUse);
         if (usesPerDay > 0) return new GuHunger.DayBar(maxHunger, unitsPerHunger, usesPerDay, maxOverdraft);
         if (maxHunger > 0) {
-            return new GuHunger.HungerBar(maxHunger, unitsPerHunger, essencePerRound, hungerPerRound, hungerPerUse,
+            return new GuHunger.HungerBar(maxHunger, unitsPerHunger, essencePerRound, hungerPerRound,
                     hungerPerDay);
         }
         return new GuHunger.NoClock();
@@ -274,8 +270,8 @@ public final class GuProperties {
             throw fault(id, "food of %d units is not whole points at rate %d".formatted(feedUnits, unitsPerHunger));
         }
         int food = feedUnits / unitsPerHunger;
-        int[] sizes = {maxHunger, hungerPerUse, hungerPerDay};
-        String[] names = {"bar", "use", "day"};
+        int[] sizes = {maxHunger, hungerPerDay};
+        String[] names = {"bar", "day"};
         for (int i = 0; i < sizes.length; i++) {
             if (sizes[i] % food != 0) {
                 throw fault(id, "%s %d does not divide by a food of %d".formatted(names[i], sizes[i], food));

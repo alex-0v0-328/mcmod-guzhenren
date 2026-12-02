@@ -538,7 +538,7 @@ public final class WikiItemsGameTests {
                         && b.maxOverdraft() == 5;
                 case LOW -> hunger instanceof GuHunger.DayBar b && b.max() == r * (r + 3) / 2 && b.perDay() == 10
                         && b.maxOverdraft() == 3;
-                case SHELF -> hunger instanceof GuHunger.HungerBar b && b.perUse() == 0 && gu instanceof ConsumedGuItem;
+                case SHELF -> hunger instanceof GuHunger.HungerBar && gu instanceof ConsumedGuItem;
                 case RECOVER -> hunger instanceof GuHunger.RecoverBar;
                 case NO_CLOCK -> hunger instanceof GuHunger.NoClock;
                 case ONE_SHOT, MATERIAL -> false;

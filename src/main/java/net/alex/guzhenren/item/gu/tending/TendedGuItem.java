@@ -44,16 +44,17 @@ import org.jetbrains.annotations.Nullable;
  *       灌注（{@link GuHunger#carriesFood}）。</li>
  *   <li>⚠ 创造模式下忽略饱食下限：饱食条仍会降至 0 用于界面展示，但蛊虫照常灌注，因为创造模式下强行催动不会导致力竭死
  *       亡。</li>
- *   <li>⚠ 进食后仍付不起饱食（{@code GuHunger.isShortOfUse}，含增幅倍数）的催动须经 {@link GuForcedUse} 二次确认才允
- *       许强行催动[Forced Use]（天数条 {@code GuHunger.DayBar} 不确认：透支用满再催即力竭，Alex 定）：首次 {@code drive}
- *       弹出红字警告且不扣费，并返回 {@code WARNED}（{@code spend} 据此跳过冷却）；五秒内再次催动则执行
+ *   <li>⚠ 进食后仍付不起饱食（{@code GuHunger.isShortOfUse}，含增幅倍数）即强行催动[Forced Use]：天数条透支用满再催直
+ *       接强行（Alex 定）；只有回复条（如故蛊[As Before Gu]）先经 {@link GuForcedUse} 二次确认，首次 {@code drive} 弹出
+ *       红字警告且不扣费，并返回 {@code WARNED}（{@code spend} 据此跳过冷却），五秒内再次催动才强行。强行时执行
  *       {@code trySpendAndApply} 并在效果后使蛊力竭死亡，此时 {@code drive} 返回 1 表示力竭耗尽而非正常消耗，部分行为
  *       可通过 {@code GuBehavior.defersForcedDeath} 将死亡延迟到该轮结束。</li>
  *   <li>本命蛊[Vital Gu]只拒绝而绝不强行催动，创造模式不警告也不死亡，{@link #tryAutoUse} 则静默跳过饱食不足的催
  *       动。</li>
- *   <li>{@link #billAsPartner} 是后援蛊（功倍蛊[Amplify Effect Gu]与杀招[Killing Move]搭档）的唯一扣费入口：扣除真元
- *       并在前后自动进食；若扣量后饱食归零同样触发力竭死亡，且延后至所支援的催动结算之后。创造模式付不起真元也照常后援
- *       （{@code PrimevalStoneSupply.payOrCreative}），原地催动的真元门槛（{@code checkInPlaceUse}）同样对创造模式放行。</li>
+ *   <li>{@link #billAsPartner} 是功倍蛊[Amplify Effect Gu]后援的唯一扣费入口（杀招[Killing Move]辅蛊只在启动时经
+ *       {@link #takeUse} 记 1 次）：扣除真元并在前后自动进食，饱食记 1 次催动；付不起（天数条透支已满）同样力竭死亡，
+ *       且延后至所支援的催动结算之后。创造模式付不起真元也照常后援（{@code PrimevalStoneSupply.payOrCreative}），原地
+ *       催动的真元门槛（{@code checkInPlaceUse}）同样对创造模式放行。</li>
  *   <li>⚠ 所有真元支出均经 {@code PrimevalStoneSupply.pay} 结算，每步灌注先补足至至少
  *       {@code GuChanneling.ESSENCE_FLOOR} （{@code topUpFor}）再做定量；灌注步会先进食以抬高饱食折算上限，炼化支持分期
  *       投入真元换取长期持有。</li>
@@ -314,7 +315,7 @@ public class TendedGuItem extends MortalGuItem {
 
         feed(player, stack);
         int owedBefore = hunger.getOverdraft(stack);
-        if (hunger.spendAsPartner(player, stack) && !player.getAbilities().instabuild) {
+        if (hunger.spendUse(player, stack, 1) && !player.getAbilities().instabuild) {
             GuDeaths.exhaust(player, stack);
             stack.shrink(1);
             return true;
