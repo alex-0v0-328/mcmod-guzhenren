@@ -22,6 +22,8 @@ import org.jetbrains.annotations.Nullable;
  *       者当前空窍列表映射回索引。</li>
  *   <li>每个空窍至多认领一只本命蛊：{@link #bind} 会写入新的随机令牌，只有与空窍存储所记令牌一致的物品才被视为当前有效
  *       本命蛊（{@link #isCurrentVital}），旧蛊失效且无副作用。</li>
+ *   <li>主人非保留物品栏死亡时由 {@link #diesWithOwner} 裁定：现任本命蛊随主人消亡（由调用方移除），主人自己的旧本命标
+ *       记就地清除为普通蛊；须在存储令牌随死亡重置之前调用。</li>
  * </ul>
  */
 
@@ -66,6 +68,14 @@ public final class VitalGuState {
         stack.set(ModDataComponents.VITAL_OWNER, player.getUUID());
         stack.set(ModDataComponents.VITAL_APERTURE, ApertureService.get(player).getKindAt(index));
         stack.set(ModDataComponents.VITAL_TOKEN, token == 0L ? 1L : token);
+    }
+
+    public static boolean diesWithOwner(ItemStack stack, ServerPlayer owner) {
+        if (!isVitalOf(stack, owner)) return false;
+        if (isCurrentVital(stack, owner)) return true;
+
+        unbind(stack);
+        return false;
     }
 
     public static void setBoundAperture(ItemStack stack, int kind) {

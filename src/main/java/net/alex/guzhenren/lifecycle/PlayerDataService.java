@@ -1,5 +1,6 @@
 package net.alex.guzhenren.lifecycle;
 
+import java.util.Collection;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.AperturePressureService;
@@ -10,6 +11,7 @@ import net.alex.guzhenren.gameplay.body.BodyData;
 import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.gameplay.dimension.DimensionReturnData;
+import net.alex.guzhenren.gameplay.dimension.TossStashData;
 import net.alex.guzhenren.gameplay.immortalaperture.BlissfulLands;
 import net.alex.guzhenren.gameplay.mind.KillingMoveData;
 import net.alex.guzhenren.gameplay.mind.MindData;
@@ -17,8 +19,10 @@ import net.alex.guzhenren.gameplay.mind.MindService;
 import net.alex.guzhenren.gameplay.path.strength.AttackDamageService;
 import net.alex.guzhenren.gameplay.soul.SoulService;
 import net.alex.guzhenren.item.gu.mortal.behavior.StateEffects;
+import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -31,6 +35,9 @@ import org.jetbrains.annotations.NotNull;
  *   <li>NeoForge 克隆体默认继承 {@link PlayerData} 全部附件，因此由本类唯一裁定死亡代价：非 {@code keepInventory} 死亡
  *       时在尸体处掉落各空窍对应转数的人窍[Human Aperture]（{@link #dropHumanApertures}）并执行 {@link #resetAll} 全量
  *       重置，{@code keepInventory} 死亡仅清空维度返回点与当前激活杀招[Killing Move]。</li>
+ *   <li>本命蛊随主人身死（非 {@code keepInventory}）：本命槽随存储重置清空，死亡掉落（{@link #onDeathDrops}）、末影箱
+ *       与宝黄天暂存（{@link #buryVitalGu}）里的现任本命蛊一并移除；⚠ 二者都须读死者仍完好的令牌，后者必须先于
+ *       {@link #resetAll}。</li>
  *   <li>上线、克隆与重置时统一刷新 {@link ApertureService}、{@link BodyService} 等领域同步与派生属性；仅出生与全量重置
  *       允许在此直写整份状态记录，运行时增量更新一律归各自领域服务。</li>
  *   <li>本命蛊损毁由 {@link VitalLossService} 单独结算；{@code vital_gu_lost} 与爆炸波及他人的
@@ -76,6 +83,7 @@ public final class PlayerDataService {
     public static void onClone(@NotNull Player from, @NotNull Player to, boolean wasDeath, boolean keepInventory) {
         if (wasDeath && !keepInventory) {
             dropHumanApertures(from);
+            if (from instanceof ServerPlayer owner) buryVitalGu(owner, to);
             resetAll(to);
         } else if (wasDeath) {
             PlayerData data = PlayerData.get(to);
@@ -97,6 +105,25 @@ public final class PlayerDataService {
             from.level().addFreshEntity(new ItemEntity(from.level(), from.getX(), from.getY(), from.getZ(),
                     new ItemStack(drop)));
         }
+    }
+
+    public static void onDeathDrops(@NotNull ServerPlayer player, @NotNull Collection<ItemEntity> drops) {
+        drops.removeIf(drop -> VitalGuState.diesWithOwner(drop.getItem(), player));
+    }
+
+    private static void buryVitalGu(@NotNull ServerPlayer owner, @NotNull Player to) {
+        Container chest = to.getEnderChestInventory();
+        for (int i = 0; i < chest.getContainerSize(); i++) {
+            if (VitalGuState.diesWithOwner(chest.getItem(i), owner)) chest.setItem(i, ItemStack.EMPTY);
+        }
+
+        PlayerData data = PlayerData.get(to);
+        TossStashData kept = TossStashData.DEFAULT;
+        for (ItemStack stashed : data.getTossStash().stacks()) {
+            ItemStack stack = stashed.copy();
+            if (!VitalGuState.diesWithOwner(stack, owner)) kept = kept.with(stack);
+        }
+        data.setTossStash(kept);
     }
 
     public static void onRespawn(@NotNull ServerPlayer player) {
