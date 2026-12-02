@@ -11,6 +11,7 @@ import net.alex.guzhenren.network.payload.ApertureNourishAction;
 import net.alex.guzhenren.network.payload.ApertureNourishPayload;
 import net.alex.guzhenren.network.payload.ImpactApertureWallPayload;
 import net.alex.guzhenren.network.payload.OpenApertureStoragePayload;
+import net.alex.guzhenren.network.payload.OpenVitalGuPayload;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -20,8 +21,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * B 面板空窍页签中单个空窍对应的一组操作按钮控件。
  * <ul>
- *   <li>上方按钮为温养[Nourish]空窍、下方按钮为打开空窍存储；当第一空窍可冲击窍壁时，温养按钮切换为「冲刷窍壁」；
- *       无法支付对应消耗的按钮绘制为失效状态。</li>
+ *   <li>自上而下为温养[Nourish]空窍、打开空窍存储与打开本命蛊界面；当第一空窍可冲击窍壁时，温养按钮切换为「冲刷窍
+ *       壁」，温养到顶时不出温养按钮；无法支付对应消耗的按钮绘制为失效状态。</li>
  *   <li>若某空窍正处于温养目标状态，则对应温养按钮保持点亮并在框内填充当前进度，再次点击即取消温养；发起新温养时会
  *       自动关闭信息面板。</li>
  *   <li>将 {@link #draw}、{@link #fillProgress} 与 {@link #drawLabel} 拆分为三个阶段，以便外层面板在一个批次内先统一
@@ -44,8 +45,9 @@ final class ApertureButtons {
     private static final Component LABEL_NOURISH_SECOND = Component.translatable("guzhenren.screen.nourish_second");
     private static final Component LABEL_IMPACT = Component.translatable("guzhenren.screen.impact");
     private static final Component LABEL_STORAGE = Component.translatable("guzhenren.screen.button.storage");
+    private static final Component LABEL_VITAL = Component.translatable("guzhenren.screen.button.vital");
 
-    enum Kind { NOURISH, IMPACT, STORAGE }
+    enum Kind { NOURISH, IMPACT, STORAGE, VITAL }
 
     record StackButton(int aperture, Kind kind, Component label, int top) {}
 
@@ -56,21 +58,21 @@ final class ApertureButtons {
         int step = PlayerInfoScreen.BTN_H + PlayerInfoScreen.BTN_GAP;
         if (aperture == ApertureData.PRIMARY && ApertureNourishService.canImpact(player)) {
             buttons.add(new StackButton(aperture, Kind.IMPACT, LABEL_IMPACT, 0));
-            return withStorage(aperture, buttons, step);
+            return withStores(aperture, buttons, step);
         }
         if (!ApertureNourishService.isAtCeiling(player, aperture)) {
             Component label = isRunning(player, aperture) ? LABEL_NOURISH_STOP
                     : ApertureService.getAperture(player, aperture).second() ? LABEL_NOURISH_SECOND : LABEL_NOURISH;
             buttons.add(new StackButton(aperture, Kind.NOURISH, label, 0));
-            return withStorage(aperture, buttons, step);
+            return withStores(aperture, buttons, step);
         }
-        return withStorage(aperture, buttons, 0);
+        return withStores(aperture, buttons, 0);
     }
 
     static int getLabelWidth(Font font) {
         int width = 0;
         for (Component label : List.of(LABEL_NOURISH, LABEL_NOURISH_STOP, LABEL_NOURISH_SECOND, LABEL_IMPACT,
-                LABEL_STORAGE)) {
+                LABEL_STORAGE, LABEL_VITAL)) {
             width = Math.max(width, font.width(label));
         }
         return width;
@@ -81,7 +83,7 @@ final class ApertureButtons {
         boolean live = switch (button.kind()) {
             case IMPACT -> ApertureNourishService.canAffordImpact(player);
             case NOURISH -> running || ApertureNourishService.canNourish(player, button.aperture());
-            case STORAGE -> true;
+            case STORAGE, VITAL -> true;
         };
         boolean lit = button.kind() == Kind.NOURISH ? running : hover;
         sprites.blit(Widgets.ui(!live ? "button_disabled" : lit ? "button_highlighted" : "button"), button.x0(),
@@ -130,6 +132,7 @@ final class ApertureButtons {
                 }
             }
             case STORAGE -> PacketDistributor.sendToServer(new OpenApertureStoragePayload(button.aperture()));
+            case VITAL -> PacketDistributor.sendToServer(new OpenVitalGuPayload(button.aperture()));
         }
         return false;
     }
@@ -143,8 +146,10 @@ final class ApertureButtons {
                 && ApertureNourishService.getTargetIndex(player) == aperture;
     }
 
-    private static List<StackButton> withStorage(int aperture, List<StackButton> buttons, int top) {
+    private static List<StackButton> withStores(int aperture, List<StackButton> buttons, int top) {
         buttons.add(new StackButton(aperture, Kind.STORAGE, LABEL_STORAGE, top));
+        buttons.add(new StackButton(aperture, Kind.VITAL, LABEL_VITAL,
+                top + PlayerInfoScreen.BTN_H + PlayerInfoScreen.BTN_GAP));
         return buttons;
     }
 }

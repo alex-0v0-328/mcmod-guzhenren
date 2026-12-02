@@ -24,6 +24,7 @@ import net.alex.guzhenren.refinement.RefinementMenu;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.world.ModDimensions;
 import net.alex.guzhenren.vault.ApertureStorageMenu;
+import net.alex.guzhenren.vault.VitalGuMenu;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -35,9 +36,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 服务端对客户端交互意图的统一处理与权限校验入口（由 {@link ModPayloads} 解码后调用）。
  * <ul>
- *   <li>覆盖两个容器菜单、辅修流派设置、三种修炼动作、冲刺、二段飞行开关、坠击、功倍蛊[Amplify Effect Gu]轮盘选取、
- *       元老蛊[Primeval Elder Gu]存取、力气蛊[Strength Qi Gu]气波、蓄力蛊[Store Strength Gu]蓄力以及刃类蛊催动（可携带
- *       杀招并回传提示），以及地灵经营面板的全部操作（转交 {@code EarthSpiritPanel#handle} 复判主人与参数）。</li>
+ *   <li>覆盖三个容器菜单（空窍存储、本命蛊、炼蛊）、辅修流派设置、三种修炼动作、冲刺、二段飞行开关、坠击、功倍蛊
+ *       [Amplify Effect Gu]轮盘选取、元老蛊[Primeval Elder Gu]存取、力气蛊[Strength Qi Gu]气波、蓄力蛊[Store Strength
+ *       Gu]蓄力以及刃类蛊催动（可携带杀招并回传提示），以及地灵经营面板的全部操作（转交
+ *       {@code EarthSpiritPanel#handle} 复判主人与参数）。</li>
  *   <li>除二段飞行开关与坠击（由 {@code PlungeService#canStart} 自行判定）外，玩家位于宝黄天[Treasure Yellow Heaven]时
  *       一律通过 {@link #isOutsideTyh} 拒绝其余操作；修炼、出招与催动另经 {@link #canAct} 拒绝旁观者与已死亡的玩家
  *       （原版物品使用对旁观者无效，载荷路径须自行补上）。各种「取消」不设门槛，免得玩家被带进宝黄天后停不下来。</li>
@@ -54,6 +56,8 @@ public final class ClientIntents {
 
     private static final String STORAGE_TITLE = "guzhenren.menu.aperture_storage";
     private static final String REFINEMENT_TITLE = "guzhenren.menu.refinement";
+    private static final String VITAL_TITLE = "guzhenren.menu.vital_gu";
+    private static final String APERTURE_NAME = "guzhenren.display.aperture_";
 
     private static boolean isOutsideTyh(@NotNull ServerPlayer player) {
         return !player.level().dimension().equals(ModDimensions.TREASURE_YELLOW_HEAVEN);
@@ -176,6 +180,14 @@ public final class ClientIntents {
         player.openMenu(new SimpleMenuProvider(
                 (id, inventory, p) -> new ApertureStorageMenu(id, inventory, aperture, 0),
                 Component.translatable(STORAGE_TITLE)), buffer -> buffer.writeVarInt(aperture));
+    }
+
+    public static void openVitalGu(@NotNull ServerPlayer player, int aperture) {
+        if (!isOutsideTyh(player) || !hasAperture(player, aperture)) return;
+        int number = ApertureService.getAperture(player, aperture).second() ? 2 : 1;
+        Component title = Component.translatable(VITAL_TITLE, Component.translatable(APERTURE_NAME + number));
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new VitalGuMenu(id, inventory, aperture), title),
+                buffer -> buffer.writeVarInt(aperture));
     }
 
     public static void earthSpirit(@NotNull ServerPlayer player, @NotNull PanelAction action) {

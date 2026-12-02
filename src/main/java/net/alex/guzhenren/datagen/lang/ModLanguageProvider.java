@@ -273,7 +273,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.screen.tab.mind",                    "脑海");
         add("guzhenren.screen.tab.refinement",              "炼蛊");
         add("guzhenren.menu.aperture_storage",              "空窍存储");
-        add("guzhenren.menu.vital",                         "本命");
+        add("guzhenren.menu.vital_gu",                      "本命蛊 · %s");
         add("guzhenren.menu.refinement",                    "炼蛊");
         add("guzhenren.menu.soul_trade.trade",              "交易");
         add("guzhenren.menu.soul_trade.short",              "交易材料不足");
@@ -312,6 +312,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.screen.nourish_second",              "温养第二空窍");
         add("guzhenren.screen.impact",                      "冲刷窍壁");
         add("guzhenren.screen.button.storage",              "空窍存储");
+        add("guzhenren.screen.button.vital",                "本命蛊");
         add("guzhenren.nourish.stage_up",                   "小境界提升");
         add("guzhenren.aperture.suppressed",                "身处%s，空窍受异域压制：%s%s");
         add("guzhenren.aperture.restored",                  "空窍不再受压制：%s%s");

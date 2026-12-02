@@ -20,7 +20,7 @@ import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
 import net.alex.guzhenren.item.gu.mortal.path.time.AsBeforeGuItem;
 import net.alex.guzhenren.item.gu.tending.GuUpkeep;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
-import net.alex.guzhenren.vault.ApertureStorageMenu;
+import net.alex.guzhenren.vault.ApertureStorageView;
 import net.alex.guzhenren.vault.ApertureStorageTick;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -43,7 +43,7 @@ import net.minecraft.server.level.ServerPlayer;
  *       元，心跳中途变更时间倍率将在下一次心跳生效。</li>
  *   <li>{@code GuUpkeep.tickCarried}：按第 (1) 步的天数推进背包内蛊虫的日钟养护。</li>
  *   <li>{@code ApertureStorageTick.tickStored}：按第 (1) 步的天数推进空窍存储与本命槽内蛊虫的日钟养护。</li>
- *   <li>{@code ApertureStorageMenu.refresh}（仅玩家正打开存储界面时）：必须在第 (3) 步之后，防止旧界面视图写回时覆盖刚
+ *   <li>{@code ApertureStorageView.refresh}（仅玩家正打开存储或本命蛊界面时）：必须在第 (3) 步之后，防止旧界面视图写回时覆盖刚
  *       完成的养护推进。</li>
  *   <li>{@code VitalLossService.settleOfflineVitalLoss}：紧跟可能令在线本命蛊饿死的第 (2)、(3) 步执行，并保证魂魄与脑海
  *       减半早于第 (15)、(20) 步生效。</li>
@@ -90,7 +90,7 @@ public final class Heartbeat {
         GuUpkeep.tickCarried(player, beat.days());
         ApertureStorageTick.tickStored(player, beat.days());
 
-        if (player.containerMenu instanceof ApertureStorageMenu menu) menu.refresh();
+        if (player.containerMenu instanceof ApertureStorageView view) view.refresh();
         VitalLossService.settleOfflineVitalLoss(player);
 
         PathEffectService.tick(player);
@@ -107,7 +107,7 @@ public final class Heartbeat {
         AutoUse.tryStart(player);
         SecretRealms.tickPlayer(player);
         BlissfulLands.tickPlayer(player);
-        if (player.containerMenu instanceof ApertureStorageMenu menu) menu.refresh();
+        if (player.containerMenu instanceof ApertureStorageView view) view.refresh();
         AsBeforeGuItem.remember(player);
         AperturePressureService.tick(player);
         checkLethalState(player);

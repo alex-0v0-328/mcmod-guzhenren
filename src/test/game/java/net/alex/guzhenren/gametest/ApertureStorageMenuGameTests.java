@@ -5,30 +5,38 @@ import java.util.List;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
+import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorage;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.gameplay.data.PlayerData;
+import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.lifecycle.Heartbeat;
 import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.alex.guzhenren.vault.ApertureStorageMenu;
 import net.alex.guzhenren.vault.ApertureStorageTick;
+import net.alex.guzhenren.vault.VitalGuMenu;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestApertures.awakenedMortal;
 import static net.alex.guzhenren.gametest.GameTestApertures.openStorage;
+import static net.alex.guzhenren.gametest.GameTestApertures.openVital;
 import static net.alex.guzhenren.gametest.GameTestPlayers.serverTicks;
 
 /**
- * 空窍存储界面：放置与 Shift 移动受负载上限约束；本命蛊在超负载与负载内的交换；界面须保留的存储蛊维护写入。
+ * 空窍存储与本命蛊界面：放置与 Shift 移动受负载上限约束；本命蛊在超负载与负载内的交换、空手取出、Shift 放入与
+ * 心跳刷新，本命蛊界面全部槽位在界面框内；界面须保留的存储蛊维护写入。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -37,6 +45,9 @@ public final class ApertureStorageMenuGameTests {
     private static final int WORM_FULL = 8;
     private static final int FIFTH_RANK_FULL = 8;
     private static final long ELDER_STONES = 10L;
+    private static final int ITEM_SIZE = 16;
+    private static final int FIRST_HOTBAR_SLOT =
+            VitalGuMenu.VITAL_SLOT + 1 + Inventory.INVENTORY_SIZE - Inventory.getSelectionSize();
 
     private ApertureStorageMenuGameTests() {}
 
@@ -120,10 +131,10 @@ public final class ApertureStorageMenuGameTests {
         ItemStack vital = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 3);
         ServerPlayer player = fullVitalPlayer(helper, vital);
         ItemStack heavier = GameTestGu.refined(ModItems.FOUR_FLAVORS_LIQUOR_WORM_2.get(), 3);
-        ApertureStorageMenu menu = new ApertureStorageMenu(1, player.getInventory(), ApertureData.PRIMARY, 0);
+        VitalGuMenu menu = openVital(player);
         menu.setCarried(heavier.copy());
 
-        menu.clicked(ApertureStorageMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
+        menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
 
         assertVitalKept(helper, player, menu, vital);
         helper.assertTrue(ItemStack.matches(menu.getCarried(), heavier), "over-load mouse swap took the heavier gu");
@@ -136,9 +147,9 @@ public final class ApertureStorageMenuGameTests {
         ServerPlayer player = fullVitalPlayer(helper, vital);
         ItemStack heavier = GameTestGu.refined(ModItems.FOUR_FLAVORS_LIQUOR_WORM_2.get(), 3);
         player.getInventory().setItem(0, heavier.copy());
-        ApertureStorageMenu menu = new ApertureStorageMenu(1, player.getInventory(), ApertureData.PRIMARY, 0);
+        VitalGuMenu menu = openVital(player);
 
-        menu.clicked(ApertureStorageMenu.VITAL_SLOT, 0, ClickType.SWAP, player);
+        menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.SWAP, player);
 
         assertVitalKept(helper, player, menu, vital);
         helper.assertTrue(ItemStack.matches(player.getInventory().getItem(0), heavier),
@@ -150,10 +161,10 @@ public final class ApertureStorageMenuGameTests {
     public static void vitalMouseSwapWithinLoadReplacesVital(GameTestHelper helper) {
         ItemStack vital = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 3);
         ServerPlayer player = fullVitalPlayer(helper, vital);
-        ApertureStorageMenu menu = new ApertureStorageMenu(1, player.getInventory(), ApertureData.PRIMARY, 0);
+        VitalGuMenu menu = openVital(player);
         menu.setCarried(GameTestGu.refined(ModItems.WHITE_BOAR_GU_1.get(), 3));
 
-        menu.clicked(ApertureStorageMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
+        menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
 
         helper.assertTrue(ApertureStorageService.getVital(player, ApertureData.PRIMARY).is(ModItems.WHITE_BOAR_GU_1.get()),
                 "equal-load vital swap was refused");
@@ -162,6 +173,68 @@ public final class ApertureStorageMenuGameTests {
         helper.assertTrue(!VitalGuState.isVital(menu.getCarried()), "the replaced vital gu kept its mark");
         helper.assertValueEqual(ApertureStorageService.load(player, ApertureData.PRIMARY),
                 ApertureStorageService.MAX_LOAD, "equal-load vital swap load");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void vitalEmptyHandTakesTheVitalOut(GameTestHelper helper) {
+        ItemStack vital = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 3);
+        ServerPlayer player = fullVitalPlayer(helper, vital);
+        VitalGuMenu menu = openVital(player);
+
+        menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
+
+        helper.assertTrue(ApertureStorageService.getVital(player, ApertureData.PRIMARY).isEmpty(),
+                "an empty-hand click left the vital gu in the slot");
+        helper.assertTrue(menu.getCarried().is(ModItems.LIQUOR_WORM_1.get()), "the taken vital gu is not on the cursor");
+        helper.assertTrue(ApertureStorageService.load(player, ApertureData.PRIMARY) < ApertureStorageService.MAX_LOAD,
+                "taking the vital gu out kept its load");
+        helper.assertValueEqual(menu.getLoad(), ApertureStorageService.load(player, ApertureData.PRIMARY),
+                "the synced load after taking the vital gu out");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void vitalShiftMoveBindsTheGu(GameTestHelper helper) {
+        ServerPlayer player = awakenedMortal(helper);
+        player.getInventory().setItem(0, GameTestGu.refined(ModItems.WHITE_BOAR_GU_1.get(), 3));
+        VitalGuMenu menu = openVital(player);
+
+        menu.clicked(FIRST_HOTBAR_SLOT, 0, ClickType.QUICK_MOVE, player);
+
+        ItemStack bound = ApertureStorageService.getVital(player, ApertureData.PRIMARY);
+        helper.assertTrue(bound.is(ModItems.WHITE_BOAR_GU_1.get()), "shift move did not reach the vital slot");
+        helper.assertTrue(VitalGuState.isCurrentVital(bound, player), "the shift-moved gu was not bound");
+        helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "shift move left a copy in the hotbar");
+        helper.assertTrue(ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath() == GuPath.STRENGTH,
+                "the new vital gu did not set the primary path");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void vitalViewFollowsTheHeartbeat(GameTestHelper helper) {
+        ItemStack vital = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 3);
+        ServerPlayer player = fullVitalPlayer(helper, vital);
+        VitalGuMenu menu = openVital(player);
+        ApertureStorageService.setVital(player, ApertureData.PRIMARY, ItemStack.EMPTY);
+
+        player.tickCount = Heartbeat.HEARTBEAT_TICKS * 10;
+        Heartbeat.beat(player);
+
+        helper.assertTrue(menu.getSlot(VitalGuMenu.VITAL_SLOT).getItem().isEmpty(),
+                "the open vital view kept a gu the store no longer holds");
+        player.containerMenu = player.inventoryMenu;
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void vitalSlotsSitInsideTheFrame(GameTestHelper helper) {
+        VitalGuMenu menu = openVital(awakenedMortal(helper));
+
+        for (Slot slot : menu.slots) {
+            helper.assertTrue(slot.x >= 0 && slot.y >= 0 && slot.x + ITEM_SIZE <= VitalGuMenu.WIDTH
+                    && slot.y + ITEM_SIZE <= VitalGuMenu.HEIGHT, "slot " + slot.index + " sits outside the frame");
+        }
         helper.succeed();
     }
 
@@ -226,11 +299,11 @@ public final class ApertureStorageMenuGameTests {
         return player;
     }
 
-    private static void assertVitalKept(GameTestHelper helper, ServerPlayer player, ApertureStorageMenu menu,
+    private static void assertVitalKept(GameTestHelper helper, ServerPlayer player, VitalGuMenu menu,
                                         ItemStack vital) {
         helper.assertTrue(ItemStack.matches(ApertureStorageService.getVital(player, ApertureData.PRIMARY), vital),
                 "over-load swap replaced the vital gu");
-        helper.assertTrue(ItemStack.matches(menu.getSlot(ApertureStorageMenu.VITAL_SLOT).getItem(), vital),
+        helper.assertTrue(ItemStack.matches(menu.getSlot(VitalGuMenu.VITAL_SLOT).getItem(), vital),
                 "over-load swap left the vital slot out of sync");
         helper.assertValueEqual(ApertureStorageService.load(player, ApertureData.PRIMARY),
                 ApertureStorageService.MAX_LOAD, "over-load swap changed the load");

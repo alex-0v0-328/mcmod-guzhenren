@@ -2,7 +2,7 @@ package net.alex.guzhenren.command;
 
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import net.alex.guzhenren.lifecycle.PlayerDataService;
-import net.alex.guzhenren.vault.ApertureStorageMenu;
+import net.alex.guzhenren.vault.ApertureStorageView;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,7 +23,7 @@ public final class ResetCommand {
     }
 
     private static void reset(ServerPlayer player) {
-        ApertureStorageMenu.closeFor(player);
+        ApertureStorageView.closeFor(player);
         PlayerDataService.resetAll(player);
         ModCommandSupport.refreshCommands(player);
     }

@@ -19,7 +19,7 @@ import net.alex.guzhenren.lifecycle.PendingVitalPenalties;
 import net.alex.guzhenren.lifecycle.VitalLossService;
 import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
-import net.alex.guzhenren.vault.ApertureStorageMenu;
+import net.alex.guzhenren.vault.VitalGuMenu;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestApertures.awakenedMortal;
 import static net.alex.guzhenren.gametest.GameTestApertures.mortal;
-import static net.alex.guzhenren.gametest.GameTestApertures.openStorage;
+import static net.alex.guzhenren.gametest.GameTestApertures.openVital;
 import static net.alex.guzhenren.gametest.GameTestPlayers.messages;
 import static net.alex.guzhenren.gametest.GameTestPlayers.serverTicks;
 
@@ -111,12 +111,12 @@ public final class VitalGuGameTests {
         ServerPlayer player = awakenedMortal(helper);
         SoulService.setMax(player, 1_000L);
         SoulService.setCurrent(player, 1_000L);
-        ApertureStorageMenu menu = openStorage(player);
+        VitalGuMenu menu = openVital(player);
         menu.setCarried(GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 3));
-        menu.clicked(ApertureStorageMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
+        menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
         ItemStack former = ApertureStorageService.getVital(player, ApertureData.PRIMARY);
         menu.setCarried(GameTestGu.refined(ModItems.WHITE_BOAR_GU_1.get(), 3));
-        menu.clicked(ApertureStorageMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
+        menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
 
         helper.assertTrue(!VitalGuState.isVital(menu.getCarried()), "the replaced vital kept its mark");
         GuDeaths.starve(player, former);

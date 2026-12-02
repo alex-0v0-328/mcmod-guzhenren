@@ -23,6 +23,7 @@ import net.alex.guzhenren.network.payload.ImpactShakePayload;
 import net.alex.guzhenren.network.payload.KillingMovePayload;
 import net.alex.guzhenren.network.payload.KillingMoveTooltipPayload;
 import net.alex.guzhenren.network.payload.OpenApertureStoragePayload;
+import net.alex.guzhenren.network.payload.OpenVitalGuPayload;
 import net.alex.guzhenren.network.payload.OpenRefinementPayload;
 import net.alex.guzhenren.network.payload.PlaceTitlePayload;
 import net.alex.guzhenren.network.payload.PlungePayload;
@@ -79,6 +80,8 @@ public final class ModPayloads {
     private static void registerToServer(PayloadRegistrar registrar) {
         toServer(registrar, OpenApertureStoragePayload.TYPE, OpenApertureStoragePayload.STREAM_CODEC,
                 (intent, player) -> ClientIntents.openApertureStorage(player, intent.aperture()));
+        toServer(registrar, OpenVitalGuPayload.TYPE, OpenVitalGuPayload.STREAM_CODEC,
+                (intent, player) -> ClientIntents.openVitalGu(player, intent.aperture()));
         toServer(registrar, SetSecondaryPathPayload.TYPE, SetSecondaryPathPayload.STREAM_CODEC,
                 (intent, player) -> ClientIntents.setSecondaryPath(player, intent.aperture(), intent.path()));
         toServer(registrar, OpenRefinementPayload.TYPE, OpenRefinementPayload.STREAM_CODEC,

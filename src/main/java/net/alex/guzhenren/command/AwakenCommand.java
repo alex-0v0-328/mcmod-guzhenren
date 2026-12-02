@@ -2,7 +2,7 @@ package net.alex.guzhenren.command;
 
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
-import net.alex.guzhenren.vault.ApertureStorageMenu;
+import net.alex.guzhenren.vault.ApertureStorageView;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +28,7 @@ public final class AwakenCommand {
     }
 
     private static void awaken(ServerPlayer player) {
-        ApertureStorageMenu.closeFor(player);
+        ApertureStorageView.closeFor(player);
         ApertureService.awaken(player);
         ModCommandSupport.refreshCommands(player);
     }

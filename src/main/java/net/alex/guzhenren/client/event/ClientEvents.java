@@ -28,6 +28,7 @@ import net.alex.guzhenren.client.screen.KnownRecipes;
 import net.alex.guzhenren.client.screen.PlayerInfoScreen;
 import net.alex.guzhenren.client.screen.RefinementScreen;
 import net.alex.guzhenren.client.screen.SoulTradeScreen;
+import net.alex.guzhenren.client.screen.VitalGuScreen;
 import net.alex.guzhenren.client.screen.immortalaperture.EarthSpiritScreen;
 import net.alex.guzhenren.client.slider.HoldSlider;
 import net.alex.guzhenren.compat.EpicFightClientIntegration;
@@ -220,6 +221,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onRegisterScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.APERTURE_STORAGE_MENU.get(), ApertureStorageScreen::new);
+        event.register(ModMenus.VITAL_GU_MENU.get(), VitalGuScreen::new);
         event.register(ModMenus.REFINEMENT_MENU.get(), RefinementScreen::new);
         event.register(ModMenus.SOUL_TRADE_MENU.get(), SoulTradeScreen::new);
         event.register(ModMenus.EARTH_SPIRIT_MENU.get(), EarthSpiritScreen.factory());
