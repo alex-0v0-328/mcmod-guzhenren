@@ -1,5 +1,6 @@
 package net.alex.guzhenren.registry.entity;
 
+import net.alex.guzhenren.registry.world.ModDimensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -13,7 +14,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
  *       不使用已弃用的固定海平面常量 63（{@code Level#getSeaLevel}）；同时向下探测至首个非空气方块，确保生成点不在流体
  *       内部或流体上方，防止三维陆地群系延伸到海面或湖面时将野生蛊刷在水上。</li>
  *   <li>全部野兽要求脚下方块符合 {@code BlockTags.ANIMALS_SPAWNABLE_ON} 且原始亮度严格高于
- *       {@value #ANIMAL_MIN_LIGHT}。</li>
+ *       {@value #ANIMAL_MIN_LIGHT}，且不在 Gu World 的锚定维度（{@link ModDimensions#ANCHORED_DIMENSIONS}：四域、福地、
+ *       宝黄天）：四域与福地直接用原版群系，野兽刷怪标签按群系挂，不挡就会跟进去（四域不生成熊、虎、野猪，Alex 定）。</li>
  * </ul>
  */
 
@@ -24,7 +26,8 @@ public final class SpawnRules {
     private SpawnRules() {}
 
     static boolean onAnimalGround(ServerLevelAccessor level, BlockPos pos) {
-        return level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON)
+        return !ModDimensions.ANCHORED_DIMENSIONS.containsKey(level.getLevel().dimension())
+                && level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON)
                 && level.getRawBrightness(pos, 0) > ANIMAL_MIN_LIGHT;
     }
 

@@ -1,8 +1,6 @@
 package net.alex.guzhenren.datagen.world;
 
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.registry.world.ModBiomeTags;
@@ -12,6 +10,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.TagsProvider;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
@@ -23,14 +22,14 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>三类野生蛊刷怪标签（{@link ModBiomeTags#HOPE_GU_SPAWNS}、{@link ModBiomeTags#BOAR_GU_SPAWNS}、
  *       {@link ModBiomeTags#RHINOCEROS_BEETLE_GU_SPAWNS}）共用包含 39 个主世界陆地群系的 {@link #LAND_SPAWN_BIOMES}（配
- *       套模组 Gu World 为元泉[Spirit Spring]维护了同一份主世界陆地群系表），并以可选条目（{@code addOptional}）形式追
- *       加 Gu World 四域的全部陆地群系（{@link #REGION_LAND}），使未安装 Gu World 时也能正常加载数据包。</li>
+ *       套模组 Gu World 为元泉[Spirit Spring]维护了同一份主世界陆地群系表），并可选引用 Gu World 的陆地群系标签
+ *       {@code #guworld:land}（{@link #GU_WORLD_LAND}，中州、四域与狐仙福地能生成的全部陆地群系，由 Gu World 按各域名单
+ *       生成），未安装 Gu World 时也能正常加载数据包。</li>
  *   <li>野兽刷怪标签按栖息地划分且仅包含原版主世界群系（四域不额外生成模组野兽）：野猪分布于 5 个温带森林，熊分布于全部
  *       12 个森林与针叶林、丛林，虎分布于 3 个丛林，象分布于热带草原与丛林，陆龟分布于草地表的干燥群系，牛类则对齐原版
  *       牛所在的 21 个群系。</li>
  *   <li>⚠ 严禁将陆地刷怪群系表简化替换为包含海洋与河流的 {@code #minecraft:is_overworld}。</li>
- *   <li>⚠ {@link #REGION_LAND} 下的四域陆地群系路径必须与 Gu World 各域群系名册保持严格一致；Gu World 新增或重命名陆地
- *       群系时必须在同一任务中同步更新此处。</li>
+ *   <li>⚠ 跨仓只靠标签 ID {@code guworld:land}；改这个 ID 两仓齐改，Gu World 改名单不必动这里。</li>
  * </ul>
  */
 
@@ -93,23 +92,8 @@ public class ModBiomeTagsProvider extends TagsProvider<Biome> {
             Biomes.JUNGLE,
             Biomes.SPARSE_JUNGLE,
             Biomes.BAMBOO_JUNGLE);
-    private static final List<String> SOUTHERN_BORDER_LAND = List.of("forested_plateau", "cloud_forest",
-            "peach_grove", "misty_mountains", "bamboo_sea", "rainforest", "jungle_mountains", "emerald_peaks",
-            "plains", "plateau", "hot_springs", "orchid_swamp", "alpine_meadow", "rocky_peaks", "painted_mountains",
-            "granite_cliffs", "zhangshiyan_cliffs", "karst_peak_forest");
-    private static final List<String> WESTERN_DESERT_LAND = List.of("ancient_sands", "arid_highlands", "badlands",
-            "brushland", "bryce_canyon", "desert", "desert_canyon", "desert_oasis", "desert_spires", "eroded_badlands",
-            "gravel_desert", "hot_shrubland", "lush_desert", "red_oasis", "sandstone_valley", "white_mesa",
-            "wooded_badlands");
-    private static final List<String> EASTERN_SEA_LAND = List.of("basalt_cliffs", "beach", "gravel_beach", "isles",
-            "jungle", "mirage_isles", "rainforest", "stony_shore", "volcanic_crater", "volcanic_peaks",
-            "white_cliffs");
-    private static final List<String> NORTHERN_PLAINS_LAND = List.of("alpine_highlands", "birch_taiga",
-            "cold_shrubland", "frozen_cliffs", "frozen_peaks", "glacial_chasm", "grove", "ice_marsh", "ice_spikes",
-            "shield", "siberian_taiga", "snowy_plains", "snowy_shield", "snowy_taiga", "steppe", "wintry_forest",
-            "wintry_lowlands");
-    private static final List<String> REGION_LAND = getJoined(SOUTHERN_BORDER_LAND, WESTERN_DESERT_LAND,
-            EASTERN_SEA_LAND, NORTHERN_PLAINS_LAND);
+    private static final TagKey<Biome> GU_WORLD_LAND = TagKey.create(Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath("guworld", "land"));
     private static final List<ResourceKey<Biome>> LAND_SPAWN_BIOMES = List.of(
             Biomes.PLAINS,
             Biomes.SUNFLOWER_PLAINS,
@@ -191,23 +175,10 @@ public class ModBiomeTagsProvider extends TagsProvider<Biome> {
         for (ResourceKey<Biome> biome : ELEPHANT_BIOMES) {
             tag(ModBiomeTags.ELEPHANT_SPAWNS).add(biome);
         }
-        for (String biome : REGION_LAND) {
-            tag(ModBiomeTags.HOPE_GU_SPAWNS).addOptional(getGuWorldBiome(biome));
-            tag(ModBiomeTags.BOAR_GU_SPAWNS).addOptional(getGuWorldBiome(biome));
-            tag(ModBiomeTags.RHINOCEROS_BEETLE_GU_SPAWNS).addOptional(getGuWorldBiome(biome));
-        }
+        tag(ModBiomeTags.HOPE_GU_SPAWNS).addOptionalTag(GU_WORLD_LAND);
+        tag(ModBiomeTags.BOAR_GU_SPAWNS).addOptionalTag(GU_WORLD_LAND);
+        tag(ModBiomeTags.RHINOCEROS_BEETLE_GU_SPAWNS).addOptionalTag(GU_WORLD_LAND);
     }
 
-    @SafeVarargs
-    private static List<String> getJoined(List<String>... parts) {
-        Set<String> joined = new LinkedHashSet<>();
-        for (List<String> part : parts) {
-            joined.addAll(part);
-        }
-        return List.copyOf(joined);
-    }
 
-    private static ResourceLocation getGuWorldBiome(String name) {
-        return ResourceLocation.fromNamespaceAndPath("guworld", name);
-    }
 }
