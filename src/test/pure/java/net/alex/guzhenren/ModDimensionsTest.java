@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ModDimensionsTest {
@@ -39,6 +40,28 @@ class ModDimensionsTest {
             assertEquals(0, entry.rank());
             assertFalse(ModDimensions.isFlightGranted(region));
         }
+    }
+
+    @Test
+    @DisplayName("ranked lands and heavens are enter blissful_land, the four regions are enter region")
+    void anchoredDimensionsSplitIntoRegionsAndBlissfulLands() {
+        List<ResourceKey<Level>> regions = List.of(ModDimensions.SOUTHERN_BORDER, ModDimensions.WESTERN_DESERT,
+                ModDimensions.EASTERN_SEA, ModDimensions.NORTHERN_PLAINS);
+        List<ResourceKey<Level>> lands = List.of(ModDimensions.BLISSFUL_LAND_FOX_IMMORTAL,
+                ModDimensions.TREASURE_YELLOW_HEAVEN);
+        assertEquals("region", ModDimensions.Group.REGION.literal());
+        assertEquals("blissful_land", ModDimensions.Group.BLISSFUL_LAND.literal());
+        assertEquals(4, ModDimensions.anchored(ModDimensions.Group.REGION).count());
+        assertEquals(2, ModDimensions.anchored(ModDimensions.Group.BLISSFUL_LAND).count());
+        for (ResourceKey<Level> region : regions) {
+            assertNotNull(ModDimensions.anchored(ModDimensions.Group.REGION, region), region.toString());
+            assertNull(ModDimensions.anchored(ModDimensions.Group.BLISSFUL_LAND, region), region.toString());
+        }
+        for (ResourceKey<Level> land : lands) {
+            assertNotNull(ModDimensions.anchored(ModDimensions.Group.BLISSFUL_LAND, land), land.toString());
+            assertNull(ModDimensions.anchored(ModDimensions.Group.REGION, land), land.toString());
+        }
+        assertNull(ModDimensions.anchored(ModDimensions.Group.REGION, Level.OVERWORLD));
     }
 
     @Test

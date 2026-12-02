@@ -1,25 +1,31 @@
 package net.alex.guzhenren.registry.world;
 
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 本模组跨维度旅行所使用的锚定维度 {@link ResourceKey} 与落点白名单定义。
  * <ul>
  *   <li>维度的实际类型、群系、{@code LevelStem} 与天空渲染归属配套模组 Gu World（{@code guworld}）；因本模组不能反向依
- *       赖 Gu World 的类，此处仅按 ID 字符串约定声明维度键；未安装 Gu World 时维度不存在，{@code /guworld enter} 会因
+ *       赖 Gu World 的类，此处仅按 ID 字符串约定声明维度键；未安装 Gu World 时维度不存在，{@code /guworld enter …} 会因
  *       {@link net.alex.guzhenren.gameplay.dimension.DimensionTravelService#enter} 找不到目标维度而拒绝传送，显示名
  *       {@code dimension.<namespace>.<path>} 亦由 Gu World 提供。</li>
  *   <li>⚠ {@link #TREASURE_YELLOW_HEAVEN} 与四地区维度键直接手写 {@code guworld} 命名空间（无法直接引用其常量）：若 Gu
  *       World 侧修改任意维度 ID，本类必须同步修改，否则维度传送将失效。</li>
- *   <li>{@link AnchoredDimension} 描述 {@code /guworld enter} 的合法目标（进入后应通过 {@code /guworld exit} 沿记录点返
+ *   <li>{@link AnchoredDimension} 描述 {@code /guworld enter <分组> <dimension>} 的合法目标（进入后应通过 {@code /guworld exit} 沿记录点返
  *       回）：{@code spawn} 为固定目标坐标，{@code rank} 标明转数（6–7 为福地、8–9 为洞天，凡间记 0），
  *       {@code timeRate} 为相对主世界的时间流速倍率（{@link #getTimeRate} 给未登记的维度回 1.0）：只让福地维度每服务端
  *       刻多跑几遍（{@code BlissfulLand#timeSpeed}），不进玩家的时间换算；狐仙福地 5.0（原著五倍，Alex 定），其余 1.0。</li>
+ *   <li>{@link Group} 按 {@code rank} 分组（Alex 定）：凡间（0）是 {@link Group#REGION}，有转数的福地与洞天（狐仙福地、
+ *       宝黄天）是 {@link Group#BLISSFUL_LAND}；{@code enter} 的子命令名取 {@link Group#literal}，新登记的维度按转数自动
+ *       归组。</li>
  *   <li>{@link #allowsSelfExit}：站在宝黄天或狐仙福地里的玩家可以不要权限，对自己用不带参数的 {@code /guworld exit} 离
  *       开（宝黄天的守卫不给别的出路；福地没有门户，Alex 定与宝黄天一致）；四域仍要权限 2。</li>
  *   <li>{@link Arrival#FLIGHT} 降落在固定坐标并授予区域飞行权限，{@link Arrival#SURFACE} 则忽略坐标 y 值、降落在该柱面
@@ -50,7 +56,16 @@ public final class ModDimensions {
 
     public enum Arrival { FLIGHT, SURFACE, REALM }
 
-    public record AnchoredDimension(ResourceKey<Level> level, Vec3 spawn, Arrival arrival, int rank, double timeRate) {}
+    public enum Group {
+        REGION, BLISSFUL_LAND;
+
+        public String literal() { return name().toLowerCase(Locale.ROOT); }
+    }
+
+    public record AnchoredDimension(ResourceKey<Level> level, Vec3 spawn, Arrival arrival, int rank, double timeRate) {
+
+        public Group group() { return rank > 0 ? Group.BLISSFUL_LAND : Group.REGION; }
+    }
 
     public static final Map<ResourceKey<Level>, AnchoredDimension> ANCHORED_DIMENSIONS = Map.of(
             TREASURE_YELLOW_HEAVEN,
@@ -64,6 +79,16 @@ public final class ModDimensions {
 
     private static ResourceKey<Level> createGuWorldLevel(String path) {
         return ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("guworld", path));
+    }
+
+    public static Stream<AnchoredDimension> anchored(Group group) {
+        return ANCHORED_DIMENSIONS.values().stream().filter(dimension -> dimension.group() == group);
+    }
+
+    /** {@code level} 登记在 {@code group} 里时给它的条目，否则 null（未登记或属另一组）。 */
+    public static @Nullable AnchoredDimension anchored(Group group, ResourceKey<Level> level) {
+        AnchoredDimension dimension = ANCHORED_DIMENSIONS.get(level);
+        return dimension != null && dimension.group() == group ? dimension : null;
     }
 
     public static double getTimeRate(ResourceKey<Level> level) {

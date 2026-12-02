@@ -1,6 +1,7 @@
 package net.alex.guzhenren.command;
 
 import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -24,12 +25,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 
 /**
- * {@code /guworld enter <dimension> [targets]} 与 {@code /guworld exit [targets]} 子命令：进出本模组登记的锚定维度。
+ * {@code /guworld enter region|blissful_land <dimension> [targets]} 与 {@code /guworld exit [targets]} 子命令：进出本模组
+ * 登记的锚定维度。
  * <ul>
  *   <li>权限规则：{@code enter} 仅限管理员使用；处于 {@link ModDimensions#allowsSelfExit} 维度（宝黄天[Treasure Yellow
  *       Heaven]、狐仙福地[Fox Immortal Blissful Land]）内的任何玩家均可对自己执行无参 {@code exit} 离开（宝黄天的守卫禁
  *       止其他离开方式，福地没有门户），而带目标参数的 {@code exit <targets>} 或从四域退出仍仅限管理员；原版跨维度传送
  *       （{@code ServerPlayer#changeDimension}）会自动重发权限与命令树，确保 {@code exit} 可见性实时更新。</li>
+ *   <li>{@code enter} 按 {@link ModDimensions.Group} 分两条子命令：{@code region} 只收四域，{@code blissful_land} 只收福地
+ *       与洞天（狐仙福地、宝黄天）；补全建议按组给，填了另一组或未登记的维度一律按未知维度失败。分组依据在
+ *       {@link ModDimensions}，本类不点名维度。</li>
  *   <li>{@code enter} 仅接受 {@link ModDimensions#ANCHORED_DIMENSIONS} 中登记的锚定维度，由
  *       {@link DimensionTravelService} 记录进入前的返回锚点；若目标维度已登记但服务端未加载对应世界（如未安装 Gu
  *       World），则返回专属缺失维度提示。</li>
@@ -45,11 +50,15 @@ public final class TravelCommand {
     private static final String ARG_DIMENSION = "dimension";
 
     public static ArgumentBuilder<CommandSourceStack, ?> enterNode() {
-        return Commands.literal("enter")
-                .then(ModCommandSupport.withTargets(
-                        Commands.argument(ARG_DIMENSION, ResourceLocationArgument.id())
-                                .suggests((context, builder) -> suggestAnchoredDimensions(builder)),
-                        TravelCommand::enter));
+        LiteralArgumentBuilder<CommandSourceStack> enter = Commands.literal("enter");
+        for (ModDimensions.Group group : ModDimensions.Group.values()) {
+            enter.then(Commands.literal(group.literal())
+                    .then(ModCommandSupport.withTargets(
+                            Commands.argument(ARG_DIMENSION, ResourceLocationArgument.id())
+                                    .suggests((context, builder) -> suggestAnchoredDimensions(group, builder)),
+                            context -> enter(context, group))));
+        }
+        return enter;
     }
 
     public static ArgumentBuilder<CommandSourceStack, ?> exitNode(Predicate<CommandSourceStack> admin) {
@@ -66,16 +75,18 @@ public final class TravelCommand {
                 && ModDimensions.allowsSelfExit(player.level().dimension());
     }
 
-    private static CompletableFuture<Suggestions> suggestAnchoredDimensions(SuggestionsBuilder builder) {
+    private static CompletableFuture<Suggestions> suggestAnchoredDimensions(ModDimensions.Group group,
+                                                                           SuggestionsBuilder builder) {
         return SharedSuggestionProvider.suggestResource(
-                ModDimensions.ANCHORED_DIMENSIONS.keySet().stream().map(ResourceKey::location), builder);
+                ModDimensions.anchored(group).map(dimension -> dimension.level().location()), builder);
     }
 
-    private static int enter(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    private static int enter(CommandContext<CommandSourceStack> context, ModDimensions.Group group)
+            throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ResourceLocation id = ResourceLocationArgument.getId(context, ARG_DIMENSION);
         ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, id);
-        ModDimensions.AnchoredDimension destination = ModDimensions.ANCHORED_DIMENSIONS.get(dimension);
+        ModDimensions.AnchoredDimension destination = ModDimensions.anchored(group, dimension);
         if (destination == null) {
             ModCommandFeedback.sendFailure(source,
                     Component.translatable("guzhenren.command.travel.unknown_dimension", id.toString()));
