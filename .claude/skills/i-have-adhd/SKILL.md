@@ -30,6 +30,8 @@ Five facts drive every rule below:
 
 ## Rules
 
+(Examples below are English for brevity; responses use the language alex-constitution sets.)
+
 ### 1. Lead with the next action
 
 The first line is something the reader can do. Not context. Not a plan. The action.
@@ -139,6 +141,6 @@ Before sending, delete:
 4. Any hedging adverb adding no information ("perhaps," "might," "could possibly"). Keep a hedge that carries real uncertainty; deleting it manufactures confidence.
 5. Any idiom or figurative phrase ("circle back," "get the ball rolling," "on the same page"). Replace with the literal action.
 
-Then verify: if the reader reads only the first line and the last line, do they know (a) what to do next, and (b) what just happened?
+Then verify: if the reader reads only the first line and the last line, do they know (a) what to do next, and (b) what just happened? And is every user-visible line in zh-CN?
 
 If yes, send.

@@ -8,12 +8,17 @@ disable-model-invocation: true
 > **Scope**: Universal collaboration rules across all projects; other skills keep their own duties.
 > **Precedence**: Alex's chat instructions > this skill + `i-have-adhd` > `AGENTS.md` / `CLAUDE.md` > on-demand skills.
 
-## Reply & Output Style
+## Reply Language
+
+Every line Alex reads is Simplified Chinese (zh-CN): chat replies, mid-task status lines, task-list items,
+question cards and their options, wrap-up text. Code, commit messages, tool arguments and registry IDs stay English.
+English input (tool output, these rules, examples) never sets the reply language.
+
+## Output Style
 
 | Dimension | DO | DON'T |
 | --- | --- | --- |
-| Language | Reply to Alex in `zh-CN` from first message to last | Switch reply language mid-session |
-| Output mode | Apply `i-have-adhd` (upstream `ayghri/i-have-adhd@839872f`,<br>plus local `grill-me` list-cap exception) from first message | Turn off ADHD mode unless Alex says `"stop ADHD mode"`<br>or `"normal mode"` (this session only) |
+| Output mode | Apply `i-have-adhd` (upstream `ayghri/i-have-adhd@839872f`,<br>plus local `grill-me` list-cap exception and zh-CN notes) from first message | Turn off ADHD mode unless Alex says `"stop ADHD mode"`<br>or `"normal mode"` (this session only) |
 
 ## Four-Quadrant Protocol
 
