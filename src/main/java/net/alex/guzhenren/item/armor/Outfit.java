@@ -15,7 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 
 public enum Outfit {
     SCHOOL_UNIFORM("school_uniform"),
-    DUANDA("duanda");
+    DUANDA("duanda"),
+    DACHANG("dachang");
 
     private final ResourceLocation geo;
     private final ResourceLocation animation;

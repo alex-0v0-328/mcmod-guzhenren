@@ -1032,6 +1032,8 @@ public final class ModItems {
             "school_uniform_boots", Outfit.SCHOOL_UNIFORM, ArmorItem.Type.BOOTS, "学堂布鞋", false);
     public static final DeferredItem<ClothingItem> DUANDA = registerClothing(
             "duanda", Outfit.DUANDA, ArmorItem.Type.CHESTPLATE, "短打", true);
+    public static final DeferredItem<ClothingItem> DACHANG = registerClothing(
+            "dachang", Outfit.DACHANG, ArmorItem.Type.CHESTPLATE, "大氅", true);
 
     private static DeferredItem<ClothingItem> registerClothing(
             String id, Outfit outfit, ArmorItem.Type type, String simplified, boolean dyeable) {

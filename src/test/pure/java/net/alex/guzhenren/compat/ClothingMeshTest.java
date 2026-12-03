@@ -14,8 +14,10 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,17 +25,18 @@ import org.junit.jupiter.api.Test;
  * 服饰[Clothing]的 Epic Fight 蒙皮网格：EF 按物品 id 读 {@code animmodels/armor/<id>.json}，缺失时退回自动转换
  * （衣身只挂 Torso、下摆被大腿穿过）。坐标为 EF Blender 系（单位为格，Z 向上，−X 为左）。
  * 袖子在 EF 网格与 GeckoLib geo 中各有配 4 像素宽、3 像素宽皮肤手臂的两份：贴臂层（学堂制服内袖与腕绷带、短打单层袖）
- * 与手臂同宽，学堂制服直筒外袖每侧宽出 0.5 像素（geo 左臂在 +X，EF 左臂在 −X）。
+ * 与手臂同宽，学堂制服直筒外袖与大氅喇叭袖每侧宽出 0.5 像素（geo 左臂在 +X，EF 左臂在 −X）。大氅垂袖低于 10 像素，
+ * 下摆随大腿只看衣身部件。
  */
 
 class ClothingMeshTest {
 
     private static final String MESHES = "assets/guzhenren/animmodels/armor/";
     private static final String ARMATURE = "assets/epicfight/animmodels/entity/biped.json";
-    private static final List<String> PIECES =
-            List.of("school_uniform_chestplate", "school_uniform_leggings", "school_uniform_boots", "duanda");
-    private static final List<String> CHESTS = List.of("school_uniform_chestplate", "duanda");
-    private static final Map<String, Integer> SLEEVE_CUBES = Map.of("school_uniform", 3, "duanda", 1);
+    private static final List<String> PIECES = List.of(
+            "school_uniform_chestplate", "school_uniform_leggings", "school_uniform_boots", "duanda", "dachang");
+    private static final List<String> CHESTS = List.of("school_uniform_chestplate", "duanda", "dachang");
+    private static final Map<String, Integer> SLEEVE_CUBES = Map.of("school_uniform", 3, "duanda", 1, "dachang", 4);
     private static final double PIXEL = 1.0D / 16.0D;
     private static final double HEM_FULL_Z = 10.0D * PIXEL;
     private static final double HUG = 0.4D;
@@ -91,8 +94,12 @@ class ClothingMeshTest {
         int right = joints.indexOf("Thigh_R");
         for (String piece : CHESTS) {
             int hem = 0;
-            for (Vertex vertex : vertices(read(MESHES + piece + ".json").getAsJsonObject("vertices"))) {
-                if (vertex.z >= HEM_FULL_Z - 1.0E-6D) continue;
+            JsonObject chest = read(MESHES + piece + ".json").getAsJsonObject("vertices");
+            Set<Integer> torso = new HashSet<>();
+            JsonArray corners = chest.getAsJsonObject("parts").getAsJsonObject("torso").getAsJsonArray("array");
+            for (int i = 0; i < corners.size(); i += 3) torso.add(corners.get(i).getAsInt());
+            for (Vertex vertex : vertices(chest)) {
+                if (!torso.contains(vertex.index) || vertex.z >= HEM_FULL_Z - 1.0E-6D) continue;
                 hem++;
                 if (vertex.x <= -PIXEL) {
                     assertEquals(List.of(left), vertex.joints, piece + " vertex " + vertex.index);

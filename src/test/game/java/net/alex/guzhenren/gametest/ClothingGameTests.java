@@ -33,7 +33,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 服饰[Clothing]的 GameTest：学堂制服与短打的皮革对齐数值、工作台 16 色重映射换色（含保留组件、防同色误染、靴子禁
+ * 服饰[Clothing]的 GameTest：学堂制服、短打与大氅的皮革对齐数值、工作台 16 色重映射换色（含保留组件、防同色误染、靴子禁
  * 染）与水炼药锅洗成素麻米白。
  */
 
@@ -76,20 +76,23 @@ public final class ClothingGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void duandaIsADyeableClothChestPiece(GameTestHelper helper) {
-        var duanda = ModItems.DUANDA.get();
-        assertEquals(EquipmentSlot.CHEST, duanda.getEquipmentSlot());
-        assertEquals(3, duanda.getDefense());
-        assertEquals(80, new ItemStack(duanda).getMaxDamage());
-        assertTrue(duanda.isDyeable(), "duanda must be dyeable");
-        assertEquals(ModItems.SCHOOL_UNIFORM_CHESTPLATE.get().getMaterial(), duanda.getMaterial());
-        assertEquals(DyeColor.BLACK, UniformColor.getColor(new ItemStack(duanda)));
-
+    public static void clothChestPiecesAreDyeableLikeTheUniformJacket(GameTestHelper helper) {
         ClothingDyeRecipe recipe = new ClothingDyeRecipe(CraftingBookCategory.EQUIPMENT);
-        CraftingInput toWhite = CraftingInput.of(2, 1, List.of(new ItemStack(duanda), new ItemStack(Items.WHITE_DYE)));
-        assertTrue(recipe.matches(toWhite, helper.getLevel()), "white dye should match duanda");
-        assertEquals(DyeColor.WHITE,
-                UniformColor.getColor(recipe.assemble(toWhite, helper.getLevel().registryAccess())));
+        for (var piece : List.of(ModItems.DUANDA.get(), ModItems.DACHANG.get())) {
+            String name = piece.toString();
+            assertEquals(EquipmentSlot.CHEST, piece.getEquipmentSlot());
+            assertEquals(3, piece.getDefense());
+            assertEquals(80, new ItemStack(piece).getMaxDamage());
+            assertTrue(piece.isDyeable(), name + " must be dyeable");
+            assertEquals(ModItems.SCHOOL_UNIFORM_CHESTPLATE.get().getMaterial(), piece.getMaterial());
+            assertEquals(DyeColor.BLACK, UniformColor.getColor(new ItemStack(piece)));
+
+            CraftingInput toWhite =
+                    CraftingInput.of(2, 1, List.of(new ItemStack(piece), new ItemStack(Items.WHITE_DYE)));
+            assertTrue(recipe.matches(toWhite, helper.getLevel()), "white dye should match " + name);
+            assertEquals(DyeColor.WHITE,
+                    UniformColor.getColor(recipe.assemble(toWhite, helper.getLevel().registryAccess())));
+        }
         helper.succeed();
     }
 

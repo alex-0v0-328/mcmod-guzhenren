@@ -481,7 +481,7 @@ public final class WikiItemsGameTests {
                 group(Table.MATERIAL, "蛊方", "gu_recipe"),
                 group(Table.MATERIAL, "进度图标", "advancement_icon"),
                 group(Table.MATERIAL, "服饰",
-                        "school_uniform_chestplate school_uniform_leggings school_uniform_boots duanda"));
+                        "school_uniform_chestplate school_uniform_leggings school_uniform_boots duanda dachang"));
     }
 
     /** 一张 wiki 表：饱食类别标题词（没有则为 {@code null}）及其确切列名。 */

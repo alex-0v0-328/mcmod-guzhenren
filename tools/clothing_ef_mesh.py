@@ -76,6 +76,21 @@ OUTFITS = {
             },
         },
     },
+    'dachang': {
+        'body': (11.1, 23.9),  # -0.1 inflate
+        'items': {
+            'dachang': {
+                'torso': ['body_tunic', 'body_hem_left_upper', 'body_hem_right_upper', 'body_hem_left_lower',
+                          'body_hem_right_lower', 'body_hem_back_upper', 'body_hem_back_lower'],
+                'leftArm': ['left_sleeve', 'left_sleeve_back', 'left_sleeve_mid', 'left_sleeve_drape'],
+                'leftArmSlim': ['left_sleeve_slim', 'left_sleeve_back_slim', 'left_sleeve_mid_slim',
+                                'left_sleeve_drape_slim'],
+                'rightArm': ['right_sleeve', 'right_sleeve_back', 'right_sleeve_mid', 'right_sleeve_drape'],
+                'rightArmSlim': ['right_sleeve_slim', 'right_sleeve_back_slim', 'right_sleeve_mid_slim',
+                                 'right_sleeve_drape_slim'],
+            },
+        },
+    },
 }
 
 
