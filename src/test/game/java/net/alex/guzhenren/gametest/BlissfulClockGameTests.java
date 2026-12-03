@@ -5,16 +5,12 @@ import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.clock.LevelClocks;
 import net.alex.guzhenren.gameplay.immortalaperture.BlissfulLands;
-import net.alex.guzhenren.gameplay.immortalaperture.spring.SpringRules;
-import net.alex.guzhenren.gameplay.immortalaperture.spring.SpringState;
+import net.alex.guzhenren.gameplay.immortalaperture.farm.FarmState;
 import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLand;
 import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandData;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandClock;
 import net.alex.guzhenren.gameplay.immortalaperture.state.LandHostingJob;
 import net.alex.guzhenren.gameplay.immortalaperture.state.Territory;
-import net.alex.guzhenren.gameplay.immortalaperture.storage.BlissfulStorage;
-import net.alex.guzhenren.registry.block.ModBlocks;
-import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -23,7 +19,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
@@ -45,10 +40,6 @@ public final class BlissfulClockGameTests {
     private static final long MIDNIGHT = 18_000L;
 
     private BlissfulClockGameTests() {}
-
-    private static long stones(BlissfulLandData data) {
-        return BlissfulStorage.of(data).count(stack -> stack.is(ModItems.PRIMEVAL_STONE.get()));
-    }
 
     @GameTest(template = "empty9x9x9")
     public static void sleepingReachesMorningOnlyWhereAClockIsAttached(GameTestHelper helper) {
@@ -132,12 +123,10 @@ public final class BlissfulClockGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aHostingRoundFiresEverySixtyLandSeconds(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        helper.setBlock(CENTER_POS.below(), Blocks.STONE);
-        helper.setBlock(CENTER_POS, ModBlocks.SPIRIT_SPRING.get());
         BlissfulLandData data = BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL);
         data.setTerritory(Territory.whole(2_000_000, 32));
         data.setOwner(UUID.randomUUID(), "gzr-clock-owner");
-        SpringState.of(data).add(helper.absolutePos(CENTER_POS));
+        FarmState.of(data).setLastRound(1, 1);
         helper.assertValueEqual(LandHostingJob.secondsUntilNext(data), 60, "at normal speed a round is a minute");
         LandClock.of(data).setSpeed(BlissfulLand.FOX_IMMORTAL.timeSpeed());
         helper.assertValueEqual(LandHostingJob.secondsUntilNext(data), 12, "five times as fast it is 12 real seconds");
@@ -145,12 +134,11 @@ public final class BlissfulClockGameTests {
         for (int tick = 1; tick < LandHostingJob.INTERVAL_TICKS; tick++) {
             BlissfulLands.advanceClock(level.getServer(), level, data);
         }
-        helper.assertValueEqual(stones(data), 0L, "no round before the 1200th land tick");
+        helper.assertValueEqual(FarmState.of(data).lastReaped(), 1, "no round before the 1200th land tick");
         helper.assertValueEqual(LandHostingJob.secondsUntilNext(data), 1, "one land tick is left");
 
         BlissfulLands.advanceClock(level.getServer(), level, data);
-        helper.assertValueEqual(stones(data), (long) SpringRules.STONES_PER_SPRING_PER_ROUND,
-                "the 1200th land tick runs the round");
+        helper.assertValueEqual(FarmState.of(data).lastReaped(), 0, "the 1200th land tick runs the round");
         helper.assertValueEqual(LandClock.of(data).ticks(), (long) LandHostingJob.INTERVAL_TICKS,
                 "the clock counts land ticks");
         helper.succeed();

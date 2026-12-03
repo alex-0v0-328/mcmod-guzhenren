@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 牧场产物入库[Pasture Produce]：托管轮里替主人剪栏内的羊、捡栏内地上的掉落物（鸡下的蛋、羽毛、剪下的羊毛等），都直进
- * 库藏；不设开关，有主就跑（同元泉收集），不耗剪刀。
+ * 库藏；不设开关，有主就跑，不耗剪刀。
  * <ul>
  *   <li>{@link #collect}：先剪羊（可支使、成年、长好了毛的 {@link Sheep}，掉落按 NeoForge 剪毛接口取，不落地），再捡
  *       牧场范围内（{@link PastureWork.Pasture#box}）所有物品实体；库藏不收的（胆识蛊）留在原地。只管已加载的牧场。</li>

@@ -64,7 +64,7 @@ public final class ModPayloads {
 
     private ModPayloads() {}
 
-    private static final String VERSION = "12";
+    private static final String VERSION = "13";
     private static final Map<Class<?>, Consumer<?>> CLIENT_HANDLERS = new HashMap<>();
     private static final Set<Class<?>> TO_CLIENT = new HashSet<>();
     private static final Set<Class<?>> UNHANDLED = ConcurrentHashMap.newKeySet();

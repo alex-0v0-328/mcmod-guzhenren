@@ -8,15 +8,14 @@ import net.alex.guzhenren.client.screen.Widgets;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.OverviewPart;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.Page;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.WhitelistEntry;
-import net.alex.guzhenren.gameplay.immortalaperture.spring.SpringRules;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
  * 信息页「总览」小节，上下两张卡排成一列（Alex 定，宽至多 {@value InfoPage#COLUMN_W}、居中）：上「福地概况」卡排疆域、荡魂山、
- * 养殖、种植四个可点数据块（点了跳到地图页、秘境页、养殖或种植小节）与占两格的元泉块（点了跳库藏页，悬停写每眼每分钟产量与登记
- * 眼数），一行三块；下「在场玩家」卡（标题右侧「N 人 · 外人 M」）一人一张 {@value #TILE_W}×{@value #TILE_H} 小卡（Alex 定：
- * 原来一人一整行太长太挤）：上行头像、名字、主人金字或外人红字，下行白名单开关与幽灵「驱逐」；小卡下方危险键「驱逐外人」。
+ * 养殖、种植四个可点数据块（点了跳到地图页、秘境页、养殖或种植小节），两行两块；下「在场玩家」卡（标题右侧「N 人 · 外人 M」）
+ * 一人一张 {@value #TILE_W}×{@value #TILE_H} 小卡（Alex 定：原来一人一整行太长太挤）：上行头像、名字、主人金字或外人红字，
+ * 下行白名单开关与幽灵「驱逐」；小卡下方危险键「驱逐外人」。
  * <ul>
  *   <li>外人 = 不在白名单的非主人（Alex 定）。主人那张不画「驱逐」；白名单开关照常可点（主人可以选择承受震荡）。</li>
  *   <li>白名单与秘境页的荡魂山白名单是同一份。</li>
@@ -28,15 +27,12 @@ final class OverviewPage extends PanelPage {
 
     private static final String UI = EarthSpiritScreen.UI;
     private static final String TIP = EarthSpiritScreen.TIP;
-    private static final String[] STAT_ICONS = {"icon_map", "icon_mountain", "icon_husbandry", "tool_farm",
-            "icon_storage"};
-    private static final int STORAGE_STAT = -3;
+    private static final String[] STAT_ICONS = {"icon_map", "icon_mountain", "icon_husbandry", "tool_farm"};
     private static final int MAP_STAT = -2;
     private static final int REALM_STAT = -1;
-    private static final int[] STAT_PARTS = {MAP_STAT, REALM_STAT, InfoPage.HERD, InfoPage.FARM, STORAGE_STAT};
-    private static final String[] STAT_TABS = {"territory", "", "husbandry", "farming", ""};
-    private static final String[] STAT_TARGETS = {"map", "", "husbandry", "farming", "storage"};
-    private static final int SPRING_STAT = 4;
+    private static final int[] STAT_PARTS = {MAP_STAT, REALM_STAT, InfoPage.HERD, InfoPage.FARM};
+    private static final String[] STAT_TABS = {"territory", "", "husbandry", "farming"};
+    private static final String[] STAT_TARGETS = {"map", "", "husbandry", "farming"};
     private static final int STAT_H = 26;
     private static final int STAT_PITCH = 30;
     private static final int STAT_GAP = 4;
@@ -75,20 +71,14 @@ final class OverviewPage extends PanelPage {
     }
 
     //region Geometry [几何]
-    private int statW(int stat) {
-        int single = (columnW - 12 - 2 * STAT_GAP) / 3;
-        return stat == SPRING_STAT ? 2 * single + STAT_GAP : single;
-    }
+    private int statW() { return (columnW - 12 - STAT_GAP) / 2; }
 
-    private int statX(int stat) {
-        int column = stat == SPRING_STAT ? 1 : stat % 3;
-        return columnX + 6 + column * (statW(0) + STAT_GAP);
-    }
+    private int statX(int stat) { return columnX + 6 + stat % 2 * (statW() + STAT_GAP); }
 
-    private int statY(int stat) { return InfoPage.CONTENT_TOP + 20 + (stat >= 3 ? STAT_PITCH : 0); }
+    private int statY(int stat) { return InfoPage.CONTENT_TOP + 20 + stat / 2 * STAT_PITCH; }
 
     private boolean isOverStat(int stat, double mouseX, double mouseY) {
-        return Widgets.isOver(mouseX, mouseY, statX(stat), statY(stat), statW(stat), STAT_H);
+        return Widgets.isOver(mouseX, mouseY, statX(stat), statY(stat), statW(), STAT_H);
     }
 
     private int peopleY() { return InfoPage.CONTENT_TOP + SUMMARY_H + PanelDrawing.GAP; }
@@ -125,7 +115,6 @@ final class OverviewPage extends PanelPage {
     //endregion
 
     private Component statLabel(int stat) {
-        if (stat == SPRING_STAT) return Component.translatable(UI + "springs");
         return STAT_PARTS[stat] == REALM_STAT ? screen.realmName()
                 : Component.translatable(UI + "tab." + STAT_TABS[stat]);
     }
@@ -135,18 +124,13 @@ final class OverviewPage extends PanelPage {
                 : Component.translatable(UI + "tab." + STAT_TARGETS[stat]);
     }
 
-    private Component statTip(int stat) {
-        if (stat != SPRING_STAT) return Component.translatable(TIP + "open_page", statTarget(stat));
-
-        return Component.translatable(TIP + "springs", SpringRules.stonesPerMinute(1), data().springs(),
-                statTarget(stat));
-    }
+    private Component statTip(int stat) { return Component.translatable(TIP + "open_page", statTarget(stat)); }
 
     @Override
     protected void sprites(SpriteBatch sprites, int x, int y, int mouseX, int mouseY) {
         Widgets.card(sprites, columnX, InfoPage.CONTENT_TOP, columnW, SUMMARY_H);
         for (int i = 0; i < STAT_ICONS.length; i++) {
-            Widgets.stat(sprites, PanelDrawing.sprite(STAT_ICONS[i]), statX(i), statY(i), statW(i), STAT_H,
+            Widgets.stat(sprites, PanelDrawing.sprite(STAT_ICONS[i]), statX(i), statY(i), statW(), STAT_H,
                     isOverStat(i, mouseX, mouseY));
         }
         Widgets.card(sprites, columnX, peopleY(), columnW, peopleH());
@@ -187,9 +171,7 @@ final class OverviewPage extends PanelPage {
                         .getString(),
                 Component.translatable(UI + "guts_value", data.gutsStones(), data.gutsCap()).getString(),
                 Component.translatable(UI + "animals_value", data.animals()).getString(),
-                Component.translatable(UI + "crops_value", data.crops()).getString(),
-                Component.translatable(UI + "springs_value", data.springs(),
-                        SpringRules.stonesPerMinute(data.springs())).getString()};
+                Component.translatable(UI + "crops_value", data.crops()).getString()};
         for (int i = 0; i < values.length; i++) {
             Widgets.statText(graphics, font(), statLabel(i), values[i], statX(i), statY(i), STAT_H);
         }
@@ -232,7 +214,7 @@ final class OverviewPage extends PanelPage {
     @Override
     protected void tooltip(GuiGraphics graphics, int x, int y, int mouseX, int mouseY) {
         for (int i = 0; i < STAT_ICONS.length; i++) {
-            if (tip(graphics, statX(i), statY(i), statW(i), STAT_H, mouseX, mouseY, statTip(i))) return;
+            if (tip(graphics, statX(i), statY(i), statW(), STAT_H, mouseX, mouseY, statTip(i))) return;
         }
         long outsiders = players().stream().filter(OverviewPage::outsider).count();
         if (tip(graphics, outsidersX(), outsidersY(), OUTSIDERS_W, OUTSIDERS_H, mouseX, mouseY,
@@ -259,7 +241,6 @@ final class OverviewPage extends PanelPage {
             switch (STAT_PARTS[i]) {
                 case REALM_STAT -> screen.openPage(Page.SECRET_REALM);
                 case MAP_STAT -> screen.openPage(Page.MAP);
-                case STORAGE_STAT -> screen.openPage(Page.STORAGE);
                 default -> screen.openInfo(STAT_PARTS[i]);
             }
             return true;

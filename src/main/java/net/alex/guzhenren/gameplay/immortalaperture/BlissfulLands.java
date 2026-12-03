@@ -20,7 +20,6 @@ import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.LandMaps;
 import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.MapMarkSource;
 import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.MapView;
 import net.alex.guzhenren.gameplay.immortalaperture.mappipeline.MapViewerGate;
-import net.alex.guzhenren.gameplay.immortalaperture.spring.SpringWork;
 import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLand;
 import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandData;
 import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandLookup;
@@ -68,9 +67,8 @@ import org.jetbrains.annotations.Nullable;
  *       {@link BlissfulLand#timeSpeed} 遍，主人在内或无主只跑 1 遍；原版已跑的那遍之外由本类经
  *       {@link LevelClocks#runExtraPass} 补跑，本刻超时就少跑（{@link LevelClocks#hasBudget}），{@code /tick freeze} 时不
  *       走。每跑一遍时钟进一刻，刻数逢 {@value LandHostingJob#INTERVAL_TICKS} 的整倍且有主时按 {@link #HOSTING_JOBS}
- *       的顺序（种植、养殖、牧场产物、元泉）跑各功能的托管任务，各用各的预算，都没有开关（Alex 定）。</li>
- *   <li>元泉收集（{@link SpringWork}）排在最后；蛊虫不自动捕获（Alex 定）；区块加载时（{@link #onChunkLoad}）顺带登记
- *       区块里的元泉泉位。</li>
+ *       的顺序（种植、养殖、牧场产物）跑各功能的托管任务，各用各的预算，都没有开关（Alex 定）。</li>
+ *   <li>蛊虫不自动捕获（Alex 定）。</li>
  *   <li>{@link #storageHere}：人在自己当主人的福地里时给出那块福地的库藏，蛊粮直供（{@code GuHunger}）用它；别处、
  *       非主人都是空。</li>
  *   <li>{@link #tickPlayerFast} 每刻：福地里跌出最低建造高度就拉回入口（割弃侧没有边界墙）。</li>
@@ -83,8 +81,7 @@ public final class BlissfulLands {
 
     public static final int SPIRIT_CHECK_TICKS = 10 * Ticks.SECOND;
     public static final int SPIRIT_SEARCH = 16;
-    public static final List<LandHostingJob> HOSTING_JOBS = List.of(FarmWork::host, HerdWork::host, ProduceWork::host,
-            SpringWork::host);
+    public static final List<LandHostingJob> HOSTING_JOBS = List.of(FarmWork::host, HerdWork::host, ProduceWork::host);
     public static final MapViewerGate MAP_VIEWER_GATE = EarthSpiritPanel::mapViewerLand;
     public static final List<MapMarkSource> MAP_MARK_SOURCES = List.of(HerdWork::mapMarks, GuWork::mapMarks);
 
@@ -263,9 +260,7 @@ public final class BlissfulLands {
     public static void onChunkLoad(@NotNull ServerLevel level, @NotNull LevelChunk chunk) {
         BlissfulLand land = BlissfulLandLookup.landOf(level);
         if (land == null) return;
-        BlissfulLandData data = BlissfulLandData.get(level.getServer(), land);
-        TerritoryWork.onChunkLoad(level, data.territory(), chunk);
-        SpringWork.onChunkLoad(data, chunk);
+        TerritoryWork.onChunkLoad(level, BlissfulLandData.get(level.getServer(), land).territory(), chunk);
     }
 
     public static void tickPlayerFast(@NotNull ServerPlayer player) {

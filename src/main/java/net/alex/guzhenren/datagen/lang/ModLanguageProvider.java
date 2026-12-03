@@ -548,8 +548,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.blissful_land.ui.guts_value",                  "胆石 %s / %s");
         add("guzhenren.blissful_land.ui.animals_value",               "%s 头");
         add("guzhenren.blissful_land.ui.crops_value",                 "%s 株");
-        add("guzhenren.blissful_land.ui.springs",                     "元泉");
-        add("guzhenren.blissful_land.ui.springs_value",               "%s 眼 · 每分钟 %s 颗");
         add("guzhenren.blissful_land.ui.present",                     "在场玩家");
         add("guzhenren.blissful_land.ui.people",                      "%s 人");
         add("guzhenren.blissful_land.ui.present_count",               "%s 人 · 外人 %s");
@@ -604,7 +602,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.blissful_land.ui.sort_name",                   "名称");
         add("guzhenren.blissful_land.ui.deposit_matching",            "存同类");
         add("guzhenren.blissful_land.tip.open_page",                  "点开「%s」");
-        add("guzhenren.blissful_land.tip.springs",                    "每眼元泉每分钟 %s 颗元石收进库藏，现登记 %s 眼；泉所在区块生成过才登记，舀掉不算；点开「%s」");
         add("guzhenren.blissful_land.tip.whitelist",                  "白名单内的人免荡魂山震荡，也不会被「驱逐外人」");
         add("guzhenren.blissful_land.tip.expel",                      "把此人送回进福地前的位置");
         add("guzhenren.blissful_land.tip.expel_outsiders",            "把白名单外的人都送回各自进福地前的位置（现 %s 人）");

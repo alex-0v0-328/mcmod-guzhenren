@@ -54,7 +54,7 @@ class PanelSectionCodecTest {
                         new HerdPart.Row(1, 8, 8, Optional.empty(), 0, 0, 0, 0, 0, 0L)),
                 new HerdPart.Pen(2, 5, 1), 60, 3, 2));
         assertRoundTrip(OverviewPart.Section.STREAM_CODEC,
-                new OverviewPart.Section(4_096L, 3, 10, 6, 7, 2, List.of(OWNER)));
+                new OverviewPart.Section(4_096L, 3, 10, 6, 7, List.of(OWNER)));
         assertRoundTrip(SecretRealmPart.Section.STREAM_CODEC, new SecretRealmPart.Section(3, 10, 0, List.of(OWNER)));
     }
 
