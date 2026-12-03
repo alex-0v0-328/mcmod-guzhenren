@@ -62,7 +62,8 @@ import org.jetbrains.annotations.Nullable;
  *       投入真元换取长期持有。</li>
  *   <li>{@link #isRefining} 与 {@link #isChanneling} 读取实体正在使用的物品栈，使服务端与可见范围内的客户端都能判断玩家
  *       是否正在按住炼化或灌注，供 Epic Fight 桥接切换对应动作姿态。</li>
- *   <li>⚠ {@link #canBeVital} 负责拦截催动即消失的一次性蛊成为本命蛊，防止玩家首次点击即失去本命蛊、绑定凭空消失。</li>
+ *   <li>⚠ {@link #canBeVital} 负责拦截催动即消失的一次性蛊成为本命蛊，防止玩家首次点击即失去本命蛊、绑定凭空消失；
+ *       元老蛊[Primeval Elder Gu]与强行点亮中的小光蛊[Little Light Gu]同样经它拒入本命槽（Alex 定）。</li>
  *   <li>蛊的死亡（力竭、炼废、伤重）一律经 {@link GuDeaths}：死因豁免、公告、{@link VitalGuLostEvent} 与移除物品栈都在
  *       那里；拒绝门（{@link #stopsShortUse}、{@link #billAsPartner}、{@link #takeUse}）留在本类。</li>
  *   <li>本文件有意超过 300 行：除上述规则外余下为原版 {@code Item} 覆写与行为钩子；灌注本身即本类的 {@code onUseTick}，
@@ -98,7 +99,7 @@ public class TendedGuItem extends MortalGuItem {
 
     protected void applyEffect(ServerPlayer player, ItemStack stack) { applyModules(player, stack); }
 
-    public boolean canBeVital() { return true; }
+    public boolean canBeVital(ItemStack stack) { return true; }
     //endregion
 
     //region state [状态]
@@ -276,7 +277,11 @@ public class TendedGuItem extends MortalGuItem {
 
     /** 饱食[Hunger]不足的催动在此停下时为 true：只有现任本命蛊直接拒，其余强行。 */
     protected final boolean stopsShortUse(ServerPlayer player, ItemStack stack) {
-        if (!refusesForcedUse(player, stack, getHungerCostMultiplier(player, stack))) return false;
+        return stopsShortUse(player, stack, getHungerCostMultiplier(player, stack));
+    }
+
+    private boolean stopsShortUse(ServerPlayer player, ItemStack stack, int multiplier) {
+        if (!refusesForcedUse(player, stack, multiplier)) return false;
 
         ActionBar.refuse(player, FAILED_VITAL_NO_FORCED_USE);
         return true;
@@ -310,7 +315,7 @@ public class TendedGuItem extends MortalGuItem {
     /** 为他蛊效果付一次后援催动，自身无效果；现任本命蛊付不起饱食[Hunger]、或真元[Essence]池与元石[Primeval Stone]都不足时为 false。 */
     public final boolean billAsPartner(ServerPlayer player, ItemStack stack) {
         feed(player, stack);
-        if (refusesForcedUse(player, stack, 1)) return false;
+        if (stopsShortUse(player, stack, 1)) return false;
         if (!PrimevalStoneSupply.payOrCreative(player, guProperties.getEssenceCost())) return false;
 
         int owedBefore = hunger.getOverdraft(stack);

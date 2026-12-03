@@ -31,6 +31,7 @@ import org.jetbrains.annotations.Nullable;
  *       间。</li>
  *   <li>元石存量记录在独立组件 {@link ModDataComponents#STORED_STONES} 中，不放入 {@code RefinedGuState}；无论放在背包
  *       何处，已炼化的元老蛊均作为 {@code PrimevalStoneSupply} 的第二顺位自动补给源（排在散装元石之后）。</li>
+ *   <li>不可作本命蛊（{@link #canBeVital}，Alex 定）：补给线不取本命槽，存在槽里的元石自动补给用不上。</li>
  *   <li>实现 {@link StoneVault}：福地库藏页「装入」「倒出」经它在库藏与背包里已炼化的元老蛊之间搬元石。</li>
  *   <li>⚠ 元老蛊不声明饱食时钟、不进食，按设计绝不会饿死（仅炼化失败会毁掉它，切勿为其补加饱食条）；伤势同普通蛊，无
  *       恢复手段，库存元石不再用来修伤。</li>
@@ -54,6 +55,9 @@ public class PrimevalElderGuItem extends TendedGuItem implements StoneVault {
     //region the vault [元石库]
     @Override
     public long capacity() { return capacity; }
+
+    @Override
+    public boolean canBeVital(ItemStack stack) { return false; }
 
     @Override
     public boolean isVaultReady(@NotNull ItemStack stack) { return isRefined(stack); }

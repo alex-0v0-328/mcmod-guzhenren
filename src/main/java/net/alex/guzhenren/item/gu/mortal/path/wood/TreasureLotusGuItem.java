@@ -68,11 +68,6 @@ public class TreasureLotusGuItem extends TendedGuItem {
         }
         for (int aperture = 0; aperture < ApertureData.MAX_APERTURES && left > 0; aperture++) {
             left = fillStoredElders(player, aperture, left);
-            if (left <= 0) break;
-
-            int wanted = left;
-            Integer moved = ApertureStorageService.editVital(player, aperture, vital -> storeInElder(vital, wanted));
-            if (moved != null) left -= moved;
         }
         return left;
     }

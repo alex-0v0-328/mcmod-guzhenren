@@ -27,7 +27,7 @@ public class ConsumedGuItem extends TendedGuItem {
     }
 
     @Override
-    public boolean canBeVital() { return false; }
+    public boolean canBeVital(ItemStack stack) { return false; }
 
     @Override
     protected int drive(ServerPlayer player, ItemStack stack) {

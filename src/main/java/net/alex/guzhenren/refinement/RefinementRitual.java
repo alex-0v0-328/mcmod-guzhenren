@@ -224,7 +224,7 @@ final class RefinementRitual {
             ItemStack made = stack.copy();
             if (made.getItem() instanceof TendedGuItem gu) {
                 gu.refineAtBirth(server, made);
-                if (!eatenVitals.isEmpty() && sole && gu.canBeVital()) inherit(server, made, gu, eatenVitals);
+                if (!eatenVitals.isEmpty() && sole && gu.canBeVital(made)) inherit(server, made, gu, eatenVitals);
             }
             while (slot < RefinementMenu.OUTPUT_SIZE && !output.getItem(slot).isEmpty()) slot++;
             if (slot >= RefinementMenu.OUTPUT_SIZE) return;

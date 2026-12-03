@@ -13,6 +13,7 @@ import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.lifecycle.Heartbeat;
+import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.alex.guzhenren.vault.ApertureStorageMenu;
 import net.alex.guzhenren.vault.ApertureStorageTick;
@@ -153,6 +154,20 @@ public final class ApertureStorageMenuGameTests {
         assertVitalKept(helper, player, menu, vital);
         helper.assertTrue(ItemStack.matches(player.getInventory().getItem(0), heavier),
                 "over-load key swap took the heavier gu");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void vitalSlotTakesNoElderGuAndNoForcedLitLight(GameTestHelper helper) {
+        Slot slot = openVital(awakenedMortal(helper)).getSlot(VitalGuMenu.VITAL_SLOT);
+        ItemStack forced = GameTestGu.refined(ModItems.LITTLE_LIGHT_GU_1.get(), 2);
+        forced.set(ModDataComponents.LITTLE_LIGHT_FORCED, true);
+
+        helper.assertFalse(slot.mayPlace(GameTestGu.refined(ModItems.PRIMEVAL_ELDER_GU_1.get(), 3)),
+                "the vital slot took a Primeval Elder Gu");
+        helper.assertFalse(slot.mayPlace(forced), "the vital slot took a forced-lit Little Light Gu");
+        helper.assertTrue(slot.mayPlace(GameTestGu.refined(ModItems.LITTLE_LIGHT_GU_1.get(), 2)),
+                "the vital slot refused a plain Little Light Gu");
         helper.succeed();
     }
 

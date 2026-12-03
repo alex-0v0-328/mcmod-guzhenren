@@ -157,7 +157,7 @@ public class VitalGuMenu extends AbstractContainerMenu implements ApertureStorag
         public int getMaxStackSize() { return 1; }
 
         private static boolean canBeVital(ItemStack stack, Player player) {
-            return stack.getItem() instanceof TendedGuItem gu && gu.isRefined(stack) && gu.canBeVital()
+            return stack.getItem() instanceof TendedGuItem gu && gu.isRefined(stack) && gu.canBeVital(stack)
                     && !VitalGuState.isForeignVital(stack, player);
         }
     }

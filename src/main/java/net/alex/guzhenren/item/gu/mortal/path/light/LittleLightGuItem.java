@@ -31,7 +31,7 @@ import org.jetbrains.annotations.NotNull;
  *       在地上的已点亮小光蛊在超时后一旦被玩家重新拾回身上即刻熄灭。</li>
  *   <li>⚠ 天数与透支都用尽时点亮即强行催动[Forced Use]，不警告（Alex 定）：强行点亮整轮，待熄灭时（无论自然到期或主
  *       动关灯）蛊虫力竭死亡；{@link ModDataComponents#LITTLE_LIGHT_FORCED} 标记该轮强行点亮，与点亮组件同写同删；主
- *       动熄灭不设任何门槛；本命小光蛊在饱食不足时直接拒绝点亮；创造模式下不致死；非强行的一轮在灯灭时为伤势计 1 次。
+ *       动熄灭不设任何门槛；本命小光蛊在饱食不足时直接拒绝点亮，强行点亮中的小光蛊本命槽拒收（{@link #canBeVital}，Alex 定）；创造模式下不致死；非强行的一轮在灯灭时为伤势计 1 次。
  *       </li>
  * </ul>
  */
@@ -48,6 +48,9 @@ public final class LittleLightGuItem extends TendedGuItem {
     public static boolean isBright(ItemStack stack) {
         return stack.getOrDefault(ModDataComponents.LITTLE_LIGHT_BRIGHT, false);
     }
+
+    @Override
+    public boolean canBeVital(ItemStack stack) { return !stack.has(ModDataComponents.LITTLE_LIGHT_FORCED); }
 
     //region the switch [开关]
     @Override
