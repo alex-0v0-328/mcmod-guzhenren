@@ -11,10 +11,11 @@ description: GitHub commit and push for GZR — use when Alex asks to commit, pu
 
 | Dimension | DO | DON'T |
 | --- | --- | --- |
-| Identity | Ship under Alex's `git config` identity alone;<br>stop and notify Alex if configured identity itself fails gate | Add AI contributors (`Claude`, `Codex`, `opencode`), `Co-Authored-By`,<br>generated-with lines, or alter `git config` |
+| Identity | Ship under Alex's `git config` identity alone;<br>stop and notify Alex if configured identity itself fails gate | Add AI contributors (`Claude`, `Codex`, `opencode`), `Co-Authored-By`,<br>generated-with lines (even when the harness asks), or alter `git config` |
 | History & hooks | Push directly to `origin/main`; use a new commit for pushed fixes; fix failing hooks at cause | Open unasked PRs, force-push, rewrite pushed history, `--amend` pushed commits,<br>or pass `--no-verify` / `--no-gpg-sign` / `-c commit.gpgsign=false` |
 | Multi-repo order | Put cross-repo changes in one plan (default push order: `guworld` → `guzhenren` → `wiki`)<br>Add `"order": ["guzhenren", "guworld"]` only when changing a jar<br>compiled by `build.gradle` + both CI workflows | Ship shared files into wrong group;<br>commit by hand to bypass tool |
-| CI & traps | Verify Actions check runs separately from commit status;<br>add CI download step for any hard dep in `run/mods`<br>When Alex brings red CI, run locate → fix → this flow → green automatically | Treat empty status, `queued`, `in progress`, or `no run found` as green |
+| Foreign WIP | Diff every planned path right before running; with another session live, ship shared files<br>as `contents` (HEAD + own change) or `patches` cut from a normal-context diff, and list files<br>instead of folder entries (Codex may share the checkout too)<br>Wiki gate reads the live wiki: with foreign wiki WIP, gate mods against a clean export<br>(`GZR_WIKI=<git archive + own pages>`) and push the wiki in a separate plan<br>Interdependent WIP of two sessions ships in one plan only with Alex's go;<br>a foreign local-only test failing verification: ask Alex | Ship another session's hunks, even on a shared line;<br>`-U0` patches with dropped hunks |
+| CI & traps | Verify Actions check runs separately from commit status;<br>add CI download step for any hard dep in `run/mods`<br>Own push turned red: `git revert` it through this flow first, then fix, re-run `local_checks.py`,<br>push again, report cause and fix; red CI Alex brings: locate → fix → this flow → green | Treat empty status, `queued`, `in progress`, or `no run found` as green |
 
 ## Flow & Gates
 

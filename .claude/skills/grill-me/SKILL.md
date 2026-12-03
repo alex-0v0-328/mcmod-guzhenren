@@ -18,7 +18,7 @@ metadata:
 | Design tree | Map subject as a decision tree; compute the frontier<br>(all open decisions whose prerequisites are settled) each round | Ask a question whose answer depends on another still-open question this round |
 | Rounds | Ask the whole frontier in one round (overrides `i-have-adhd` 5-item list cap)<br>Word every question so `"是"` accepts your recommendation<br>Recompute frontier after answers; reopen branches if an answer invalidates an earlier one | Split settled-prerequisite questions across unnecessary turns |
 | Facts vs decisions | Verify facts yourself (code, wiki, logs, tools); for wide search dispatch subagent<br>per `alex-constitution` (offer model first) while asking independent frontier questions now | Ask Alex for verifiable facts; answer your own decision question |
-| Delivery | Put round in closing message after `mcp__ccd_turn__wrap_up` with ask `"按推荐全部接受？"`<br>and buttons `「全部接受」` / `「逐条回复」`<br>Without `wrap_up` (Codex/opencode/CLI): send round as full reply (`"全部接受"` works same) | Act before Alex confirms `「开始」` |
+| Delivery | Put the round's evidence and option details in the closing message (Question Format),<br>then ask through `AskUserQuestion`: one card per question, ≤4 per call, recommended first<br>with `(Recommended)`, more calls for the rest; cards carry short labels only<br>Without `AskUserQuestion` (Codex/opencode/CLI): send the round as the full reply | Act before Alex confirms `「开始」` |
 
 ## Question Format
 
@@ -30,4 +30,4 @@ metadata:
 ---
 ```
 
-Alex replies by number (e.g., `"1 是，3 选 B，5 不，因为…"`) or clicks `「全部接受」`.
+Alex answers on the cards, or by number in chat (e.g., `"1 是，3 选 B，5 不，因为…"`).
