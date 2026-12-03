@@ -29,13 +29,13 @@ import org.jetbrains.annotations.NotNull;
  * 玩家肉身数据（{@link BodyData}）的唯一运行时写入服务：统一管理寿元与年龄时钟、体质转换、筋骨皮肉淬炼、解剖伤势与种族
  * 天赋。
  * <ul>
- *   <li>{@link #tickAging} 锚定 {@code lastDayIndex}，仅用于驱动三处蛊虫每日饱食[Hunger]结算；{@link #tickLifespan} 锚
- *       定 {@code lastBilledTick}，每次心跳扣减在线寿元（{@link #skipOfflineLifespan} 在登录时解锚以跳过离线时长，而日
- *       钟照常计入离线跨日）。</li>
+ *   <li>{@link #tickAging} 锚定 {@code lastDayIndex}，仅用于驱动三处蛊虫每日饱食[Hunger]结算；
+ *       {@link #tickLifespan} 锚定 {@code lastBilledTick}（{@link #skipOfflineLifespan} 在登录时解锚以跳过离线时长，
+ *       而日钟照常计入离线跨日）。</li>
  *   <li>⚠ {@link #tickAging} 返回的跨日天数在长离线或 {@code /time add} 后可能远大于 {@code 1}，调用方必须按返回天数完
  *       整结算，吞掉返回值会让蛊虫漏扣饱食。</li>
- *   <li>⚠ 寿元消耗经 {@link Beat#scale}（底层 {@link TimeFlow#scale}）按自身时间倍率缩放：自身时间加速时寿元流逝同步加
- *       快，切勿反写除法或负号以免变成倒流延寿。</li>
+ *   <li>⚠ 寿元消耗经 {@link Beat#scale}（底层 {@link TimeFlow#scale}）按自身时间倍率放大，切勿反写除法或负号以免变成
+ *       倒流延寿。</li>
  *   <li>⚠ 两个时间锚点均取主世界 {@code dayTime}（而非 {@code gameTime}，使 {@code /time add} 同样推算年龄与寿元）；当
  *       时间倒退（{@code today < lastDayIndex} 或 {@code now < lastBilledTick}）时仅重新锚定而不扣减。</li>
  *   <li>⚠ 外部调用方一律以「年」为单位传参，寿元「份」数仅在本类与 {@link BodyData} 内部换算；{@link #clampParts} 使用
@@ -43,19 +43,14 @@ import org.jetbrains.annotations.NotNull;
  *   <li>⚠ {@link #setExtremePhysique} 不校验玩家是否已开窍[Awakening]，赋非 {@code NONE}
  *       的十绝体[Ten Extreme Physiques]时由调用方先行把关（管理指令经 {@code AwakenedGate.AWAKENED} 拦截，开窍仪式先开
  *       空窍再赋体质）。</li>
- *   <li>⚠ 临时僵尸化到期摘除 {@link Physique#TEMPORARY_ZOMBIE} 时仍保留 {@code temporaryZombieEndTick}：到期后
- *       {@link BodyData#RELAPSE_WINDOW_TICKS}（5 分钟）内若再次使用僵尸类蛊（{@link #isWithinRelapseWindow}），会直接恶
- *       化为永久僵尸；该时间戳仅在 {@link #revive} 时清除。进入临时僵尸或永久僵尸期间寿元冻结不扣，转为永久僵尸时寿元设
- *       为 {@link BodyData#ZOMBIE_LIFESPAN}。</li>
- *   <li>限时皮肤（玉皮、白玉皮）的到期时刻按 {@code gameTime} 计，由 {@link SkinService} 在心跳中检查脱下，并在
- *       {@link #revive} 时随不死形态一并褪去；永久皮肤与筋、骨、肉无到期时间，重生保留。</li>
- *   <li>肢体与七窍伤势及附加部位当前仅由管理指令读写，暂不发布事件。</li>
- *   <li>⚠ {@link #setRace} 是现有两处跨领域授予之一（另一处为 {@code ApertureService.reconcileTalentPaths}）：切换异人
- *       种族时撤销旧种族天赋并授予新种族天赋，通过 {@link PathService#shiftAttainment} 平移对应流派造诣，并以
- *       {@link #RACE_TALENT_SOURCE} 挂载 10 条整道痕[Path Marks]的永久 {@code RACE_TALENT} 肉身流派效果（登录缺失或种族
- *       不符时由 {@link #syncRaceTalent} 补齐，但不重复平移造诣）。</li>
- *   <li>本类作为 {@link BodyData} 全部字段族的唯一写入入口，按功能分 {@code //region} 组织在同一文件中（超 300
- *       行）。</li>
+ *   <li>⚠ 临时僵尸化到期摘除 {@link Physique#TEMPORARY_ZOMBIE} 时仍保留 {@code temporaryZombieEndTick} 供
+ *       {@link #isWithinRelapseWindow} 判定复发；该时间戳仅在 {@link #revive} 时清除。</li>
+ *   <li>限时皮肤的到期时刻按 {@code gameTime} 计，由 {@link SkinService} 在心跳中检查脱下。</li>
+ *   <li>肢体与七窍伤势及附加部位暂不发布事件。</li>
+ *   <li>⚠ {@link #setRace} 是现有两处跨领域授予之一（另一处为 {@code ApertureService.reconcileTalentPaths}）：
+ *       撤销旧种族天赋、授予新种族天赋并经 {@link PathService#shiftAttainment} 平移流派造诣；{@link #syncRaceTalent}
+ *       在登录补齐时不重复平移造诣。</li>
+ *   <li>超 300 行：本类是 {@link BodyData} 全部字段族的唯一写入入口，按功能分 {@code //region} 组织。</li>
  * </ul>
  */
 

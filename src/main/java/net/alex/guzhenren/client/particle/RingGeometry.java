@@ -6,24 +6,20 @@ import org.joml.Vector3f;
 /**
  * {@link RingParticle} 的纯角点几何计算工具。
  * <ul>
- *   <li>不引用任何客户端渲染类，可直接通过纯 JVM 单元测试验证；四边形采用双面渲染且与法线点积正负无关，四角点固定按
+ *   <li>不引用任何客户端渲染类，可纯 JVM 单元测试；四边形双面渲染、与法线点积正负无关，四角点固定按
  *       {@code -u-v, -u+v, +u+v, +u-v} 顺序输出。</li>
- *   <li>{@link #getGround} 生成位于世界 XZ 平面的水平基（{@code u=(1,0,0)}、{@code v=(0,0,1)}），无视镜头朝向，作为无
- *       方向时的回退方案。</li>
- *   <li>{@link #getFacing} 生成垂直于 {@code direction} 的正交基（用于冲刺激波等定向环）：当方向接近竖直时切换参考轴防
- *       止叉乘退化（纯竖直法线退化回水平面，与 {@link #getGround} 一致），长度短于 {@link #MIN_DIRECTION_LENGTH} 视为
- *       无方向。</li>
- *   <li>{@link #scaleForWidth} 依据 {@link #LARGEST_CANVAS}（最大环画布宽）与 {@link #LARGEST_RING_SPAN}（对应世界跨
- *       度，单位：格，默认直径上限约 2.2 格）换算单帧 {@code quadSize} 半跨度倍数；不同跨度的环可另行传入
- *       {@code largestSpan}。</li>
- *   <li>退场计算从末帧完全绽放到彻底消失：{@link #getExitProgress} 在 {@code lastFrameAge}（含 partial tick）处为 0，
- *       经过 {@code lingerTicks + 1} tick 后达到 1；扩散环按进度追加额外缩放，横扫环每 tick 再增长一个帧步长（
- *       {@link #getSweepSize}）；{@link #getFadeAlpha} 在 {@code fadeStart} 之前保持全亮，之后线性淡出。</li>
+ *   <li>{@link #getFacing} 生成垂直于 {@code direction} 的正交基：方向接近竖直时切换参考轴防止叉乘退化（纯竖直法线
+ *       退化回水平面，与 {@link #getGround} 一致）；长度短于 {@link #MIN_DIRECTION_LENGTH} 视为无方向，回退
+ *       {@link #getGround} 的世界 XZ 水平基。</li>
+ *   <li>{@link #scaleForWidth} 按 {@link #LARGEST_CANVAS}（最大环画布宽）对应 {@code largestSpan} 格直径（默认
+ *       {@link #LARGEST_RING_SPAN}）换算单帧 {@code quadSize}（半跨度）。</li>
+ *   <li>{@link #getExitProgress} 在 {@code lastFrameAge}（含 partial tick）处为 0，经过 {@code lingerTicks + 1} tick
+ *       后达到 1；{@link #getFadeAlpha} 在 {@code fadeStart} 之前保持全亮，之后线性淡出。</li>
  *   <li>几乎侧对镜头的环在画面上会缩成不可见的细线，因此将法线朝镜头方向倾斜至最小张角
  *       {@link #MIN_OPENING_DEGREES}（度）：5° 时横向冲刺的大号早期帧仅剩 0.19 格细条导致拖尾像由小变大，30° 时最大帧
  *       侧对仍有约 1.1 格可视宽度。</li>
  *   <li>{@link #tiltTowardCamera} 仅在侧对（|n·v| 小于 sin {@link #MIN_OPENING_DEGREES}）时朝 {@code cameraForward}
- *       旋转法线，保留法线垂直于视线的分量使边界处连续过渡；正对镜头的环（例如向前冲刺）不做偏转。</li>
+ *       旋转法线，保留法线垂直于视线的分量使边界处连续过渡。</li>
  * </ul>
  */
 

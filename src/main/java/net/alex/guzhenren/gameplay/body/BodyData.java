@@ -13,24 +13,18 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 玩家肉身状态附件（键 {@code body_data}）：承载累积体质、十绝体[Ten Extreme Physiques]、种族、筋骨皮肉档位、肢体与七窍
- * （{@link Anatomy}）以及年龄与寿元。
+ * 玩家肉身状态附件（键 {@code body_data}），运行时仅由 {@link BodyService} 写入。
  * <ul>
- *   <li>运行时仅由 {@link BodyService} 写入；具体十绝体枚举存于此处，空窍仅存储代表十绝天资的满值基础真元。</li>
+ *   <li>具体十绝体[Ten Extreme Physiques]枚举存于此处，空窍仅存储代表十绝天资的满值基础真元。</li>
  *   <li>⚠ 15 个组件使用手写 {@link #encode} 与 {@link #decode} 同步，两者的字段读写顺序必须严格一致。</li>
- *   <li>⚠ 所有时间戳锚点未启用时统一填 {@link #UNTRACKED}（{@code -1}），切勿用 {@code 0}（{@code 0} 是新世界合法游戏
- *       时间）。</li>
+ *   <li>⚠ 所有时间戳锚点未启用时统一填 {@link #UNTRACKED}，切勿用 {@code 0}（{@code 0} 是新世界合法游戏时间）。</li>
  *   <li>⚠ 外部调用方一律以「年」为单位传参，细分的「份」（{@code parts}，每年 {@link #PARTS_PER_YEAR} 份）仅在本类与
  *       {@link BodyService} 内部换算。</li>
- *   <li>僵尸（{@link Physique#ZOMBIE}）与临时僵尸化（{@link Physique#TEMPORARY_ZOMBIE}）互斥，十绝体可与任一并存；
- *       紧凑构造器在同时存在时自动移除 {@code TEMPORARY_ZOMBIE}（因此 {@code with(ZOMBIE)} 无需先手动摘除临时僵尸，而
- *       {@code with(TEMPORARY_ZOMBIE)} 需先 {@code without(ZOMBIE)}），当两者均无时自动将 {@code zombieTier} 重置为
- *       {@link #NO_ZOMBIE_TIER}。</li>
- *   <li>皮肤占一槽，限时皮肤（玉皮、白玉皮）带 {@code skinEndTick} 到期时刻（{@code JADE_SKIN_GU} /
- *       {@code WHITE_JADE_GU} 药水效果仅作其状态栏图标投影），由 {@link SkinService} 在心跳中检查脱下；铜皮、铁皮及筋、
- *       骨、肉为永久改造档位，死亡重生后保留。</li>
- *   <li>{@link #withRevived} 用于复活或脱僵：一并移除僵尸与临时僵尸化、脱下限时皮肤、清空肢体与七窍伤势，但保留永久炼体
- *       档位与附加部位。</li>
+ *   <li>紧凑构造器保证僵尸与临时僵尸化互斥：同时存在时自动移除 {@code TEMPORARY_ZOMBIE}（因此 {@code with(ZOMBIE)} 无需
+ *       先手动摘除临时僵尸，而 {@code with(TEMPORARY_ZOMBIE)} 需先 {@code without(ZOMBIE)}）；两者均无时自动将
+ *       {@code zombieTier} 重置为 {@link #NO_ZOMBIE_TIER}。</li>
+ *   <li>限时皮肤以 {@code skinEndTick} 为准（{@code JADE_SKIN_GU} / {@code WHITE_JADE_GU} 药水效果仅作其状态栏图标
+ *       投影），由 {@link SkinService} 在心跳中检查脱下。</li>
  * </ul>
  */
 

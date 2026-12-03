@@ -41,28 +41,17 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClie
 /**
  * Epic Fight 联动的客户端动画、模型姿态、护甲网格部件与锁定目标桥接。
  * <ul>
- *   <li>{@link #initialize} 在客户端初始化时向 Epic Fight 注册动画初始化、基础层动作、合成层动作与模型渲染前准备四个事
- *       件钩子；{@link #onInitAnimator} 在玩家动画器创建时将 {@link EpicFightLivingMotions} 的 5 个自定义常态动作绑定到
- *       {@code biped/living/} 下的同名循环动画。</li>
+ *   <li>{@link #initialize} 在客户端初始化时向 Epic Fight 注册事件钩子。</li>
  *   <li>基础层常态动作（{@link #onLivingMotion}）在无高优动作占用且玩家未濒死时按「坠击 &gt;
- *       二段飞行[Second-Stage Flight] &gt; 打坐」优先级切换，由 Epic Fight 负责动作混合过渡；这三类状态均已同步至所有可
- *       见客户端（坠击启动时会终止二段飞行，两端标记在网络传输中可能短暂交错）。</li>
- *   <li>二段飞行俯仰倾斜（{@link #onPrepareModel}）：仿照鞘翅飞行姿态将玩家模型绕 X 轴旋转负俯仰角，倾斜权重在
- *       {@link #onClientTick} 中按 {@link #LEAN_TICKS} 线性渐入渐出并在帧间插值；本地玩家处于第一人称视角时不倾斜
- *       （二段中恒为第三人称，仅退出后渐出的几 tick 用得上）。</li>
- *   <li>打坐状态（{@link EpicFightIntegration#isMeditating}）涵盖温养[Nourish]空窍、开窍[Awakening]仪式定身与
- *       灌注类蛊[Channeled Gu]注入真元：入座与起身过渡动画由服务端下发并短暂接管基础层，入座完成后落入循环，起身完成后
- *       恢复待机。</li>
- *   <li>合成层常态动作（{@link #onCompositeMotion}）在 {@code chest_arms} 上半身遮罩下叠加，保留腿部走跑跳动作：
- *       惯力蛊[Habitual Strength Gu]可移动蓄力（{@link StoreStrength#isMobile}）在 {@code HIGH} 叠加层播放
- *       {@link EpicFightLivingMotions#CHARGE_HOLD_MOVE}，优先级高于在 {@code MIDDLE} 叠加层播放的野生蛊炼化持握动作
- *       {@link EpicFightLivingMotions#REFINE_LOOP}（{@link TendedGuItem#isRefining}）；当基础层播放攻击或落地等主帧动画
- *       时合成层自动让位。</li>
- *   <li>服饰[Clothing]护甲贴图事件（{@link #onAnimatedArmorTexture}）：EF 每件护甲共用一份网格，绘制前在此按
- *       穿戴者皮肤只留上衣网格中匹配的袖子部件（标准手臂 {@code leftArm} / {@code rightArm}，纤细手臂
- *       {@code *ArmSlim}），第一人称已隐藏的手臂保持隐藏。</li>
- *   <li>{@link #getLockOnTarget} 读取 {@link EpicFightCameraAPI} 当前镜头锁定且存活的实体（未锁定时返回
- *       {@code null}），供月刃等投射物制导使用。</li>
+ *       二段飞行[Second-Stage Flight] &gt; 打坐」优先级切换；三类状态均已同步至所有可见客户端（坠击启动时会终止二段飞
+ *       行，两端标记在网络传输中可能短暂交错）；打坐的入座与起身过渡动画由服务端下发并短暂接管基础层。</li>
+ *   <li>二段飞行俯仰倾斜（{@link #onPrepareModel}）的权重在 {@link #onClientTick} 中按 {@link #LEAN_TICKS} 线性渐入渐出
+ *       并在帧间插值；本地玩家第一人称时不倾斜（二段中恒为第三人称，仅退出后渐出的几 tick 用得上）。</li>
+ *   <li>合成层（{@link #onCompositeMotion}，{@code chest_arms} 上半身遮罩）：惯力蛊[Habitual Strength Gu]可移动蓄力在
+ *       {@code HIGH} 叠加层播放 {@link EpicFightLivingMotions#CHARGE_HOLD_MOVE}，优先于 {@code MIDDLE} 叠加层的野生蛊炼
+ *       化持握 {@link EpicFightLivingMotions#REFINE_LOOP}；基础层播攻击、落地等主帧动画时由 Epic Fight 自动让位。</li>
+ *   <li>服饰[Clothing]（{@link #onAnimatedArmorTexture}）：EF 每件护甲共用一份网格，绘制前按穿戴者皮肤只留上衣网格中匹
+ *       配的袖子（标准 {@code leftArm}/{@code rightArm}，纤细 {@code *ArmSlim}），第一人称已隐藏的手臂保持隐藏。</li>
  * </ul>
  */
 

@@ -49,34 +49,21 @@ import org.jetbrains.annotations.Nullable;
  * 福地牧场：栏内栏外、圈地叠栅栏、拆栅栏、迁移与「收拢」把动物传进栏，以及牧场强加载。
  * <ul>
  *   <li>{@link Pasture} 是栅栏圈的方格；栏内 = 方格外扩 1 格（{@link Pasture#contains}），福地牧场
- *       （{@link Pasture#at}，栅栏圈在 2×2 区块的 30×30 占地周界）外扩后正好是这 4 个区块，牧场的账按区块算。在不在栏内
- *       只看实体坐标，不看栅栏。</li>
- *   <li>养殖的清点、托管、一键喂养与宰杀只看栏内（{@link #penned}）；总览页的动物数照旧数全福地。「挪生物上山」与活物
- *       标记用 {@link #penner}。</li>
- *   <li>{@link #enclose}：先 {@link TreeFelling#fell} 砍掉方格内各列地面以上的树（整棵连伸出栏外的部分，掉落进库藏），
- *       再在周界每列从真实地面（{@link LandRules#isPassable} 不算地面，花草、栅栏都跳过）上一格起叠橡木栅栏，叠到顶端
- *       比 8 邻列真实地面都高至少 1 格（邻列是流体按流体表面算）；不放门（Alex 定：门开着动物就走出去）。
- *       已是栅栏或门的格子跳过，可替换方块、树叶、原木、植物（{@link LandRules#isPlant}）换掉，栅栏顶上连着的植物（甘蔗
- *       上段）清掉，其余方块（多半是玩家的）不动、该列就此计为挡住，流体列也计为挡住。放完再按四邻重算形状，栅栏才连得
- *       上。改地形先过 {@link ModEvents#canGrief}；再圈一次只补缺的。</li>
+ *       （{@link Pasture#at}，栅栏圈在 2×2 区块的 30×30 占地周界）外扩后正好是这 4 个区块；在不在栏内只看实体坐标，
+ *       不看栅栏。</li>
+ *   <li>{@link #enclose}：先 {@link TreeFelling#fell} 砍树再叠栅栏，放完按四邻重算形状，栅栏才连得上；改地形先过
+ *       {@link ModEvents#canGrief}；已是栅栏或门的格子跳过，再圈一次只补缺的；{@link #unfence} 拆下的不掉落。</li>
  *   <li>⚠ 已知缺口（Alex 定保持现状）：周界格上碰撞箱不到整格的玩家方块（火把、告示牌、地毯等）照旧不动，栅栏叠在上面，
  *       猪、鸡、兔与幼崽能从底下钻出；悬空方块下的空当也不补；流体列跳过，但选址已拒绝周界有流体。</li>
- *   <li>{@link #unfence}：周界每列地面以上连着的栅栏与栅栏门全部拆掉（玩家放的也拆），不掉落。</li>
- *   <li>{@link #relocate}：把候选里落在旧栏内、不在新栏内的可支使动物全部传进新栏（不限头数），{@link #gather}：栏外可
- *       支使动物至多 {@value HerdRules#GATHER_LIMIT} 头传进栏、不设冷却；落点都在离栅栏至少
- *       {@value #MARGIN} 格的随机地面（每头至多试 {@value #SPOT_ATTEMPTS} 次，须已加载，落点与上一格可替换或是植物）。
- *       野生蛊不是 {@link Animal}，不会被收；捕食者（{@link #isPredator}）两者都不带。</li>
- *   <li>⚠ 栏内不自然刷新（Alex 定）：{@link #blocksSpawn} 只拦 {@link MobSpawnType#NATURAL}，由 {@code BlissfulLandEvents}
- *       在 {@code MobSpawnEvent.PositionCheck} 判失败；区块生成时的初始动物在选址前已刷完，刷怪蛋、刷怪笼、繁殖、{@code /summon}
- *       都不拦，也不动已有生物。判定只看 x、z，地下洞穴同算。</li>
- *   <li>{@link #expel}：把栏内未命名、未驯服的捕食者传到栏外离栅栏 ≥ {@value #MARGIN} 格、不在任何牧场里的地面。圈地
- *       （{@link #enclose}）成功后 {@link #queueExpulsion} 排队，区块的实体要等强加载挂上后才读进世界，所以
- *       {@link #tickExpulsions} 每刻看一次，4 个区块的实体都已加载（或等满 {@value #EXPEL_WAIT_SECONDS} 秒）才动手，
- *       并告知在线的主人；排队只在内存，停服即丢。</li>
+ *   <li>{@link #relocate}、{@link #gather} 只收 {@link Animal}（野生蛊不是），不带捕食者（{@link #isPredator}）。</li>
+ *   <li>⚠ {@link #blocksSpawn} 只拦 {@link MobSpawnType#NATURAL}，由 {@code BlissfulLandEvents} 在
+ *       {@code MobSpawnEvent.PositionCheck} 判失败。</li>
+ *   <li>{@link #enclose} 成功后 {@link #queueExpulsion} 排队：区块的实体要等强加载挂上后才读进世界，所以
+ *       {@link #tickExpulsions} 每刻看一次，4 个区块的实体都已加载（或等满 {@value #EXPEL_WAIT_SECONDS} 秒）才
+ *       {@link #expel} 并告知在线的主人；排队只在内存，停服即丢。</li>
  *   <li>⚠ 强加载用 NeoForge 带刻工单 {@link #TICKETS}（原版强加载的区块附近没人时不随机刻），以各牧场中心为主人、各管
  *       自己的 4 区块：圈地时挂，拆除与迁移时撤旧挂新，失主时 {@link #release}，认主时 {@link #retain}；读档校验把无主
  *       福地的工单全部丢掉。</li>
- *   <li>各操作接受显式的 {@link Pasture}；GameTest 用测试区里的小方格调用，不碰别的测试。</li>
  *   <li>本文件有意超过 300 行：栏内判定、圈地与拆栅栏、迁移与收拢的落点、强加载工单都按同一个 {@link Pasture} 方格算，
  *       集中维护便于对照几何边界。</li>
  * </ul>

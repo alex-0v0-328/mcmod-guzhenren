@@ -34,27 +34,15 @@ import org.jetbrains.annotations.NotNull;
  * 终点破坏打击[Crash Strike]与起点坑服务：跟踪横冲系冲撞的客户端位移，在冲出起点后补挖起点坑、停下时触发前方球形打击与
  * 终点崩裂。
  * <ul>
- *   <li>{@link #start} 在服务端发起冲撞时登记 {@code Run}：因位移由客户端驱动，服务端每 tick 测量上报位置的水平步长；当
- *       累计位移达到 {@link #MIN_TRAVEL} 且连续 {@link #STOP_TICKS} tick 步长小于 {@link #STOP_STEP}，或到达包含网络延
- *       迟余量的截止时限 {@link #getDeadline} 时判定停下（{@link #hasStopped}）。若累计位移超出预期路程加
- *       {@link #LOST_MARGIN}（发生传送）、死亡、登出或切换维度，则作废本次登记。</li>
- *   <li>终点打击球心位于停点身体中心沿冲撞方向前伸 {@link #AHEAD} 格处，半径取 {@link CrashSources#getStrikeRange}，视
- *       线遮挡从玩家身体中心起算（防止貼墙停下时球心嵌入墙内导致全被遮挡），按溢出结算（{@link AreaDamage#spill}）：
- *       最近的目标吃整击，剩余由近到远最多命中 {@link #MAX_TARGETS} 个目标。</li>
- *   <li>伤害 = 停下时结算力量点[Strength Points]（{@link StrengthSnapshot#settledPoints}，吃苦力伤害倍率，不含暴击）对
- *       应的剥离主手武器修饰后的空手攻击力（{@link AttackDamageService#getBareFistDamage}）× {@link #getDamageRatio}
- *       打击系数（基础 {@link #BASE_RATIO}，两猪之力加 {@link #TWO_BOARS_RATIO}；{@code guzhenren:crash_strike} 战斗伤
- *       害，受护甲减免，沿冲撞方向施加 {@link #KNOCKBACK} 击退）；不结算连招轮（不掷暴击、不出虚影），命中至少一个目标
- *       时按该结算力量点结算一次 {@link BodyOverload#recoil} 过载反噬。打击半径、崩裂与冲撞距离读起手时的总力量点
- *       （{@link CrashSources}），不吃倍率。</li>
- *   <li>终点打击后以停点为中心执行圆盘地形崩裂（{@link #getEndCells}，半径为打击半径一半，从脚底平层到头顶上一格，保留
- *       脚下所踩地面，至多破 {@link #MAX_BLOCKS} 块），并发布 {@link CrashStruckEvent} 触发冲击环粒子（挥空同样崩裂并发
- *       事件）。</li>
- *   <li>起点坑（{@link #getPitCells}，比终点圆盘多向下挖一层地面）：不在起冲第 0 tick 挖掘（否则 Epic Fight 前 2 tick
- *       原地过渡会让玩家掉进坑里被坑沿卡停），而是等玩家水平离开起点超过 {@code radius + PIT_CLEARANCE} 时再回头补挖；
- *       若未走出该距离即停下，挖坑时会自动排除玩家当前站立碰撞箱正下方的地面格（{@code isUnder}）。</li>
- *   <li>所有高度计算固定取站立姿态身高（{@link Pose#STANDING}），不受 Epic Fight 闪避动作压低碰撞箱的影响；终点打击受
- *       {@link #COOLDOWN_TICKS} 冷却限制（冷却期间仍可正常冲撞并挖起点坑，仅跳过终点打击与终点崩裂）。</li>
+ *   <li>{@link #start} 在服务端发起冲撞时登记 {@code Run}：因位移由客户端驱动，服务端每 tick 测量上报位置的水平步长，经
+ *       {@link #hasStopped} 判停（含网络延迟余量的截止时限 {@link #getDeadline} 兜底）；发生传送、死亡、登出或切换维度
+ *       则作废本次登记。</li>
+ *   <li>伤害读停下时的结算力量点[Strength Points]（{@link StrengthSnapshot#settledPoints}），打击半径、崩裂与冲撞距离读
+ *       起手时的总力量点（{@link CrashSources}）。</li>
+ *   <li>{@link #strike} 崩裂后发布 {@link CrashStruckEvent} 触发冲击环粒子（挥空同样崩裂并发事件）。</li>
+ *   <li>起点坑不在起冲第 0 tick 挖掘（否则 Epic Fight 前 2 tick 原地过渡会让玩家掉进坑里被坑沿卡停），而是等玩家水平离
+ *       开起点超过 {@code radius + PIT_CLEARANCE}（{@link #hasLeftPit}）或停下时再回头补挖。</li>
+ *   <li>所有高度计算固定取站立姿态身高（{@link Pose#STANDING}），不受 Epic Fight 闪避动作压低碰撞箱的影响。</li>
  *   <li>⚠ 若冲撞途中的网络延迟突增超出起冲登记时的往返延迟，兜底截止时限可能提前触发，使终点打击落在半途。</li>
  * </ul>
  */

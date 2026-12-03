@@ -17,14 +17,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 长按呼出的扇形选择器控制器。
+ * 长按呼出的扇形选择器控制器；何时按住、展示哪些条目与选中回调由 {@link Owner} 决定。
  * <ul>
- *   <li>由 {@link Owner} 决定何时处于按住、展示哪些条目及选中后的回调；现有调用方包括功倍蛊[Amplify Effect Gu]与
- *       月刃蛊[Moon Blade Gu]（选择其杀招[Killing Move]），每个 {@link Entry} 对应一个扇区及其图标、中心名称和选中动
- *       作。</li>
- *   <li>按住期间在屏幕中心升起扇形菜单，移动光标指向扇区并松手即触发选中；同一时间仅维持一个活跃长按（{@link #hold}），
- *       须按住满 {@link #OPEN_DELAY_TICKS} tick 才正式弹出（轻点不显示），条目列表在弹出瞬间读取一次并在松开前保持不
- *       变。</li>
+ *   <li>同一时间仅维持一个活跃长按（{@link #hold}），须按住满 {@link #OPEN_DELAY_TICKS} tick 才正式弹出（轻点不显示），
+ *       条目列表在弹出瞬间读取一次并在松开前保持不变。</li>
  *   <li>松开按键时若落在启用扇区则调用 {@link Owner#pick}，落在内圈死区或禁用扇区则无事发生；若完全没有条目则调用一
  *       次 {@link Owner#empty} 并等待松开；弹出前松开或在 {@code empty} 后松开均调用 {@link Owner#releaseUnopened}（默
  *       认空操作）；打开界面或登出时直接丢弃状态而不调用任何回调。</li>

@@ -26,22 +26,19 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 天地秘境[Secret Realm]的定位与调度：解出每处秘境的 {@link RealmSite}，按秒分发玩家、区域与死亡钩子。
  * <ul>
- *   <li>山心 = 结构集放置器在维度原点 ±{@link #SCAN_CHUNKS} 区块内首个 {@link StructurePlacement#isStructureChunk} 命中
- *       区块的中心方块 {@code (cx * 16 + 8, cz * 16 + 8)}（与 Gu World 结构约定；Gu World 的 {@code guworld:gentle_site}
- *       在原点 ±80 区块内挑缓地，只按 ID 耦合）。结构集未注册或扫不到（未装 Gu World）时 {@link #siteOf} 恒为
- *       {@code null}，所有钩子不触发。</li>
- *   <li>山底：把命中区块同步生成到 {@code STRUCTURE_STARTS}，取结构起点各结构片边界框的最高顶（山巅最高一层荡魂山石）
- *       减 {@link SecretRealm#summitRise}，记进山心的 y；该区块没有有效起点（群系不容许等）定为关闭。⚠ 不取起点自身的
- *       边界框：地形适配不为 {@code none} 时原版把它四面外扩 12 格。</li>
+ *   <li>山心取维度原点 ±{@link #SCAN_CHUNKS} 区块内首个 {@link StructurePlacement#isStructureChunk} 命中区块的中心
+ *       （Gu World 的 {@code guworld:gentle_site} 在原点 ±80 区块内挑缓地，只按 ID 耦合）；结构集未注册或扫不到
+ *       （未装 Gu World）时 {@link #siteOf} 恒为 {@code null}，所有钩子不触发。</li>
+ *   <li>⚠ 山底取命中区块结构起点各结构片边界框的最高顶减 {@link SecretRealm#summitRise}，不取起点自身的边界框：地形
+ *       适配不为 {@code none} 时原版把它四面外扩 12 格。</li>
  *   <li>⚠ 性能：解出的范围按秘境缓存，以所在维度的 {@link ChunkGeneratorStructureState} 实例为键，换存档自动重算；首次
- *       解析扫 163×163 次放置判定（Gu World 挑址在建维度时已异步开算，未算完则等它）并在主线程生成一个区块的结构起点。之
- *       后每次查询只是一次映射查找加一次平方距离比较。</li>
+ *       解析扫 163×163 次放置判定（Gu World 挑址在建维度时已异步开算，未算完则等它）并在主线程生成一个区块的结构起点；
+ *       之后每次查询只是一次映射查找加一次平方距离比较。</li>
  *   <li>⚠ 性能：{@link #tickAreas} 每秒一次，只有范围外扩 {@link #PLAYER_MARGIN} 格内有玩家才调 {@code tickArea}，否则
- *       不查实体；玩家钩子挂在 {@code Heartbeat}，不另起逐刻循环；范围内外各调一个钩子，秘境未解出时两个都不调。</li>
- *   <li>{@link #tickPlayer} 同时把玩家在不在范围内报给 {@link PlaceTitles}（地点 ID 用结构集 ID），进入时弹秘境的地名标
- *       题。</li>
- *   <li>{@link #pin} 只供 GameTest 把范围钉在给定维度（通常是测试所在的主世界），{@link #pinAbsent} 钉成「没有这处秘
- *       境」；钉住的范围不随生成状态重算，{@link #dimensionOf} 随之返回钉住的维度，测试结束须调 {@link #unpin}。</li>
+ *       不查实体；玩家钩子挂在 {@code Heartbeat}，不另起逐刻循环。</li>
+ *   <li>{@link #tickPlayer} 顺带把玩家在不在范围内报给 {@link PlaceTitles}，地点 ID 用结构集 ID。</li>
+ *   <li>{@link #pin} 只供 GameTest 把范围钉在给定维度，{@link #pinAbsent} 钉成「没有这处秘境」；钉住的范围不随生成状态
+ *       重算，{@link #dimensionOf} 随之返回钉住的维度，测试结束须调 {@link #unpin}。</li>
  * </ul>
  */
 

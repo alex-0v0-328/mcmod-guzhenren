@@ -33,21 +33,17 @@ import org.jetbrains.annotations.NotNull;
  * 状态类凡蛊（僵尸形态、酒虫[Liquor Worm]精炼、石窍蛊[Stone Aperture Gu]石化空窍、随意蛊[Casual Gu]与
  * 恶念蛊[Malicious Thought Gu]念头充塞）的流派效果管理与同步工具。
  * <ul>
- *   <li>此类状态随自身计时或命令结束时，对应的 {@link PathEffect} 同步结束并消散道痕[Path Marks]点数，状态本身不按道痕
- *       数量做数值缩放。</li>
- *   <li>付与状态的蛊虫通过扫描 {@code ModItems} 定位，并由其 {@code GuProperties} 提供载体、流派与道痕点数，效果来源取
- *       该蛊物品 ID；念头充塞与精炼的流派效果即状态真值，原版药水效果仅作图标、倒计时与等级投影（{@code /effect clear}
- *       只能让图标暂隐至下一轮心跳，饮用牛奶亦无法清除）。</li>
- *   <li>僵尸形态与石化空窍的真值分别保存在 {@code BodyData} 与 {@code Aperture} 中，命令修改状态时无需额外调用本
- *       类：{@link #syncZombie} 与 {@link #syncStone} 在监听到变更事件及玩家登录时自动由真值推导流派效果（临时僵尸按
- *       {@code zombieTier} 匹配对应转数僵尸蛊，命令未指定档位导致为负时按 0 档处理；石窍按已石化空窍中的最高转数匹配石
- *       窍蛊）。</li>
- *   <li>⚠ 仅临时僵尸化携带变化道流派效果，转为永久僵尸化时必须消散该效果的道痕点数：{@link #syncZombie} 调用
- *       {@link #dissipate} 将效果结束 tick 改为当前时刻并立刻触发到期（按自然到期结束而非移除，从而在 {@link #onEnded}
- *       中保留僵尸形态，此后登录或命令均不再补挂效果）；反之若临时僵尸效果被显式移除
- *       （{@code Reason.REMOVED}），{@link #onEnded} 会一并清除僵尸体质，而自然到期则交由
- *       {@code UndeadService.tickTemporaryZombie} 恢复肉身；石化空窍不随流派效果结束而解封，下次空窍写入时会重新补齐效
- *       果。</li>
+ *   <li>念头充塞与精炼的流派效果即状态真值，原版药水效果仅作图标、倒计时与等级投影（{@code /effect clear} 只能让图标
+ *       暂隐至下一轮心跳）。</li>
+ *   <li>僵尸形态与石化空窍的真值分别存于 {@code BodyData} 与 {@code Aperture}，命令改状态无需调用本类：
+ *       {@link #syncZombie}、{@link #syncStone} 在变更事件与玩家登录时由真值推导流派效果（临时僵尸按
+ *       {@code zombieTier} 匹配对应转数僵尸蛊，命令未指定档位为负时按 0 档；
+ *       石窍按已石化空窍的最高转数匹配石窍蛊）。</li>
+ *   <li>⚠ 仅临时僵尸化带变化道流派效果：转为永久僵尸化时 {@link #syncZombie} 经 {@link #dissipate} 将结束 tick 改为当前
+ *       时刻并立刻触发到期，按自然到期而非移除结束，{@link #onEnded} 才保留僵尸形态，此后登录或命令均不再补挂。</li>
+ *   <li>⚠ 临时僵尸效果被显式移除（{@code Reason.REMOVED}）时 {@link #onEnded} 一并清除僵尸体质，自然到期则交由
+ *       {@code UndeadService.tickTemporaryZombie} 恢复肉身；
+ *       石化空窍不随流派效果结束解封，下次空窍写入时重新补齐效果。</li>
  * </ul>
  */
 

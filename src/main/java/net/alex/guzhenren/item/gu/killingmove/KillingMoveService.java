@@ -21,34 +21,27 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 杀招[Killing Move]的服务端领域服务：习得与检索、开关与计费；月刃蛊的原地催动与瞄准归
- * {@code MoonBladeDrive}，本类不依赖月刃包。
+ * 杀招[Killing Move]的服务端领域服务：习得、检索、开关与计费共用辅蛊查找逻辑，故集中在本类；月刃蛊的原地催动与瞄准
+ * 归 {@code MoonBladeDrive}，本类不依赖月刃包。
  * <ul>
- *   <li>玩家仅能使用已习得的杀招（{@link #knows}，当前开启但已遗忘的杀招在 {@link #getActive} 中亦视为
- *       {@code null}）：阅读杀招书（{@link KillingMoveBookItem}）调用 {@link #learn}（已学会时返回 {@code false}）将杀
- *       招 ID 写入 {@code KillingMoveData}，未开启死亡不掉落时随死亡清空；{@link #listUsable} 按总表顺序返回由指定主蛊
- *       主导、玩家已习得且随身或空窍存储中备有辅蛊的杀招列表。</li>
- *   <li>网络包只传杀招 ID 而不传槽位，服务端按「快捷栏 → 主背包 → 副手（跳过主手槽）→ 各空窍存储（跳过本命槽）」顺序
- *       检索辅蛊；位于空窍存储中的辅蛊经 {@code ApertureStorageService.editSlot} 在副本上扣费后写回；由
- *       于客户端无法直接读取服务端空窍存储，存储辅蛊的可用性由 {@link KillingMoveEvents} 调 {@link #refreshStoreBacked}
- *       同步至 {@code KillingMoveData}。</li>
- *   <li>杀招为开关式状态而非单次触发：{@link #toggle} 切换开关（{@code KillingMoveData.active} 仅同步、不存档，死亡清
- *       空）；开启时辅蛊记一次催动的饱食[Hunger]（{@code TendedGuItem.takeUse}，不耗真元），付不起则拒绝启动，无可
- *       用辅蛊则静默忽略（客户端轮盘不列出）；关闭杀招不消耗资源。</li>
- *   <li>月刃驱动在杀招开启且由主手主蛊领衔时调用 {@link #cast}：主蛊经 {@code tryUseInPlace} 照常校验并扣费，同时由辅
- *       蛊额外支付 {@link KillingMove#getPartnerEssence} 点真元（不扣饱食）；若空窍真元加上随身元石[Primeval Stone]不足以
- *       同时支付主辅两份真元（{@code PrimevalStoneSupply.canAffordOrCreative}，创造模式恒放行且付不起时不扣真元），则以
- *       真元不足提示拒绝且保持杀招开启；若施放时已找不到已炼化辅蛊，则拒绝施放、自动关闭杀招并提示；未开启杀招或主手
- *       非当前杀招主蛊（如血月蛊）时由月刃驱动按普通月刃催动，不进本类。</li>
- *   <li>⚠ 辅蛊真元必须在主蛊确认生效的瞬间扣费：{@link #cast} 在调用主蛊 {@code tryUseInPlace} 外层设置线程上下文
- *       {@code driving}，月刃行为调用 {@link #getDamageFactor} 时才真正扣除辅蛊真元并返回伤害倍率；首次查询即消费该
- *       上下文，此后、驱动外或其他蛊虫查询恒返回 {@code 1.0F}；若主蛊因冷却或门槛被拒则不会调用
- *       {@link #getDamageFactor}，辅蛊分文不付。</li>
- *   <li>成功施放杀招（辅蛊已完成扣费且倍率生效）时返回 {@link Cast} 供客户端杀招浮窗展示，内含杀招与主辅蛊计费后的物品
- *       栈快照列表 {@link Used}（主蛊在前；若蛊虫因本次催动耗尽则 {@link Used#spent} 为 {@code true} 并保留计费前快照，
- *       辅蛊仅付真元不会耗尽）；被拒绝或主蛊未生效时返回 {@code null}。</li>
- *   <li>可变静态字段 {@code driving} 仅作为服务端主线程单次 {@link #cast} 调用栈内的临时上下文，在 {@code try/finally}
- *       中当场清空，绝不跨 tick 留存；习得、检索、开关与计费共用辅蛊查找逻辑，故集中在本类。</li>
+ *   <li>{@link #learn} 把杀招 ID 写入 {@code KillingMoveData}（已学会时返回 {@code false}）；当前开启但已遗忘的杀招在
+ *       {@link #getActive} 中视为 {@code null}。</li>
+ *   <li>网络包只传杀招 ID 而不传槽位，辅蛊由服务端检索；空窍存储中的辅蛊经 {@code ApertureStorageService.editSlot}
+ *       在副本上扣费后写回；客户端读不到服务端空窍存储，存储辅蛊的可用性由 {@link KillingMoveEvents} 调
+ *       {@link #refreshStoreBacked} 同步至 {@code KillingMoveData}，{@link #listUsable} 据此连同随身辅蛊一并列出。</li>
+ *   <li>{@link #toggle} 切换开关（{@code KillingMoveData.active} 仅同步、不存档）；开启经 {@code TendedGuItem.takeUse}
+ *       记辅蛊一次催动的饱食[Hunger]，无可用辅蛊则静默忽略（客户端轮盘不列出）。</li>
+ *   <li>月刃驱动在杀招开启且由主手主蛊领衔时调用 {@link #cast}：先以 {@code PrimevalStoneSupply.canAffordOrCreative}
+ *       预检主辅两份真元，主蛊再经 {@code tryUseInPlace} 照常校验并扣费，辅蛊额外支付
+ *       {@link KillingMove#getPartnerEssence} 点真元（不扣饱食）。</li>
+ *   <li>⚠ 辅蛊真元必须在主蛊确认生效的瞬间扣费：{@link #cast} 在主蛊 {@code tryUseInPlace} 外层设置线程上下文
+ *       {@code driving}，月刃行为调用 {@link #getDamageFactor} 时才扣辅蛊真元并返回伤害倍率；首次查询即消费该上下文，
+ *       此后、驱动外或其他蛊虫查询恒返回 {@code 1.0F}；主蛊因冷却或门槛被拒则不会调用它，辅蛊分文不付。</li>
+ *   <li>成功施放（辅蛊已扣费且倍率生效）返回 {@link Cast} 供客户端杀招浮窗展示，内含主辅蛊计费后的物品栈快照
+ *       {@link Used}（主蛊在前；因本次催动耗尽的蛊 {@link Used#spent} 为 {@code true} 并保留计费前快照）；被拒绝或
+ *       主蛊未生效时返回 {@code null}。</li>
+ *   <li>可变静态字段 {@code driving} 仅作服务端主线程单次 {@link #cast} 调用栈内的临时上下文，在 {@code try/finally}
+ *       中当场清空，绝不跨 tick 留存。</li>
  * </ul>
  */
 

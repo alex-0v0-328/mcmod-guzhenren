@@ -21,25 +21,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 本模组方块标签数据生成器。
  * <ul>
- *   <li>如故蛊[As Before Gu]地形恢复标签（{@link ModBlockTags#AS_BEFORE_TERRAIN}）仅收录天然地基方块（岩石、泥土、沙
- *       子、陶瓦、砂岩等），排除苔藓、冰、雪层与流体；剥离标签（{@link ModBlockTags#AS_BEFORE_STRIPPED}）收录矿石与粗金
- *       属块。</li>
- *   <li>荡魂山石进 {@link BlockTags#SNOW_LAYER_CANNOT_SURVIVE_ON}：冻结地物与降雪都先问雪层能否存活，山上因此不积雪；跟
- *       方块走而非跟生成走，山石被移到别处也不积雪。</li>
+ *   <li>如故蛊地形标签 {@link ModBlockTags#AS_BEFORE_TERRAIN} 只收天然地基，排除苔藓、冰、雪层与流体。</li>
+ *   <li>荡魂山石进 {@link BlockTags#SNOW_LAYER_CANNOT_SURVIVE_ON}：冻结地物与降雪先问雪层能否存活，故山上不积雪。</li>
  *   <li>知心草作物加入 {@link BlockTags#MAINTAINS_FARMLAND}（防止下方干耕地退化为泥土）与 {@link BlockTags#CROPS}（使蜜
- *       蜂授粉、剑挖掘加速及黑土耕地随机刻加速生效），并加入农夫乐事的沃土排除标签 {@link #UNAFFECTED_BY_RICH_SOIL} 以
- *       禁止沃土对其触发骨粉催熟（未安装农夫乐事时该标签静默闲置）。</li>
- *   <li>黑土耕地加入原版耕地所属的锹挖掘、大型垂滴叶可放置与村民耕地三个标签；钢块加入镐挖掘、石质工具门槛、信标基座及
- *       通用钢块存储标签 {@link #STORAGE_BLOCKS_STEEL}（{@code c:storage_blocks/steel}）。</li>
- *   <li>荡魂山石同基岩加入凋灵免疫、末影龙免疫与地物不可替换三个标签，否则凋灵会啃穿山体、树等地物会覆盖山表；胆石加入
- *       镐挖掘（只加速，不要求工具）。两者都进 {@link ModBlockTags#MORTAL_AS_BEFORE_IMMUNE}：荡魂山只有仙蛊能还原，凡蛊
- *       山如故、江如故跳过它们。</li>
- *   <li>{@link ModBlockTags#NOT_GROUND}：福地找真实地面（开垦、圈地、传送、选址）时，没有碰撞箱的方块本就跳过，这里补上
- *       碰撞箱很小的薄件（地毯、雪层、灯笼、蜡烛、花盆、头颅、锁链、梯子、末地烛、避雷针、中继器、比较器、海泡菜、紫水晶
- *       芽簇、滴水石锥、海龟蛋、胆石），整合包可再扩充；地图画不画不归它管。</li>
- *   <li>{@code ModBlockTags.MAP_*}：福地地图显示白名单，一类一个，尽量引用原版与 {@code c:} 通用标签，他模组方块进了通用
- *       标签就自动显示，农夫乐事沃土按可选条目进泥土（沃土耕地已在村民耕地标签里）；各类收录见 Wiki《福地洞天#地图》
- *       （Alex 定）。</li>
+ *       蜂授粉、剑挖掘加速及黑土耕地随机刻加速生效）；农夫乐事沃土排除标签 {@link #UNAFFECTED_BY_RICH_SOIL} 在未安装农
+ *       夫乐事时静默闲置。</li>
  * </ul>
  */
 

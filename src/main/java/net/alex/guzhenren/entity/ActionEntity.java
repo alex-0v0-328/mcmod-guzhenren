@@ -47,32 +47,23 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /**
  * 野猪、大型野兽（熊、虎、牛、大象）与龟共用的服务端权威动作状态机。
  * <ul>
- *   <li>当前姿势即同步动作 {@code A}，附带服务端游戏时间起点与单调递增序号，使迟到的追踪客户端也能从首帧重放一次性动
- *       作；{@link #getActionTicks} 计算自起点以来的服务端 tick，序号用于区分连续触发的同类动作。</li>
- *   <li>伤害在动画命中帧而非接触瞬间结算，{@link #strikeTarget} 仅命中仍在触及距离内且视线可见的目标；每种攻击各有
- *       {@link Cooldown}，自起手起算，动作结束后再进入 {@link #ATTACK_RECOVERY_TICKS} 恢复期；冷却与恢复仅在服务端计
- *       数，只存档、不同步。</li>
- *   <li>攻击进行中、恢复期或对应冷却未完时不可发起新攻击（{@link #tryStartAction}）；起手时锁定 {@link #actionTarget}，
- *       中途被其他攻击者命中不会篡改当前攻击目标；{@link #hitSettled} 标记本轮命中已结算（命中或落空）。</li>
- *   <li>目标因距离、视线或规则失效时立即终止警戒与尚未结算的攻击（{@link #validateTarget}），已结算的命中与击杀仍播完收
- *       招。</li>
- *   <li>视线检查复用生物感知缓存（每目标每 tick 一次），仅冲撞扫掠检测 {@link #isHitBySweep} 因先移动身体再检测而重新投
- *       射射线；扑击路径被拒后隔 {@link #LUNGE_RECHECK_TICKS} tick 再扫；冷却表只存进行中的冷却，空闲生物跳过
- *       {@link #tickCooldowns}。</li>
- *   <li>子类提供动作枚举（实现 {@link ActionFlags}，枚举序号即网络 ID，含待机、保持目标的警戒与死亡）、冷却与存档键、选
- *       招、动作时序、受击反应及动作动画（每个动作首次使用时构建并按序号缓存复用）；{@link #getRunAnimationName} 指定追
- *       击循环动画名，无独立奔跑片段的子类可覆写映射。</li>
- *   <li>环境动作（{@link ActionFlags#isAmbient}）表示休息姿势，进入交战即刻打断；{@link #isNightTime} 提供会睡眠生物共
- *       用的夜间窗口。</li>
- *   <li>⚠ {@link #registerGoals} 与 {@link #defineSynchedData} 在父类构造器内、子类字段赋值前执行，期间调用的钩子（
- *       {@link #registerSpeciesGoals}、{@link #getIdleAction}、{@link #getCooldowns}）只能返回常量。</li>
- *   <li>{@link #registerGoals} 以回调把待机、追击速度与动作中转向（{@link #isFacingTargetInAction}）交给
- *       {@link ActionCombatGoal}，把待机与 {@link #onWanderComplete} 交给 {@link ActionWanderGoal}；读档后统一从待机（或
- *       死亡）状态恢复。</li>
- *   <li>寄宿蛊[Hosted Gu]：{@link #hostGu} 记录寄宿物品并以永久属性修饰符将生命上限乘以
- *       {@link #HOSTED_HEALTH_MULTIPLIER} 后回满，{@link #applyAttack} 将伤害乘以 {@link #HOSTED_DAMAGE_MULTIPLIER}；修
- *       饰符随原版属性先于生命值读档，避免生命值被基础上限截断；仅当存档含 {@code HostedGu} 标签却缺少属性修饰符（如带
- *       标签 {@code /summon}）时才补加修饰符并回满。寄宿筛选与掉落归物品层处理。</li>
+ *   <li>当前姿势即同步动作 {@code A}，附带服务端游戏时间起点与单调递增序号：迟到的追踪客户端据此从首帧重放一次性动作，
+ *       序号区分连续触发的同类动作。</li>
+ *   <li>伤害在动画命中帧而非接触瞬间结算（{@link #strikeTarget}，仅命中仍在触及距离内且视线可见的目标）；每种攻击的
+ *       {@link Cooldown} 自起手起算，动作结束后再进入 {@link #ATTACK_RECOVERY_TICKS} 恢复期；冷却与恢复仅在服务端计数，
+ *       只存档、不同步，读档后统一从待机（或死亡）状态恢复。</li>
+ *   <li>攻击中、恢复期或对应冷却未完时不可发起新攻击（{@link #tryStartAction}）；起手时锁定 {@link #actionTarget}，中途
+ *       被其他攻击者命中不会篡改；{@link #hitSettled} 标记本轮已结算（命中或落空），目标失效时
+ *       （{@link #validateTarget}）只终止警戒与未结算攻击，已结算的命中与击杀仍播完收招。</li>
+ *   <li>视线检查复用生物感知缓存（每目标每 tick 一次），仅 {@link #isHitBySweep} 因先移动身体再检测而重投射线；扑击路径
+ *       被拒后隔 {@link #LUNGE_RECHECK_TICKS} tick 再扫；冷却表只存未完冷却，空闲时跳过 {@link #tickCooldowns}。</li>
+ *   <li>子类动作枚举实现 {@link ActionFlags}，枚举序号即网络 ID（含待机、保持目标的警戒与死亡）；动作动画首次使用时构建
+ *       并按序号缓存；环境动作（{@link ActionFlags#isAmbient}）表示休息姿势，进入交战即刻打断。</li>
+ *   <li>⚠ {@link #registerGoals} 与 {@link #defineSynchedData} 在父类构造器内、子类字段赋值前执行，期间调用的钩子
+ *       （{@link #registerSpeciesGoals}、{@link #getIdleAction}、{@link #getCooldowns}）只能返回常量。</li>
+ *   <li>寄宿蛊[Hosted Gu]（{@link #hostGu}）以永久属性修饰符放大生命上限，修饰符随原版属性先于生命值读档，避免生命值被
+ *       基础上限截断；仅当存档含 {@code HostedGu} 标签却缺少修饰符（如带标签 {@code /summon}）时才补加并回满；寄宿筛选
+ *       与掉落归物品层。</li>
  *   <li>本类有意超过 300 行：动作状态机、冷却与恢复、持久化与战斗几何共享同一组私有状态与同步字段，适合集中维护。</li>
  * </ul>
  */

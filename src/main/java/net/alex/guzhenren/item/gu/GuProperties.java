@@ -18,24 +18,16 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 单只凡蛊的静态数值规格：在注册时通过流式构建链声明，作为该蛊数值身份的唯一权威来源。
+ * 单只凡蛊的静态数值规格：注册时经流式构建链声明，是该蛊数值身份的唯一权威来源。
  * <ul>
- *   <li>集中声明炼化消耗、单次催动的真元消耗（{@link #costPerUse}）、饱食[Hunger]条（按天数计的 {@link #dayBar}、灌注
- *       [Channel]专用且自带每轮真元的 {@link #channel}，或不吃食、每天刷新次数的 {@link #dailyBar}，至多择一；都不声明
- *       即无饱食条）、补食标签（1 份食物补 1 点，天数条即 1 天）、效果冷却与物品冷却、用途分类（{@link GuType}，可空）以
- *       及流派效果（载体与本流派道痕[Path Marks]）。</li>
- *   <li>实例保存在 {@link MortalGuItem} 中，供 {@link TendedGuItem}、物品提示框与 HUD 读取；饱食条只存一份不可变的
- *       {@link GuHunger}（{@link #getHunger}），{@link #getEssenceCost} 对灌注蛊取它的每轮真元、其余取单次价；行为专属
- *       参数（如持续时长、效果等级）留在 {@link GuBehavior} 中；蛊虫伤势只有三态、不设生命数值，不经构建链配置。</li>
- *   <li>催动扣饱食只有天数条与每日次数条（都记当天次数）；饱食条只用于灌注，按轮内进度扣点，催动不扣。</li>
- *   <li>{@link #effect(EffectCarrier)} 赋予按转数计算的默认道痕点数（{@link #getDefaultPoints}：一转 12 点，每升一转乘
- *       4），{@link #effect(EffectCarrier, long)} 指定点数，{@link #effect(EffectCarrier, PathMarks)} 直接指定完整道
- *       痕；未调用者表示不施加持续流派效果、不携带道痕（如瞬发蛊或纯数值修改蛊）；{@link #createEffect} 用于构建交由
- *       {@code PathEffectService.apply} 施加的流派效果实例。</li>
- *   <li>⚠ 构建链再声明第二种饱食条、或给灌注蛊声明单次价，当场抛异常；{@link #validate} 在物品注册阶段执行启动校验，
- *       是防止配置错误的底线护栏（绝不可绕过）：天数条透支超过当天次数（1 份食物还不清）、灌注满条为空、每日次数条吃
- *       食或不设罚期、灌注真元不能被每轮饱食整除、声明了效果载体却无道痕、或凡蛊效果携带了整条道痕（凡蛊只能携带道痕
- *       点）时，均会直接点名该蛊并抛出异常阻止启动。</li>
+ *   <li>实例存于 {@link MortalGuItem}，供 {@link TendedGuItem}、物品提示框与 HUD 读取；饱食[Hunger]条只存一份不可变的
+ *       {@link GuHunger}（{@link #getHunger}），{@link #getEssenceCost} 对灌注[Channel]蛊取每轮真元、其余取单次价；
+ *       行为专属参数（如持续时长、效果等级）留在 {@link GuBehavior}。</li>
+ *   <li>未调用 {@link #effect} 者不施加持续流派效果、不带道痕[Path Marks]（如瞬发蛊或纯数值修改蛊）；
+ *       {@link #createEffect} 构建的流派效果实例交由 {@code PathEffectService.apply} 施加。</li>
+ *   <li>⚠ 构建链再声明第二种饱食条、或给灌注蛊声明单次价，当场抛异常；{@link #validate} 是注册期启动校验的底线护栏
+ *       （绝不可绕过）：天数条透支超过当天次数、灌注满条为空、每日次数条吃食或不设罚期、灌注真元不能被每轮饱食整除、
+ *       声明效果载体却无道痕、凡蛊效果带整条道痕时，点名该蛊抛异常阻止启动。</li>
  * </ul>
  */
 

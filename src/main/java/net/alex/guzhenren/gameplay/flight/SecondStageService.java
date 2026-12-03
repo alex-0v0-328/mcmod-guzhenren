@@ -31,29 +31,21 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 二段飞行[Second-Stage Flight]服务：管理疾跑飞行之上的高速视线巡航、冲撞生物、撞碎脆弱方块与撞毁炸坑。
  * <ul>
- *   <li>{@link #canEnter} 要求玩家拥有二段飞行授权（{@link FlightService#getGrant}）、正在飞行且正在疾跑（客户端双击前
- *       与服务端 {@link #toggle} 均校验此条件，疾跑门槛自然排除悬停状态）。</li>
- *   <li>{@link #start} 设置二段飞行同步标记、将油门初始化为 {@link SecondStageCruise#ENTRY_THROTTLE}，并每次发布
+ *   <li>{@link #canEnter} 由客户端双击前与服务端 {@link #toggle} 双端校验；{@link #start} 每次都发布
  *       {@link SecondStageStartedEvent} 触发音爆特效。</li>
- *   <li>{@link #tick} 每个服务端 tick 推进油门（{@link #stepThrottle}，客户端在本地同步自推油门）：当停止疾跑且油门归
- *       零、落地停飞或失去授权时（{@code !canStay}）自动退出二段飞行；再次双击疾跑可主动调 {@link #toggle} 退出二段并保
- *       持普通飞行。</li>
- *   <li>二段飞行激活期间，{@link #travel} 接管原版飞行移动（{@code PlayerMixin}，由当前控制移动的一端执行，并屏蔽跳跃与
- *       潜行升降）：在服务端移动前，若速度达到音障（{@link SecondStageCruise#BARRIER_SPEED}），先执行 {@code ram} 撞飞
- *       路径上 {@code AreaDamage.canHit} 认可的活体生物（按同一目标 {@link SecondStageCruise#RAM_COOLDOWN_TICKS} 冷却，
- *       仅在实际造成玩家攻击伤害时按击退抗性推开，飞行者自身不减速），并执行 {@code shatter} 提前撞碎前方
- *       {@link SecondStageCruise#BREAK_LOOKAHEAD_TICKS} tick 内的脆弱方块，逐格过 {@code CrashBreach.mayBreak}（地形门
- *       禁、领地与破坏事件）。</li>
+ *   <li>{@link #tick} 每个服务端 tick 经 {@link #stepThrottle} 推进油门（客户端在本地同步自推油门），{@code !canStay}
+ *       时自动退出二段飞行。</li>
+ *   <li>激活期间 {@link #travel} 经 {@code PlayerMixin} 接管原版飞行移动，由当前控制移动的一端执行；服务端在移动前、
+ *       速度达到音障时先 {@code ram}（目标过 {@code AreaDamage.canHit}）再 {@code shatter}（逐格过
+ *       {@code CrashBreach.mayBreak}）。</li>
  *   <li>脆弱与否读 NeoForge 位置版爆炸抗性 {@code IBlockStateExtension#getExplosionResistance}；它要一个非空
  *       {@code Explosion}，故每次判定以飞行者为源、在其位置建一个半径 0、不破块的探针（只供查询，从不引爆）。</li>
- *   <li>移动后若发生非纯脆弱方块碰撞（{@code !isFragileOnly}），服务端按三维速度损失结算原版鞘翅撞墙伤害；当速度损失达
- *       到音障阈值时判定为撞毁：清零油门与速度、在当前端发布 {@link SecondStageCrashEvent}，服务端退出二段飞行并在身体
- *       前方 {@code CRASH_AHEAD} 格处调 {@link ImpactCrater#blast} 炸坑。</li>
+ *   <li>移动后若发生非纯脆弱方块碰撞（{@code !isFragileOnly}），由服务端结算撞墙伤害；撞毁时清零油门与速度、在当前端
+ *       发布 {@link SecondStageCrashEvent}，服务端再退出二段飞行并调 {@link ImpactCrater#blast} 炸坑。</li>
  *   <li>⚠ 服务端的模拟移动步比客户端早一 tick 接触墙面，因此客户端最后一刻转弯避开时服务端仍可能判定擦墙受伤（与原版鞘
  *       翅一致）。</li>
- *   <li>⚠ 二段速度绝不写入会落盘的 {@code Abilities}；{@link #SPEED_MULTIPLIER}（{@code 6.0}，约 65 格/秒）必须低于约
- *       {@code 18}，否则进入二段瞬间客户端单步位移超出服务端预期 10 格上限，会被原版「移动过快」检查强制拉回。二段标记
- *       与油门均不落盘，重登或死亡后自动归零。</li>
+ *   <li>⚠ 二段速度绝不写入会落盘的 {@code Abilities}，二段标记与油门也不落盘；{@link #SPEED_MULTIPLIER} 必须低于约
+ *       {@code 18}，否则进入二段瞬间客户端单步位移超出服务端预期 10 格上限，会被原版「移动过快」检查强制拉回。</li>
  * </ul>
  */
 

@@ -40,30 +40,17 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * Epic Fight 联动对外入口：其余模组代码只经本类的公开方法触发 Epic Fight 动画与战斗规则。
  * <ul>
  *   <li>{@link #initialize} 在模组构造期挂上动画注册（{@link EpicFightAnimations}）、连击与连招轮挂点
- *       （{@link EpicFightCombo}）及本类的耐力与目标规则；{@link EpicFightAnimations} 与 {@link EpicFightCombo} 为包级私
- *       有，Epic Fight 类型不出 {@code compat} 包。</li>
- *   <li>⚠ 耐力系统的当前值、自然回复、HUD 与常规消耗完全由 Epic Fight 管理；本模组不改耐力上限，仅免除不死之躯
- *       （{@link BodyService#isUndead}）的技能耐力消耗（{@link #onSkillConsume}），不另建耐力附件或疾跑跳跃扣费逻辑。
- *       </li>
- *   <li>目标过滤：{@link #onSetTarget} 阻止锁定野生蛊（{@link WildGuEntity}）。</li>
- *   <li>冲撞冲刺（{@link #dash}）：客户端上报模型朝向 {@code yRot} 与水平键盘轴 {@code vertical}/{@code horizontal}，由
- *       {@link #getDashClip} 选择前撞、背撞、左肩撞或右肩撞动画，并通过 {@link #getRingYawOffset} 还原实际水平冲刺方向
- *       （仅含后退的输入翻转 180°）；若玩家具备破障硬度上限，服务端在播放动画前先调用 {@link CrashBreach#clear} 沿路清
- *       障，并登记起点弹坑与终点打击（{@link CrashStrike#start}）。</li>
- *   <li>全身动作动画：蓄力蛊[Store Strength Gu]原地蓄力调用 {@link #holdCharge}（锁定移动转向并禁止连击与技能）、出拳调
- *       用 {@link #strikeCharge}、中断调用 {@link #cancelCharge}；二段飞行[Second-Stage Flight]撞墙时由服务端调用
- *       {@link #crashFlight} 播放反弹主帧动画并短暂冻结常态动作切换；坠击在落差达标落地时由服务端调用
- *       {@link #landPlunge} 播放落地主帧动画。</li>
- *   <li>上半身叠加动画：护盾展开（{@link #raiseShield}）、投射物挥臂（{@link #throwProjectile}，上一个挥臂片段还没播完
- *       就按横扫、左直拳、右直拳续接，播完则从横扫重来，窗口取片段自身时长）与凡蛊通用伸手催动（{@link #useGu}）均配置
- *       在 {@code HIGH} 叠加层与 {@code chest_arms} 遮罩下，仅通过 {@code playAnimationInClientSide} 下发给可见客户端而
- *       不进入服务端单轨动画器，以免打断正在执行的全身动作。</li>
- *   <li>{@link #playsReach} 负责过滤通用伸手动画：同一游戏刻已播放护盾或投掷专属动画（记录在 {@link #ownClips}）、处于
- *       打坐状态（{@link #isMeditating}）或由自动催动触发（{@link AutoUse#isStarting}）时均跳过通用伸手。</li>
- *   <li>打坐：{@link #isMeditating} 在温养[Nourish]空窍、开窍[Awakening]仪式定身或灌注类蛊[Channeled Gu]注入真元时为
- *       真，由服务端每刻调用 {@link #tickMeditation} 检测状态翻转并广播入座（{@code meditate_sit}）与起身
- *       （{@code meditate_stand}）主帧动画；二段飞行、坠击下落与打坐循环、惯力蛊[Habitual Strength Gu]可移动蓄力与野生蛊
- *       炼化持握由客户端（{@link EpicFightClientIntegration}）直接映射为常态或上半身合成层循环。</li>
+ *       （{@link EpicFightCombo}）及本类的耐力与目标规则；前两者包级私有，Epic Fight 类型不出本包。</li>
+ *   <li>⚠ 耐力的当前值、自然回复、HUD 与常规消耗全由 Epic Fight 管理：本模组不改耐力上限、不另建耐力附件或疾跑跳跃扣费
+ *       逻辑，仅免除不死之躯（{@link BodyService#isUndead}）的技能耐力消耗（{@link #onSkillConsume}）。</li>
+ *   <li>冲撞冲刺（{@link #dash}）由客户端上报模型朝向 {@code yRot} 与水平键盘轴；服务端先 {@link CrashBreach#clear} 沿
+ *       路清障再播动画，并登记起点弹坑与终点打击（{@link CrashStrike#start}）。</li>
+ *   <li>上半身叠加动画（{@link #raiseShield}、{@link #throwProjectile}、{@link #useGu}）配置在 {@code HIGH} 叠加层与
+ *       {@code chest_arms} 遮罩下，仅经 {@code playAnimationInClientSide} 下发给可见客户端而不进入服务端单轨动画器，以
+ *       免打断正在执行的全身动作；挥臂续接窗口取片段自身时长。护盾与挥臂把当刻记入 {@link #ownClips}，
+ *       {@link #playsReach} 据此及打坐、自动催动跳过通用伸手，故同一游戏刻须先于 {@link #useGu} 调用。</li>
+ *   <li>打坐：服务端每刻调用 {@link #tickMeditation} 检测 {@link #isMeditating} 翻转并广播入座与起身主帧动画；各循环由
+ *       客户端（{@link EpicFightClientIntegration}）直接映射为常态或上半身合成层循环。</li>
  * </ul>
  */
 

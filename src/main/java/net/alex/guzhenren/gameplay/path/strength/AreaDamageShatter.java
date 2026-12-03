@@ -33,24 +33,15 @@ import org.jetbrains.annotations.Nullable;
  * 地形崩裂[Shatter]服务：负责范围伤害[Area Damage]拳击、蓄力一拳[Charged Punch]近战与终点破坏打击[Crash Strike]的前方方
  * 块破坏。
  * <ul>
- *   <li>本击力量点[Strength Points]达到 {@link #SOFT_POINTS} 时方可破块，可破坏方块硬度上限按力量点分三档
- *       （{@link #getMaxHardness}；终点破坏打击叠入两猪之力后直接调 {@link #shatterWith}）；带方块实体、
- *       流体或不可破坏的方块一律跳过。</li>
- *   <li>崩裂半径取对应打击半径的一半：范围伤害取视线同轴锥（{@link #getConeCells}）；蓄力一拳取从脚底平层到头顶上一格的
- *       水平扇形（{@link #getFanCells}，不挖脚下地面）；终点破坏打击取同高度圆柱圆盘（{@link #getDiscCells}，冲撞起点坑
- *       额外向下多挖一层地面）。所有候选格按距起点由近到远排序。</li>
- *   <li>{@link #shatter} 依序遍历候选格并返回实际破坏块数：先查 {@link ModEvents#canGrief}，再查视线遮挡
- *       （{@code isExposed}，近处方块先破后自然让出后续视线）与玩家破坏权限（{@link CrashBreach#mayBreak}），达到块数上
- *       限 {@code cap} 即停。</li>
- *   <li>按玩家空手挖掘规则结算（Alex 定）：移除方块并调用 {@code Block.destroy}，仅在非创造模式且空手可收获
- *       （{@code canHarvestBlock}）时调用 {@code playerDestroy} 产生掉落、经验与统计（需工具的石头、矿石等碎裂但不掉
- *       落）；整击若破除猪灵守护方块则统一激怒一次附近猪灵。</li>
+ *   <li>{@link #shatter} 按力量点取硬度上限；终点破坏打击叠入两猪之力后直接调 {@link #shatterWith}。</li>
+ *   <li>候选格（{@link #getConeCells}、{@link #getFanCells}、{@link #getDiscCells}）均按距起点由近到远排序，破块依此
+ *       逐格推进：先查 {@link ModEvents#canGrief}，再查视线遮挡（{@code isExposed}，近处方块先破后自然让出后续视线）与
+ *       玩家破坏权限（{@link CrashBreach#mayBreak}）。</li>
  *   <li>⚠ 刻意不调每块都会广播粒子与音效的 {@code playerWillDestroy}（最多 256 块同时炸响会严重吵闹）：改为每
- *       {@link #PARTICLE_EVERY} 块发送一组碎屑粒子，整次崩裂仅在最近的首块位置播放一次低沉破坏音（{@link CrashBreach}
- *       沿路破块共用 {@link #showDebris} 与 {@link #playBreak}）。</li>
- *   <li>⚠ 双格高方块（门、高草、高花）在生存模式空手可收获时破任意半格即可正常掉落一份；而在创造模式或不可收获时破上半
- *       格，必须先由 {@link #clearLowerHalf} 以 {@code UPDATE_SUPPRESS_DROPS} 清掉下半格，否则下半格会在形状更新中额外
- *       爆出掉落物。</li>
+ *       {@link #PARTICLE_EVERY} 块发一组碎屑粒子，整次崩裂仅在最近的首块位置播一次破坏音，猪灵守护方块整击统一激怒一次
+ *       附近猪灵；{@link CrashBreach} 沿路破块共用 {@link #showDebris} 与 {@link #playBreak}。</li>
+ *   <li>⚠ 双格高方块在创造模式或不可收获时破上半格，必须先由 {@link #clearLowerHalf} 以 {@code UPDATE_SUPPRESS_DROPS}
+ *       清掉下半格，否则下半格会在形状更新中额外爆出掉落物；可收获时破任意半格即正常掉落一份。</li>
  * </ul>
  */
 

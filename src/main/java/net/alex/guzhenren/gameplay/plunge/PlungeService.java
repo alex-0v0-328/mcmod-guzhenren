@@ -17,27 +17,19 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 坠击服务：在空中按潜行 + Alt，以 {@link #GRAVITY_MULTIPLIER}（8）倍重力垂直急坠，落地造成 3 倍摔落自伤并炸坑。
+ * 坠击服务：起砸、每 tick 维持急坠、落地炸坑并结算摔落自伤。
  * <ul>
- *   <li>{@link #canStart} 校验起手条件（双端共用，所有玩家含创造模式均无冷却可用）：存活、未睡眠、未骑乘、离地（飞行、
- *       下落、飘浮、鞘翅滑翔均可）、不在流体或梯子中、不在宝黄天[Treasure Yellow Heaven]内且未处于坠击中。</li>
- *   <li>{@link #start} 记录起跳最高点（{@code getY() + fallDistance}，使半途起砸也计入前段坠落）、
- *       关闭二段飞行[Second-Stage Flight]与普通飞行、收起鞘翅、清除飘浮与缓降、将水平与向上速度清零，并通过
- *       {@link TransientModifiers#setGravityFactor} 挂载同步的 8 倍重力修饰符，使双端同速下坠。</li>
- *   <li>{@link #tick} 每个服务端 tick 维持锁飞行/鞘翅、清飘浮/缓降并封顶下落速度（不可主动取消）；若中途死亡、骑乘、入
- *       水/岩浆、抓梯、进入宝黄天、切换维度或传送（{@code !canContinue}），调用 {@link #stop} 提前结束，不炸坑且不加倍
- *       摔伤。</li>
- *   <li>⚠ 服务端每 tick 先模拟一步移动再拉回客户端上报坐标：当服务端模拟步比客户端早一 tick 触地并把服务端垂直速度清零
- *       后，若客户端最后一 tick 位移超过 10 格会被原版「移动过快」检查拉回，因此双端统一将每 tick 下落速度封顶为
- *       {@link #MAX_FALL_SPEED}（8 格/tick，约 160 格/秒）。</li>
- *   <li>⚠ 落地判定必须同时满足 {@code onGround() && fallDistance == 0.0F}：因为仅客户端移动数据包会触发原版落地重置
- *       {@code fallDistance}，等客户端确认落地再调 {@code land} 可确保炸坑位置与客户端落点一致（坠击期间原版摔落事件由
- *       {@link PlungeEvents} 取消）。</li>
- *   <li>{@code land} 依次发布 {@link PlungeLandedEvent}（脚下地面尚未炸毁）、调用 {@link ImpactCrater#blast} 炸坑，最后
- *       按玩家安全摔落距离与摔落伤害倍率结算 {@link PlungeImpact#getDamage} 普通摔落伤害（吃摔落缓冲、保护与抗性提升，
- *       干草块、黏液块与床不减免；可飞行玩家同样受伤，脚下炸出坑后继续跌入坑底按普通摔落计）。</li>
- *   <li>{@link #tickLocal} 在本机每 tick 锁死飞行与鞘翅并在触地瞬间刹停速度（防止被黏液块弹起）；坠击顶点附件同步给所有
- *       追踪客户端以驱动下坠动作（不落盘，重登或死亡自动清除）。</li>
+ *   <li>{@link #canStart} 双端共用；{@link #start} 经 {@link TransientModifiers#setGravityFactor} 挂同步的重力修饰符，
+ *       双端同速下坠。</li>
+ *   <li>⚠ 服务端每 tick 先模拟一步移动再拉回客户端上报坐标：模拟步比客户端早一 tick 触地并清零垂直速度后，客户端
+ *       最后一 tick 位移超过 10 格会被原版「移动过快」检查拉回，故双端都把每 tick 下落速度封顶为
+ *       {@link #MAX_FALL_SPEED}。</li>
+ *   <li>⚠ 落地须 {@code onGround() && fallDistance == 0.0F}：原版只在客户端移动包里重置 {@code fallDistance}，等客户端
+ *       确认落地再 {@code land}，炸坑位置才与客户端落点一致（坠击期间原版摔落事件由 {@link PlungeEvents} 取消）。</li>
+ *   <li>{@code land} 依次发 {@link PlungeLandedEvent}（脚下地面尚未炸毁）、{@link ImpactCrater#blast} 炸坑，最后按
+ *       {@link PlungeImpact#getDamage} 结算普通摔落伤害。</li>
+ *   <li>{@link #tick}（服务端）与 {@link #tickLocal}（本机）每 tick 都锁飞行与鞘翅，本机另在触地瞬间刹停速度（防被
+ *       黏液块弹起）；坠击顶点附件同步给所有追踪客户端驱动下坠动作，不落盘，重登或死亡即清。</li>
  * </ul>
  */
 

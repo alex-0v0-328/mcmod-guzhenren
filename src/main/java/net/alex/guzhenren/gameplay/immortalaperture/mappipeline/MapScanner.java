@@ -18,24 +18,13 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 把一个已加载区块扫成 {@link MapTile}：只读区块自身的方块，邻区块只读已加载的高度图，区块加载事件里拿到的区块也能扫。
  * <ul>
- *   <li>{@link #tile}：不在疆域里（已割弃或原正方形外）的给整片 {@link MapTerrain#VOID}，不扫。</li>
- *   <li>段：每列从 {@code WORLD_SURFACE} 高度图的最高方块往下，连着的同组方块记一段，空气不记。组按白名单
- *       {@link MapTerrain#of}（按方块状态每片归类一次）分：天然地面各类（草、土、石、沙、雪、耕地、荡魂山石等）同组，
- *       连成一段按段顶上色（崖面分层交给调色板）；树冠、木、栅栏、建筑、水、岩浆各自成组，与地面断开。水与岩浆看流体判
- *       （含水方块按水，树叶、栅栏除外）。</li>
- *   <li>不画的：{@link LandRules#isPassable} 的小件（花、作物、草丛、火把、地毯、胆石等）压平不成段，所以花画作草、
- *       作物画作耕地；紧贴段顶的白名单雪层把这段顶面改成雪色。不在白名单里的实心方块（南瓜、蜂巢、箱子等）上面没段时
- *       跳过、往下找；夹在段里的接着那段，不另上色。</li>
- *   <li>扫描深度：每列取它与前后左右四列里最低的地表（{@code MOTION_BLOCKING_NO_LEAVES} 高度图，不算树叶；邻区块没加载
- *       或整列空气的不算）再往下 {@value #DEPTH_BELOW} 格为扫描底，扫到底以下第一块实心的地面、木或建筑方块就停，这段记
- *       {@link MapTile#OPEN}（往下当实心）；底以下先碰到不在白名单的实心方块也停，记一段往下实心的 {@link MapTerrain#OTHER}，
- *       免得露洞或整列扫到世界底。崖面只朝四邻露出，所以悬空物下的空隙、崖壁上的洞口都如实记下；流体、树叶不停，一直
- *       扫到下面的地面；扫到最低建造高度的段是实底。</li>
- *   <li>{@code ground} 从上往下跳过 {@link LandRules#isPassable}（开垦、圈地找地面同用这一条），先碰到流体（含含水方块）
- *       就记这一格并置 {@link MapTile#FLAG_FLUID}；整列都可穿过的记最低建造高度减 1。</li>
- *   <li>方块实体按 {@code ChunkAccess#getBlockEntitiesPos}（含待创建的）标 {@link MapTile#FLAG_BLOCK_ENTITY}，只认
- *       该列 {@code ground} 下 {@value #BLOCK_ENTITY_BELOW} 格到上 {@value #BLOCK_ENTITY_ABOVE} 格（两端含）之内的：
- *       ⚠ 即 {@link LandRules} 的整地上下格数，地下矿井里的箱子不算，客户端选址预判才与服务端对得上。</li>
+ *   <li>段：水与岩浆看流体判（含水方块按水，树叶、栅栏除外）。</li>
+ *   <li>扫描底 = 该列与四邻最低地表下 {@value #DEPTH_BELOW} 格（邻区块没加载或整列空气的不算）；底以下碰到实心的地面、
+ *       木、建筑或白名单外方块即记往下实心（{@link MapTile#OPEN}，白名单外的另记 {@link MapTerrain#OTHER}）并停，流体、
+ *       树叶不停；扫到最低建造高度的段是实底，整列都可穿过的 {@code ground} 记最低建造高度减 1。</li>
+ *   <li>⚠ 方块实体（{@code ChunkAccess#getBlockEntitiesPos}，含待创建的）只认该列 {@code ground} 下
+ *       {@value #BLOCK_ENTITY_BELOW} 格到上 {@value #BLOCK_ENTITY_ABOVE} 格（两端含）之内的，即 {@link LandRules} 的
+ *       整地上下格数：地下矿井里的箱子不算，客户端选址预判才与服务端对得上。</li>
  *   <li>⚠ 每列读到扫描底为止：寻常地形每列十来次取方块（直接读区块段，方块归类每片缓存）；崖顶要读到崖底，悬空物
  *       下要读穿空隙，单片最坏 256 × 世界高度次。调用方必须按片限预算（{@link LandMap} 每刻
  *       {@value LandMap#SCAN_BUDGET} 片）；单列段数到 {@value MapTile#MAX_RUNS} 即把最后一段记成往下实心并停。</li>

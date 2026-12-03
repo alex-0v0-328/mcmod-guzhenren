@@ -35,23 +35,21 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 从世界种子在后台重新生成区块初始裸地形的生成器（供山如故[Mountain As Before Gu]与江如故[River As Before Gu]使用）。
  * <ul>
- *   <li>在绝不挂载到真实维度的临时 {@link ProtoChunk} 上运行维度自身的区块生成器（依次执行
- *       {@link ChunkPyramid#GENERATION_PYRAMID} 的 {@code BIOMES}、{@code NOISE}、{@code SURFACE}、{@code CARVERS} 与
- *       {@code FEATURES}），完整复现模组地形（Gu World、Tectonic、Terralith）；因初始状态跳过结构起点生成，不会放置任何
- *       结构建筑，也不会受村庄等结构的地形平整影响。</li>
- *   <li>地物装饰步（{@code FEATURES}）仅用于保留悬崖花岗岩/方解石岩层等岩石上色：{@link #keep} 仅允许同属
- *       {@link ModBlockTags#AS_BEFORE_TERRAIN} 的地形方块互换（将装饰步生成的树木、植物、湖泊、巨石与冰雪退回雕刻后的裸
- *       地形），并将属于 {@link ModBlockTags#AS_BEFORE_STRIPPED} 的矿石与原矿脉替换为所在高度的普通石头、深板岩或下界
- *       岩。</li>
- *   <li>因地物装饰会向相邻 1 区块写入、地形生成需读取外围群系，生成半径 {@code r} 的目标方阵需外扩铺设 {@code r + 3} 的
- *       临时区块（例如 5×5 目标方阵需铺设 11×11 临时区块）；{@code layOut} 在主线程捕获上下文后交由
- *       {@code Util.backgroundExecutor()} 异步执行（地形四步并行，地物装饰逐块串行）。</li>
- *   <li>私有 {@code ScratchHolder} 对任意请求状态直接返回内存中的临时区块而不触发区块调度；生成的裸区块仅含方块状态，不
- *       含光照、实体、计划刻或方块实体。</li>
- *   <li>⚠ 底层世界生成管线（{@code GenerationChunkHolder}、{@code ChunkStep}、{@code WorldGenContext}）仅封装在本类
- *       内；生成结果反映当前种子与当前世界生成器配置，若存档中途更换过地形模组则会还原出新生成器的地形。</li>
- *   <li>⚠ {@code layOut} 为 {@code WorldGenContext} 的主线程邮箱传入 {@code null}，因直至 {@code FEATURES} 的步骤均不
- *       向该邮箱投递任务。</li>
+ *   <li>在绝不挂载到真实维度的临时 {@link ProtoChunk} 上跑维度自身的区块生成器（{@link ChunkPyramid#GENERATION_PYRAMID}
+ *       的 {@code BIOMES}、{@code NOISE}、{@code SURFACE}、{@code CARVERS} 与 {@code FEATURES}），完整复现模组地形；
+ *       初始状态跳过结构起点生成，故不放结构，也不受村庄等结构的地形平整影响。</li>
+ *   <li>{@code FEATURES} 只为保留岩层上色：{@link #keep} 仅许同属 {@link ModBlockTags#AS_BEFORE_TERRAIN} 的地形方块
+ *       互换，其余装饰退回雕刻后的裸地形，{@link ModBlockTags#AS_BEFORE_STRIPPED} 的矿石换成所在高度的石头、深板岩
+ *       或下界岩。</li>
+ *   <li>地物装饰会向相邻 1 区块写入、地形生成要读外围群系，故半径 {@code r} 的目标方阵外扩铺 {@code r + 3} 的临时区块；
+ *       {@code layOut} 在主线程捕获上下文后交 {@code Util.backgroundExecutor()} 异步跑（地形四步并行，地物装饰逐块
+ *       串行）。</li>
+ *   <li>私有 {@code ScratchHolder} 对任意请求状态直接返回内存中的临时区块，不触发区块调度；产出的裸区块只有方块状态，
+ *       没有光照、实体、计划刻或方块实体。</li>
+ *   <li>⚠ 底层世界生成管线（{@code GenerationChunkHolder}、{@code ChunkStep}、{@code WorldGenContext}）只封装在本类内；
+ *       结果反映当前种子与当前世界生成器配置，存档中途换过地形模组就还原出新生成器的地形。</li>
+ *   <li>⚠ {@code layOut} 给 {@code WorldGenContext} 的主线程邮箱传 {@code null}：直到 {@code FEATURES} 的步骤都不往该
+ *       邮箱投任务。</li>
  * </ul>
  */
 

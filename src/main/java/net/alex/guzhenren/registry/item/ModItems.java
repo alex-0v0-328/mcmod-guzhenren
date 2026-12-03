@@ -102,33 +102,18 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 本模组全部物品的 {@code DeferredRegister} 注册表，也是全仓所有蛊虫数值（炼化、催动消耗、饱食上限与冷却）的唯一真值来
- * 源。
+ * 本模组全部物品的 {@code DeferredRegister} 注册表，也是全仓蛊虫数值（炼化、催动消耗、饱食上限与冷却）的唯一真值来源。
  * <ul>
- *   <li>数值真值规则：各物品注册链的 {@link GuProperties} 或阶梯族辅助方法即为唯一权威数值（其他处副本若不一致以此为
- *       准，故本类有意超过 300 行）；真元消耗仅随转数 r 缩放，炼化固定为 {@value #REFINE_ESSENCE} × 8^(r-1)，连发月刃
- *       催动为 {@value #HIGH_USE_ESSENCE} × 8^(r-1)，其余付真元蛊为 {@value #MID_USE_ESSENCE} × 8^(r-1)。
- *       </li>
- *   <li>饱食规则（Alex 定）：当天次数分高、中、低三档，五转同数。催动类蛊按天数计（{@link #createDayBarProperties}）：存
- *       粮 r(r+3)/2 天（2/5/9/14/20），高档（月刃，随真元档）当天 {@value #HIGH_USES_PER_DAY} 次、透支
- *       {@value #HIGH_OVERDRAFT}，中档当天 {@value #MID_USES_PER_DAY} 次、透支 {@value #MID_OVERDRAFT}，低档（僵尸族，
- *       真元同中档）当天 {@value #LOW_USES_PER_DAY} 次、透支 {@value #LOW_OVERDRAFT}；
- *       {@link #createChannelProperties} 用于道痕蚀刻类蛊[Channeled Gu]，每轮耗力道 {@value #STRENGTH_ROUND_ESSENCE} ×
- *       10^(r-1) 或炼体 {@value #TEMPERING_ROUND_ESSENCE} × 10^(r-1)，满条够半轮、为 2r + 2 点（4/6/8/10/12），闲置不掉；
- *       如故蛊走每日次数条、不吃食，次数同低档：每天 {@value #LOW_USES_PER_DAY} 次、透支 {@value #LOW_OVERDRAFT} 次，每次透支让之后
- *       {@value #AS_BEFORE_PENALTY_DAYS} 天各少 1 次；月刃蛊的 {@value #MOON_BLADE_COOLDOWN_TICKS} 刻间隔为自身连发节奏
- *       而非冷却遮罩。</li>
- *   <li>注册链与命名：每件物品通过 {@link ItemRegistrar} 链依次绑定工厂、简体中文名称、模型、标签与可选创造栏（注册顺序
- *       即创造栏展示顺序）；{@link #findGuWith} 用于由流派效果反查可产生对应肉身状态的蛊。</li>
+ *   <li>数值写在各物品注册链的 {@link GuProperties} 或阶梯族辅助方法里，他处副本不一致时以此为准（故本类有意超过 300
+ *       行）；月刃蛊的 {@value #MOON_BLADE_COOLDOWN_TICKS} 刻间隔为自身连发节奏而非冷却遮罩。</li>
+ *   <li>每件物品经 {@link ItemRegistrar} 链依次绑定工厂、简体中文名称、模型、标签与可选创造栏，注册顺序即创造栏展示顺
+ *       序。</li>
  *   <li>⚠ 蛊虫区段必须严格按 {@link GuPath} 顺序组织（一道一区、道内按分支或蛊族划分），蛊材、书册与图标收尾；物品 ID
  *       须与 Java 常量名及贴图文件名一致，蛊虫默认带转数后缀（{@code _1} 至 {@code _5}，唯寿蛊[Lifespan Gu]、希望蛊
  *       [Hope Gu]、舍利蛊[Relics Gu]不带后缀），蛊材用裸 ID 以跨转通用。</li>
- *   <li>特殊物品映射：{@link #SPIRIT_SPRING} 为元泉[Spirit Spring]的 {@code BlockItem}（与方块共用翻译键并平铺流体静止
- *       贴图）；{@link #INTIMATE_GRASS_SEEDS} 与 {@link #BLUE_DEGREE_GRASS_SEEDS} 为 {@link ItemNameBlockItem}（名字归
- *       物品，作物方块另有独立键），共用布包贴图（{@link ItemModel#CLOTH_BAG}）；
- *       {@link #BLACK_SOIL_FARMLAND} 仅进创造栏，生存通过腐泥冻土（{@link RottenFrozenMudItem}）右键转化；
- *       {@link #PURE_WATER_BUCKET} 负责纯水桶交互，{@link #ADVANCEMENT_ICON}（{@link AdvancementIconItem}）为仅供修为进
- *       度展示数字的虚拟物品。</li>
+ *   <li>{@link #SPIRIT_SPRING} 为元泉[Spirit Spring]的 {@code BlockItem}，与方块共用翻译键并平铺流体静止贴图；
+ *       {@link #INTIMATE_GRASS_SEEDS} 与 {@link #BLUE_DEGREE_GRASS_SEEDS} 为 {@link ItemNameBlockItem}，名字归物品，作
+ *       物方块另有独立键。</li>
  * </ul>
  */
 

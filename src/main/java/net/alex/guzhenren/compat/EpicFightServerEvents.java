@@ -29,23 +29,14 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 /**
  * Epic Fight 联动的服务端事件监听入口。
  * <ul>
- *   <li>服务端启动时调用 {@link EpicFightRuleSeed#seed} 初始化技能保留规则。</li>
- *   <li>{@link #onCharge} 在服务端主动丢弃蓄力蛊[Store Strength Gu]原地蓄力（非可移动蓄力）时播放收臂取消动画；
- *       {@link #onPlayerTick} 每刻驱动 {@link EpicFightIntegration#tickMeditation}，随温养[Nourish]、开窍[Awakening]仪
- *       式与真元灌注的起止广播入座和起身动画。</li>
- *   <li>{@link #onSecondStageCrash} 在服务端处理二段飞行[Second-Stage Flight]撞墙事件时向所有可见客户端广播反弹动画（忽
- *       略客户端侧触发的同名事件）；{@link #onShieldRaised}、{@link #onProjectileThrown} 与 {@link #onGuUsed} 分别触发
- *       护盾架起、投射物挥臂与凡蛊通用伸手催动动画。</li>
- *   <li>{@link #onPlungeLanded} 在重度坠击落地时向追踪该区块的客户端发送 {@link SPCreateTerrainFracture} 渲染环形地裂纹
- *       （仅发包渲染并保留碎屑粒子、关闭地裂音效且不调用会造成额外冲击波伤害的 {@code circleSlamFracture}，必须在弹坑挖
- *       掘前发送以免落点地面方块被挖空），随后播放落地蹲姿动画（{@link EpicFightIntegration#landPlunge}）。</li>
+ *   <li>{@link #onSecondStageCrash} 只认服务端玩家，忽略客户端侧触发的二段飞行[Second-Stage Flight]撞墙事件。</li>
+ *   <li>{@link #onPlungeLanded} 向追踪该区块的客户端只发 {@link SPCreateTerrainFracture} 渲染环形地裂纹，不调用会造成额
+ *       外冲击波伤害的 {@code circleSlamFracture}；必须在弹坑挖掘前发送，以免落点地面方块被挖空。</li>
  *   <li>{@link #onStrikeDamage} 在最高优先级把 Epic Fight 出招伤害标为出拳（{@link ComboRound#markPunch}），供
- *       {@link BeastPhantomEvents} 的暴击与过载门槛识别：玩家出招的伤害来源由 {@code PlayerPatch#getDamageSource} 经
- *       {@code EpicFightDamageSources#playerAttack} 构建，类型是原版 {@code minecraft:player_attack}，与二段飞行冲撞同
- *       类型，只能靠 {@link EpicFightDamageSource} 上挂着的出招动画区分。</li>
- *   <li>{@link #onLivingDrops} 过滤非玩家生物死亡掉落中的 Epic Fight 技能书（箱子战利品已由全局战利品修改器
- *       {@code guzhenren:no_skill_books} 过滤，但生物掉落由 Epic Fight 自身的全局修改器按哈希顺序注入，需在掉落事件中兜
- *       底清除）。</li>
+ *       {@link BeastPhantomEvents} 的暴击与过载门槛识别：出招伤害类型是原版 {@code minecraft:player_attack}，与二段飞行
+ *       冲撞同类型，只能靠 {@link EpicFightDamageSource} 上挂着的出招动画区分。</li>
+ *   <li>{@link #onLivingDrops} 兜底清除非玩家生物掉落中的 Epic Fight 技能书：箱子战利品已由全局战利品修改器
+ *       {@code guzhenren:no_skill_books} 过滤，但生物掉落由 Epic Fight 自身的全局修改器按哈希顺序注入。</li>
  * </ul>
  */
 

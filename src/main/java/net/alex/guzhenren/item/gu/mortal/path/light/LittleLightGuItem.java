@@ -16,23 +16,15 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 小光蛊[Little Light Gu]物品：一转持续照顾型蛊[Tended Gu]，催动作为手持强光开关而非单次法术效果。
  * <ul>
- *   <li>握在手中时常驻提供基础光照，已炼化后催动记 1 次饱食[Hunger]（天数条当天次数）点亮 2 分钟强光；野生状态下不支
- *       持点亮开关，仅发出 10 级基础光。</li>
- *   <li>动态光源由 {@code assets/guzhenren/dynamiclights/item/} 下的两份 LambDynamicLights 配置声明（任意小光蛊物品栈亮
- *       度 10，携带 {@link ModDataComponents#LITTLE_LIGHT_BRIGHT} 组件时亮度 15，取匹配项的最大值；未安装该模组时不产生
- *       动态光源）；点亮组件同步至客户端且仅在开启期间存在，熄灭时直接移除组件而非写入 {@code false}，以便匹配器区分开
- *       关状态并保证熄灭后的物品栈与新物品栈完全一致。</li>
- *   <li>⚠ 开关点亮不消耗真元（覆写 {@link #performOwnUse} 接管催动且 {@link #useThreshold} 恒返回 {@code 0L}）：每次点
- *       亮记 1 次催动，记前后照常从背包自动进食，随后无论是否继续手持均持续点亮 {@link #BRIGHT_TICKS} 服务端游戏时间
- *       （按世界时钟结算，不受玩家自身时间流速缩放影响）；亮起期间再次催动则提前熄灭，不退还已记次数；作为杀招
- *       [Killing Move]辅蛊启动时同样记 1 次。</li>
- *   <li>⚠ 截止时刻 {@link ModDataComponents#LITTLE_LIGHT_BRIGHT_UNTIL} 仅在开关切换时写入一次，绝不在每 tick 递减写回
- *       （每次修改组件都会触发该背包槽位全量网络同步）；由于仅随身背包物品栈会执行 {@link #inventoryTick}，放入箱子或丢
- *       在地上的已点亮小光蛊在超时后一旦被玩家重新拾回身上即刻熄灭。</li>
- *   <li>⚠ 天数与透支都用尽时点亮即强行催动[Forced Use]，不警告（Alex 定）：强行点亮整轮，待熄灭时（无论自然到期或主
- *       动关灯）蛊虫力竭死亡；{@link ModDataComponents#LITTLE_LIGHT_FORCED} 标记该轮强行点亮，与点亮组件同写同删；主
- *       动熄灭不设任何门槛；本命小光蛊在饱食不足时直接拒绝点亮，强行点亮中的小光蛊本命槽拒收（{@link #canBeVital}，Alex 定）；创造模式下不致死；非强行的一轮在灯灭时为伤势计 1 次。
- *       </li>
+ *   <li>动态光源由 {@code assets/guzhenren/dynamiclights/item/} 下两份 LambDynamicLights 配置声明；点亮组件
+ *       {@link ModDataComponents#LITTLE_LIGHT_BRIGHT} 同步至客户端且仅在开启期间存在，熄灭时直接移除而非写入
+ *       {@code false}，以便匹配器区分开关状态并保证熄灭后的物品栈与新物品栈完全一致。</li>
+ *   <li>⚠ 开关点亮不消耗真元：覆写 {@link #performOwnUse} 接管催动，{@link #useThreshold} 恒返回 {@code 0L}。</li>
+ *   <li>⚠ 截止时刻 {@link ModDataComponents#LITTLE_LIGHT_BRIGHT_UNTIL} 按世界时钟、仅在开关切换时写入一次，绝不每 tick
+ *       递减写回（每次修改组件都会触发该背包槽位全量网络同步）；仅随身物品栈执行 {@link #inventoryTick}，故箱中或地
+ *       上的已点亮小光蛊超时后要等拾回身上才熄灭。</li>
+ *   <li>{@link ModDataComponents#LITTLE_LIGHT_FORCED} 标记强行催动[Forced Use]点亮的一轮，与点亮组件同写同删，灯灭时
+ *       据此力竭；{@link #canBeVital} 据此令本命槽拒收。</li>
  * </ul>
  */
 

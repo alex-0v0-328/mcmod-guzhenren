@@ -18,35 +18,23 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 持续照顾型蛊[Tended Gu]的饱食[Hunger]密封接口：由 {@link GuProperties#getHunger} 持有蛊虫规格的唯一实现；没有哪种
- * 实现会饿死蛊虫（Alex 定），付不起只会强行催动[Forced Use]或拒绝灌注。
+ * 实现会饿死蛊虫，付不起只会强行催动[Forced Use]或拒绝灌注[Channel]。
  * <ul>
- *   <li>包含四种实现：{@link DayBar} 按天数计饱食（当天次数用满才开下一天，不用不扣，天数归零后可透支，全部状态存
- *       {@link GuRation}）；{@link HungerBar} 仅用于道痕蚀刻类，满条够半轮，按轮内进度逐点扣、闲置不掉（点数存
- *       {@link RefinedGuState#hunger()}）；{@link DailyBar} 用于如故蛊[As Before Gu]，不吃食、每天刷新次数，透支罚之后
- *       几天的次数（状态存 {@link GuDailyUses}）；{@link NoClock} 表示没有饱食条（如元老蛊[Primeval Elder Gu]、天元宝莲
- *       [Heavenly Essence Treasure Lotus Gu]、更蛊[Watch Gu]、石窍蛊[Stone Aperture Gu]与随意蛊、恶念蛊等一次性用完
- *       的蛊）。</li>
- *   <li>接口默认实现即 {@link NoClock}：不吃、不封顶、催动不缺不扣、无条；其余各条只覆写用得到的部分
- *       （{@link HungerBar} 催动也不扣）。</li>
- *   <li>⚠ {@link #feed} 是唯一的自动进食入口：扫描玩家背包全部槽位（含副手）补充饱食条，仅在条有空缺时触发；1 份食物
- *       补 1 点（天数条即 1 天），只吃补足缺口的份数，桶、瓶等容器归还；食物只补饱食、不治伤势（伤势归
- *       {@link GuHealth}），具体调用时机由 {@code TendedGuItem} 决定；{@link DailyBar} 借这一入口在催动前结算日
- *       切。</li>
- *   <li>蛊粮直供：背包吃完仍有空缺、且人在自己当主人的福地里时（{@code BlissfulLands#storageHere}；只在福地里、先背
- *       包，Alex 定），{@link Eater#feedFrom} 再从那块福地的库藏一次取一组，照背包规则吃，剩下的放回库藏；
- *       {@link #carriesFood} 在服务端同样算上库藏。</li>
- *   <li>⚠ {@link DayBar} 与 {@link DailyBar} 的「今天」取主世界 {@code dayTime} 日序号（同 {@code BodyService} 日钟，不
- *       随自身时间加速）；日切心跳（{@link #tickDay}）清掉过期的当天次数与过了罚期的透支，所以随身与空窍里的蛊的提示行
- *       与物品条可直接读存值（箱子里的蛊显示旧值，催动前 {@link #feed} 会先结算）。天数条透支上限不超过当天次数
- *       （{@code GuProperties.validate} 把关），1 份食物即可还清透支。</li>
- *   <li>物品条与杀招提示按 {@link #getLeft} / {@link #getCapacity} 画：天数条为「今日剩余 + 天数 × 当天次数」对「天数
- *       上限 × 当天次数」（Alex 定，首次催动只掉 1 次），每日次数条为当天剩余对每天次数，透支时为空条。</li>
- *   <li>灌注[Channel]类蛊按轮内进度逐点扣减饱食而非直接消耗真元，每轮对应 {@code perRound} 点饱食；
- *       {@link #getEssenceCoveredByHunger} 将剩余饱食点数按轮折算回真元上限，作为单步灌注的封顶值，条空即停。</li>
- *   <li>{@link #isShortOfUse} 判断本次催动（含增幅倍数）是否付不起，作为强行催动的判据；{@link #spendUse} 负责实际扣量
- *       并返回是否属于强行扣减（后援蛊同样记 1 次）；付不起即强行，不弹确认（Alex 定）；天数条与每日次数条的扣量顺序只
- *       写在纯方法 {@code coverable} / {@code spent} 里，两者都只读写组件一次。</li>
- *   <li>透支提示只在刚开始透支与透支用满两次发出（{@link #warning}）。</li>
+ *   <li>四种实现及存值：{@link DayBar} 天数条（{@link GuRation}）、{@link HungerBar} 道痕蚀刻类饱食条
+ *       （{@link RefinedGuState#hunger()}）、{@link DailyBar} 每日次数条（{@link GuDailyUses}）、{@link NoClock} 无条；
+ *       接口默认方法即 {@link NoClock} 的行为，其余各条只覆写用得到的部分。</li>
+ *   <li>⚠ {@link #feed} 是唯一的自动进食入口，调用时机由 {@code TendedGuItem} 决定，不治伤势（归 {@link GuHealth}）；
+ *       {@link DailyBar} 借它在催动前结算日切。</li>
+ *   <li>背包吃完仍有空缺、且人在自己当主人的福地里时，{@link Eater#feedFrom} 再从该福地库藏
+ *       （{@code BlissfulLands#storageHere}）取食；{@link #carriesFood} 只在服务端算上库藏。</li>
+ *   <li>⚠ {@link DayBar} 与 {@link DailyBar} 的「今天」取主世界 {@code dayTime} 日序号（同 {@code BodyService} 日钟）；
+ *       日切心跳 {@link #tickDay} 清掉过期的当天次数与过了罚期的透支，故随身与空窍里的蛊的提示行与物品条直读存值（箱子
+ *       里的蛊显示旧值，催动前 {@link #feed} 先结算）；天数条透支上限不超过当天次数（{@code GuProperties.validate}
+ *       把关），故 1 份食物即可还清透支。</li>
+ *   <li>物品条与杀招提示按 {@link #getLeft} / {@link #getCapacity} 画；{@link #getEssenceCoveredByHunger} 把剩余饱食
+ *       按轮折回真元，作单步灌注的封顶值。</li>
+ *   <li>{@link #isShortOfUse}（含增幅倍数）是强行催动的判据，{@link #spendUse} 扣量并返回是否强行；天数条与每日次数条
+ *       的扣量顺序只写在纯方法 {@code coverable} / {@code spent} 里，两者都只读写组件一次。</li>
  *   <li>本文件有意超过 300 行：密封接口与其四个 {@code record} 实现共用背包扫描与取食逻辑，并排维护可读性最佳。</li>
  * </ul>
  */

@@ -28,28 +28,24 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>除 {@link AperturePressureService} 直接写压力外，其余变更均经 {@code store} 落盘并发布
  *       {@link ApertureChangedEvent}（触发最大生命值修饰符刷新）。</li>
- *   <li>{@link #getStatus(Player, int)} 是推导 {@link ApertureStatus} 的唯一入口：死灵体质
- *       （{@code BodyService.isUndead}，含僵尸与临时僵尸化）或已石化的空窍返回 {@code DEAD}，其余返回
- *       {@code NORMAL}。</li>
+ *   <li>{@link #getStatus(Player, int)} 是推导 {@link ApertureStatus} 的唯一入口。</li>
  *   <li>⚠ 第一空窍的满值基础真元（{@code Aperture.MAX_BASE}，即十绝天资）与身怀十绝体[Ten Extreme Physiques]双向绑定：
  *       {@link #set} 拒绝为非十绝体写入满基础真元，{@code enforce} 则将十绝体玩家的第一空窍强制对齐为满值、非十绝体压至
  *       {@code MAX_BASE - 1} 并清空压力。</li>
- *   <li>{@link #setTalent} 将第一空窍设为十绝天资时，若尚无十绝体则由 {@code BodyService} 随机赋予一种；设为更低档时先
- *       摘除十绝体再重掷基础真元，防止重掷结果被 {@code enforce} 强制拉回满值。</li>
- *   <li>⚠ 肉身十绝体变更时，{@link ApertureEvents} 调 {@link #onExtremePhysiqueChanged} 对齐第一空窍基础真元（有体质设
- *       为满值，无则降为满值减一并清空压力），并经 {@code reconcileTalentPaths} 更新 {@link #TALENT_SOURCE} 的永久
- *       {@code EXTREME_PHYSIQUE} 空窍流派效果（将 1200 条道痕[Path Marks]均分至该体质各天赋流派，登录缺失或体质不符时由
- *       {@link #syncTalentEffect} 补齐；此为现有两处跨领域授予之一，满三处时抽出协调器）。</li>
+ *   <li>{@link #setTalent} 将第一空窍设为十绝天资时，若尚无十绝体则经 {@code BodyService} 赋予；设为更低档时先摘除
+ *       十绝体再重掷基础真元，防止重掷结果被 {@code enforce} 强制拉回满值。</li>
+ *   <li>⚠ 肉身十绝体变更时，{@link ApertureEvents} 调 {@link #onExtremePhysiqueChanged} 对齐第一空窍基础真元，并经
+ *       {@code reconcileTalentPaths} 更新 {@link #TALENT_SOURCE} 的永久 {@code EXTREME_PHYSIQUE} 空窍流派效果（登录缺失
+ *       或体质不符时由 {@link #syncTalentEffect} 补齐；此为现有两处跨领域授予之一）。</li>
  *   <li>⚠ {@link #awaken} 不校验玩家是否已开窍（由调用方把关，仅在空窍槽已满时忽略）：{@code baseEssence <= 0}（
  *       希望蛊[Hope Gu]未预掷）时重掷资质以免开出零基础空窍；开出十绝天资时按 {@code tenExtreme} 赋予十绝体（
  *       {@code NONE} 则随机掷取）。</li>
- *   <li>{@link #openSecond} 是开启或覆盖第二空窍的唯一入口（固定甲等八成、本转初阶、满真元池）：未开第一空窍时也可单独
- *       开启并暂居下标 {@code 0}；后续希望蛊开启第一空窍时会插入到下标 {@code 0}，发布
- *       {@link FirstApertureInsertedEvent} 并后移温养目标下标。更高转第二空窍蛊[Second Aperture Gu]覆盖已有第二空窍时重
- *       置为初阶，保留已绑定的主修与兼修流派（存储中的本命蛊保持原位）。</li>
- *   <li>⚠ {@link #relocate} 是按玩家所在维度结算区域气息[Regional Aura]的唯一入口（登录、重生、换维度时调）：五域内
- *       逐窍 {@link Aperture#moveTo} 到该域，五域之外按各窍自己的气息域结算（不受压制）；主空窍修为因此变化时在动作栏
- *       提示。新开与被覆盖的空窍经 {@code Aperture.bornIn} 盖上所在域（五域之外记中州）。</li>
+ *   <li>{@link #openSecond} 是开启或覆盖第二空窍的唯一入口：未开第一空窍时第二空窍暂居下标 {@code 0}，之后希望蛊开启
+ *       第一空窍会插入下标 {@code 0}、发布 {@link FirstApertureInsertedEvent} 并后移温养目标下标；覆盖时存储中的本命蛊
+ *       保持原位。</li>
+ *   <li>⚠ {@link #relocate} 是按玩家所在维度结算区域气息[Regional Aura]的唯一入口：五域内逐窍 {@link Aperture#moveTo}
+ *       到该域，五域之外按各窍自己的气息域结算；新开与被覆盖的空窍经 {@code Aperture.bornIn} 盖上所在域。</li>
+ *   <li>超 300 行：唯一写入入口，含主空窍与按下标成对的读写重载。</li>
  * </ul>
  */
 

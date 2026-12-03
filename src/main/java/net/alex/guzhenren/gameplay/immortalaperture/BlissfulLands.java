@@ -51,27 +51,18 @@ import org.jetbrains.annotations.Nullable;
  * 福地[Blissful Land]的调度入口：认主与失主时机、地灵补生成、福地时钟与托管轮、割弃区块清空、虚空拉回、免震荡判定。
  * <ul>
  *   <li>⚠ 福地维度不存在（没装 Gu World）时 {@link BlissfulLandLookup#level} 为空，以下全部不做；秘境未解出时
- *       {@link BlissfulLandLookup#siteOf} 为空，认主与地灵补生都不做。{@link #checkBorders} 在开服时核对每块福地维度的
- *       世界边界是否正好 {@code half × 32} 格（两仓各写一份边长），不一致只记错误日志。</li>
- *   <li>认主：{@link #tickPlayer} 挂在 {@code Heartbeat}（每秒），玩家在福地维度、福地无主且秘境山心已解出时判定。</li>
- *   <li>失主：{@link #onDeath} 在任何维度死亡时（「死亡不掉落」开着就不算），{@link #onReset} 在角色重置时（非保留死亡
- *       的克隆也会走重置，重复失主无副作用）。易主后 {@link #onOwnerChanged} 替各功能收尾：认主重挂田与牧场的强加载，
- *       失主撤强加载（托管只在有主时跑，没有开关可关）。</li>
- *   <li>{@link #tickServer} 每刻：清 1 个割弃区块；每 {@value #SPIRIT_CHECK_TICKS} 刻：行宫区块与其实体都已加载时，地灵
- *       不在就先认领附近现有的、没有才补生成（多余的移除）；推进福地时钟（见下条）；每秒推进一步标准田规划队列
- *       （{@link FieldPlans}），给开着面板的主人补满一块田的空格（{@link FarmWork#topUp}，只取库藏）并刷新快照（只算他正在
- *       看的页）；每刻最后驱动地图管线（{@link LandMaps#tick}，
- *       订阅门与标记来源由本类传入，地图视口载荷也经 {@link #mapView} 转进去）。</li>
- *   <li>福地时钟（Alex 定）：{@link #attachClocks} 开服时给每块福地维度挂上自己的昼夜钟（{@link LandClock}）。
- *       {@link #getSpeed}（传在线的主人，离线传空）：有主且主人不在这块福地里（在别的维度或离线）时每个服务端刻共跑
- *       {@link BlissfulLand#timeSpeed} 遍，主人在内或无主只跑 1 遍；原版已跑的那遍之外由本类经
- *       {@link LevelClocks#runExtraPass} 补跑，本刻超时就少跑（{@link LevelClocks#hasBudget}），{@code /tick freeze} 时不
- *       走。每跑一遍时钟进一刻，刻数逢 {@value LandHostingJob#INTERVAL_TICKS} 的整倍且有主时按 {@link #HOSTING_JOBS}
- *       的顺序（种植、养殖、牧场产物）跑各功能的托管任务，各用各的预算，都没有开关（Alex 定）。</li>
- *   <li>蛊虫不自动捕获（Alex 定）。</li>
- *   <li>{@link #storageHere}：人在自己当主人的福地里时给出那块福地的库藏，蛊粮直供（{@code GuHunger}）用它；别处、
- *       非主人都是空。</li>
- *   <li>{@link #tickPlayerFast} 每刻：福地里跌出最低建造高度就拉回入口（割弃侧没有边界墙）。</li>
+ *       {@link BlissfulLandLookup#siteOf} 为空，认主与地灵补生都不做。{@link #checkBorders} 开服核对世界边界（两仓各写
+ *       一份边长），不一致只记错误日志。</li>
+ *   <li>入口：{@link #tickPlayer}（认主）挂在 {@code Heartbeat}（每秒），{@link #tickPlayerFast}（虚空拉回）每刻；
+ *       {@link #onDeath}、{@link #onReset} 失主，非保留死亡的克隆也会走重置，重复失主无副作用。</li>
+ *   <li>{@link #tickServer} 依次：割弃清空、地灵补生（行宫区块与其实体都已加载才查，先认领附近现有的，多余的移除）、
+ *       福地时钟、规划队列（{@link FieldPlans}）、给开着面板的主人补田（{@link FarmWork#topUp}）并刷新，最后驱动地图
+ *       管线（{@link LandMaps#tick}，订阅门与标记来源由本类传入，视口载荷也经 {@link #mapView} 转进去）。</li>
+ *   <li>福地时钟：{@link #attachClocks} 开服给每块福地维度挂自己的 {@link LandClock}；{@link #getSpeed}（主人离线传空）
+ *       定每刻跑几遍，原版那遍之外由本类经 {@link LevelClocks#runExtraPass} 补跑，超时少跑
+ *       （{@link LevelClocks#hasBudget}）；每遍时钟进一刻，逢 {@value LandHostingJob#INTERVAL_TICKS} 刻整倍且有主时按
+ *       {@link #HOSTING_JOBS} 的顺序跑托管。</li>
+ *   <li>{@link #storageHere} 只在人在自己当主人的福地里时非空，蛊粮直供（{@code GuHunger}）用它。</li>
  * </ul>
  */
 

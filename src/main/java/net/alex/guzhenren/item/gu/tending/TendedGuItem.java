@@ -29,41 +29,32 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 持续照顾型蛊[Tended Gu]基类：需要经过炼化、日常进食与照料维护的凡蛊[Mortal Gu]生命周期宿主。
+ * 持续照顾型蛊[Tended Gu]基类：经炼化、日常进食与照料维护的凡蛊[Mortal Gu]生命周期宿主。
  * <ul>
- *   <li>野生、炼化、进食与催动状态共用同一份物品栈数据组件，因此堆叠上限固定为 1（{@code Item.Properties} 由本宿主统
- *       一设定，不交由注册处决定）。</li>
+ *   <li>{@code Item.Properties} 由本宿主统一设定、不交由注册处决定：野生、炼化、进食与催动状态共用一份物品栈数据组件，
+ *       堆叠上限固定为 1。</li>
  *   <li>行为模块 {@link GuBehavior} 响应 {@code checkEffect}、{@code applyEffect} 与各类放宽限制，具备独立生命周期的特
  *       殊蛊通过子类覆写扩展。</li>
  *   <li>本类负责蓄力阶梯、灌注[Channel]与催动扣费；饱食[Hunger]与进食归 {@link GuHunger}，伤势归 {@link GuHealth}（催
  *       动、后援与小光蛊灯灭经 {@link #endUse} 收尾：强行即力竭，否则经 {@link #wearUse} 计次；灌注满一轮直接计次），长
  *       冷却时间戳归 {@link GuCooldowns}，跨日维持归 {@link GuUpkeep}，灌注定额归 {@link GuChanneling}，长冷却门控归
  *       {@link GuRefineCooldown}。</li>
- *   <li>⚠ 已炼化的蛊仅通过 {@link #feed} 自动取食（规则见 {@link GuHunger}）：仅在催动前与每次扣减饱食后触发；扣减来
- *       源包括主动催动（{@link #drive}）、后援搭档扣费（{@link #billAsPartner}）、杀招[Killing Move]启动
- *       （{@link #takeUse}）、灌注每步、跨日心跳（{@link GuUpkeep}，涵盖随身与空窍内蛊虫）以及小光蛊[Little Light Gu]
- *       开启，其余场景均不进食。</li>
- *   <li>食物不走右键喂食交互，也没有单独的喂食手势；饱食条已空的道痕蚀刻类蛊仅在玩家背包完全没有对应食物时才会被拒绝
- *       继续灌注（{@link GuHunger#carriesFood}）。</li>
+ *   <li>⚠ 已炼化的蛊只经 {@link #feed} 自动取食，且只在催动前与每次扣饱食后：主动催动（{@link #drive}）、后援扣费
+ *       （{@link #billAsPartner}）、杀招[Killing Move]启动（{@link #takeUse}）、灌注每步、跨日心跳（{@link GuUpkeep}，
+ *       含随身与空窍内的蛊）与小光蛊[Little Light Gu]开启，其余场景不进食。</li>
  *   <li>⚠ 创造模式下灌注不看饱食：饱食条仍会降至 0 用于界面展示，但蛊虫照常灌注。</li>
- *   <li>⚠ 进食后仍付不起饱食（{@code GuHunger.isShortOfUse}，含增幅倍数）即强行催动[Forced Use]，不警告（Alex 定）：
- *       {@code payAndApply} 生效后经 {@link #endUse} 力竭死亡，物品栈已由 {@link GuDeaths} 移除，{@code drive} 照常返回
- *       0。</li>
- *   <li>现任本命蛊[Vital Gu]（{@code VitalGuState.isLiveVital}，令牌失效的旧标记不算）只拒绝而绝不强行催动
- *       （{@code drive} 返回 {@code REFUSED}，{@code spend} 据此跳过冷却），作后援时同样只拒；创造模式不死亡，
- *       {@link #tryAutoUse} 则静默跳过饱食不足的催动。</li>
- *   <li>{@link #billAsPartner} 是功倍蛊[Amplify Effect Gu]后援的唯一扣费入口（杀招[Killing Move]辅蛊只在启动时经
- *       {@link #takeUse} 记 1 次，付不起即拒、创造模式不拒）：先进食，现任本命蛊付不起饱食即拒且不扣真元，否则扣除真
- *       元，饱食记 1 次催动并在扣后进食；付不起（天数条透支已满）同样力竭死亡。创造模式付不起真元也照常后援
- *       （{@code PrimevalStoneSupply.payOrCreative}），原地催动的真元门槛（{@code checkInPlaceUse}）同样对创造模式放
- *       行。</li>
- *   <li>⚠ 所有真元支出均经 {@code PrimevalStoneSupply.pay} 结算，每步灌注先补足至至少
- *       {@code GuChanneling.ESSENCE_FLOOR} （{@code topUpFor}）再做定量；灌注步会先进食以抬高饱食折算上限，炼化支持分期
- *       投入真元换取长期持有。</li>
+ *   <li>⚠ 进食后仍付不起饱食（{@code GuHunger.isShortOfUse}，含增幅倍数）即强行催动[Forced Use]：{@code payAndApply}
+ *       生效后经 {@link #endUse} 力竭死亡，物品栈已由 {@link GuDeaths} 移除，{@code drive} 照常返回 0。</li>
+ *   <li>现任本命蛊[Vital Gu]（{@code VitalGuState.isLiveVital}）付不起只拒不强行：{@code drive} 返回 {@code REFUSED}，
+ *       {@code spend} 据此跳过冷却。</li>
+ *   <li>{@link #billAsPartner} 是功倍蛊[Amplify Effect Gu]后援的唯一扣费入口（杀招辅蛊只在启动时经 {@link #takeUse}
+ *       记 1 次）：先进食，现任本命蛊付不起饱食即拒且不扣真元，否则扣真元、饱食记 1 次催动并在扣后进食。</li>
+ *   <li>⚠ 所有真元支出均经 {@code PrimevalStoneSupply.pay} 结算；每步灌注先进食以抬高饱食折算上限，再经
+ *       {@code topUpFor} 补至至少 {@code GuChanneling.ESSENCE_FLOOR} 后定量。</li>
  *   <li>{@link #isRefining} 与 {@link #isChanneling} 读取实体正在使用的物品栈，使服务端与可见范围内的客户端都能判断玩家
  *       是否正在按住炼化或灌注，供 Epic Fight 桥接切换对应动作姿态。</li>
- *   <li>⚠ {@link #canBeVital} 负责拦截催动即消失的一次性蛊成为本命蛊，防止玩家首次点击即失去本命蛊、绑定凭空消失；
- *       元老蛊[Primeval Elder Gu]与强行点亮中的小光蛊[Little Light Gu]同样经它拒入本命槽（Alex 定）。</li>
+ *   <li>⚠ {@link #canBeVital} 拦住催动即消失的一次性蛊成为本命蛊（否则首次点击即失去本命蛊、绑定凭空消失）；元老蛊
+ *       [Primeval Elder Gu]与强行点亮中的小光蛊同样经它拒入本命槽。</li>
  *   <li>蛊的死亡（力竭、炼废、伤重）一律经 {@link GuDeaths}：死因豁免、公告、{@link VitalGuLostEvent} 与移除物品栈都在
  *       那里；拒绝门（{@link #stopsShortUse}、{@link #billAsPartner}、{@link #takeUse}）留在本类。</li>
  *   <li>本文件有意超过 300 行：除上述规则外余下为原版 {@code Item} 覆写与行为钩子；灌注本身即本类的 {@code onUseTick}，

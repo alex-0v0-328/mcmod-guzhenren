@@ -17,27 +17,20 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 空窍温养[Nourish]、冲刷窍壁与石窍转化的静态服务：玩家提升小境界与转数的唯一业务入口。
  * <ul>
- *   <li>温养进度与石化标记存于各 {@link Aperture}，费用经模组入口注入的 {@link StonePurse} 支付（先扣真元、不足再拿
- *       元石[Primeval Stone]补足）；升阶或升转落盘后发布 {@link RealmReachedEvent} 驱动进度触发器。</li>
- *   <li>⚠ 自身时间加速通过增加单次心跳执行的秒步数（{@link #tickNourish} 遍历 {@code beat.getSteps()}）实现，而非缩放
- *       单秒进度与单秒耗费，以免取整误差导致一轮温养的总真元消耗偏离整池定义；每步经
+ *   <li>温养进度与石化标记存于各 {@link Aperture}；升阶或升转落盘后发布 {@link RealmReachedEvent} 驱动进度触发器。</li>
+ *   <li>费用经 {@link StonePurse} 支付：可变静态字段 {@code stones} 仅在模组构造时由入口类注入一次；温养、冲刷与石窍
+ *       共用它和进度状态，故同文件。</li>
+ *   <li>⚠ 自身时间加速靠增加单次心跳执行的秒步数（{@link #tickNourish} 遍历 {@code beat.getSteps()}），而非缩放单秒
+ *       进度与单秒耗费，以免取整误差导致一轮温养的总真元消耗偏离整池定义；每步经
  *       {@link ApertureEssenceService#consumeDeferred} 延迟写入目标空窍，与新进度合并为一次落盘。</li>
  *   <li>{@link #shiftTargetForInsertedFirst}：希望蛊[Hope Gu]在下标 {@code 0} 插入第一空窍时，若正在温养原下标
- *       {@code 0} 的孤立第二空窍，将目标下标同步后移到 {@code SECOND}；未在温养则不改，留待下次 {@link #start} 写
- *       入。</li>
- *   <li>{@link #start} 经 {@link #canNourish} 拒绝越界下标；无空窍时 {@link #getTargetIndex} 返回 {@code PRIMARY}（避
- *       免按 {@code count - 1} 夹取出 {@code -1}），且心跳会立即取消温养。</li>
- *   <li>⚠ 只有主空窍能冲刷窍壁，第二空窍只能温养升阶、靠更高转第二空窍蛊[Second Aperture Gu]升转；冲刷先扣费后掷骰，成
- *       败均清零温养进度，成功升转时必须同时将阶段重置为 {@link Stage#LOWEST}（否则残留巅峰倍率会让真元上限暴
- *       增）。</li>
- *   <li>⚠ {@link #resolve} 是供单元测试校验的纯函数，按 {@code 0..99} 骰点查普通或十绝结果表：两表分界点不同，且只有
- *       十绝表永不触发跌落基础真元（{@link Outcome#DROP_BASE}）。</li>
- *   <li>⚠ {@link #petrify} 是 {@code petrified} 的唯一写入入口：将目标空窍推至本转巅峰、清零进度与压力并锁死修炼，同时
- *       停止当前温养；此后唯有十绝体满压转化（{@link #convertPetrifiedPressure}，升入下一转初阶、解除石化并将压力置为
- *       {@link #CONVERTED_PRESSURE}，可继续用下一转石窍蛊[Stone Aperture Gu]循环；五转无下一转时返回 {@code false} 交由
- *       调用方引爆）或角色重置才能解除石化。</li>
- *   <li>本类与冲刷、石窍共用元石袋和进度状态而保持同文件；可变静态字段 {@code stones} 仅在模组构造时由入口类注入一
- *       次。</li>
+ *       {@code 0} 的孤立第二空窍，将目标下标后移到 {@code SECOND}；未在温养则不改。</li>
+ *   <li>无空窍时 {@link #getTargetIndex} 返回 {@code PRIMARY}（避免按 {@code count - 1} 夹取出 {@code -1}），心跳随即
+ *       取消温养；越界下标由 {@link #start} 经 {@link #canNourish} 拒绝。</li>
+ *   <li>⚠ 冲刷成功升转时必须同时将阶段重置为 {@link Stage#LOWEST}（否则残留巅峰倍率会让真元上限暴增）。</li>
+ *   <li>⚠ {@link #resolve} 是供单元测试校验的纯函数，按 {@code 0..99} 骰点查普通或十绝结果表。</li>
+ *   <li>⚠ {@link #petrify} 是 {@code petrified} 的唯一写入入口（同时清零进度与压力、停止当前温养）；此后唯有
+ *       {@link #convertPetrifiedPressure}（五转无下一转时返回 {@code false}，由调用方引爆）或角色重置能解除石化。</li>
  * </ul>
  */
 

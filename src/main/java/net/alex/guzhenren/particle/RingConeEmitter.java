@@ -11,22 +11,21 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 服务端激波环与范围伤害环的发射器（对应客户端粒子渲染见 {@link net.alex.guzhenren.client.particle.RingParticle}），所
- * 有环均在无伤害、无碰撞箱的前提下提供纯视觉反馈。
+ * 服务端激波环与范围伤害环的发射器（对应客户端粒子渲染见 {@link net.alex.guzhenren.client.particle.RingParticle}），
+ * 所有环均在无伤害、无碰撞箱的前提下提供纯视觉反馈。
  * <ul>
  *   <li>本包所有视觉环统一通过 {@link #sendRing} 以数量 0、速度倍率 1.0 发送，使粒子系统直接将速度向量解读为朝向法线
  *       （{@code FACING_MOTION}）；速度仅承载长度为 {@link #RING_NORMAL_DRIFT} 格/刻的法线方向（避免零向量触发
  *       {@code RingGeometry} 平放回退，同时粒子寿命内漂移不足 1/4 格而近似静止）。</li>
- *   <li>冲刺轨迹（{@link #dashCone}）沿实际水平位移通过 {@link RingTrailSpacing} 每 {@link RingTrailSpacing#SPACING} 格
- *       铺设 {@code shockwave_ring}（离地 {@link #DASH_RING_HEIGHT} 格，从起点顺次到终点，最多 {@link #DASH_MAX_RINGS}
- *       个以覆盖约 32 格最长冲刺）；采用实测位移而非固定逐刻发放，可避免因服务端动画位移分块到达导致粒子挤在起止两
- *       端。</li>
+ *   <li>冲刺轨迹（{@link #dashCone}）沿实测水平位移经 {@link RingTrailSpacing} 铺设 {@code shockwave_ring}，而非固定
+ *       逐刻发放，避免服务端动画位移分块到达导致粒子挤在起止两端；{@link #DASH_MAX_RINGS} 须不小于
+ *       {@link net.alex.guzhenren.gameplay.path.strength.CrashDash#MAX_TRAVEL} / {@link RingTrailSpacing#SPACING}，
+ *       否则长冲刺轨迹无报错地断在终点前。</li>
  *   <li>玩家同一时间至多存在一个活动 {@link DashBurst}（新触发在持续期间直接跳过，防止窗口期内重复发包重放整条轨迹）；
- *       当环数耗尽、达到 {@link #DASH_MAX_TICKS} 上限、或连续 {@link #DASH_IDLE_LIMIT} 刻水平速度平方低于
+ *       环数耗尽、达到 {@link #DASH_MAX_TICKS} 上限、或连续 {@link #DASH_IDLE_LIMIT} 刻水平速度平方低于
  *       {@link #DASH_IDLE_SPEED_SQR} 时自动结束。</li>
- *   <li>范围伤害（{@link #areaDamageRing}）从锥体原点前方 {@link #AREA_DAMAGE_RING_START} 格沿攻击轴线发射一枚
- *       {@code area_damage_ring}，令其在 {@link #AREA_DAMAGE_TRAVEL_TICKS} 刻（恰好等于五帧绽开动画的末帧年龄）抵达锥底
- *       并停下扩散淡出。</li>
+ *   <li>范围伤害环（{@link #areaDamageRing}）沿攻击轴线在 {@link #AREA_DAMAGE_TRAVEL_TICKS} 刻抵达锥底并停下扩散淡出，
+ *       该刻数恰好等于五帧绽开动画的末帧年龄。</li>
  *   <li>玩家登出或切换维度时通过 {@link #forget} 立即丢弃进行中的爆发状态（防止跨维度连线铺环），常规逐刻推进由
  *       {@link RingConeEvents} 在玩家刻末尾调用 {@link #tick} 触发。</li>
  * </ul>

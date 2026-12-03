@@ -22,25 +22,23 @@ import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 「地图」页：全屏，顶栏（{@value EarthSpiritScreen#BAR_H} 像素，由 {@link EarthSpiritScreen} 画，投影压在地图上）以下整片
- * 是地图视口；地形贴图由 {@link MapSurface} 后台光栅，地图层由 {@link MapScene} 画；叠在上面的是左上资源条
- * {@link MapHud}、右上罗盘 {@link MapControls}、右缘高度刻度 {@link MapHeightRail}、底部正中功能栏 {@link MapTools}（选中田时
- * 上方升起田的对象栏 {@link MapFieldBar}，选中牧场时是牧场的 {@link MapPenBar}；按键提示条在最上一条栏的上方）、右下图例
- * {@link MapLegend}（挤时收成小键）、右键传送菜单 {@link MapTeleportMenu}、割弃弹窗 {@link CedePanel}。
+ * 「地图」页：顶栏（由 {@link EarthSpiritScreen} 画）以下整片是地图视口。
  * <ul>
- *   <li>每帧：按窗口与 GUI 缩放定视口（1 地图像素 = 2 真实像素）、把视口区块矩形交给
- *       {@link LandMapClient#requestView}、让贴图判是否重画；底色、贴图与标记按维度时间乘 {@code MapTint}。</li>
+ *   <li>地形贴图由 {@link MapSurface} 后台光栅，地图层由 {@link MapScene} 画；叠加部件为 {@link MapHud}、
+ *       {@link MapControls}、{@link MapHeightRail}、{@link MapTools}（对象栏 {@link MapFieldBar}、{@link MapPenBar}）、
+ *       {@link MapLegend}、{@link MapTeleportMenu} 与 {@link CedePanel}。</li>
+ *   <li>每帧：按窗口与 GUI 缩放定视口、把视口区块矩形交给 {@link LandMapClient#requestView}、让贴图判是否重画；
+ *       底色、贴图与标记按维度时间乘 {@code MapTint}。</li>
  *   <li>⚠ 离开本页调 {@link LandMapClient#stopView}（服务端不看页，不退订会一直扫和发），关面板调
  *       {@link LandMapClient#clear} 并关掉贴图线程。</li>
- *   <li>操作（Alex 定）：右键或中键拖动、按住 WASD 平移（每秒 {@value #PAN_SPEED} GUI 像素）；滚轮以光标为锚缩放；Q 逆时针
- *       转、E 顺时针转（R 备用：顺时针，Shift+R 逆时针）；V 切俯视等高线；H 回山心（两者没有按钮，Alex 定）。本页吃掉这些键，E 不再关面板。按下与松开
- *       相距不到 {@value #CLICK_SLOP} 像素算点击：拿着工具即执行工具；拿着工具时右键或 Esc 退回选择模式。</li>
- *   <li>选择模式（不拿工具，Alex 定）：点占地只选它，Shift 点田加减，点空地清空；左键拖动框选矩形里的田与规划田（Shift
- *       拖为加选）；{@value #DOUBLE_CLICK_MILLIS} 毫秒内双击一块田选中所有同作物的田；Ctrl+A 全选田；Esc 依次关传送菜单、
- *       收对象栏弹窗、退工具、清选区，都没有才交给面板关闭；功能栏「全选」同 Ctrl+A。</li>
+ *   <li>本页吃掉操作键，E 不再关面板；滚轮以光标为锚缩放；Q 逆时针转、E 顺时针转（R 备用：顺时针，
+ *       Shift+R 逆时针）。按下与松开相距不到 {@value #CLICK_SLOP} 像素算点击：拿着工具即执行工具；拿着工具时右键或
+ *       Esc 退回选择模式。</li>
+ *   <li>Esc 依次关传送菜单、收对象栏弹窗、退工具、清选区，都没有才交给面板关闭。</li>
  *   <li>相机对准山心（参照平面 = 山底）；秘境还没解出山心时对准玩家脚下；「回山心」键同。</li>
  *   <li>⚠ 绘制都在 {@link #fills}（贴图、头像与罗盘指针是立即绘制，见 {@link MapScene}），叠加部件的精灵在同一步另起
- *       {@link SpriteBatch}；精灵批开画前先冲掉已排的填充，所以刻度线、图例色块、工具栏竖线排在叠加底之后、卡片之前。</li>
+ *       {@link SpriteBatch}；精灵批开画前先冲掉已排的填充，所以刻度线、图例色块、工具栏竖线排在叠加底之后、卡片
+ *       之前。</li>
  * </ul>
  */
 

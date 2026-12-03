@@ -13,30 +13,23 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 随身元石[Primeval Stone]（{@link PrimevalStoneItem}）与已炼化元老蛊[Primeval Elder Gu]存量的唯一自动抽取与真元结算通道。
+ * 随身元石[Primeval Stone]与已炼化元老蛊[Primeval Elder Gu]存量的唯一自动抽取与真元结算通道。
  * <ul>
- *   <li>⚠ 凡蛊的一切真元支出均须通过 {@link #pay} 执行：先触发自动补给线（当主空窍可花真元（精炼真元计 1:2）低于上限
- *       {@link #REFILL_BELOW_PERCENT}% 时自动抽取元石补至 {@link #REFILL_UP_TO_PERCENT}%），再调用 {@link #trySpend} 优先扣除真元池余额、差额由随身元石补足（仅当池与元石合计仍不足时返回
- *       {@code false} 且分文不扣）；由于灌注[Channel]与炼化的每步定额取决于当前真元池余额，调用方须先调
- *       {@link #topUpFor}（在常规补给线基础上，若池容量允许但仍低于最低起付线 {@code need}，则继续抽石补至
- *       {@code need}）再计算步长；此外日常心跳补给、温养[Nourish] 钱袋与炼蛊台供给槽（{@link #topUpFrom}）均走本类，
- *       {@link #takeFrom} 是从散装元石栈或已炼化元老蛊中扣减元石的唯一底层入口；元老蛊一律经 {@link StoneVault} 认，
- *       未炼化的野生元老蛊不算元石来源。</li>
- *   <li>⚠ 抽取元石的检索顺序严格固定：「背包与副手中的散装元石 → 背包与副手中的元老蛊存量 → 各空窍存储中的元老蛊存量
- *       （跳过本命槽）」；空窍存储中的元老蛊必须经 {@code ApertureStorageService.editSlot} 在副本上扣减后写回，以触发存储
- *       同步。</li>
- *   <li>⚠ 客户端无法访问服务端空窍存储，因此客户端调用 {@link #canAfford} 时仅统计随身背包与副手来源（最终结果由服务端
- *       权威裁决并同步）；同时 {@link #canAfford} 仅在玩家最大真元大于 0（即拥有可用空窍）时才计入随身元石，借此以真元
- *       门槛自然拦截未开窍凡人使用需消耗真元的蛊虫。</li>
- *   <li>⚠ 创造模式下自动抽取元石恒返回 0（{@link #draw}），真元池不足的部分直接免除（唯有手动向供给槽或温养钱袋放入元
- *       石时才扣减物品）；依赖真元池余额决定步长的炼化与灌注逻辑改读 {@link #getPoolAfterTopUp}（模拟计入随身元石补给后
- *       的真元池），使创造模式持有元石时的步长节奏与生存模式保持一致。</li>
- *   <li>⚠ 杀招[Killing Move]与功倍[Amplify Effect]驱动不受真元门槛限制于创造模式：其校验与后援扣费改走
- *       {@link #canAffordOrCreative} 与 {@link #payOrCreative}——创造模式付不起时不拒绝、不扣池（{@link #pay} 付不起本就分
- *       文不扣），付得起则照常扣；其余真元支出（灌注、炼化、普通催动）仍用 {@link #canAfford} 与 {@link #pay}。</li>
- *   <li>⚠ 切勿自行复制补给线逻辑或在超池支付时先把元石全部倒入真元池（真元池会静默截断超出上限的部分）：
- *       {@link #trySpend} 对超出当前真元池余额的单笔开销会先扣空真元池，再直接燃烧刚好够补齐差额的整数块元石，并将单块
- *       元石折算后多出的零头退回真元池。</li>
+ *   <li>⚠ 凡蛊一切真元支出须经 {@link #pay}：先按补给线抽石补池，再由 {@link #trySpend} 先扣池、差额烧随身元石（合计
+ *       仍不足返回 {@code false} 且分文不扣）；灌注[Channel]与炼化的每步定额取决于池余额，调用方须先调
+ *       {@link #topUpFor}（补给线之外，池容量够而余额低于 {@code need} 时续抽到 {@code need}）再算步长。</li>
+ *   <li>日常心跳补给、温养[Nourish]钱袋与炼蛊台供给槽（{@link #topUpFrom}）也走本类；{@link #takeFrom} 是从散装元石栈
+ *       或元老蛊扣石的唯一底层入口，元老蛊一律经 {@link StoneVault} 认，未炼化的不算元石来源。</li>
+ *   <li>⚠ 空窍存储中的元老蛊须经 {@code ApertureStorageService.editSlot} 在副本上扣减后写回，以触发存储同步。</li>
+ *   <li>⚠ 客户端读不到服务端空窍存储，{@link #canAfford} 在客户端只计背包与副手（服务端终判并同步）；它仅在最大真元
+ *       大于 0 时计入随身元石，借此以真元门槛自然拦截未开窍凡人。</li>
+ *   <li>⚠ 创造模式 {@link #draw} 恒取 0 块；按池余额定步长的炼化与灌注改读 {@link #getPoolAfterTopUp}（模拟补给后的
+ *       池），使创造模式带石时的步长节奏与生存一致。</li>
+ *   <li>⚠ 只有杀招[Killing Move]与功倍[Amplify Effect]驱动的校验与后援扣费走 {@link #canAffordOrCreative} 与
+ *       {@link #payOrCreative}（创造付不起不拒、不扣池）；灌注、炼化与普通催动仍用 {@link #canAfford} 与
+ *       {@link #pay}。</li>
+ *   <li>⚠ 勿复制补给线逻辑，超池支付也勿先把元石倒入池（池静默截断超上限部分）：{@link #trySpend} 先扣空池，再烧刚好
+ *       补齐差额的整数块元石，零头退回池。</li>
  * </ul>
  */
 

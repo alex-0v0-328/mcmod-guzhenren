@@ -28,24 +28,14 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 线装书册阅读界面。
+ * 线装书册阅读界面：{@link #open} 在客户端初始化时注册为 {@link BookletItem} 的回调，繁简文本与字体在打开时确定。
  * <ul>
- *   <li>{@code book_spread} 精灵图居中且不做缩放，在自动 GUI 缩放下总能留出 320×240 区域，恰好完整展示而无需滚
- *       动；文字依据 {@link BookletLayout} 排版，使用无阴影的版框墨色 {@code #2f2925}。</li>
- *   <li>界面打开时确定字体与文本变体：{@code zh_tw}、{@code zh_hk} 语言环境使用繁体文本与 {@code booklet_hant} 字体，
- *       其余语言统一使用简体文本与 {@code booklet_hans} 字体；两套位图字体均由 {@code tools/booklet_font.py} 按 1 字形
- *       像素对应 1 GUI 像素切出。</li>
- *   <li>带有插图的书册会先用文字区底色 {@code #e0d0a5} 遮盖左半页界栏，再按原版格子三倍尺寸居中绘制插图物品。</li>
- *   <li>蛊方图册（{@link #openRecipe}）右半页排该蛊方的书文（数据包蛊方没有书文则留空），左半页按 {@link GuRecipe} 画
- *       5×5 缺角网格：每组材料画在组内首格并标数量，可放该材料的其余格浅色打底；网格下方是产物图标和名字，悬停出物
- *       品提示。</li>
- *   <li>古籍（{@link Chronicle}）有多个跨页，右开：左侧箭头、← 键、PageDown、滚轮向下翻到下一页，右侧箭头、→ 键、
- *       PageUp、滚轮向上翻回；每次打开从首页读。</li>
+ *   <li>{@code book_spread} 精灵图居中且不做缩放，在自动 GUI 缩放下总能留出 320×240 区域，恰好完整展示而无需滚动。</li>
+ *   <li>带有插图的书册先用文字区底色遮盖左半页界栏，再居中绘制插图物品。</li>
+ *   <li>蛊方图册（{@link #openRecipe}）的网格材料与产物悬停出物品提示。</li>
  *   <li>翻页都播翻书声（按钮自身不播，免得点击时响两次）。</li>
  *   <li>⚠ 多页时方向键与 PageUp、PageDown 一律在此吞掉、先于原版焦点导航，到首末页也不放行，否则焦点会落到翻页按钮
  *       上，回车即误翻。</li>
- *   <li>{@link #open} 在客户端初始化时注册回调给 {@link BookletItem} 使用；交互行为沿用原版书本（Esc 关闭、单人暂
- *       停、旁白播报书名）。</li>
  * </ul>
  */
 

@@ -36,39 +36,21 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 地灵面板的标准田：开垦、拆田、改田型、按作物清点、种植、清除作物、收割并补种，以及田的强加载。选址与规划队列在 {@link FieldPlans}。
+ * 福地标准田：开垦、拆田、改田型、按作物清点、种植、清除作物、收割补种与强加载；选址与规划队列在 {@link FieldPlans}。
  * <ul>
- *   <li>{@link #reclaim}：先同步加载田所在区块；每列从地表往下找真实地面（跳过 {@link LandRules#isPassable}），任一列先
- *       碰到流体就不开（选址已查过，这里只防开垦前地形变了）；以 {@link FieldPlot#layer}（列数最多的地面层）为耕地层，
- *       整平前先 {@link TreeFelling#fell} 砍掉田里各列地面以上的树（整棵连伸出田外的部分，掉落进库藏），再把整块田整平
- *       （上方清空至地表、至多 {@value LandRules#CLEAR_HEIGHT} 格；下方向下补土至多 {@value LandRules#FILL_DEPTH} 格），
- *       按 {@link FieldPlot} 铺土径、水与耕地，记账（作物未选，普通田），不播种：开垦 → 选作物 → 种植（Alex 定）。改地形
- *       先过 {@link ModEvents#canGrief}。</li>
- *   <li>⚠ {@link #reclaim} 除树以外清整不掉落任何方块，田上玩家搭的普通方块会被直接抹掉；有方块实体的区块选址时已拒。</li>
- *   <li>{@link #remove}：作物（熟不熟都算）按方块战利品表全收进库藏，耕地层的耕地（含黑土耕地）、水、土径换回泥土，撤这
- *       块田的强加载；腐泥冻土不返还。</li>
- *   <li>{@link #retype}：改蛊植田一次从库藏扣 {@link FieldPlot#farmland()} 个腐泥冻土（不够就不改），耕地层的耕地与被踩
- *       的泥土全换黑土耕地；改回普通田黑土换原版耕地、不返还。湿润度与作物都保留。</li>
- *   <li>⚠ 换耕地层与往空格播种都带 {@code UPDATE_KNOWN_SHAPE}：否则相邻作物重新校验存活，亮度不足 8 的直接掉落（同
- *       {@code RottenFrozenMudItem}）；刚整平切出坡体或刚清掉树冠的格子当刻光照还没重算（仍是 0），不带就会种一株弹一株。</li>
- *   <li>作物只认 {@link FarmRules#crops()}（小麦、胡萝卜、马铃薯、甜菜根、知心草、蓝度草），种子也只认对应的物品；只在标准田里清点
- *       与收割。地狱疣要灵魂沙田，本阶段不做。</li>
- *   <li>{@link #harvest}：成熟作物按方块战利品表掉落，补种这块田的作物，从掉落里扣 1 份种子（没有就从库藏扣，库藏也没有
- *       就留空），其余进库藏；未选作物的田只收不种。每块田收割后再补空格：空耕地（被踩成泥土的先重新耕成原版耕地）种这块田
- *       的作物（未选不种），从库藏扣到没有为止；蛊植
- *       田最后把原版耕地逐格掺回黑土，每格扣 1 个腐泥冻土，扣完为止。一次至多处理 {@code fieldLimit} 块田，有收割、补种或
- *       掺土的田才算一块，整块田一次做完。</li>
- *   <li>{@link #sow}：地图上选中田「种植」，按各田的作物像收割后那样补满空格（同 {@link #topUp}，但一次补完所选各块）；
- *       田里有别的作物就不能改种（{@link #accepts}），要先 {@link #uproot}「清除作物」：熟不熟都按方块战利品表收进库藏，
- *       耕地留着，作物重置为未选（不重置的话开面板每秒补种会马上种回原作物）；
- *       {@link #ripen}：选中田「催熟」，每株未熟作物从库藏扣 1 份骨粉直接长到满龄（Alex 定，不走原版随机），骨粉不够
- *       就按田序催熟到用完为止；{@link #harvest} 另有只收所选田的重载。</li>
- *   <li>{@link #topUp}：主人开着面板时每秒调一次，按田序轮流找下一块有空格可补（或可掺土）的田，像收割后那样补满这一块；
- *       轮到哪块记在 {@link FarmState#topUpCursor()}（不存档）。{@link #look} 给地图选区卡的熟 / 未熟株数与生长进度
- *       （全田作物龄之和 ÷ 满龄之和）。</li>
- *   <li>⚠ 强加载用 NeoForge {@link #TICKETS} 的带刻工单：原版 {@code /forceload} 的区块附近没有玩家时不随机刻，作物不
- *       长。工单以 {@link FieldPlot#center} 为主人，NeoForge 跨重启保存；失主时 {@link #release} 撤掉，认主时
- *       {@link #retain} 重挂。读档时校验回调把无主福地（或已不是福地的维度）的工单全部丢掉。</li>
+ *   <li>{@link #reclaim} 依次：同步加载田所在区块 → 逐列找真实地面（跳过 {@link LandRules#isPassable}，任一列先碰到流体
+ *       就不开，防开垦前地形变了）→ {@link TreeFelling#fell} 砍树 → 整平到 {@link FieldPlot#layer} 并按
+ *       {@link FieldPlot} 铺田 → 记账；改地形先过 {@link ModEvents#canGrief}。</li>
+ *   <li>⚠ {@link #reclaim} 除树以外不掉落任何方块，田上玩家搭的普通方块直接抹掉；有方块实体的区块选址时已拒。</li>
+ *   <li>⚠ 换耕地层与往空格播种都带 {@code UPDATE_KNOWN_SHAPE}：否则相邻作物重新校验存活，亮度不足 8 的直接掉落
+ *       （同 {@code RottenFrozenMudItem}）；刚整平切出坡体或刚清掉树冠的格子当刻光照还没重算（仍是 0），不带就会
+ *       种一株弹一株。</li>
+ *   <li>{@link #uproot} 须把作物重置为未选，否则开面板每秒补种（{@link #topUp}）会马上种回原作物；{@link #topUp}
+ *       轮到哪块记在 {@link FarmState#topUpCursor()}（不存档）。</li>
+ *   <li>{@link #look} 的生长进度 = 全田作物龄之和 ÷ 满龄之和。</li>
+ *   <li>⚠ 强加载用 NeoForge {@link #TICKETS} 的带刻工单：原版 {@code /forceload} 的区块附近没有玩家时不随机刻，作物
+ *       不长。工单以 {@link FieldPlot#center} 为主人，NeoForge 跨重启保存；失主时 {@link #release} 撤掉，认主时
+ *       {@link #retain} 重挂；读档时校验回调把无主福地（或已不是福地的维度）的工单全部丢掉。</li>
  *   <li>本文件有意超过 300 行：开垦整平、拆田、收割补种与强加载工单都围绕同一块 {@link FieldPlot} 的布局，集中维护便于
  *       对照几何。</li>
  * </ul>

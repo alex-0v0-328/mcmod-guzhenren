@@ -21,22 +21,17 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 区块地形回溯还原服务：将山如故[Mountain As Before Gu]与江如故[River As Before Gu]作用范围内的地面恢复为初始裸地形。
  * <ul>
- *   <li>{@link #rewindAround} 调用 {@link ChunkOriginGenerator} 在后台重生成半径 {@link #RESTORE_RADIUS}（5×5 方阵）的
- *       初始裸地形；生成完毕（约 1–3 秒）后回到服务端主线程把本次催动作为一批交给 {@link ChunkRestoreQueue}，由
- *       {@link #tickQueue} 每服务端 tick 按区段预算渐进还原，单批至多 8 秒。</li>
- *   <li>{@link #restore} 一次性还原整区块（分摊队列逐区段调用同一 {@link #restoreSection}）：逐格比对当前区块与裸地形
- *       区块，仅对状态不同的位置以 {@link #RESTORE_FLAGS}（同步客户端、抑制方块掉落且不触发邻居形状更新）写入原貌方
- *       块：非裸地形的树木、建筑与玩家放置方块均消失（容器按原版移除方块实体逻辑洒出内部物品），而生物实体、掉落物与生
- *       物群系保持不变。</li>
- *   <li>{@link ModBlockTags#MORTAL_AS_BEFORE_IMMUNE} 内的方块（荡魂山石、胆石）及其正下方连续的不可替换方块（补石、地
- *       基）原样保留：原貌跳过结构起点不含荡魂山，凡蛊还原会把山抹掉或让山悬空。</li>
- *   <li>⚠ 性能：只有某个区段可能含豁免方块时，{@link #findKept} 才自上而下逐列扫一遍整区块算出保留位，每区块一次；其余
- *       区块不额外扫。</li>
- *   <li>⚠ 写入时抑制邻居更新，因此方阵边界被截断的树木外侧半边会保留枝叶，填平坑洞旁的水流也会保持静止直至下次受扰动。
- *       </li>
- *   <li>⚠ 待还原队列与私有 {@code Jobs}（在途生成数 {@code generating}、纪元号 {@code epoch}）为全服共享的内存静态状态，
- *       只在服务端主线程读写：停服时 {@link #clear} 清空剩余批次并递增纪元号，使停服后才完成的后台生成任务自动丢弃；后
- *       台生成若因第三方世界生成模组异常失败则仅记录错误日志。</li>
+ *   <li>{@link #rewindAround} 经 {@link ChunkOriginGenerator} 在后台重生成，完毕后回服务端主线程把本次催动作为一批交给
+ *       {@link ChunkRestoreQueue}，由 {@link #tickQueue} 每服务端 tick 按区段预算渐进还原。</li>
+ *   <li>{@link #restore} 一次还原整区块，分摊队列逐区段调同一 {@link #restoreSection}：只写与裸地形不同的格；生物实体、
+ *       掉落物与生物群系保持不变。</li>
+ *   <li>⚠ 性能：只有某个区段可能含 {@link ModBlockTags#MORTAL_AS_BEFORE_IMMUNE} 方块（原貌跳过结构起点、不含荡魂山）
+ *       时，{@link #findKept} 才自上而下逐列扫一遍整区块算出保留位，每区块一次；其余区块不额外扫。</li>
+ *   <li>⚠ 写入时抑制邻居更新，因此方阵边界被截断的树木外侧半边会保留枝叶，填平坑洞旁的水流也会保持静止直至下次
+ *       受扰动。</li>
+ *   <li>⚠ 待还原队列与私有 {@code Jobs}（在途生成数、纪元号）是全服共享的内存静态状态，只在服务端主线程读写：停服时
+ *       {@link #clear} 清空剩余批次并递增纪元号，停服后才完成的后台生成自动丢弃；后台生成因第三方世界生成模组异常失败
+ *       只记错误日志。</li>
  * </ul>
  */
 

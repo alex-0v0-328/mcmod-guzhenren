@@ -26,23 +26,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * 本模组全部方块注册表。
  * <ul>
- *   <li>{@link #SPIRIT_SPRING}（元泉[Spirit Spring]）：逐项沿用原版水属性（可替换、无碰撞、爆炸抗性 100、活塞推毁、无战
- *       利品表）并附加满级 15 级光照，{@code BlockItem} 在 {@link net.alex.guzhenren.registry.item.ModItems} 注册（此处
- *       直接读取 {@link ModFluids#SPIRIT_SPRING} 是安全的，因流体注册先于方块执行）。</li>
- *   <li>{@link #PURE_WATER}：与原版水同属性的普通 {@code LiquidBlock}，无光照且不单独提供 {@code BlockItem}，由纯水桶放
- *       置。</li>
- *   <li>{@link #NINE_LEAF_VITALITY_GRASS_3}（野生九叶生机草[Nine Leaf Vitality Grass]）：采用蒲公英外形与属性的
- *       {@link FlowerBlock}，无 {@code BlockItem} 也不加入花朵标签，破坏时掉落同 ID 野生蛊物品（谜之炖菜效果仅作构造占
- *       位而不对外提供）。</li>
- *   <li>{@link #INTIMATE_GRASS} 与 {@link #INTIMATE_GRASS_CROP}（知心草及其作物）：前者为两格高草丛（贴图自带色彩、不随
- *       群系染色，无 {@code BlockItem}，无需工具即可掉落草束与种子，由 Gu World 生成），后者沿用小麦属性并由知心草种子
- *       种植（{@link IntimateGrassCropBlock}）；{@link #BLUE_DEGREE_GRASS} 与 {@link #BLUE_DEGREE_GRASS_CROP}（蓝度草
- *       及其作物）同此分工，野生的为 {@link BlueDegreeGrassBlock}、作物为 {@link BlueDegreeGrassCropBlock}。</li>
- *   <li>{@link #BLACK_SOIL_FARMLAND} 与 {@link #STEEL_BLOCK}：黑土耕地（{@link BlackSoilFarmlandBlock}）沿用原版耕地属
- *       性并由腐泥冻土右键转化（挖毁掉落泥土，{@code BlockItem} 仅进创造栏）；钢块则沿用铁块属性与 9 个钢锭互合。</li>
- *   <li>{@link #SOULSUNDER_STONE} 与 {@link #GUTS_STONE}（荡魂山石与胆石[Guts Stone]）：前者硬度 -1、爆炸抗性同基岩、禁
- *       止刷怪、活塞推不动、无战利品表，后者为非整格小石块、敲碎经战利品表掉胆识蛊，{@code forceSolidOn} 使流体冲不走、
- *       只能敲；二者都无 {@code BlockItem}，由 {@code gameplay.secretrealm} 与 Gu World 放置。</li>
+ *   <li>{@link #SPIRIT_SPRING}（元泉[Spirit Spring]）的 {@code BlockItem} 在
+ *       {@link net.alex.guzhenren.registry.item.ModItems} 注册；此处直接读取 {@link ModFluids#SPIRIT_SPRING} 是安全的，
+ *       因流体注册先于方块执行。</li>
+ *   <li>{@link #NINE_LEAF_VITALITY_GRASS_3}（野生九叶生机草[Nine Leaf Vitality Grass]）不加入花朵标签，谜之炖菜效果仅作
+ *       构造占位而不对外提供。</li>
+ *   <li>{@link #SOULSUNDER_STONE} 与 {@link #GUTS_STONE}（荡魂山石与胆石[Guts Stone]）由 {@code gameplay.secretrealm}
+ *       与 Gu World 放置；胆石的 {@code forceSolidOn} 使流体冲不走、只能敲。</li>
  * </ul>
  */
 

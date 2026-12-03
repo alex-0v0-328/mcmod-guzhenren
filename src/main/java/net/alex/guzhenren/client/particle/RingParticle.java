@@ -29,33 +29,24 @@ import org.joml.Vector3f;
 /**
  * 速度感与力感反馈通用的激波环粒子。
  * <ul>
- *   <li>使用 Alex 手绘的 {@link #FRAME_COUNT} 帧贴图并按 sprite 列表逐帧播放，每次投射一枚在生成点由小到大绽放（L2 环贴
- *       图测试锁定帧数与数据生成的 sprite 列表）；环面垂直于生成速度方向（{@link #spawnDirection}），并在侧对镜头时
- *       自动偏转至少 {@link RingGeometry#MIN_OPENING_DEGREES}。</li>
- *   <li>{@code RingConeEmitter} 沿冲刺路径释放 {@code shockwave_ring} 拖尾，并在每次范围伤害时从锥尖释放一枚
- *       {@code area_damage_ring}；{@code SecondStageRingEmitter} 在每次进入二段飞行[Second-Stage Flight]时释放一枚
- *       {@code sonic_boom_ring}（音爆环），并在维持高速巡航时在身前形成 {@code barrier_ring}（音障环）。</li>
- *   <li>各帧世界尺寸由画布宽与对应类型最大跨度算出（{@link RingGeometry#scaleForWidth(int, float)}）：冲刺拖尾采用
- *       {@link RingGeometry#LARGEST_RING_SPAN}，音爆环采用更粗像素的 {@link #SONIC_BOOM_SPAN}；每 tick 向下一帧插值
- *       （{@link #nextQuadSize}），使绽放过程平滑不跳格。</li>
- *   <li>新增环类型时只需在 {@code ModParticles} 注册并在数据生成 provider 列出帧图，再映射至
- *       {@link #createDashTrail(SpriteSet)}、{@link #createSonicBoom(SpriteSet)}、
- *       {@link #createBarrierRing(SpriteSet)} 或 {@link #createAreaDamageRing(SpriteSet)} 工厂之一。</li>
- *   <li>冲刺拖尾环在冲刺者本人第一人称视角下跳过渲染，仅面向第三人称与旁观者展示；
- *       {@link #noteLocalDash(int)} 开启 {@link #DASH_SELF_HIDE_TICKS} 隐藏窗口（连发总时长加一环含停留的寿命），
- *       {@code isOwnDashHiddenNow} 同时校验窗口上下界以防切换世界重置客户端 {@code tickCount}。</li>
+ *   <li>{@link #FRAME_COUNT} 帧贴图按 sprite 列表逐帧播放，每枚在生成点由小到大绽放；环面垂直于生成速度方向
+ *       （{@link #spawnDirection}），并在侧对镜头时自动偏转至少 {@link RingGeometry#MIN_OPENING_DEGREES}。</li>
+ *   <li>{@code RingConeEmitter} 释放冲刺拖尾 {@code shockwave_ring} 与范围伤害 {@code area_damage_ring}；
+ *       {@code SecondStageRingEmitter} 释放 {@code sonic_boom_ring}（音爆环）与 {@code barrier_ring}（音障环）。</li>
+ *   <li>各帧世界尺寸由画布宽与对应类型最大跨度算出（{@link RingGeometry#scaleForWidth(int, float)}），每 tick 向下一帧
+ *       插值（{@link #nextQuadSize}），使绽放过程平滑不跳格。</li>
+ *   <li>新增环类型时只需在 {@code ModParticles} 注册并在数据生成 provider 列出帧图，再映射至 {@code create*}
+ *       工厂之一。</li>
+ *   <li>冲刺拖尾环在冲刺者本人第一人称下跳过渲染：{@link #noteLocalDash(int)} 开启 {@link #DASH_SELF_HIDE_TICKS} 隐藏
+ *       窗口（连发总时长加一环含停留的寿命），{@code isOwnDashHiddenNow} 同时校验窗口上下界以防切换世界重置客户端
+ *       {@code tickCount}。</li>
  *   <li>⚠ 环由服务端广播、不带冲刺者，客户端只能按生成点认领：离本地玩家 {@link #OWN_DASH_RADIUS} 格内生成的冲刺环
- *       才算自己的（{@link #ownDash}），别人的环照常显示；同一窗口里贴身冲刺的他人仍会被一起藏掉。</li>
- *   <li>⚠ {@link #RING_LINGER_TICKS} 让环在末帧停留片刻后再消失，否则肉眼难以看清完整绽放；离场方式由 {@link Exit}
- *       决定：冲刺环 {@link Exit#HOLD} 保持全亮，音爆环 {@link Exit#FADE} 在停留期渐隐。</li>
- *   <li>音障环采用 {@link Exit#SPREAD}：到达最大帧后的 {@link #SPREAD_LINGER_TICKS} tick 内（从绽放到消失共半秒）继续
- *       扩大至该帧的 {@link #SPREAD_GROWTH} 倍，前 {@link #SPREAD_FADE_START} 进度保持全亮、其后淡出，呈现留在空中的气
- *       浪消散效果。</li>
- *   <li>范围伤害环采用 {@link Exit#SWEEP}：仅在绽放期的前 {@link RingConeEmitter#AREA_DAMAGE_TRAVEL_TICKS} tick 内随速
- *       度移动并扩张至 {@link #AREA_DAMAGE_SPAN}，恰好停在冲击锥末端，随后原地每 tick 增长一帧步长（
- *       {@link RingGeometry#getSweepSize}）并在 {@link #AREA_DAMAGE_LINGER_TICKS} 加 1 tick 内淡出；其余类型环则终生漂
- *       移。</li>
- *   <li>淡出与扩散均结合 partial tick 读取退场进度（{@link RingGeometry#getExitProgress}），保证帧间平滑过渡。</li>
+ *       才算自己的（{@link #ownDash}）；同一窗口里贴身冲刺的他人仍会被一起藏掉。</li>
+ *   <li>⚠ {@link #RING_LINGER_TICKS} 让环在末帧停留片刻后再消失，否则肉眼难以看清完整绽放。</li>
+ *   <li>音障环 {@link Exit#SPREAD} 在停留期继续扩大并淡出，呈现留在空中的气浪消散效果。</li>
+ *   <li>范围伤害环 {@link Exit#SWEEP} 仅在绽放期的前 {@link RingConeEmitter#AREA_DAMAGE_TRAVEL_TICKS} tick 内随速度
+ *       移动并扩张至 {@link #AREA_DAMAGE_SPAN}，恰好停在冲击锥末端，随后原地每 tick 增长一帧步长
+ *       （{@link RingGeometry#getSweepSize}）并淡出。</li>
  *   <li>⚠ {@link #tick()} 读取自增后的 {@code age}，使末帧恰好应用一次且绝不越界，若两侧混用 off-by-one 索引会直接崩
  *       溃。</li>
  *   <li>⚠ {@code applyFrame} 分母固定取 {@code FRAME_COUNT - 1} 而非 {@code lifetime - 1}：停留时间使寿命与动画帧数脱
@@ -65,8 +56,8 @@ import org.joml.Vector3f;
  *   <li>1.21.1 的 {@link ParticleRenderType} 没有 {@code end()} 回调，因此不能向全局泄漏状态：混合模式与深度掩码由原
  *       版各 {@code begin} 重置，本类不修改背面剔除且图集过滤取默认；暂绑已弃用的
  *       {@code TextureAtlas.LOCATION_PARTICLES}，因为原版粒子同样绑定它且尚无替代。</li>
- *   <li>{@link #render} 提交两个反绕序四边形实现双面可见而无需修改全局剔除状态；{@code QUADS} 每 4 顶点成一组，反面
- *       UV 依然准确锚定在各自角点。</li>
+ *   <li>{@link #render} 提交两个反绕序四边形实现双面可见而不改全局剔除状态；{@code QUADS} 每 4 顶点成一组，反面 UV
+ *       依然锚定在各自角点。</li>
  *   <li>唯一可变静态字段 {@code localDashHiddenUntilTick} 保存本地玩家隐藏自身冲刺环的 tick 截止戳；客户端仅存在一个
  *       本地玩家且窗口上下界受控，旧实体留下的时间戳不会误隐藏新环。</li>
  * </ul>

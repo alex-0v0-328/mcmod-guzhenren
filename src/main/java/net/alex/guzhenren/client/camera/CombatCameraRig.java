@@ -29,20 +29,17 @@ import yesman.epicfight.api.client.event.types.camera.CoupleTPSCamera;
  *   <li>{@link #getFrame} 由 {@code GameRendererMixin} 在 {@code Camera#setup} 之后、温养运镜之前调用并写回；温养运镜
  *       显示期间整层让位，蓄力推拉与俯仰收拢只在 EF 镜头处于第三人称模式（{@code isTPSMode}）时调整。</li>
  *   <li>二段飞行[Second-Stage Flight]接管期间（{@link SecondStageView#isEngaged}）不分原版或 EF 第三人称，镜头沿视线
- *       后退的格数改用 {@link SecondStageView#advance} 的绝对值，优先于蓄力推拉；左右与上下偏移保持原格数，格数不足
- *       {@link SecondStageView#HIDE_REACH} 时随之收拢到眼睛并令机位不画本地玩家（{@link Frame#detached}）。</li>
+ *       后退的格数改用 {@link SecondStageView#advance} 的绝对值；不足 {@link SecondStageView#HIDE_REACH} 时左右与上下
+ *       偏移随之收拢到眼睛，并令机位不画本地玩家（{@link Frame#detached}）。</li>
  *   <li>⚠ EF 第三人称模式与原版第三人称下的锁定都会取消原版 {@code Camera#setup}，NeoForge 打在其中的
  *       {@code ViewportEvent.ComputeCameraAngles} 随之不触发：{@link #onComputeCameraAngles} 记下本帧是否已触发，未触
  *       发时由 {@link #getFrame} 补发一次，让 {@code ImpactShakes}、{@code SecondStageCamera} 等角度监听照常生效；已触
  *       发时不得再发，否则同一帧叠加两次。该事件构造器标 {@code @ApiStatus.Internal}，NeoForge 21.1 没有公开的发布
  *       入口，只能直接构造。</li>
- *   <li>镜头距离按 Leawind's Third Person 的半衰期指数平滑（{@link #approach}，单帧至多计
- *       {@link #MAX_FRAME_SECONDS} 秒）趋向目标倍率：惯力蛊[Habitual Strength Gu]蓄力中为
- *       {@link #CHARGE_DISTANCE}，否则为 1；蓄力与恢复各用一档半衰期。</li>
- *   <li>俯仰绝对值超过 {@link #SQUEEZE_START} 度后按平滑阶跃收拢镜头相对眼睛的左右与上下偏移，到
- *       {@link #SQUEEZE_END} 度完全居中（{@link #getSqueeze}），低头或抬头时角色不挡准星。</li>
+ *   <li>镜头距离经 {@link #approach} 半衰期平滑（单帧至多计 {@link #MAX_FRAME_SECONDS} 秒），蓄力与恢复各用一档
+ *       半衰期；蓄力期间经 EF 的 {@code COUPLE_CAMERA} 让身体朝向跟随镜头（{@link #onCoupleCamera}）。</li>
+ *   <li>俯仰收拢（{@link #getSqueeze}）只动镜头相对眼睛的左右与上下偏移，低头或抬头时角色不挡准星。</li>
  *   <li>推拉后的位置从眼睛出发重做原版式 8 射线避障（偏移 {@link #PROBE} 格），只会被墙拉近，不穿墙。</li>
- *   <li>蓄力期间经 EF 的 {@code COUPLE_CAMERA} 让身体朝向跟随镜头（{@link #onCoupleCamera}）。</li>
  *   <li>横冲系冲撞由 {@code DashInput} 调 {@link #kick} 记下时刻；{@link #onComputeFov} 按距该时刻的秒数衰减视野
  *       放宽（{@link #getKick}），与镜头模式无关，第一人称同样生效，并随原版「视场角效果」滑条缩放；手部渲染的 FOV
  *       不受影响。</li>

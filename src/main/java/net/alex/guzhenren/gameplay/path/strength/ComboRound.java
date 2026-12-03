@@ -20,30 +20,25 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 连招轮[Combo Round]：力道暴击[Crit]的结算单位，一轮即 Epic Fight 战斗模式下的一套空手连招，只在最后一下（收尾招）掷
- * 一次暴击。
+ * 连招轮[Combo Round]：力道暴击[Crit]的结算单位，一轮即 Epic Fight 战斗模式下的一套空手连招，只在收尾招掷一次暴击。
  * <ul>
- *   <li>轮的边界不计时，全部取自连招：{@code EpicFightIntegration} 在每个空手出招起播时调 {@link #beginStrike} 并告知
- *       是否收尾招（连段最后一段；冲刺拳、空中拳一轮只有一下，自身即收尾），收尾招最后一段判定结束时调
- *       {@link #complete}，连段中途被 Epic Fight 清零（超时、闪避、受击等其他动作）时调 {@link #abandon}；上一个收尾招
- *       未结束就起了新招同样按中断计。采矿模式的原版拳不出招，因此不开轮。前几段是普通拳。</li>
- *   <li>一轮一次暴击掷骰（{@link #rollsCrit}）：首次查询时按 {@link StrengthCrit#getChance} 掷定，之后复用；收尾招命中
- *       时由 {@link #strike} 掷，挥空则由收尾结束时的 {@link #rollsArea} 掷。兽力虚影流[Beast Strength Phantom]暴击时
- *       从永久兽种中抽 {@link StrengthCrit#getCount} 种（仅有限时兽力时不抽）；人力钧力流[Human Jun Strength]暴击时
- *       {@link #rollsArea} 为真，放范围伤害[Area Damage]。</li>
- *   <li>抽中兽种的永久点数在结算力量点[Strength Points]里再计一份（{@link #getCritPoints}），只在收尾招进行中计入：
- *       {@link #strike} 把这份增量直接补进本击伤害，同时立即刷新攻击属性供同招其余目标与范围伤害读取，收尾结束再刷新撤
- *       掉。抽取即发布 {@link BeastPhantomsDrawnEvent} 出虚影，暴击兽种的移速加成在虚影显示的 {@link #SHOWN_TICKS} 内借
- *       给 {@link SprintSpeedService}（{@link #getCritFamilies}，失去资格的兽种实时剔除）。</li>
- *   <li>收尾招首次近战命中时记下溢出量（{@link #markLanded}，本击护甲前伤害减去目标挨打前生命），目标举盾挡下时
- *       {@link #markBlocked} 先扣掉格挡量，完全挡下则溢出为 {@code 0}；范围伤害读 {@link #getSpill}（未命中时为整拳伤
- *       害）。</li>
- *   <li>出拳判定：{@link #markPunch} 标记本 tick 是一次出拳（原版挥拳与 Epic Fight 出招各由事件入口调用），暴击掷骰与过
- *       载反噬只认 {@link #isPunch} 为真的 {@code minecraft:player_attack} 伤害，把同类型的二段飞行冲撞挡在外面。</li>
- *   <li>{@link #settleOverload} 让每次出手只结算一次过载反噬：新出招（{@link #beginStrike}）重新放行，同一招或不出招
- *       的原版拳在 {@link #OVERLOAD_GATE_TICKS} 内的后续命中不再结算（{@link #claimOverload}）；这一招已发出远程攻击
- *       （{@link #markShot}）时，近战命中与弹射物爆开共用那一份 {@link BodyOverload.Shot}，{@link #SHOT_TICKS} 后失
- *       效。收尾招发出远程攻击（{@link #markRanged}）时不再放近战锥形。</li>
+ *   <li>轮的边界不计时，全部取自连招：{@code EpicFightCombo} 在每个空手出招起播时调 {@link #beginStrike} 并告知
+ *       是否收尾招，收尾招最后一段判定结束时调 {@link #complete}，连段中途被 Epic Fight 清零时调 {@link #abandon}；上一
+ *       个收尾招未结束就起了新招同样按中断计。</li>
+ *   <li>{@link #rollsCrit} 首次查询时按 {@link StrengthCrit#getChance} 掷定，之后复用：收尾招命中时由 {@link #strike}
+ *       掷，挥空则由收尾结束时的 {@link #rollsArea} 掷。</li>
+ *   <li>{@link #strike} 把暴击兽种点数（{@link #getCritPoints}）的增量直接补进本击伤害，同时立即刷新攻击属性供同招其余
+ *       目标与范围伤害[Area Damage]读取，收尾结束再刷新撤掉；抽取即发布 {@link BeastPhantomsDrawnEvent} 出虚影，
+ *       {@link #getCritFamilies} 在 {@link #SHOWN_TICKS} 内把暴击兽种的移速加成借给 {@link SprintSpeedService}（失去资
+ *       格的兽种实时剔除）。</li>
+ *   <li>收尾招首次近战命中时 {@link #markLanded} 记下溢出量，目标举盾时 {@link #markBlocked} 先扣掉格挡量；范围伤害读
+ *       {@link #getSpill}。</li>
+ *   <li>{@link #markPunch} 标记本 tick 是一次出拳（原版挥拳与 Epic Fight 出招各由事件入口调用），暴击掷骰与过载反噬只认
+ *       {@link #isPunch} 为真的 {@code minecraft:player_attack} 伤害，把同类型的二段飞行冲撞挡在外面。</li>
+ *   <li>{@link #settleOverload} 让每次出手只结算一次过载反噬：{@link #beginStrike} 重新放行，同一招或不出招的原版拳在
+ *       {@link #OVERLOAD_GATE_TICKS} 内的后续命中由 {@link #claimOverload} 拦下；已发出远程攻击（{@link #markShot}）
+ *       时，近战命中与弹射物爆开共用那一份 {@link BodyOverload.Shot}，{@link #SHOT_TICKS} 后失效。收尾招发出远程攻击
+ *       （{@link #markRanged}）时不再放近战锥形。</li>
  *   <li>⚠ 轮次状态只存在服务端内存、不落盘，死亡、登出、跨维度或停服一律清空。</li>
  * </ul>
  */

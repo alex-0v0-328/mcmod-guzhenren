@@ -35,27 +35,23 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 /**
  * 本模组挂载在玩家实体上的全部 NeoForge 数据附件类型定义。
  * <ul>
- *   <li>共包含 14 个不可变业务记录附件（仅通过领域服务写入）与 8 个辅助或状态标志字段：其中 {@link #registerSynced} 持
- *       久化并仅同步至本人（{@code OWNER_ONLY}），{@link #registerSaved} 仅持久化不同步；{@code ESSENCE_CARRY}、
- *       {@code SHIELD_WINDOW} 与 {@code SECOND_STAGE_THROTTLE} 为不持久化也不同步的瞬时缓存（{@code SHIELD_WINDOW} 仅服
- *       务端写入）。</li>
+ *   <li>{@link #registerSynced} 持久化并仅同步本人（{@code OWNER_ONLY}），{@link #registerSaved} 仅持久化不同步，二者均
+ *       启用 {@code copyOnDeath} 并加入 {@link #getInherited} 供生命周期全量重置；{@code ESSENCE_CARRY}、
+ *       {@code SHIELD_WINDOW}（仅服务端写入）与 {@code SECOND_STAGE_THROTTLE} 为不持久化也不同步的瞬时缓存。</li>
  *   <li>{@code SECOND_STAGE}（二段飞行）、{@code PLUNGE}（坠击最高点高度）与 {@code MOBILE_CHARGE}
- *       （惯力蛊[Habitual Strength Gu]可移动蓄力）为不持久化但向全部可见客户端广播的姿态标记，用于驱动他人视角下的飞行
- *       前倾、下落或上半身蓄力动画；{@code AWAKENING_RITUAL}（悬浮希望蛊与头顶资质[Aptitude]牌匾）与
- *       {@code APERTURE_NOURISH}（盘坐温养[Nourish]）亦向可见客户端广播（前者不随死亡继承，后者按常规继承并持久
- *       化）。</li>
- *   <li>需要让其他玩家客户端看见的状态仅通过放宽同步谓词实现广播，不为此另建下行网络载荷；业务层经 {@code PlayerData}
- *       更新记录时会自动跳过相等值以避免重复发包（唯独 {@code ESSENCE_CARRY} 直接原地累加浮点数组）。</li>
- *   <li>经 {@link #registerSynced} 与 {@link #registerSaved} 注册的附件均启用 {@code copyOnDeath} 并加入
- *       {@link #getInherited} 列表供生命周期全量重置；手动注册的字段则按语义分化：{@code HEALTH_CARRY}、
- *       {@code PLAYER_REWIND}（人如故[Man As Before Gu]对死亡前身体的记忆，存不同步）与 {@code AWAKENING_RITUAL} 不随死
- *       亡继承，而 {@code TOSS_STASH}（保存玩家自己的丢弃物）不仅随死亡携带且在非 {@code keepInventory} 死亡重置中也不
- *       清空。</li>
+ *       （惯力蛊[Habitual Strength Gu]可移动蓄力）不持久化但向全部可见客户端广播，驱动他人视角的飞行前倾、下落与上半身
+ *       蓄力动画；{@code AWAKENING_RITUAL}（悬浮希望蛊与头顶资质[Aptitude]牌匾）与 {@code APERTURE_NOURISH}
+ *       （盘坐温养[Nourish]，照常继承并持久化）亦向可见客户端广播。</li>
+ *   <li>他人可见的状态只靠放宽同步谓词广播，不另建下行网络载荷；业务记录不可变、仅经领域服务写入，{@code PlayerData}
+ *       更新时自动跳过相等值免重复发包（唯 {@code ESSENCE_CARRY} 原地累加浮点数组）。</li>
+ *   <li>{@code HEALTH_CARRY}、{@code PLAYER_REWIND}（人如故[Man As Before Gu]对死亡前身体的记忆，存不同步）与
+ *       {@code AWAKENING_RITUAL} 不随死亡继承；{@code TOSS_STASH}（玩家自己的丢弃物）随死亡携带，非
+ *       {@code keepInventory} 死亡重置也不清空。</li>
  *   <li>⚠ {@code BORN} 标记必须启用死亡继承，否则玩家在死亡重开或重登后会重新随机抽选才情。</li>
  *   <li>⚠ 数据记录类须归属各自功能包（如 {@code aperture}、{@code body}、{@code soul}、{@code path}、{@code mind}、
- *       {@code dimension}），且附件常量命名应取记录类名去掉 {@code Data} 后缀（如 {@code PathEffectData} 对应
- *       {@code PATH_EFFECT}），严禁使用裸领域词（因 {@code qi}、{@code soul}、{@code strength} 同时是 {@code GuPath} 枚
- *       举名）。</li>
+ *       {@code dimension}），附件常量名取记录类名去掉 {@code Data} 后缀（如 {@code PathEffectData} 对应
+ *       {@code PATH_EFFECT}），严禁裸领域词（因 {@code qi}、{@code soul}、{@code strength} 同时是 {@code GuPath} 枚举
+ *       名）。</li>
  *   <li>⚠ 附件注册 ID 即存档键名，改名会导致对应旧存档数据全部丢失；各记录 {@code CODEC} 字段必须使用带默认值的
  *       {@code optionalFieldOf} 以保持旧档兼容（列表或映射成员如 {@code ApertureData}、{@code PathData} 在条目内部各自
  *       兜底，唯 {@code DimensionReturnData.ReturnPoint} 在可选 {@code point} 内部仍为必填字段）。</li>

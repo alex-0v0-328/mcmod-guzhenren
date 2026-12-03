@@ -34,21 +34,16 @@ import software.bernie.geckolib.util.Color;
 /**
  * 兽力虚影渲染器。
  * <ul>
- *   <li>沿用所属野兽族的模型与动画：猪族用野猪，熊与虎用各自模型，龟族用陆龟，牛族用水牛；不可显形的族（
- *       {@code BeastStrengthFamily.canManifest}）直接跳过渲染。</li>
  *   <li>先全亮绘制半透明的 {@code <model>_phantom} 贴图，再叠绘 {@code <model>_phantom_glowmask} 作为自发光层（身体
- *       以自身颜色微光，不透明眼部最亮）；贴图选定在 {@link #getTextureLocation} 完成，不混用野兽原版贴图。各族的模型、
- *       贴图、遮罩与动画路径在类加载时建好（{@code RESOURCES}），每帧只查表。</li>
+ *       以自身颜色微光，不透明眼部最亮）；贴图只经 {@link #getTextureLocation} 选定，不混用野兽原版贴图；各族路径在类
+ *       加载时建好（{@code RESOURCES}），每帧只查表。</li>
  *   <li>马族没有 GeckoLib 模型，由 {@link #render} 委托原版马模型（{@link HorsePhantomModel}）按相同双层管线绘制
- *       （偏航、俯仰与淡出一致），实现主人身旁扬蹄或兽力冲击奔跑。</li>
- *   <li>主人身旁召唤虚影与兽力冲击均统一读取 {@link BeastPhantomVisual}：按 {@link BeastPhantomVisual#getFade} 淡
- *       出、叠加 {@link BeastPhantomVisual#getDrift} 偏移、以脚底为原点按 {@link BeastPhantomVisual#getScale} 缩
- *       放、发光强度乘以 {@link BeastPhantomVisual#getGlow}，启用背面剔除（同魂体交易者）以免远侧剪影透出，且不产生阴
- *       影或受击染红。</li>
+ *       （偏航、俯仰与淡出一致）。</li>
+ *   <li>主人身旁虚影与兽力冲击统一读取 {@link BeastPhantomVisual}（淡出、偏移、以脚底为原点缩放、发光倍率）；启用
+ *       背面剔除（同魂体交易者）以免远侧剪影透出，且不产生阴影或受击染红。</li>
  *   <li>自发光层仅保留遮罩自身 Alpha 的 {@link #GLOW_ALPHA} 比例，避免半透明身体被全强度覆盖成完全不透明。</li>
  *   <li>⚠ 本体层与发光层均使用自建的背面剔除且不写深度的渲染类型（{@link #BODY} 与 {@link #GLOW}）：原版半透明实
- *       体类型会写入深度，而在 Iris 光影下玩家皮肤渲染晚于虚影，会导致第三人称时身后虚影直接把玩家本体遮没；该折中的
- *       代价是虚影后方的半透明方块（水、染色玻璃）会盖在虚影之上，且同一虚影前后重叠部位发光会累加。</li>
+ *       体类型会写入深度，而在 Iris 光影下玩家皮肤渲染晚于虚影，会导致第三人称时身后虚影直接把玩家本体遮没。</li>
  *   <li>⚠ 不可改用 {@code RenderType.eyes}：该类型忽略顶点 Alpha，会把覆盖全身的发光遮罩绘成满强度不透明。</li>
  *   <li>⚠ 绕脚底上方 {@link #PITCH_PIVOT} 格（约模型半高）应用 {@link BeastPhantomVisual#getPitch} 俯仰角；因
  *       GeckoLib 仅对活体应用身体偏航，本渲染器须先手动应用实体自身偏航旋转。</li>

@@ -56,19 +56,15 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>统一决定绘制哪些行、以何种顺序排列以及何时显示带「无」的占位标题，避免将占位标题紧挨着真实道痕[Path Marks]数字
  *       显示。</li>
- *   <li>{@code Entry} 与按页签分区的四个子接口（{@link ApertureEntry}、{@link BodyEntry}、{@link PathEntry}、
- *       {@link MindEntry}）均为 {@code sealed} 且不写 {@code permits}，所有行记录定义在本文件内并只实现其中一个子接口；
- *       面板渲染先按子接口分派、再对子接口做穷尽 {@code switch} 而不设 {@code default} 分支，新增行类型在补齐对应措辞前
- *       无法通过编译，因此禁止放宽任一层的密封范围。</li>
- *   <li>行记录均按值比较相等性，B 面板据此判断行未变化并复用上一帧缓存文本；因此 {@link StrengthReadingRow} 只保存读数
- *       记录而不直接携带无值相等性的 {@code Component}。</li>
- *   <li>{@link #buildPathRows} 按两段组织：流派段列出每条已显示流派的造诣与总道痕（不拆分来源），效果段依次列出具名成就
- *       分区以及增益、减益分组（按 {@link EffectCarrier} 归类并附剩余倒计时）。</li>
- *   <li>⚠ 具名成就分区（如力道、宙道、智道造诣标题）仅作分组标签而非数值条目；兽力[Beast Strength]、人力与
- *       {@link BeastStrengthBuff} 归入力道成就下按力量读数展示，每行至多 {@link #READINGS_PER_ROW} 项，不再重复列入通用
- *       流派增益。</li>
+ *   <li>{@code Entry} 与四个页签子接口（{@link ApertureEntry}、{@link BodyEntry}、{@link PathEntry}、
+ *       {@link MindEntry}）均 {@code sealed} 不写 {@code permits}，行记录都在本文件内且只实现一个子接口；渲染先按子接口
+ *       分派再穷尽 {@code switch}（无 {@code default}），新增行类型补齐措辞前无法编译，故禁放宽任一层密封。</li>
+ *   <li>行记录均按值比较相等，B 面板据此判断行未变化并复用上一帧缓存文本；因此 {@link StrengthReadingRow} 只存读数记
+ *       录，不直接携带无值相等性的 {@code Component}。</li>
+ *   <li>⚠ 具名成就分区（力道、宙道、智道造诣标题）仅作分组标签；兽力[Beast Strength]、人力与 {@link BeastStrengthBuff}
+ *       只在力道成就下按力量读数展示，不重复列入通用流派增益。</li>
  *   <li>⚠ {@link ApertureIndex} 的 {@code number} 是界面展示序号（1 为第一空窍，2 为第二空窍），{@code index} 是存储列
- *       表下标：若玩家仅拥有第二空窍，其 {@code number} 为 2 而 {@code index} 为 0。</li>
+ *       表下标：仅有第二空窍时 {@code number} 为 2 而 {@code index} 为 0。</li>
  *   <li>有意超过 300 行：本类是 B 面板全部 {@code Entry} 记录及其构建方法的集中目录，增删行类型时只需在 {@code Entry}
  *       旁同步维护对应记录。</li>
  * </ul>
@@ -134,7 +130,7 @@ public final class InfoModel {
 
     public record Lifespan(double lifespan, double age) implements BodyEntry {}
 
-    /** 总力量点[Strength Points]（永久与增幅合计，不含倍率），旁列承受力以及平时结算力量点超出承受力的点数（不超出时为 0）。 */
+    /** 总力量点[Strength Points]（永久与增幅合计，不含倍率）、承受力及平时结算力量点超出承受力的点数（不超出为 0）。 */
     public record CapacityRow(int total, int capacity, int overload) implements BodyEntry {}
 
     public record AttackRow(double bonus) implements BodyEntry {}
