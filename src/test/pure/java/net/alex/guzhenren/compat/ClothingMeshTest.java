@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
  * （衣身只挂 Torso、下摆被大腿穿过）。坐标为 EF Blender 系（单位为格，Z 向上，−X 为左）。
  * 袖子在 EF 网格与 GeckoLib geo 中各有配 4 像素宽、3 像素宽皮肤手臂的两份：贴臂层（学堂制服内袖与腕绷带、短打单层袖）
  * 与手臂同宽，学堂制服直筒外袖与大氅喇叭袖每侧宽出 0.5 像素（geo 左臂在 +X，EF 左臂在 −X）。大氅垂袖低于 10 像素，
- * 下摆随大腿只看衣身部件。
+ * 下摆随腿只看衣身部件：膝下由大腿交给小腿。
  */
 
 class ClothingMeshTest {
@@ -39,6 +39,9 @@ class ClothingMeshTest {
     private static final Map<String, Integer> SLEEVE_CUBES = Map.of("school_uniform", 3, "duanda", 1, "dachang", 4);
     private static final double PIXEL = 1.0D / 16.0D;
     private static final double HEM_FULL_Z = 10.0D * PIXEL;
+    private static final double SHIN_TOP_Z = 6.5D * PIXEL;
+    private static final double SHIN_FULL_Z = 3.0D * PIXEL;
+    private static final List<Double> SHIN_ROWS = List.of(6.5D, 5.5D, 4.5D, 3.75D, 3.0D);
     private static final double HUG = 0.4D;
 
     @Test
@@ -87,13 +90,19 @@ class ClothingMeshTest {
     }
 
     @Test
-    @DisplayName("below 10 px the hem moves with the thighs: each half with its own thigh, the seam half and half")
-    void theHemFollowsTheThighs() throws IOException {
+    @DisplayName("below 10 px the hem moves with the legs: each half on its thigh, then shin; the seam on both thighs")
+    void theHemFollowsTheLegs() throws IOException {
         List<String> joints = readJoints();
         int left = joints.indexOf("Thigh_L");
         int right = joints.indexOf("Thigh_R");
+        Set<Integer> leftLeg = Set.of(left, joints.indexOf("Leg_L"));
+        Set<Integer> rightLeg = Set.of(right, joints.indexOf("Leg_R"));
         for (String piece : CHESTS) {
             int hem = 0;
+            boolean low = false;
+            boolean knee = false;
+            double bottom = HEM_FULL_Z;
+            Set<Long> heights = new HashSet<>();
             JsonObject chest = read(MESHES + piece + ".json").getAsJsonObject("vertices");
             Set<Integer> torso = new HashSet<>();
             JsonArray corners = chest.getAsJsonObject("parts").getAsJsonObject("torso").getAsJsonArray("array");
@@ -101,16 +110,29 @@ class ClothingMeshTest {
             for (Vertex vertex : vertices(chest)) {
                 if (!torso.contains(vertex.index) || vertex.z >= HEM_FULL_Z - 1.0E-6D) continue;
                 hem++;
-                if (vertex.x <= -PIXEL) {
-                    assertEquals(List.of(left), vertex.joints, piece + " vertex " + vertex.index);
-                } else if (vertex.x >= PIXEL) {
-                    assertEquals(List.of(right), vertex.joints, piece + " vertex " + vertex.index);
+                String label = piece + " vertex " + vertex.index;
+                if (vertex.x <= -PIXEL || vertex.x >= PIXEL) {
+                    Set<Integer> side = vertex.x < 0 ? leftLeg : rightLeg;
+                    assertTrue(side.containsAll(vertex.joints), label);
+                    low |= vertex.z < SHIN_TOP_Z - 1.0E-6D;
+                    knee |= vertex.joints.size() == 2;
+                    bottom = Math.min(bottom, vertex.z);
+                    heights.add(Math.round(vertex.z / PIXEL * 1.0E4D));
+                    if (vertex.z < SHIN_FULL_Z - 1.0E-6D) {
+                        assertEquals(List.of(vertex.x < 0 ? joints.indexOf("Leg_L") : joints.indexOf("Leg_R")),
+                                vertex.joints, label + " hangs on its shin");
+                    }
                 } else {
-                    assertEquals(2, vertex.joints.size(), piece + " vertex " + vertex.index);
-                    assertTrue(vertex.joints.containsAll(List.of(left, right)), piece + " vertex " + vertex.index);
+                    assertEquals(2, vertex.joints.size(), label);
+                    assertTrue(vertex.joints.containsAll(List.of(left, right)), label);
                 }
             }
             assertTrue(hem > 0, piece + " hem hangs below 10 px");
+            assertEquals(low, knee, piece + " a hem below the knee bends there");
+            for (double row : SHIN_ROWS) {
+                if (row * PIXEL < bottom) continue;
+                assertTrue(heights.contains(Math.round(row * 1.0E4D)), piece + " cut at " + row + " px");
+            }
         }
     }
 

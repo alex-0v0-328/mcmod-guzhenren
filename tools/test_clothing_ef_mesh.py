@@ -161,6 +161,56 @@ class DuandaMesh(unittest.TestCase):
             self.assertFalse({'Torso', 'Chest'} & set(shares), (x, shares))
 
 
+class DachangMesh(unittest.TestCase):
+
+    CUBES = {
+        'body_tunic': (-5.4, 5.4, 11.1, 23.9, -3.4, 3.4),
+        'body_hem_left_upper': (-5.9, -1.4, 4.9, 12.1, -3.5, 3.5),
+        'body_hem_right_upper': (1.4, 5.9, 4.9, 12.1, -3.5, 3.5),
+        'body_hem_left_lower': (-7.5, -2.2, 0.0, 5.9, -3.5, 3.5),
+        'body_hem_right_lower': (2.2, 7.5, 0.0, 5.9, -3.5, 3.5),
+        'body_hem_back_upper': (-3.0, 3.0, 6.4, 11.6, 1.6, 4.2),
+        'body_hem_back_lower': (-4.0, 4.0, 0.3, 6.6, 2.0, 5.2),
+    }
+    for side, sign in (('left', -1), ('right', 1)):
+        for piece in ('sleeve', 'sleeve_back', 'sleeve_mid', 'sleeve_drape'):
+            for slim, outer in (('', 8.5), ('_slim', 7.5)):
+                x = sorted((sign * 3.5, sign * outer))
+                CUBES[f'{side}_{piece}{slim}'] = (x[0], x[1], 9.0, 24.4, -2.5, 2.5)
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as tmp:
+            obj = os.path.join(tmp, 'dachang.obj')
+            write_obj(obj, cls.CUBES)
+            files = mesh.write_meshes('dachang', obj, os.path.join(tmp, 'out'))
+            with open(files['dachang'], encoding='utf-8') as file:
+                cls.piece = json.load(file)
+        v = cls.piece['vertices']
+        positions = vertices(cls.piece)
+        cls.parts = {name: [positions[i] for i in sorted(set(part['array'][0::3]))]
+                     for name, part in v['parts'].items()}
+
+    def test_the_long_hem_hands_over_to_the_shins_below_the_knee(self):
+        low = [(p, s) for p, s in self.parts['torso'] if p[2] < mesh.SHIN_FULL - 1e-6]
+        self.assertTrue(low)
+        for (x, _, z), shares in low:
+            if x <= -1:
+                self.assertEqual({'Leg_L': 1.0}, shares, (x, z))
+            elif x >= 1:
+                self.assertEqual({'Leg_R': 1.0}, shares, (x, z))
+            else:
+                self.assertEqual({'Thigh_L', 'Thigh_R'}, set(shares), (x, z))
+
+    def test_the_hem_is_cut_at_every_shin_row_and_bends_at_the_knee(self):
+        left = [(p, s) for p, s in self.parts['torso'] if p[0] <= -1]
+        heights = {round(p[2], 4) for p, _ in left}
+        for z in (6.5, 5.5, 4.5, 3.75, 3.0):
+            self.assertIn(round(z, 4), heights)
+        bent = [s for p, s in left if mesh.SHIN_FULL < p[2] < mesh.SHIN_TOP]
+        self.assertTrue(any(set(s) == {'Thigh_L', 'Leg_L'} for s in bent))
+
+
 BODY = mesh.OUTFITS['school_uniform']['body']
 
 
@@ -178,6 +228,12 @@ class Weights(unittest.TestCase):
 
     def test_the_seam_blends_both_thighs(self):
         self.assertEqual({'Thigh_L': 0.5, 'Thigh_R': 0.5}, mesh.weights_for('body', (0, 0, 8.0), 10.0, BODY))
+        self.assertEqual({'Thigh_L': 0.5, 'Thigh_R': 0.5}, mesh.weights_for('body', (0, 0, 2.0), 10.0, BODY))
+
+    def test_below_the_knee_the_hem_moves_from_thigh_to_shin(self):
+        self.assertEqual({'Thigh_L': 1.0}, mesh.weights_for('body', (-3, 0, 7.0), 10.0, BODY))
+        self.assertEqual({'Thigh_R': 0.5, 'Leg_R': 0.5}, mesh.weights_for('body', (3, 0, 4.75), 10.0, BODY))
+        self.assertEqual({'Leg_L': 1.0}, mesh.weights_for('body', (-3, 0, 2.0), 10.0, BODY))
 
     def test_sleeves_bend_at_the_elbow_ring_behind_the_arm(self):
         self.assertEqual({'Arm_L': 1.0}, mesh.weights_for('arm_L', (-7, 0, 20.0), 10.0, BODY))

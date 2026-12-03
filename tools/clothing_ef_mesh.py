@@ -16,7 +16,9 @@ tool whenever a cube, its UV or the texture layout changes. Output is in Epic Fi
 Weights depend on the position alone, so overlapping layers bend alike and never cross:
     tunic, belt, hem top   Epic Fight's skin jacket split from Torso up to Chest over the tunic's height
     hem below the tunic    Torso fades into the thighs, fully thigh at --hem-full-z (10.0 px, Alex's pick);
-                           x <= -1 px Thigh_L, x >= 1 px Thigh_R, the seam between them blended
+                           x <= -1 px Thigh_L, x >= 1 px Thigh_R, the seam between them blended; below the knee
+                           (6.5 px) each side hands over to its shin, fully shin at 3 px, so a long hem bends
+                           with the leg and covers the shoe; the middle column stays on the thighs
     sleeves                as the skin's arms: Arm above 18.03 px, the 18.0 ring Elbow behind, Hand below 17.98
     trousers, puttees      as the skin's legs: Thigh above 6.03 px, the 6.0 ring Knee in front, Leg below 5.98
     shoes                  Leg
@@ -40,6 +42,8 @@ DEFAULT_OUT = os.path.join('src', 'main', 'resources', 'assets', 'guzhenren', 'a
 JACKET_ROWS = [(0 / 6, 1.0), (1 / 6, 0.75), (2 / 6, 0.75), (3 / 6, 0.5), (4 / 6, 0.26), (5 / 6, 0.23), (6 / 6, 0.0)]
 HEM_FULL_Z = 10.0
 HEM_ROWS = [10.5, 9.75, 9.0, 8.0]
+SHIN_TOP, SHIN_FULL = 6.5, 3.0
+SHIN_ROWS = [6.5, 5.5, 4.5, 3.75, 3.0]
 BAND = 1.0  # half width of the seam blend
 ELBOW = (18.03, 18.0, 17.98)
 KNEE = (6.03, 6.0, 5.98)
@@ -181,10 +185,12 @@ def body_weights(x: float, z: float, hem_full_z: float, body: tuple[float, float
     bottom = body[0]
     if z < bottom:
         thigh = min((bottom - z) / (bottom - hem_full_z), 1.0)
+        shin = min(max((SHIN_TOP - z) / (SHIN_TOP - SHIN_FULL), 0.0), 1.0) * min(abs(x) / BAND, 1.0)
         left = min(max((BAND - x) / (2 * BAND), 0.0), 1.0)
         w = {k: v * (1 - thigh) for k, v in w.items()}
-        w['Thigh_L'] = thigh * left
-        w['Thigh_R'] = thigh * (1 - left)
+        for side, part in (('L', left), ('R', 1 - left)):
+            w['Thigh_' + side] = thigh * part * (1 - shin)
+            w['Leg_' + side] = thigh * part * shin
     return w
 
 
@@ -222,7 +228,7 @@ def cuts_for(region: str, hem_full_z: float, body: tuple[float, float]) -> dict[
     """Planes per axis (0 = x, 2 = z) that add rows and columns, so the weights bend along them."""
     if region == 'body':
         rows = [body[0] + f * (body[1] - body[0]) for f, _ in JACKET_ROWS[1:-1]]
-        return {2: sorted(set(rows + HEM_ROWS + [hem_full_z])), 0: [-BAND, 0.0, BAND]}
+        return {2: sorted(set(rows + HEM_ROWS + SHIN_ROWS + [hem_full_z])), 0: [-BAND, 0.0, BAND]}
     if region.startswith('arm_'):
         return {2: list(ELBOW)}
     if region.startswith('leg_'):
@@ -336,7 +342,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('obj', help="Blockbench's OBJ export of the outfit's project")
     parser.add_argument('--out', default=DEFAULT_OUT, help='folder for the meshes (default: %(default)s)')
     parser.add_argument('--hem-full-z', type=float, default=HEM_FULL_Z,
-                        help='height in pixels at and below which the hem follows the thighs alone (default: 10.0)')
+                        help='height in pixels at and below which the hem follows the legs alone, '
+                             'handing over to the shins below 6.5 px (default: 10.0)')
     args = parser.parse_args(argv)
     write_meshes(args.outfit, args.obj, args.out, args.hem_full_z)
     return 0
