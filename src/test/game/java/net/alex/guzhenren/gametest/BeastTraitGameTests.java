@@ -242,7 +242,7 @@ public final class BeastTraitGameTests {
     }
 
     private static void allOut(ServerPlayer player) {
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, ALL_OUT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, ALL_OUT_TICKS);
     }
 
     private static ServerPlayer boars(GameTestHelper helper) {

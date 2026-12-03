@@ -9,9 +9,6 @@ import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.GuBehavior;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
-import net.alex.guzhenren.item.gu.mortal.path.strength.MarkInterference;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
@@ -59,7 +56,7 @@ public record TimedBuffBehavior(Holder<MobEffect> buff, int durationTicks, int a
         PathEffect<TimedBuff> current = TimedEffects.findBuff(player, buff);
         if (current != null && amplifier < current.payload().amplifier()) return;
 
-        Amplification amplification = AmplifyEffectGuItem.bill(player, gu);
+        Amplification amplification = Amplification.bill(player, gu);
         int added = durationTicks * amplification.factor()
                 + (takesDurationBonus(buff.value()) ? PathStrengthService.getDurationBonus(player) : 0);
         int duration = current == null ? added : getNextDuration(TimedEffects.getBuffTicksLeft(player, buff),

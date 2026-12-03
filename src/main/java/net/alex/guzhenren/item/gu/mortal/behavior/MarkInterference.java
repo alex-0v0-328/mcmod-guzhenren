@@ -1,4 +1,4 @@
-package net.alex.guzhenren.item.gu.mortal.path.strength;
+package net.alex.guzhenren.item.gu.mortal.behavior;
 
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;

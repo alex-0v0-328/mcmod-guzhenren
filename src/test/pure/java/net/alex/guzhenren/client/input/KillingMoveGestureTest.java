@@ -2,7 +2,7 @@ package net.alex.guzhenren.client.input;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.alex.guzhenren.item.gu.killingmove.KillingMoveService;
+import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,7 +16,7 @@ class KillingMoveGestureTest {
     void tapSendsPlain() {
         List<String> sent = new ArrayList<>();
         new KillingMoveGesture(sent::add).releaseUnopened();
-        assertEquals(List.of(KillingMoveService.PLAIN), sent);
+        assertEquals(List.of(MoonBladeDrive.PLAIN), sent);
     }
 
     @Test

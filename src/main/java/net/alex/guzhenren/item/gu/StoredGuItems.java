@@ -1,10 +1,10 @@
-package net.alex.guzhenren.item.gu.stack;
+package net.alex.guzhenren.item.gu;
 
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.aperture.storage.StoredGu;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.MortalGuItem;
+import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;

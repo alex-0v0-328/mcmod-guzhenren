@@ -15,8 +15,8 @@ import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthCrit;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
+import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.alex.guzhenren.registry.effect.ModEffects;
@@ -84,8 +84,8 @@ public final class BeastPhantomGameTests {
         ServerPlayer boar = mortal(helper);
         TimedEffects.grantBuff(boar, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
                 EFFECT_TICKS, Amplification.NONE);
-        plain.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
-        boar.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(plain, RANK_FIVE_TIER, EFFECT_TICKS);
+        GameTestBuffs.allOut(boar, RANK_FIVE_TIER, EFFECT_TICKS);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             assertEquals(0.0D, finish(plain, LAND), DELTA);
@@ -149,7 +149,7 @@ public final class BeastPhantomGameTests {
     public static void allOutEffortShowsAPhantomEveryFinisher(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
         PathStrengthService.grant(player, BeastStrength.BEAR);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             assertTrue(finish(player, MISS) > 0.0F, "the first finisher did not crit");
@@ -165,7 +165,7 @@ public final class BeastPhantomGameTests {
     public static void allOutEffortLiftsNoCapacityAndItsEndKeepsTheCrit(GameTestHelper helper) {
         ServerPlayer player = rankFive(helper);
         PathStrengthService.grant(player, BeastStrength.BEAR);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             assertEquals(BEAR_POINTS * PathStrengthData.ATTACK_PER_POINT, finish(player, MISS), DELTA);
@@ -174,7 +174,7 @@ public final class BeastPhantomGameTests {
                     StrengthService.getSettledPoints(player), StrengthService.getCapacity(player)),
                     "All-Out Effort carried the crit bear");
 
-            player.removeEffect(ModEffects.ALL_OUT_EFFORT_GU);
+            GameTestBuffs.end(player, ModEffects.ALL_OUT_EFFORT_GU);
             assertEquals(BEAR_POINTS, ComboRound.getCritPoints(player), "the crit left with the effect");
             assertEquals(List.of(BeastStrengthFamily.BEAR), ComboRound.getFamilies(player));
             assertEquals(2 * BEAR_POINTS, StrengthService.getSettledPoints(player), "the points left with the effect");
@@ -187,7 +187,7 @@ public final class BeastPhantomGameTests {
     public static void theFinishersCritJoinsTheBlowThatDrewItAndMarksItsSpill(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
         PathStrengthService.grant(player, BeastStrength.BROWN_BEAR);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         float gain = (float) (BROWN_BEAR_POINTS * PathStrengthData.ATTACK_PER_POINT);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
@@ -217,7 +217,7 @@ public final class BeastPhantomGameTests {
     public static void aBlowThatKillsLeavesItsSpill(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
         PathStrengthService.grant(player, BeastStrength.BROWN_BEAR);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         float gain = (float) (BROWN_BEAR_POINTS * PathStrengthData.ATTACK_PER_POINT);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
@@ -274,7 +274,7 @@ public final class BeastPhantomGameTests {
         ServerPlayer player = GameTestGu.awakened(vulnerable(helper), Rank.FOUR);
         PathStrengthService.grant(player, BeastStrength.BROWN_BEAR);
         PathStrengthService.grant(player, BeastStrength.STONE_TURTLE);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             int capacity = 60 + 128;
@@ -425,7 +425,7 @@ public final class BeastPhantomGameTests {
     public static void aSteadyFistRenewsThePhantomAcrossFinishers(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
         PathStrengthService.grant(player, BeastStrength.BEAR);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             finish(player, MISS);

@@ -16,7 +16,6 @@ import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.item.gu.tending.GuHealth;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
-import net.alex.guzhenren.item.material.PrimevalStoneItem;
 import net.alex.guzhenren.refinement.recipe.GuRecipe;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -34,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>魂魄消耗优先扣除当前魂魄，不足部分按 10:1 折算扣除魂魄上限（魂魄归零即触发致死）；正式结算前不消耗网格内材料，
  *       成功时扣清已认领输入并交付产物，失败则令每格材料损失一半（向上取整）、每只持续照顾型蛊按当前伤势掷骰恶化一档
  *       （{@link GuHealth#rollRefineFailure}）。</li>
- *   <li>唯一凡蛊产物支持本命蛊继承：若配方仅产出一只凡蛊且消耗了己方本命蛊，通过 {@link ApertureService#inheritVital}
+ *   <li>唯一凡蛊产物支持本命蛊继承：若配方仅产出一只可作本命的凡蛊（照顾后消耗型除外）且消耗了己方本命蛊，通过 {@link ApertureService#inheritVital}
  *       按被吃本命蛊所绑空窍种类择一继承（同时吃两只时槽位靠前且空窍仍存在者胜出，另一空窍清空主修流派），并在产物放入
  *       输出格时即完成令牌绑定与存储登记。</li>
  * </ul>
@@ -157,27 +156,9 @@ final class RefinementRitual {
         supply.setItem(0, ItemStack.EMPTY);
     }
 
-    private int takeStones(int wanted) {
-        if (wanted <= 0) return 0;
+    private int takeStones(int wanted) { return PrimevalStoneSupply.takeFrom(supply.getItem(0), wanted); }
 
-        ItemStack held = supply.getItem(0);
-        boolean stones = held.getItem() instanceof PrimevalStoneItem;
-        int taken = PrimevalStoneSupply.takeFrom(held, wanted);
-        if (stones) supply.setChanged();
-        return taken;
-    }
-
-    private void refillFromSupply(ServerPlayer server) {
-        if (!PrimevalStoneSupply.isTopUpNeeded(server)) return;
-
-        long perStone = PrimevalStoneSupply.getEssencePerStone();
-        long missing = PrimevalStoneSupply.topUpDeficit(server);
-        if (perStone <= 0L || missing <= 0L) return;
-
-        int wanted = (int) Math.min(Integer.MAX_VALUE, (missing + perStone - 1) / perStone);
-        int drawn = takeStones(wanted);
-        if (drawn > 0) ApertureEssenceService.add(server, drawn * perStone);
-    }
+    private void refillFromSupply(ServerPlayer server) { PrimevalStoneSupply.topUpFrom(server, supply.getItem(0)); }
     //endregion
 
     private static void burnSoul(ServerPlayer server, long amount) {
@@ -243,7 +224,7 @@ final class RefinementRitual {
             ItemStack made = stack.copy();
             if (made.getItem() instanceof TendedGuItem gu) {
                 gu.refineAtBirth(server, made);
-                if (!eatenVitals.isEmpty() && sole) inherit(server, made, gu, eatenVitals);
+                if (!eatenVitals.isEmpty() && sole && gu.canBeVital()) inherit(server, made, gu, eatenVitals);
             }
             while (slot < RefinementMenu.OUTPUT_SIZE && !output.getItem(slot).isEmpty()) slot++;
             if (slot >= RefinementMenu.OUTPUT_SIZE) return;

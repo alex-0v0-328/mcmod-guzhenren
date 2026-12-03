@@ -183,7 +183,7 @@ public final class WikiItemsGameTests {
             assertTrue(items.stream().allMatch(TendedGuItem.class::isInstance), row.location());
             assertTrue(items.stream().allMatch(g -> g.guProperties.isChanneled() == (table == Table.CHANNEL)), row.location());
             List<TendedGuItem> tended = items.stream().map(TendedGuItem.class::cast).toList();
-            List<GuHunger> hungers = items.stream().map(g -> g.guProperties.buildHunger()).toList();
+            List<GuHunger> hungers = items.stream().map(g -> g.guProperties.getHunger()).toList();
             assertTrue(IntStream.range(0, items.size()).allMatch(i -> table.fits(tended.get(i), hungers.get(i))),
                     row.location() + " does not fit " + table);
             row.expect("炼化真元", values(items, MortalGuItem::getRefineCost));
@@ -191,7 +191,7 @@ public final class WikiItemsGameTests {
             switch (table) {
                 case CHANNEL -> {
                     List<GuHunger.HungerBar> bars = hungers.stream().map(GuHunger.HungerBar.class::cast).toList();
-                    row.expect("每轮份数", values(items, g -> g.guProperties.getHungerPerRound()));
+                    row.expect("每轮份数", collapse(bars.stream().map(b -> (long) b.perRound()).toList()));
                     row.expect("满条份数", collapse(bars.stream().map(b -> (long) b.max()).toList()));
                     HumanStrengthBehavior human = items.getFirst().getBehavior(HumanStrengthBehavior.class);
                     if (human != null) {
@@ -201,7 +201,7 @@ public final class WikiItemsGameTests {
                                 row.location() + " layer cap");
                     }
                 }
-                case HIGH, LOW -> {
+                case HIGH, MID, LOW -> {
                     List<GuHunger.DayBar> bars = hungers.stream().map(GuHunger.DayBar.class::cast).toList();
                     row.expect("维持天数", collapse(bars.stream().map(b -> (long) b.max()).toList()));
                     row.expect("每日最多次数", collapse(bars.stream().map(b -> (long) b.perDay()).toList()));
@@ -279,7 +279,7 @@ public final class WikiItemsGameTests {
     // A drive pays the properties' cost, which is also its essence gate. Little Light's switch replaces the drive and gates
     // at 0, so it pays nothing; the amplifier also gates at 0 but is never used alone, and billAsPartner pays the properties' cost.
     private static long useEssence(MortalGuItem gu) {
-        if (gu.guProperties.isChanneled() || gu instanceof AmplifyEffectGuItem) return gu.guProperties.getEssencePerRound();
+        if (gu.guProperties.isChanneled() || gu instanceof AmplifyEffectGuItem) return gu.guProperties.getEssenceCost();
         return TendedGuAccess.useThreshold((TendedGuItem) gu, new ItemStack(gu));
     }
 
@@ -431,25 +431,25 @@ public final class WikiItemsGameTests {
                 group(Table.CHANNEL, "铁皮蛊", ladder("iron_skin_gu_", 1, 4)),
                 group(Table.CHANNEL, "钢筋蛊", ladder("steel_tendon_gu_", 3, 4)),
                 group(Table.CHANNEL, "铁骨蛊", ladder("iron_bone_gu_", 3, 4)),
-                group(Table.LOW, "花豕", "flower_boar_gu_1"),
-                group(Table.LOW, "蛮力天牛", "brute_force_longhorn_beetle_gu_1"),
-                group(Table.LOW, "横冲<br>直撞", "horizontal_crash_gu_3 vertical_crash_gu_3"),
-                group(Table.LOW, "横冲直撞", ladder("charging_crash_gu_", 4, 5)),
-                group(Table.LOW, "自力更生", ladder("self_reliance_gu_", 2, 4)),
-                group(Table.LOW, "苦力蛊", "hardship_strength_gu_4"),
-                group(Table.LOW, "全力以赴", ladder("all_out_effort_gu_", 3, 5)),
-                group(Table.LOW, "蓄力蛊", "store_strength_gu_3"),
-                group(Table.LOW, "惯力蛊", "habitual_strength_gu_4"),
-                group(Table.LOW, "大力蛊", "big_strength_gu_2"),
-                group(Table.LOW, "天蓬蛊", "heavenly_mugwort_gu_3"),
-                group(Table.LOW, "力气蛊", "strength_qi_gu_3"),
-                group(Table.LOW, "玉皮蛊", "jade_skin_gu_1"),
-                group(Table.LOW, "白玉蛊", "white_jade_gu_2"),
-                group(Table.LOW, "功倍蛊", ladder("amplify_effect_gu_", 2, 5)),
+                group(Table.MID, "花豕", "flower_boar_gu_1"),
+                group(Table.MID, "蛮力天牛", "brute_force_longhorn_beetle_gu_1"),
+                group(Table.MID, "横冲<br>直撞", "horizontal_crash_gu_3 vertical_crash_gu_3"),
+                group(Table.MID, "横冲直撞", ladder("charging_crash_gu_", 4, 5)),
+                group(Table.MID, "自力更生", ladder("self_reliance_gu_", 2, 4)),
+                group(Table.MID, "苦力蛊", "hardship_strength_gu_4"),
+                group(Table.MID, "全力以赴", ladder("all_out_effort_gu_", 3, 5)),
+                group(Table.MID, "蓄力蛊", "store_strength_gu_3"),
+                group(Table.MID, "惯力蛊", "habitual_strength_gu_4"),
+                group(Table.MID, "大力蛊", "big_strength_gu_2"),
+                group(Table.MID, "天蓬蛊", "heavenly_mugwort_gu_3"),
+                group(Table.MID, "力气蛊", "strength_qi_gu_3"),
+                group(Table.MID, "玉皮蛊", "jade_skin_gu_1"),
+                group(Table.MID, "白玉蛊", "white_jade_gu_2"),
+                group(Table.MID, "功倍蛊", ladder("amplify_effect_gu_", 2, 5)),
                 group(Table.HIGH, "月光蛊<br>月芒蛊", "moonlight_gu_1 moonglow_gu_2"),
                 group(Table.HIGH, "血月蛊", "blood_moon_gu_3"),
-                group(Table.LOW, "小光蛊", "little_light_gu_1"),
-                group(Table.LOW, "酒虫<br>四味酒虫<br>七香酒虫<br>九眼酒虫",
+                group(Table.MID, "小光蛊", "little_light_gu_1"),
+                group(Table.MID, "酒虫<br>四味酒虫<br>七香酒虫<br>九眼酒虫",
                         "liquor_worm_1 four_flavors_liquor_worm_2 seven_fragrances_liquor_worm_3 nine_eyes_liquor_worm_4"),
                 group(Table.LOW, "游僵蛊<br>毛僵蛊<br>跳僵蛊", "roaming_zombie_gu_2 hairy_zombie_gu_3 hopping_zombie_gu_4"),
                 group(Table.LOW, "天魔尸蛊<br>梦魇尸蛊<br>修罗尸蛊<br>地魁尸蛊<br>病瘟尸蛊<br>血鬼尸蛊", "heavenly_demon_zombie_gu_5 "
@@ -490,6 +490,8 @@ public final class WikiItemsGameTests {
         CHANNEL("道痕蚀刻类", "蛊", "转", "道", "炼化真元", "使用真元", "满条份数", "每轮份数", "食物", "一轮结果"),
         HIGH("高频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
                 "食物", "冷却", "冷却中再催", "效果"),
+        MID("中频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
+                "食物", "冷却", "冷却中再催", "效果"),
         LOW("低频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
                 "食物", "冷却", "冷却中再催", "效果"),
         DAILY("每日次数条", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "每日最多次数", "最多透支次数", "冷却",
@@ -505,8 +507,8 @@ public final class WikiItemsGameTests {
             this.headers = List.of(headers);
         }
 
-        // The tiers as ModItems builds them: days r(r+3)/2, then 40 uses and 5 overdraft (high) or 10 and 3 (low);
-        // a channel bar holds half a round, 2r + 2 points.
+        // The tiers as ModItems builds them: days r(r+3)/2, then 40 uses and 5 overdraft (high), 10 and 3 (mid) or
+        // 5 and 2 (low); a channel bar holds half a round, 2r + 2 points.
         boolean fits(TendedGuItem gu, GuHunger hunger) {
             int r = gu.getRank().ordinal();
             return switch (this) {
@@ -514,8 +516,10 @@ public final class WikiItemsGameTests {
                         && b.perRound() == 2 * b.max();
                 case HIGH -> hunger instanceof GuHunger.DayBar b && b.max() == r * (r + 3) / 2 && b.perDay() == 40
                         && b.maxOverdraft() == 5;
-                case LOW -> hunger instanceof GuHunger.DayBar b && b.max() == r * (r + 3) / 2 && b.perDay() == 10
+                case MID -> hunger instanceof GuHunger.DayBar b && b.max() == r * (r + 3) / 2 && b.perDay() == 10
                         && b.maxOverdraft() == 3;
+                case LOW -> hunger instanceof GuHunger.DayBar b && b.max() == r * (r + 3) / 2 && b.perDay() == 5
+                        && b.maxOverdraft() == 2;
                 case DAILY -> hunger instanceof GuHunger.DailyBar;
                 case NO_CLOCK -> hunger instanceof GuHunger.NoClock;
                 case ONE_SHOT, MATERIAL -> false;

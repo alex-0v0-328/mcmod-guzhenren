@@ -22,6 +22,7 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthCrit;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
+import net.alex.guzhenren.gameplay.path.timed.TimedBuffs;
 import net.alex.guzhenren.item.gu.mortal.path.qi.QiWaveService;
 import net.alex.guzhenren.particle.RingConeEmitter;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
@@ -126,7 +127,7 @@ public final class ChargedPunch {
     }
 
     private static boolean isRanged(@NotNull ServerPlayer player, @NotNull LivingEntity target) {
-        return player.hasEffect(ModEffects.STRENGTH_QI_GU) && target.canBeHitByProjectile()
+        return TimedBuffs.hasBuff(player, ModEffects.STRENGTH_QI_GU) && target.canBeHitByProjectile()
                 && QiWaveService.isPastReach(QiWaveService.getBoxDistance(player, target),
                 player.entityInteractionRange())
                 && player.hasLineOfSight(target);

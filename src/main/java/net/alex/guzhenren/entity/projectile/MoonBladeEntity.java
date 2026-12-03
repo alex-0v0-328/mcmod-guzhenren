@@ -42,7 +42,7 @@ import org.joml.Vector3f;
  *       {@link #LIFETIME_TICKS} tick，碰撞首个实体或方块即结算并销毁。</li>
  *   <li>传入可命中目标时改沿 {@link MoonBladeArc} 锁定飞行（{@link #getArc}，直飞时为 {@code null}；渲染侧倾角由
  *       {@link #getBankDegrees} 给出，向左为正、直飞为 0）：{@link #followArc} 每 tick 重读目标当前中心并更新速度向量，
- *       飞行 tick 上限为 {@link #MAX_ARC_FLIGHT_TICKS}（{@code KillingMoveService} 锁定距离不超过 26 格即 18 tick，处于
+ *       飞行 tick 上限为 {@link #MAX_ARC_FLIGHT_TICKS}（{@code MoonBladeDrive} 锁定距离不超过 26 格即 18 tick，处于
  *       上限内），存活寿命额外延长 {@link #ARC_GRACE_TICKS} tick（{@link #getLifetimeTicks}）以确保末 tick 命中在销毁前
  *       生效；若目标中途死亡、移除或卸载，则清除锁定并沿当前速度直飞；射手自己不会被选作锁定目标。</li>
  *   <li>命中规则见 {@link ProjectileHits}：旁观者不中，队友、自家宠物、野生蛊、盔甲架都中，射手自己离手后也中（只吃一

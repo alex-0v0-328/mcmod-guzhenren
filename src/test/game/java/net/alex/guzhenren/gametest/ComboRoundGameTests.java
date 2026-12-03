@@ -15,8 +15,8 @@ import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthCrit;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
+import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.effect.ModEffects;
@@ -91,7 +91,7 @@ public final class ComboRoundGameTests {
         ServerPlayer player = mortal(helper);
         PathStrengthService.grant(player, BeastStrength.TIGER);
         PathStrengthService.grant(player, BeastStrength.BEAR);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             ComboRound.beginStrike(player, false);
@@ -120,7 +120,7 @@ public final class ComboRoundGameTests {
         ServerPlayer armed = mortal(helper);
         for (ServerPlayer player : List.of(bare, armed)) {
             PathStrengthService.grant(player, BeastStrength.TIGER);
-            player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+            GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         }
         armed.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
 
@@ -304,15 +304,15 @@ public final class ComboRoundGameTests {
         assertEquals(0.05D, StrengthCrit.getChance(bear), DELTA);
         assertEquals(0.10D, StrengthCrit.getChance(brownBear), DELTA);
 
-        human.addEffect(ModEffects.instance(ModEffects.STRENGTH_QI_GU, EFFECT_TICKS, 0));
+        GameTestBuffs.strengthQi(human, EFFECT_TICKS);
         assertEquals(0.05D, StrengthCrit.getChance(human), DELTA);
-        bare.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(bare, RANK_FIVE_TIER, EFFECT_TICKS);
         assertEquals(0.0D, StrengthCrit.getChance(bare), DELTA);
-        bear.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FOUR_TIER));
+        GameTestBuffs.allOut(bear, RANK_FOUR_TIER, EFFECT_TICKS);
         assertEquals(0.90D, StrengthCrit.getChance(bear), DELTA);
-        human.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(human, RANK_FIVE_TIER, EFFECT_TICKS);
         assertEquals(1.0D, StrengthCrit.getChance(human), DELTA);
-        brownBear.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_THREE_TIER));
+        GameTestBuffs.allOut(brownBear, RANK_THREE_TIER, EFFECT_TICKS);
         assertEquals(0.80D, StrengthCrit.getChance(brownBear), DELTA);
         helper.succeed();
     }
@@ -328,7 +328,7 @@ public final class ComboRoundGameTests {
 
         ServerPlayer human = mortal(helper);
         assertTrue(PathStrengthService.setHumanStrength(human, HumanStrength.JUN, 2), "the jun was refused");
-        human.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(human, RANK_FIVE_TIER, EFFECT_TICKS);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             for (int round = 0; round < 8; round++) {

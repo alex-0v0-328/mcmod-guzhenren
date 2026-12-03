@@ -13,7 +13,6 @@ import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathEffectType;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.stack.GuCooldowns;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.item.gu.tending.ConsumedGuItem;
@@ -43,8 +42,8 @@ import org.jetbrains.annotations.Nullable;
  *       {@link ConsumedGuItem}（希望蛊[Hope Gu]直接继承本类以启动开窍[Awakening]仪式）；构造器在注册期调用
  *       {@link GuProperties#validate} 执行数值自检，配置错误在启动时即点名报错；{@link #checkStageUpGate} 封装升阶类凡
  *       蛊的公共门槛（目标空窍转数等于本蛊转数且阶段未达巅峰）。</li>
- *   <li>{@link #getUseEssence} 返回单次催动消耗的真元（持续照顾型蛊取单次消耗，一次性消耗蛊取炼化消耗，灌注[Channel]型
- *       蛊返回 0）；{@link #canBeAmplified} 判断是否可被功倍蛊[Amplify Effect Gu]增幅；{@link #getEffectSource} 固定以
+ *   <li>{@link #getUseEssence} 返回单次催动消耗的真元（取单次消耗；灌注[Channel]型蛊与不耗真元的一次性消耗蛊为
+ *       0）；{@link #canBeAmplified} 判断是否可被功倍蛊[Amplify Effect Gu]增幅；{@link #getEffectSource} 固定以
  *       本蛊的物品注册 ID 作为其施加的全部流派效果来源；{@link #formatType} 将用途分类格式化为顶层名或「父类型 · 子类
  *       型」（如 {@code 防御 · 反击}）。</li>
  *   <li>⚠ 单只凡蛊至多只能挂载一个声明了 {@link GuBehavior#canBeAmplified} 的行为（每个可增幅行为都会在生效时向功倍蛊
@@ -53,10 +52,11 @@ import org.jetbrains.annotations.Nullable;
  *   <li>⚠ 每只凡蛊均固定覆写 {@link #hasUse} 返回 {@code true} 以响应右键（野生蛊至少需响应炼化，若不响应会让玩家误以
  *       为按键失灵）。</li>
  *   <li>⚠ 真元门槛 {@link #checkEssenceGate} 通过 {@link PrimevalStoneSupply#canAfford} 将随身元石[Primeval Stone]折算
- *       入可用真元，双端判定一致，实际扣费统一走 {@link PrimevalStoneSupply#pay}；原地催动（杀招[Killing Move]与功倍
- *       [Amplify Effect]驱动）改走 {@link #checkInPlaceEssenceGate}，创造模式不受此门槛限制。</li>
- *   <li>⚠ 凡蛊本身不单独校验 {@code isAwakened}，而是由真元门槛自然拦截（未开窍者真元上限为 0 且不计随身元石）：炼化消
- *       耗为 0 的一次性消耗蛊按设计允许未开窍凡人直接使用（如生机叶蛊[Vitality Leaf Gu]、寿蛊[Lifespan Gu]、胆识蛊[Guts
+ *       入可用真元，客户端仅统计随身背包与副手来源（最终结果由服务端判定），实际扣费统一走 {@link PrimevalStoneSupply#pay}；原地催动（杀招[Killing Move]与功倍
+ *       [Amplify Effect]驱动）改走 {@link #checkInPlaceEssenceGate}，创造模式不受此门槛限制；门槛与自身催动钩子
+ *       （{@code checkOwnUse}、{@code performOwnUse}）只属持续照顾型蛊。</li>
+ *   <li>⚠ 凡蛊本身不单独校验 {@code isAwakened}，而是由真元门槛自然拦截（未开窍者真元上限为 0 且不计随身元石）：一次性
+ *       消耗蛊不设真元门槛，按设计允许未开窍凡人直接使用（如生机叶蛊[Vitality Leaf Gu]、寿蛊[Lifespan Gu]、胆识蛊[Guts
  *       Gu]、第二空窍蛊[Second Aperture Gu]），舍利蛊[Relics Gu]由 {@link #checkStageUpGate} 拦截，唯独希望蛊显式拒绝已
  *       开窍玩家。</li>
  *   <li>所有成功催动均以 {@link #spend} 收尾：设置冷却、扣减物品栈后在事件总线发布 {@link GuUsedEvent}，作为监听凡蛊催
@@ -103,7 +103,7 @@ public abstract class MortalGuItem extends GuItem {
 
     public int getRefineCost() { return guProperties.getRefineCost(); }
 
-    public long getUseEssence() { return guProperties.isChanneled() ? 0L : guProperties.getEssencePerRound(); }
+    public long getUseEssence() { return guProperties.isChanneled() ? 0L : guProperties.getEssenceCost(); }
 
     public boolean canBeAmplified() { return behaviors.stream().anyMatch(GuBehavior::canBeAmplified); }
 
@@ -176,7 +176,6 @@ public abstract class MortalGuItem extends GuItem {
                 ? new Refusal(FAILED_STAGE_PEAK, Component.translatable(aperture.rank().getTranslationKey())) : null;
     }
 
-    protected final void payRefineCost(ServerPlayer player) { PrimevalStoneSupply.pay(player, getRefineCost()); }
     //endregion
 
     //region charge [蓄力]
@@ -192,10 +191,6 @@ public abstract class MortalGuItem extends GuItem {
     //region the click [点击]
     @Override
     protected final boolean hasUse() { return true; }
-
-    protected @Nullable Refusal checkOwnUse(Player player, ItemStack stack) { return null; }
-
-    protected int performOwnUse(ServerPlayer player, ItemStack stack) { return 0; }
 
     @Override
     protected void spend(ServerPlayer player, ItemStack stack, int count) {

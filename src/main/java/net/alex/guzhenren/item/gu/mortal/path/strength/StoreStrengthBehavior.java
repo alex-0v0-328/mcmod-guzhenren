@@ -7,9 +7,8 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.GuBehavior;
 import net.alex.guzhenren.item.gu.MortalGuItem;
+import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
@@ -41,7 +40,7 @@ public record StoreStrengthBehavior(Holder<MobEffect> effect, int effectSeconds)
 
     @Override
     public void applyEffect(MortalGuItem gu, ServerPlayer player, ItemStack stack) {
-        Amplification amplification = AmplifyEffectGuItem.bill(player, gu);
+        Amplification amplification = Amplification.bill(player, gu);
         int ticks = effectSeconds * Ticks.SECOND * amplification.factor();
         TimedEffects.grantBuff(player, gu, effect, gu.getTier(), ticks, amplification);
     }

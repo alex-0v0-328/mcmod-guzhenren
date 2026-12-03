@@ -1,7 +1,7 @@
 package net.alex.guzhenren.item.gu.tending;
 
 import net.alex.guzhenren.core.Ticks;
-import net.alex.guzhenren.item.gu.stack.GuCooldowns;
+import net.alex.guzhenren.item.gu.GuCooldowns;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

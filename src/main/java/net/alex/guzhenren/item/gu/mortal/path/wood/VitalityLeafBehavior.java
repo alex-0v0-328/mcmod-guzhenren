@@ -4,9 +4,8 @@ import net.alex.guzhenren.effect.timed.VitalityLeafGuEffect;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.GuBehavior;
 import net.alex.guzhenren.item.gu.MortalGuItem;
+import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +34,7 @@ public record VitalityLeafBehavior() implements GuBehavior {
 
     @Override
     public void applyEffect(MortalGuItem gu, ServerPlayer player, ItemStack stack) {
-        Amplification amplification = AmplifyEffectGuItem.bill(player, gu);
+        Amplification amplification = Amplification.bill(player, gu);
         TimedEffects.grantLeaf(player, gu, (long) VitalityLeafGuEffect.DURATION_TICKS * amplification.factor(),
                 amplification);
     }

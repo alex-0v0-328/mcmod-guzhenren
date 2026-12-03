@@ -6,7 +6,6 @@ import net.alex.guzhenren.gameplay.aperture.Talent;
 import net.alex.guzhenren.gameplay.aperture.awakening.AwakeningRitualService;
 import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -18,10 +17,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>直接继承 {@link MortalGuItem} 而非 {@code OneShotGuItem}：无需炼化、也不挂载通用行为；右键
  *       单击当场抽取资质[Aptitude]并消耗蛊虫，后续流程交由 {@link AwakeningRitualService} 接管（锁定玩家移动并在闪光达
  *       峰时完成开窍）；若周围存在威胁（{@link AwakeningRitualService#isInDanger}）则拒绝启动。</li>
- *   <li>兼容旧版按住式仪式已写入 {@link ModDataComponents#AWAKEN_BASE} 的预掷资质值，读取后立即移除该组件，以免创造模式
- *       保留的物品栈复用同一资质。</li>
- *   <li>⚠ 堆叠上限由 {@link MortalGuItem} 固定锁为 1：数据组件在同一物品栈上共享，若允许堆叠会导致整组希望蛊共用同一个
- *       预掷资质。</li>
+ *   <li>资质每次点击当场掷出，不存在物品栈上；堆叠上限同其余凡蛊由 {@link MortalGuItem} 固定为 1。</li>
  * </ul>
  */
 
@@ -37,15 +33,12 @@ public class HopeGuItem extends MortalGuItem {
     }
 
     @Override
-    protected @Nullable Refusal checkOwnUse(Player player, ItemStack stack) {
+    protected final @Nullable Refusal checkUse(Player player, ItemStack stack) {
         if (ApertureService.isAwakened(player)) return new Refusal(FAILED_AWAKENED);
         if (AwakeningRitualService.isInRitual(player)) return new Refusal(FAILED_AWAKENING);
         if (ApertureNourishService.isCultivating(player)) return new Refusal(FAILED_NOURISHING);
         return AwakeningRitualService.isInDanger(player) ? new Refusal(FAILED_DANGER) : null;
     }
-
-    @Override
-    protected final @Nullable Refusal checkUse(Player player, ItemStack stack) { return checkOwnUse(player, stack); }
 
     @Override
     protected final int useDurationTicks(Player player, ItemStack stack) { return 0; }
@@ -55,9 +48,7 @@ public class HopeGuItem extends MortalGuItem {
 
     @Override
     protected final int performUse(ServerPlayer player, ItemStack stack) {
-        int rolled = stack.getOrDefault(ModDataComponents.AWAKEN_BASE, 0);
-        stack.remove(ModDataComponents.AWAKEN_BASE);
-        AwakeningRitualService.start(player, rolled > 0 ? rolled : Talent.randomPercent(Talent.randomTalent()));
+        AwakeningRitualService.start(player, Talent.randomPercent(Talent.randomTalent()));
         return 1;
     }
 }

@@ -34,9 +34,7 @@ class GuPropertiesTest {
     private static GuProperties channelling() {
         return GuProperties.of(Rank.ONE, GuPath.STRENGTH)
                 .refine(1_000)
-                .channel(4_000)
-                .hungerBar(12)
-                .hungerPerRound(10);
+                .channel(4_000, 12, 10);
     }
 
     @Test
@@ -46,26 +44,25 @@ class GuPropertiesTest {
     }
 
     @Test
-    @DisplayName("a hunger bar belongs to 道痕蚀刻 alone: a bar that never channels is refused")
-    void aHungerBarMustChannel() {
-        assertThrows(IllegalStateException.class, () -> GuProperties.of(Rank.TWO, GuPath.TRANSFORMATION)
-                .refine(16_000).costPerUse(200)
-                .hungerBar(4)
-                .validate("roaming_zombie_gu_2"));
+    @DisplayName("a channel pays by the round: a per-use price on it is refused at once")
+    void aChannelTakesNoPerUsePrice() {
+        assertThrows(IllegalStateException.class, () -> channelling().costPerUse(200));
     }
 
     @Test
     @DisplayName("a round that does not divide by its hunger points is refused")
     void roundMustDivideByHungerPoints() {
-        GuProperties bad = channelling().hungerPerRound(7);
+        GuProperties bad = GuProperties.of(Rank.ONE, GuPath.STRENGTH).refine(1_000).channel(4_000, 12, 7);
         assertThrows(IllegalStateException.class, () -> bad.validate("white_boar_gu_1"));
     }
 
     @Test
-    @DisplayName("a channel that costs no hunger is refused")
+    @DisplayName("a channel that costs no hunger or has an empty bar is refused")
     void aChannelMustPaySomething() {
         assertThrows(IllegalStateException.class, () -> GuProperties.of(Rank.ONE, GuPath.STRENGTH)
-                .channel(3_600).validate("no_hunger"));
+                .channel(3_600, 12, 0).validate("no_hunger"));
+        assertThrows(IllegalStateException.class, () -> GuProperties.of(Rank.ONE, GuPath.STRENGTH)
+                .channel(3_600, 0, 12).validate("no_bar"));
     }
 
     @Test
@@ -83,10 +80,10 @@ class GuPropertiesTest {
         GuProperties guProperties = GuProperties.of(Rank.FIVE, GuPath.TIME).refine(1_000_000).costPerUse(320_000)
                 .dailyBar(5, 2, 2);
         assertDoesNotThrow(() -> guProperties.validate("man_as_before_gu_5"));
-        assertTrue(guProperties.buildHunger() instanceof GuHunger.DailyBar(int perDay, int overdraft, int penalty)
+        assertTrue(guProperties.getHunger() instanceof GuHunger.DailyBar(int perDay, int overdraft, int penalty)
                 && perDay == 5 && overdraft == 2 && penalty == 2);
         assertThrows(IllegalStateException.class, () -> GuProperties.of(Rank.FIVE, GuPath.TIME)
-                .channel(4_000).hungerPerRound(10).dailyBar(5, 2, 2).validate("channels_daily"));
+                .channel(4_000, 12, 10).dailyBar(5, 2, 2).validate("channels_daily"));
         assertThrows(IllegalStateException.class, () -> GuProperties.of(Rank.FIVE, GuPath.TIME)
                 .dailyBar(0, 2, 2).validate("no_uses_a_day"));
         assertThrows(IllegalStateException.class, () -> GuProperties.of(Rank.FIVE, GuPath.TIME)
@@ -147,11 +144,16 @@ class GuPropertiesTest {
     @Test
     @DisplayName("a Gu with a bar builds the hunger clock from its chain, and one without builds no clock")
     void aBarBuildsTheHungerClock() {
-        GuProperties bar = GuProperties.of(Rank.THREE, GuPath.STRENGTH).hungerBar(8).channel(900)
-                .hungerPerRound(3);
-        assertTrue(bar.buildHunger() instanceof GuHunger.HungerBar(int max, int essence, int round)
+        GuProperties bar = GuProperties.of(Rank.THREE, GuPath.STRENGTH).channel(900, 8, 3);
+        assertTrue(bar.getHunger() instanceof GuHunger.HungerBar(int max, int essence, int round)
                 && max == 8 && essence == 900 && round == 3);
-        assertInstanceOf(GuHunger.NoClock.class, GuProperties.of(Rank.THREE, GuPath.STRENGTH).buildHunger());
+        assertTrue(bar.isChanneled());
+        assertEquals(900, bar.getEssenceCost());
+        GuProperties days = GuProperties.of(Rank.THREE, GuPath.STRENGTH).costPerUse(40).dayBar(9, 10, 3);
+        assertTrue(days.getHunger() instanceof GuHunger.DayBar(int max, int perDay, int overdraft)
+                && max == 9 && perDay == 10 && overdraft == 3);
+        assertEquals(40, days.getEssenceCost());
+        assertInstanceOf(GuHunger.NoClock.class, GuProperties.of(Rank.THREE, GuPath.STRENGTH).getHunger());
     }
 
     @Test
@@ -164,7 +166,6 @@ class GuPropertiesTest {
     @DisplayName("a channel that pours nothing is refused even though zero divides by any hunger")
     void aChannelMustPourSomething() {
         assertThrows(IllegalStateException.class,
-                () -> GuProperties.of(Rank.ONE, GuPath.STRENGTH).channel(0).hungerBar(12).hungerPerRound(10)
-                        .validate("pours_nothing"));
+                () -> GuProperties.of(Rank.ONE, GuPath.STRENGTH).channel(0, 12, 10).validate("pours_nothing"));
     }
 }

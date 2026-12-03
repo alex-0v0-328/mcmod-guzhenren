@@ -83,7 +83,6 @@ public class RefinementMenu extends AbstractContainerMenu {
     public static final int INVENTORY_Y = 229;
     public static final int HOTBAR_Y = 287;
     public static final int INVENTORY_COLS = 9;
-    private static final int OPENING_PERCENT = 40;
     private static final int DATA_READY = 0;
     private static final int DATA_AFFORD = 1;
     static final int DATA_RUNNING = 2;
@@ -201,12 +200,7 @@ public class RefinementMenu extends AbstractContainerMenu {
     }
 
     private static boolean canAfford(Player who, GuRecipe recipe) {
-        return ApertureEssenceService.getSpendable(who) >= getThreshold(recipe);
-    }
-
-    private static long getThreshold(GuRecipe recipe) {
-        long essence = recipe.getEssenceToFinish();
-        return essence / 100L * OPENING_PERCENT + essence % 100L * OPENING_PERCENT / 100L;
+        return ApertureEssenceService.getSpendable(who) >= recipe.getOpeningEssence();
     }
     //endregion
 
@@ -291,7 +285,7 @@ public class RefinementMenu extends AbstractContainerMenu {
         return MenuSlots.quickMove(slots.get(index), stack -> index < INVENTORY_START
                 ? moveItemStackTo(stack, INVENTORY_START, slots.size(), true)
                 : moveItemStackTo(stack, STONE_SLOT, STONE_SLOT + 1, false)
-                || moveItemStackTo(stack, 0, GuRecipe.INPUT_SIZE, false));
+                || !isRunning() && moveItemStackTo(stack, 0, GuRecipe.INPUT_SIZE, false));
     }
 
     @Override
@@ -310,12 +304,12 @@ public class RefinementMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(@NotNull ItemStack stack) {
-            if (ritual.isRunning() || (stack.getItem() instanceof MortalGuItem) != core) return false;
+            if (isRunning() || (stack.getItem() instanceof MortalGuItem) != core) return false;
             return !core || !VitalGuState.isForeignVital(stack, player);
         }
 
         @Override
-        public boolean mayPickup(@NotNull Player who) { return !ritual.isRunning(); }
+        public boolean mayPickup(@NotNull Player who) { return !isRunning(); }
     }
 
     private class SupplySlot extends Slot {

@@ -1,5 +1,6 @@
 package net.alex.guzhenren;
 
+import java.math.BigInteger;
 import java.util.AbstractList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -8,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class GuRecipeTest {
@@ -55,6 +57,25 @@ class GuRecipeTest {
         };
 
         assertThrows(IllegalArgumentException.class, () -> recipe(0L, 0L, tooManyWindows, 0));
+    }
+
+    @Test
+    @DisplayName("opening essence is 40 percent of the finish cost rounded down")
+    void openingEssenceRoundsDown() {
+        GuRecipe recipe = recipe(1L, 0L, List.of(0, 0, 0), 0);
+
+        assertEquals(recipe.getEssenceToFinish() * 40L / 100L, recipe.getOpeningEssence());
+        assertEquals(0L, recipe(0L, 0L, List.of(0), 0).getOpeningEssence());
+    }
+
+    @Test
+    @DisplayName("opening essence does not overflow on a huge finish cost")
+    void openingEssenceSurvivesHugeCost() {
+        GuRecipe recipe = recipe(Long.MAX_VALUE / 5L, 0L, List.of(0), 0);
+        BigInteger finish = BigInteger.valueOf(recipe.getEssenceToFinish());
+
+        assertEquals(finish.multiply(BigInteger.valueOf(40L)).divide(BigInteger.valueOf(100L)).longValueExact(),
+                recipe.getOpeningEssence());
     }
 
     private static GuRecipe recipe(long essence, long soul, List<Integer> windows, int success) {

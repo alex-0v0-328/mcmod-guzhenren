@@ -20,8 +20,8 @@ import net.alex.guzhenren.gameplay.path.PathEffectEndedEvent;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.PathEffectType;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
+import net.alex.guzhenren.gameplay.path.timed.TimedBuffs;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.alex.guzhenren.item.gu.mortal.path.water.ShieldBehavior;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -44,14 +44,14 @@ import org.jetbrains.annotations.Nullable;
  *   <li>付与状态的蛊虫通过扫描 {@code ModItems} 定位，并由其 {@code GuProperties} 提供载体、流派与道痕点数，效果来源取
  *       该蛊物品 ID；限时增益、生机叶与更蛊的 {@link PathEffect} 即状态真值，原版药水效果仅作图标、倒计时与等级投影
  *       （{@code /effect clear} 只能让图标暂隐至下一轮心跳，饮用牛奶亦无法清除），因此催动门槛与玩法规则（攻击、负重、
- *       时间流速）统一查询 {@link #findBuff} 等本类入口。</li>
+ *       时间流速）统一查询 {@link TimedBuffs#findBuff} 等真值入口（本类同名方法委托之）。</li>
  *   <li>限时玉皮与天蓬护盾的真值分别保存在 {@code BodyData} 与 {@code ShieldData} 中，本类监听其穿脱/升落事件同步流派效
  *       果，并在流派效果被移除或自然到期时反向清除对应皮肤或护盾。</li>
  *   <li>效果运行期间再次催动同一只蛊仅刷新或累加结束时间、不重复叠加道痕点数（唯独更蛊每次再催会叠加一层道痕点数直至层
- *       数上限）；更高等级的同种增益（如高转冲撞蛊）会直接替换旧效果及其道痕点数；若当次催动由功倍蛊[Amplify Effect Gu]
+ *       数上限，结束时刻取新旧较晚者，增幅过的时长不会被缩短）；更高等级的同种增益（如高转冲撞蛊）会直接替换旧效果及其道痕点数；若当次催动由功倍蛊[Amplify Effect Gu]
  *       增幅，{@link #markAmplified} 会将功倍蛊的律道点数补齐到被增幅效果上（重复增幅只补差额、不叠加超出单份功倍蛊点
  *       数）。</li>
- *   <li>⚠ {@code grant*} 系列方法仅写入 {@link PathEffectService}，将效果立即投影为原版药水图标等表现由调用方负责。
+ *   <li>⚠ {@code grant*} 系列方法仅写入 {@link PathEffectService}，图标由其在写入时立即投影；攻击力重算等其余表现由调用方负责。
  *       </li>
  *   <li>⚠ 当限时皮或天蓬护盾效果因非替换原因（{@code Reason.REPLACED} 以外）结束时，{@link #onEnded} 仅在玩家当前皮肤
  *       或护盾仍归属该效果时才执行清除，避免触发事件死循环或误清已切换的新状态。</li>
@@ -66,26 +66,15 @@ public final class TimedEffects {
     //region buffs [增益]
     public static @Nullable PathEffect<TimedBuff> findBuff(@NotNull Player player,
                                                            @NotNull Holder<MobEffect> effect) {
-        PathEffect<TimedBuff> found = null;
-        for (PathEffect<?> candidate : PathEffectService.getEffects(player)) {
-            if (candidate.type() != ModPathEffectTypes.BUFF) continue;
-
-            @SuppressWarnings("unchecked")
-            PathEffect<TimedBuff> buff = (PathEffect<TimedBuff>) candidate;
-            if (buff.payload().is(effect) && (found == null
-                    || buff.payload().amplifier() > found.payload().amplifier())) found = buff;
-        }
-        return found;
+        return TimedBuffs.findBuff(player, effect);
     }
 
     public static boolean hasBuff(@NotNull Player player, @NotNull Holder<MobEffect> effect) {
-        return findBuff(player, effect) != null;
+        return TimedBuffs.hasBuff(player, effect);
     }
 
     public static int getBuffTicksLeft(@NotNull Player player, @NotNull Holder<MobEffect> effect) {
-        PathEffect<TimedBuff> buff = findBuff(player, effect);
-        return buff == null ? 0 : (int) Math.min(Integer.MAX_VALUE,
-                buff.getTicksLeft(player.level().getGameTime()));
+        return TimedBuffs.getBuffTicksLeft(player, effect);
     }
 
     public static void grantBuff(@NotNull ServerPlayer player, @NotNull MortalGuItem gu,
@@ -134,7 +123,7 @@ public final class TimedEffects {
             boolean stacks = own.layers() < rate.getNextAmplifier(own.layers() - 1) + 1;
             Map<GuPath, PathMarks> layer = gu.getGuProperties().getEffectPaths();
             PathEffectService.update(player, ModPathEffectTypes.WATCH_RATE, source, effect -> stacks
-                    ? effect.addLayer(layer).withEndTick(endTick)
+                    ? effect.addLayer(layer).withEndTick(Math.max(effect.endTick(), endTick))
                     : effect.withEndTick(Math.max(effect.endTick(), endTick)));
         }
         markAmplified(player, ModPathEffectTypes.WATCH_RATE, source, amplification);
@@ -144,9 +133,9 @@ public final class TimedEffects {
     //region amplification [增幅]
     public static <P> void markAmplified(@NotNull ServerPlayer player, @NotNull PathEffectType<P> type,
                                          @NotNull ResourceLocation source, @NotNull Amplification amplification) {
-        if (amplification.gu() == null) return;
+        if (amplification.payer() == null) return;
 
-        Map<GuPath, PathMarks> wanted = amplification.gu().getGuProperties().getEffectPaths();
+        Map<GuPath, PathMarks> wanted = amplification.payer().getGuProperties().getEffectPaths();
         PathEffectService.update(player, type, source, effect -> {
             Map<GuPath, PathMarks> missing = new HashMap<>();
             wanted.forEach((path, marks) -> missing.put(path, marks.minus(effect.getMarks(path))));

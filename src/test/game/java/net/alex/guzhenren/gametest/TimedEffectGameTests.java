@@ -7,6 +7,7 @@ import net.alex.guzhenren.effect.timed.BruteForceLonghornBeetleGuEffect;
 import net.alex.guzhenren.effect.timed.FlowerBoarGuEffect;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.body.BodyService;
+import net.alex.guzhenren.gameplay.clock.TimeFlow;
 import net.alex.guzhenren.gameplay.body.ShieldService;
 import net.alex.guzhenren.gameplay.body.ShieldType;
 import net.alex.guzhenren.gameplay.body.Skin;
@@ -16,12 +17,14 @@ import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.PathMarks;
 import net.alex.guzhenren.gameplay.path.PathService;
 import net.alex.guzhenren.gameplay.path.strength.AttackDamageService;
+import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
+import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
+import net.alex.guzhenren.gameplay.path.strength.StoreStrength;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
+import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.lifecycle.Heartbeat;
 import net.alex.guzhenren.registry.effect.ModEffects;
@@ -57,6 +60,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 @PrefixGameTestTemplate(false)
 public final class TimedEffectGameTests {
     private TimedEffectGameTests() {}
+
+    private static final int ALL_OUT_TIER = 4;
 
     @GameTest(template = "empty9x9x9")
     public static void aBuffGuLaysItsPointsAndProjectsItsIcon(GameTestHelper helper) {
@@ -206,6 +211,72 @@ public final class TimedEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
+    public static void aWatchFormRecastNeverShortensAnAmplifiedRun(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper);
+        TendedGuItem watch = (TendedGuItem) ModItems.SECOND_WATCH_GU_4.get();
+        TimedEffects.grantWatch(player, watch, ModEffects.SECOND_WATCH_GU, 3_000L, Amplification.NONE);
+        TimedEffects.grantWatch(player, watch, ModEffects.SECOND_WATCH_GU, 600L, Amplification.NONE);
+
+        PathEffect<?> effect = PathEffectService.getEffects(player).getFirst();
+        assertEquals(2L, effect.layers());
+        assertEquals(3_000L, effect.getTicksLeft(player.level().getGameTime()));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aTotemClearsOnlyTheIconsAndTheRulesStillRead(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper);
+        PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
+        TimedEffects.grantWatch(player, (TendedGuItem) ModItems.SECOND_WATCH_GU_4.get(), ModEffects.SECOND_WATCH_GU,
+                600L, Amplification.NONE);
+        GameTestBuffs.allOut(player, ALL_OUT_TIER, 600);
+        GameTestBuffs.grant(player, (TendedGuItem) ModItems.STORE_STRENGTH_GU_3.get(), ModEffects.STORE_STRENGTH_GU,
+                0, 600);
+        assertEquals(2, TimeFlow.getSelfRate(player));
+
+        player.removeEffectsCuredBy(EffectCures.PROTECTED_BY_TOTEM);
+
+        assertFalse(player.hasEffect(ModEffects.SECOND_WATCH_GU), "the totem spared the icon");
+        assertEquals(2, TimeFlow.getSelfRate(player), "the totem slowed the time flow");
+        assertEquals(ALL_OUT_TIER, StrengthService.getAllOutTier(player), "the totem dropped the All-Out tier");
+        assertTrue(StoreStrength.hasBuff(player), "the totem dropped the charge buff");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void anIconAloneGrantsNoRule(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(
+                GameTestPlayers.survival(helper, "gzr-timed-icon-gametest").onGround(), Rank.FIVE);
+        PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
+        player.addEffect(ModEffects.instance(ModEffects.SECOND_WATCH_GU, 600, 1));
+        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, 600, ALL_OUT_TIER));
+        player.addEffect(ModEffects.instance(ModEffects.STORE_STRENGTH_GU, 600));
+
+        assertEquals(TimeFlow.NORMAL_RATE, TimeFlow.getSelfRate(player), "an icon sped the time flow");
+        assertEquals(StrengthService.NO_ALL_OUT, StrengthService.getAllOutTier(player), "an icon read as All-Out");
+        assertFalse(StoreStrength.hasBuff(player), "an icon read as a charge buff");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aRunOutEffectStopsRulingBeforeTheHeartbeatSweepsIt(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(
+                GameTestPlayers.survival(helper, "gzr-timed-run-out-gametest").onGround(), Rank.FIVE);
+        PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
+        GameTestBuffs.allOut(player, ALL_OUT_TIER, 0);
+        TimedEffects.grantWatch(player, (TendedGuItem) ModItems.SECOND_WATCH_GU_4.get(), ModEffects.SECOND_WATCH_GU,
+                0L, Amplification.NONE);
+
+        assertNotNull(PathEffectService.find(player, ModPathEffectTypes.BUFF), () -> "the buff was swept already");
+        assertNotNull(PathEffectService.find(player, ModPathEffectTypes.WATCH_RATE),
+                () -> "the watch was swept already");
+        assertEquals(StrengthService.NO_ALL_OUT, StrengthService.getAllOutTier(player),
+                "a run-out All-Out kept its tier");
+        assertEquals(TimeFlow.NORMAL_RATE, TimeFlow.getSelfRate(player), "a run-out watch kept its rate");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
     public static void aJadeSkinCarriesEarthPointsAndWhiteJadeReplacesThem(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         ItemStack jade = hold(player, InteractionHand.MAIN_HAND, ModItems.JADE_SKIN_GU_1.get(), 12);
@@ -293,7 +364,7 @@ public final class TimedEffectGameTests {
         assertEquals(PathMarks.ofPoints(192L), effect.getMarks(GuPath.RULE));
 
         TimedEffects.markAmplified(player, ModPathEffectTypes.BUFF, Guzhenren.id("flower_boar_gu_1"),
-                AmplifyEffectGuItem.bill(player,
+                Amplification.bill(player,
                         (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get()));
         assertEquals(PathMarks.ofPoints(192L),
                 PathEffectService.find(player, ModPathEffectTypes.BUFF).getMarks(GuPath.RULE));

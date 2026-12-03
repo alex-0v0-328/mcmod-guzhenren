@@ -58,10 +58,6 @@ public record ApertureStorage(List<List<ItemStack>> byAperture, List<ItemStack> 
         tokens = List.copyOf(tokens.subList(0, Math.min(tokens.size(), ApertureData.MAX_APERTURES)));
     }
 
-    public ApertureStorage(List<List<ItemStack>> byAperture, List<ItemStack> vital) {
-        this(byAperture, vital, List.of());
-    }
-
     public List<ItemStack> get(int aperture) {
         return aperture >= 0 && aperture < byAperture.size()
                 ? Collections.unmodifiableList(copyStacks(byAperture.get(aperture))) : List.of();

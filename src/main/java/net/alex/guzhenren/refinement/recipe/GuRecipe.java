@@ -31,6 +31,7 @@ public record GuRecipe(List<GuIngredient> ingredients, List<List<Integer>> slots
     public static final int CORE_ROWS = 3;
     public static final int CORE_SIZE = CORE_COLS * CORE_ROWS;
     public static final int INPUT_SIZE = RING_SIZE + CORE_SIZE;
+    private static final int OPENING_PERCENT = 40;
     private static final int[] RING_COLS = { 1, 2, 3, 0, 4, 0, 4, 0, 4, 1, 2, 3 };
     private static final int[] RING_ROWS = { 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4 };
 
@@ -71,6 +72,11 @@ public record GuRecipe(List<GuIngredient> ingredients, List<List<Integer>> slots
     public int getTotalSeconds() { return getTotalTicks() / Ticks.SECOND; }
 
     public long getEssenceToFinish() { return Math.multiplyExact(essencePerSecond, getTotalSeconds()); }
+
+    public long getOpeningEssence() {
+        long essence = getEssenceToFinish();
+        return essence / 100L * OPENING_PERCENT + essence % 100L * OPENING_PERCENT / 100L;
+    }
 
     private int getTotalTicks() {
         return getExactTotalTicks(getWindowCount());

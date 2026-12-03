@@ -20,22 +20,22 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 单只凡蛊的静态数值规格：在注册时通过流式构建链声明，作为该蛊数值身份的唯一权威来源。
  * <ul>
- *   <li>集中声明炼化消耗、灌注[Channel]每轮或单次催动的真元消耗、饱食[Hunger]条规格（按天数计的 {@link #dayBar}、灌注
- *       专用的 {@link #hungerBar}，或不吃食、每天刷新次数的 {@link #dailyBar}；都不声明即无饱食条）、补食标签（1 份食
- *       物补 1 点，天数条即 1 天）、效果冷却与物品冷却、用途分类（{@link GuType}，可空）以及流派效果（载体与本流派道痕
- *       [Path Marks]）。</li>
- *   <li>实例保存在 {@link MortalGuItem} 中，供 {@link TendedGuItem}、物品提示框与 HUD 读取，并用于构建 {@link GuHunger}；
- *       行为专属参数（如持续时长、效果等级）留在 {@link GuBehavior} 中；蛊虫伤势只有三态、不设生命数值，不经构建链配
- *       置。</li>
+ *   <li>集中声明炼化消耗、单次催动的真元消耗（{@link #costPerUse}）、饱食[Hunger]条（按天数计的 {@link #dayBar}、灌注
+ *       [Channel]专用且自带每轮真元的 {@link #channel}，或不吃食、每天刷新次数的 {@link #dailyBar}，至多择一；都不声明
+ *       即无饱食条）、补食标签（1 份食物补 1 点，天数条即 1 天）、效果冷却与物品冷却、用途分类（{@link GuType}，可空）以
+ *       及流派效果（载体与本流派道痕[Path Marks]）。</li>
+ *   <li>实例保存在 {@link MortalGuItem} 中，供 {@link TendedGuItem}、物品提示框与 HUD 读取；饱食条只存一份不可变的
+ *       {@link GuHunger}（{@link #getHunger}），{@link #getEssenceCost} 对灌注蛊取它的每轮真元、其余取单次价；行为专属
+ *       参数（如持续时长、效果等级）留在 {@link GuBehavior} 中；蛊虫伤势只有三态、不设生命数值，不经构建链配置。</li>
  *   <li>催动扣饱食只有天数条与每日次数条（都记当天次数）；饱食条只用于灌注，按轮内进度扣点，催动不扣。</li>
  *   <li>{@link #effect(EffectCarrier)} 赋予按转数计算的默认道痕点数（{@link #getDefaultPoints}：一转 12 点，每升一转乘
  *       4），{@link #effect(EffectCarrier, long)} 指定点数，{@link #effect(EffectCarrier, PathMarks)} 直接指定完整道
  *       痕；未调用者表示不施加持续流派效果、不携带道痕（如瞬发蛊或纯数值修改蛊）；{@link #createEffect} 用于构建交由
  *       {@code PathEffectService.apply} 施加的流派效果实例。</li>
- *   <li>⚠ {@link #validate} 在物品注册阶段执行启动校验，是防止配置错误的底线护栏（绝不可绕过）：天数条透支超过当天次
- *       数（1 份食物还不清）、饱食条不灌注或灌注无饱食条、每日次数条吃食或灌注、灌注真元不能被每轮饱食整除、声明了
- *       效果载体却无道痕、或凡蛊效果携带了整条道痕（凡蛊只能携带道痕点）时，均会直接点名该蛊并抛出异常阻止启动。
- *       </li>
+ *   <li>⚠ 构建链再声明第二种饱食条、或给灌注蛊声明单次价，当场抛异常；{@link #validate} 在物品注册阶段执行启动校验，
+ *       是防止配置错误的底线护栏（绝不可绕过）：天数条透支超过当天次数（1 份食物还不清）、灌注满条为空、每日次数条吃
+ *       食或不设罚期、灌注真元不能被每轮饱食整除、声明了效果载体却无道痕、或凡蛊效果携带了整条道痕（凡蛊只能携带道痕
+ *       点）时，均会直接点名该蛊并抛出异常阻止启动。</li>
  * </ul>
  */
 
@@ -46,13 +46,8 @@ public final class GuProperties {
     private StrengthPathBranch strengthPathBranch = StrengthPathBranch.NORMAL;
     private @Nullable GuType type;
     private int refineCost;
-    private int essencePerRound;
-    private boolean channels;
-    private int maxHunger;
-    private int hungerPerRound;
-    private int usesPerDay;
-    private int maxOverdraft;
-    private int penaltyDays;
+    private int useCost;
+    private GuHunger hunger = new GuHunger.NoClock();
     private @Nullable TagKey<Item> feedTag;
     private int effectCooldownTicks;
     private int itemCooldownTicks;
@@ -74,39 +69,27 @@ public final class GuProperties {
         return this;
     }
 
-    public GuProperties channel(int essencePerRound) {
-        this.essencePerRound = essencePerRound;
-        this.channels = true;
-        return this;
+    public GuProperties channel(int essencePerRound, int barMax, int hungerPerRound) {
+        return bar(new GuHunger.HungerBar(barMax, essencePerRound, hungerPerRound));
     }
 
     public GuProperties costPerUse(int essence) {
-        this.essencePerRound = essence;
-        this.channels = false;
-        return this;
-    }
-
-    public GuProperties hungerBar(int max) {
-        this.maxHunger = max;
+        if (hunger instanceof GuHunger.HungerBar) throw new IllegalStateException("a channel pays by the round");
+        this.useCost = essence;
         return this;
     }
 
     public GuProperties dayBar(int days, int usesPerDay, int maxOverdraft) {
-        this.maxHunger = days;
-        this.usesPerDay = usesPerDay;
-        this.maxOverdraft = maxOverdraft;
-        return this;
+        return bar(new GuHunger.DayBar(days, usesPerDay, maxOverdraft));
     }
 
     public GuProperties dailyBar(int usesPerDay, int maxOverdraft, int penaltyDays) {
-        this.usesPerDay = usesPerDay;
-        this.maxOverdraft = maxOverdraft;
-        this.penaltyDays = penaltyDays;
-        return this;
+        return bar(new GuHunger.DailyBar(usesPerDay, maxOverdraft, penaltyDays));
     }
 
-    public GuProperties hungerPerRound(int points) {
-        this.hungerPerRound = points;
+    private GuProperties bar(GuHunger bar) {
+        if (!(hunger instanceof GuHunger.NoClock)) throw new IllegalStateException("a second bar after " + hunger);
+        this.hunger = bar;
         return this;
     }
 
@@ -159,21 +142,15 @@ public final class GuProperties {
 
     public int getRefineCost() { return refineCost; }
 
-    public int getEssencePerRound() { return essencePerRound; }
+    public int getEssenceCost() { return hunger instanceof GuHunger.HungerBar bar ? bar.essencePerRound() : useCost; }
 
-    public boolean isChanneled() { return channels; }
+    public boolean isChanneled() { return hunger instanceof GuHunger.HungerBar; }
 
     public int getEffectCooldownTicks() { return effectCooldownTicks; }
 
     public int getItemCooldownTicks() { return itemCooldownTicks; }
 
-    public int getMaxHunger() { return maxHunger; }
-
-    public int getHungerPerRound() { return hungerPerRound; }
-
-    public int getUsesPerDay() { return usesPerDay; }
-
-    public int getMaxOverdraft() { return maxOverdraft; }
+    public GuHunger getHunger() { return hunger; }
 
     public @Nullable EffectCarrier getEffectCarrier() { return effectCarrier; }
 
@@ -194,51 +171,45 @@ public final class GuProperties {
         return PathEffect.of(effectType, effectCarrier, source, getEffectPaths(), endTick, payload);
     }
 
-    public GuHunger buildHunger() {
-        if (penaltyDays > 0) return new GuHunger.DailyBar(usesPerDay, maxOverdraft, penaltyDays);
-        if (usesPerDay > 0) return new GuHunger.DayBar(maxHunger, usesPerDay, maxOverdraft);
-        if (maxHunger > 0) return new GuHunger.HungerBar(maxHunger, essencePerRound, hungerPerRound);
-        return new GuHunger.NoClock();
-    }
-
     public boolean eats(ItemStack food) { return feedTag != null && food.is(feedTag); }
     //endregion
 
     //region the startup check [启动校验]
     public void validate(String id) {
         if (refineCost < 0) throw fault(id, "refine cost is negative");
-        if (essencePerRound < 0) throw fault(id, "essence per round is negative");
-        if (penaltyDays > 0) {
-            validateDailyBar(id);
-        } else if (usesPerDay > 0) {
-            validateDayBar(id);
-        } else if (maxHunger > 0 != channels) {
-            throw fault(id, channels ? "channels but has no hunger bar" : "has a hunger bar but never channels");
+        if (useCost < 0) throw fault(id, "use cost is negative");
+        switch (hunger) {
+            case GuHunger.HungerBar bar -> validateHungerBar(id, bar);
+            case GuHunger.DayBar bar -> validateDayBar(id, bar);
+            case GuHunger.DailyBar bar -> validateDailyBar(id, bar);
+            case GuHunger.NoClock ignored -> {}
         }
         if (effectCarrier != null) validateEffect(id);
+    }
 
-        if (!channels) return;
-
-        if (essencePerRound == 0) throw fault(id, "channels but pours nothing");
-        if (hungerPerRound <= 0) throw fault(id, "channels but costs no hunger");
-        if (essencePerRound % hungerPerRound != 0) {
+    private static void validateHungerBar(String id, GuHunger.HungerBar bar) {
+        if (bar.max() <= 0) throw fault(id, "channels but has no hunger bar");
+        if (bar.essencePerRound() <= 0) throw fault(id, "channels but pours nothing");
+        if (bar.perRound() <= 0) throw fault(id, "channels but costs no hunger");
+        if (bar.essencePerRound() % bar.perRound() != 0) {
             throw fault(id, "round %d does not divide by %d hunger points"
-                    .formatted(essencePerRound, hungerPerRound));
+                    .formatted(bar.essencePerRound(), bar.perRound()));
         }
     }
 
-    private void validateDailyBar(String id) {
-        if (usesPerDay <= 0 || maxHunger > 0 || channels || feedTag != null) {
-            throw fault(id, "counts daily uses but stores days, channels or feeds");
+    private static void validateDayBar(String id, GuHunger.DayBar bar) {
+        if (bar.max() <= 0 || bar.perDay() <= 0) throw fault(id, "counts days but stores none or has no uses a day");
+        if (bar.maxOverdraft() < 0 || bar.maxOverdraft() > bar.perDay()) {
+            throw fault(id, "overdraft %d is not cleared by one day of %d uses"
+                    .formatted(bar.maxOverdraft(), bar.perDay()));
         }
-        if (maxOverdraft < 0) throw fault(id, "overdraft is negative");
     }
 
-    private void validateDayBar(String id) {
-        if (maxHunger <= 0 || channels) throw fault(id, "counts days but has no plain day bar");
-        if (maxOverdraft < 0 || maxOverdraft > usesPerDay) {
-            throw fault(id, "overdraft %d is not cleared by one day of %d uses".formatted(maxOverdraft, usesPerDay));
+    private void validateDailyBar(String id, GuHunger.DailyBar bar) {
+        if (bar.perDay() <= 0 || bar.penaltyDays() <= 0 || feedTag != null) {
+            throw fault(id, "counts daily uses but has none a day, no penalty days or feeds");
         }
+        if (bar.maxOverdraft() < 0) throw fault(id, "overdraft is negative");
     }
 
     private void validateEffect(String id) {

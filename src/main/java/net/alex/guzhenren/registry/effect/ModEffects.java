@@ -151,7 +151,7 @@ public final class ModEffects {
             .icon(EffectIconSpec.gradedItem("casual_gu", 1, 2)).register();
     public static final DeferredHolder<MobEffect, MaliciousThoughtGuEffect> MALICIOUS_THOUGHT_GU = EFFECTS.effect(
             "malicious_thought_gu", () -> new MaliciousThoughtGuEffect(
-                    MobEffectCategory.BENEFICIAL, EFFECT_COLOR, new long[] { 2L, 20L, 200L, 2_000L }))
+                    MobEffectCategory.HARMFUL, EFFECT_COLOR, new long[] { 2L, 20L, 200L, 2_000L }))
             .lang("恶念蛊效果", "脑海持续产生恶念，恶念一段时间后转为普通的念；念过多会危及性命。")
             .icon(EffectIconSpec.gradedItem("malicious_thought_gu", 2, 5, 2)).register();
     //endregion

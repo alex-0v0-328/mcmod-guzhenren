@@ -2,7 +2,7 @@ package net.alex.guzhenren.item.gu.tending;
 
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
-import net.alex.guzhenren.item.gu.stack.GuCooldowns;
+import net.alex.guzhenren.item.gu.GuCooldowns;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemCooldowns;

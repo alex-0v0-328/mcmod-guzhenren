@@ -8,9 +8,8 @@ import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.GuBehavior;
 import net.alex.guzhenren.item.gu.MortalGuItem;
+import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -35,7 +34,7 @@ public record BigStrengthBehavior(int effectSeconds) implements GuBehavior {
 
     @Override
     public void applyEffect(MortalGuItem gu, ServerPlayer player, ItemStack stack) {
-        Amplification amplification = AmplifyEffectGuItem.bill(player, gu);
+        Amplification amplification = Amplification.bill(player, gu);
         long endTick = player.level().getGameTime() + (long) effectSeconds * Ticks.SECOND * amplification.factor()
                 + PathStrengthService.getDurationBonus(player);
         PathEffectService.apply(player, gu.createEffect(ModPathEffectTypes.BIG_STRENGTH, endTick,

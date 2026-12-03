@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 持续照顾型蛊[Tended Gu]的饱食[Hunger]密封接口：由 {@link GuProperties#buildHunger} 按蛊虫规格构造对应实现；没有哪种
+ * 持续照顾型蛊[Tended Gu]的饱食[Hunger]密封接口：由 {@link GuProperties#getHunger} 持有蛊虫规格的唯一实现；没有哪种
  * 实现会饿死蛊虫（Alex 定），付不起只会强行催动[Forced Use]或拒绝灌注。
  * <ul>
  *   <li>包含四种实现：{@link DayBar} 按天数计饱食（当天次数用满才开下一天，不用不扣，天数归零后可透支，全部状态存
@@ -44,7 +44,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>灌注[Channel]类蛊按轮内进度逐点扣减饱食而非直接消耗真元，每轮对应 {@code perRound} 点饱食；
  *       {@link #getEssenceCoveredByHunger} 将剩余饱食点数按轮折算回真元上限，作为单步灌注的封顶值，条空即停。</li>
  *   <li>{@link #isShortOfUse} 判断本次催动（含增幅倍数）是否付不起，作为强行催动的判据；{@link #spendUse} 负责实际扣量
- *       并返回是否属于强行扣减（后援蛊同样记 1 次）；付不起即强行，不弹确认（Alex 定）。</li>
+ *       并返回是否属于强行扣减（后援蛊同样记 1 次）；付不起即强行，不弹确认（Alex 定）；天数条与每日次数条的扣量顺序只
+ *       写在纯方法 {@code coverable} / {@code spent} 里，两者都只读写组件一次。</li>
  *   <li>透支提示只在刚开始透支与透支用满两次发出（{@link #warning}）。</li>
  *   <li>本文件有意超过 300 行：密封接口与其四个 {@code record} 实现共用背包扫描与取食逻辑，并排维护可读性最佳。</li>
  * </ul>
@@ -185,7 +186,10 @@ public sealed interface GuHunger {
         }
 
         @Override
-        public int room(ItemStack stack) { return (getOverdraft(stack) > 0 ? 1 : 0) + max - getDays(stack); }
+        public int room(ItemStack stack) {
+            GuRation ration = getRation(stack);
+            return (ration.overdraft() > 0 ? 1 : 0) + max - ration.days();
+        }
 
         @Override
         public void gain(ItemStack stack, int points) {
@@ -200,18 +204,24 @@ public sealed interface GuHunger {
 
         @Override
         public boolean isShortOfUse(ServerPlayer player, ItemStack stack, int multiplier) {
-            GuRation ration = getRation(stack);
-            long coverable = ration.usesLeftOn(today(player)) + (long) ration.days() * perDay
-                    + Math.max(0, maxOverdraft - ration.overdraft());
-            return coverable < multiplier;
+            return coverable(getRation(stack), today(player)) < multiplier;
         }
 
         @Override
         public boolean spendUse(ServerPlayer player, ItemStack stack, int multiplier) {
-            boolean forced = isShortOfUse(player, stack, multiplier);
             long today = today(player);
             GuRation ration = getRation(stack);
-            for (int i = 0; i < multiplier; i++) {
+            setRation(stack, spent(ration, today, multiplier));
+            return coverable(ration, today) < multiplier;
+        }
+
+        long coverable(GuRation ration, long today) {
+            return ration.usesLeftOn(today) + (long) ration.days() * perDay
+                    + Math.max(0, maxOverdraft - ration.overdraft());
+        }
+
+        GuRation spent(GuRation ration, long today, int uses) {
+            for (int i = 0; i < uses; i++) {
                 int left = ration.usesLeftOn(today);
                 if (left > 0) {
                     ration = ration.withToday(today, left - 1);
@@ -221,8 +231,7 @@ public sealed interface GuHunger {
                     ration = ration.withOverdraft(Math.min(maxOverdraft, ration.overdraft() + 1));
                 }
             }
-            setRation(stack, ration);
-            return forced;
+            return ration;
         }
 
         @Override
@@ -301,7 +310,7 @@ public sealed interface GuHunger {
         }
 
         /** 每笔透支各过罚期即清，再按今天开天：可用次数为每天次数减去此前几天仍在罚期内的透支笔数。 */
-        private GuDailyUses settled(GuDailyUses uses, long today) {
+        GuDailyUses settled(GuDailyUses uses, long today) {
             uses = uses.withoutDebtsBefore(today - penaltyDays);
             if (uses.day() == today) return uses;
 
@@ -329,22 +338,30 @@ public sealed interface GuHunger {
 
         @Override
         public boolean isShortOfUse(ServerPlayer player, ItemStack stack, int multiplier) {
-            GuDailyUses uses = settled(getUses(stack), today(player));
-            return uses.left() + Math.max(0, maxOverdraft - uses.overdraft()) < multiplier;
+            return coverable(getUses(stack), today(player)) < multiplier;
         }
 
         @Override
         public boolean spendUse(ServerPlayer player, ItemStack stack, int multiplier) {
-            boolean forced = isShortOfUse(player, stack, multiplier);
             long today = today(player);
-            GuDailyUses uses = settled(getUses(stack), today);
-            for (int i = 0; i < multiplier; i++) {
-                uses = uses.left() > 0
-                        ? uses.withLeft(uses.left() - 1)
-                        : uses.overdraft() < maxOverdraft ? uses.overdrawn(today) : uses;
+            GuDailyUses uses = getUses(stack);
+            setUses(stack, spent(uses, today, multiplier));
+            return coverable(uses, today) < multiplier;
+        }
+
+        long coverable(GuDailyUses uses, long today) {
+            GuDailyUses settled = settled(uses, today);
+            return settled.left() + Math.max(0, maxOverdraft - settled.overdraft());
+        }
+
+        GuDailyUses spent(GuDailyUses uses, long today, int count) {
+            GuDailyUses spent = settled(uses, today);
+            for (int i = 0; i < count; i++) {
+                spent = spent.left() > 0
+                        ? spent.withLeft(spent.left() - 1)
+                        : spent.overdraft() < maxOverdraft ? spent.overdrawn(today) : spent;
             }
-            setUses(stack, uses);
-            return forced;
+            return spent;
         }
 
         @Override

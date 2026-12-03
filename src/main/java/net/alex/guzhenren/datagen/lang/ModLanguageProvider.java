@@ -405,8 +405,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.item.failed.outside_soulsunder",               "须在荡魂山中催动");
         add("guzhenren.item.gu.invested",                            "已投入 %s/%s");
         add("guzhenren.item.gu.refine_progress",                     "炼化 %s/%s");
-        add("guzhenren.item.gu.refine_cost",                         "炼化 %s");
-        add("guzhenren.item.gu.hunger_progress",                     "饱食 %s/%s");
         add("guzhenren.item.gu.ration",                              "饱食 %s 天 · 今日 %s/%s");
         add("guzhenren.item.gu.ration_overdraft",                    " · 透支 %s/%s");
         add("guzhenren.item.gu.daily_uses",                          "今日 %s/%s");

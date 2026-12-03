@@ -95,18 +95,19 @@ public final class AutoUse {
     }
 
     private static boolean start(ServerPlayer player, Held held) {
-        ItemStack stack = held.isStored() ? held.stack().copy() : held.stack();
-        boolean started;
+        if (!held.isStored()) return autoUse(player, held.gu(), held.stack());
+
+        return Boolean.TRUE.equals(ApertureStorageService.editSlot(player, held.aperture(), held.index(),
+                stack -> autoUse(player, held.gu(), stack)));
+    }
+
+    private static boolean autoUse(ServerPlayer player, TendedGuItem gu, ItemStack stack) {
         starting = player;
         try {
-            started = held.gu().tryAutoUse(player, stack);
+            return gu.tryAutoUse(player, stack);
         } finally {
             starting = null;
         }
-        if (held.isStored() && !ItemStack.matches(held.stack(), stack)) {
-            ApertureStorageService.setSlot(player, held.aperture(), held.index(), stack);
-        }
-        return started;
     }
     //endregion
 

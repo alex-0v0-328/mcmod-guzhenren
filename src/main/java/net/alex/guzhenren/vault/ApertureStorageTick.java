@@ -37,24 +37,21 @@ public final class ApertureStorageTick {
             List<ItemStack> stored = ApertureStorageService.getView(player, aperture);
             if (i >= stored.size()) return;
 
-            ItemStack original = stored.get(i);
-            if (!isRefinedTended(original)) continue;
+            if (!isRefinedTended(stored.get(i))) continue;
 
-            ItemStack stack = original.copy();
-            GuUpkeep.tickInContainer(player, stack, days);
-            if (ItemStack.matches(original, stack)) continue;
-
-            ApertureStorageService.setSlot(player, aperture, i, stack);
+            ApertureStorageService.editSlot(player, aperture, i, stack -> upkeep(player, stack, days));
         }
     }
 
     private static void tickVital(ServerPlayer player, int aperture, long days) {
-        ItemStack stack = ApertureStorageService.getVital(player, aperture);
-        if (!(stack.getItem() instanceof TendedGuItem)) return;
+        if (!(ApertureStorageService.getVital(player, aperture).getItem() instanceof TendedGuItem)) return;
 
-        ItemStack before = stack.copy();
+        ApertureStorageService.editVital(player, aperture, stack -> upkeep(player, stack, days));
+    }
+
+    private static boolean upkeep(ServerPlayer player, ItemStack stack, long days) {
         GuUpkeep.tickInContainer(player, stack, days);
-        if (!ItemStack.matches(before, stack)) ApertureStorageService.setVital(player, aperture, stack);
+        return true;
     }
 
     private static boolean isRefinedTended(ItemStack stack) {

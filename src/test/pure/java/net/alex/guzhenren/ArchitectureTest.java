@@ -44,6 +44,8 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
  *   <li>仅客户端专用代码引用客户端代码，{@code client} 包事件订阅者只在客户端注册（{@code value = Dist.CLIENT}）；仅 mixin
  *       引用 mixin。</li>
  *   <li>共用蛊物品基类低于凡蛊；空窍[Aperture]压力爆炸坑低于空窍其余部分。</li>
+ *   <li>蛊物品栈记录（{@code item.gu.stack}）低于其余蛊包；共用行为（{@code item.gu.mortal.behavior}）低于各流派包，仅按类
+ *       反查蛊虫的三个行为类（{@link #BEHAVIOR_LOOKUP_CLASSES}）除外。</li>
  *   <li>仙窍[Immortal Aperture]自下而上为状态、地图管线、占地规则、功能、管理面板、组装（根包），各层只依赖更低的层、
  *       子包无环；客户端不读服务端运行类，地图纯渲染不认地图页与面板外壳。</li>
  *   <li>顶层包无环，不计注册枢纽（{@code registry} 与根包类）；二级包亦无环，另不计记录门面 {@code gameplay.data}。</li>
@@ -103,6 +105,11 @@ class ArchitectureTest {
                     || c.getPackageName().equals(ROOT + "gameplay.immortalaperture")));
     private static final String VITAL_GU_STATE = ROOT + "item.gu.stack.VitalGuState";
     private static final String DATA_COMPONENTS = ROOT + "registry.item.ModDataComponents";
+    private static final Set<String> BEHAVIOR_LOOKUP_CLASSES = Set.of(ROOT + "item.gu.mortal.path.earth.PetrifyBehavior",
+            ROOT + "item.gu.mortal.path.transformation.ZombieBehavior",
+            ROOT + "item.gu.mortal.path.water.ShieldBehavior");
+    private static final DescribedPredicate<JavaClass> BEHAVIOR_LOOKUPS = DescribedPredicate.describe(
+            "are the path behaviors looked up by class", c -> BEHAVIOR_LOOKUP_CLASSES.contains(c.getName().split("\\$")[0]));
     private static final DescribedPredicate<JavaFieldAccess> VITAL_COMPONENT = DescribedPredicate.describe(
             "a Vital Gu component", access -> access.getTargetOwner().getName().equals(DATA_COMPONENTS)
                     && access.getTarget().getName().startsWith("VITAL_"));
@@ -121,6 +128,18 @@ class ArchitectureTest {
             .that().doNotHaveFullyQualifiedName(VITAL_GU_STATE).and().doNotHaveFullyQualifiedName(DATA_COMPONENTS)
             .should().accessFieldWhere(VITAL_COMPONENT)
             .because("the Vital Gu binding is read and written only through VitalGuState");
+    @ArchTest
+    static final ArchRule guStackDataStaysBelowTheGuPackages = noClasses()
+            .that().resideInAPackage(ROOT + "item.gu.stack..").should().dependOnClassesThat(
+                    resideInAPackage(ROOT + "item.gu..").and(not(resideInAPackage(ROOT + "item.gu.stack.."))))
+            .because("the stack records are what the Gu classes read and write on an item stack; the second-level "
+                    + "slice puts every item.gu package together, so a call back up would close a cycle unseen");
+    @ArchTest
+    static final ArchRule mortalBehaviorsStayBelowThePaths = noClasses()
+            .that().resideInAPackage(ROOT + "item.gu.mortal.behavior..").should().dependOnClassesThat(
+                    resideInAPackage(ROOT + "item.gu.mortal.path..").and(not(BEHAVIOR_LOOKUPS)))
+            .because("the path packages call the shared behaviors; the behaviors name a path class only to look "
+                    + "up the Gu that carries it, and those lookups are the whole exception list");
     @ArchTest
     static final ArchRule lifecycleStaysBelowIntegrations = staysBelow("lifecycle");
     @ArchTest

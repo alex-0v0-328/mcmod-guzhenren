@@ -66,9 +66,8 @@ final class GameTestGu {
 
     /** 天数条蛊今天已记的催动次数。 */
     static int used(ItemStack stack) {
-        GuRation ration = stack.getOrDefault(ModDataComponents.GU_RATION, GuRation.NONE);
-        int perDay = ((TendedGuItem) stack.getItem()).getGuProperties().getUsesPerDay();
-        return ration.openDay() == GuRation.NO_DAY ? 0 : perDay - ration.usesLeft();
+        TendedGuItem gu = (TendedGuItem) stack.getItem();
+        return gu.getHunger() instanceof GuHunger.DayBar bar ? bar.getUsedToday(stack) : 0;
     }
 
     static int owed(ItemStack stack) {
@@ -78,14 +77,14 @@ final class GameTestGu {
     /** 把天数条蛊改成天数 0、透支已满，每日次数条蛊改成今日用尽、透支已满：再催即力竭。 */
     static ItemStack spent(ItemStack stack) {
         TendedGuItem gu = (TendedGuItem) stack.getItem();
-        int maxOverdraft = gu.getGuProperties().getMaxOverdraft();
         if (gu.getHunger() instanceof GuHunger.DailyBar bar) {
             long today = today();
             stack.set(ModDataComponents.GU_DAILY_USES,
-                    new GuDailyUses(today, bar.perDay(), 0, Collections.nCopies(maxOverdraft, today)));
+                    new GuDailyUses(today, bar.perDay(), 0, Collections.nCopies(bar.maxOverdraft(), today)));
             return stack;
         }
-        stack.set(ModDataComponents.GU_RATION, GuRation.NONE.withOverdraft(maxOverdraft));
+        GuHunger.DayBar bar = (GuHunger.DayBar) gu.getHunger();
+        stack.set(ModDataComponents.GU_RATION, GuRation.NONE.withOverdraft(bar.maxOverdraft()));
         return stack;
     }
 

@@ -3,14 +3,18 @@ package net.alex.guzhenren.gametest;
 import java.util.ArrayList;
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.effect.timed.FlowerBoarGuEffect;
+import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
+import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.gameplay.rewind.PlayerRewindData;
 import net.alex.guzhenren.gameplay.rewind.PlayerSnapshot;
 import net.alex.guzhenren.gameplay.rewind.RewindClock;
 import net.alex.guzhenren.item.gu.killingmove.KillingMove;
 import net.alex.guzhenren.item.gu.killingmove.KillingMoveService;
+import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
 import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.network.ClientIntents;
@@ -21,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -34,6 +39,7 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.STAND;
 import static net.alex.guzhenren.gametest.GameTestPlayers.exhausted;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
+import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
@@ -43,7 +49,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *       就照常催动。</li>
  *   <li>每日次数条（如故蛊[As Before Gu]）今日用尽且透支用满同样不警告：再催即落地后力竭（Alex 定）。</li>
  *   <li>一次性用完的随意蛊[Casual Gu]没有饱食条，照常用掉、不算力竭。</li>
- *   <li>本命蛊只拒绝；创造模式不警告、不死；自动催动静默跳过。</li>
+ *   <li>现任本命蛊只拒绝，作功倍后援同样只拒、主手蛊按原倍率落地；换绑后的旧本命照常强行；创造模式不警告、不死；自动催
+ *       动静默跳过。</li>
  *   <li>功倍蛊[Amplify Effect Gu]驱动的蛊与杀招[Killing Move]主蛊同流程，力竭的只有那只付不起的蛊。</li>
  *   <li>花豕蛊[Flower Boar Gu]为普通催动（一转，40 真元[Essence]，猪排每块 1 天）；二转自力更生蛊[Self Reliance Gu]生命低
  *       于 75% 自启；人如故[Man As Before Gu]每天 5 次、透支 2 次。</li>
@@ -132,7 +139,7 @@ public final class ForcedUseGameTests {
         List<Component> inbox = new ArrayList<>();
         ServerPlayer player = holder(helper, Rank.ONE, inbox);
         ItemStack boar = spent(refined(ModItems.FLOWER_BOAR_GU_1.get(), 0));
-        VitalGuState.bind(boar, player, 0);
+        vital(player, boar);
         long essence = ApertureEssenceService.getSpendable(player);
 
         click(helper, player, boar);
@@ -142,6 +149,44 @@ public final class ForcedUseGameTests {
         assertFalse(boar.isEmpty() || exhausted(inbox), "a spent Vital Gu died");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refused Vital Gu paid essence");
         assertEquals(3, owed(boar));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aSpentVitalAmplifierIsRefusedAndTheMainGuLandsPlain(GameTestHelper helper) {
+        List<Component> inbox = new ArrayList<>();
+        ServerPlayer player = holder(helper, Rank.FIVE, inbox);
+        ItemStack amplifier = spent(refined(ModItems.AMPLIFY_EFFECT_GU_2.get(), 0));
+        vital(player, amplifier);
+        player.setItemInHand(InteractionHand.OFF_HAND, amplifier);
+        ItemStack boar = refined(ModItems.FLOWER_BOAR_GU_1.get(), 12);
+        long essence = ApertureEssenceService.getSpendable(player);
+
+        click(helper, player, boar);
+
+        MobEffectInstance buff = assertNotNull(player.getEffect(ModEffects.FLOWER_BOAR_GU),
+                () -> "the main Gu did not land");
+        assertEquals(FlowerBoarGuEffect.DURATION_TICKS, buff.getDuration(), "a refused amplifier still amplified");
+        assertEquals(essence - BOAR_COST, ApertureEssenceService.getSpendable(player), "the refused amplifier paid");
+        assertFalse(player.getOffhandItem().isEmpty() || exhausted(inbox), "a spent Vital amplifier was forced");
+        assertEquals(3, owed(amplifier));
+        assertEquals(1, used(boar));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aFormerVitalGuIsForcedLikeAnyOther(GameTestHelper helper) {
+        List<Component> inbox = new ArrayList<>();
+        ServerPlayer player = holder(helper, Rank.ONE, inbox);
+        ItemStack boar = spent(refined(ModItems.FLOWER_BOAR_GU_1.get(), 0));
+        vital(player, boar);
+        vital(player, refined(ModItems.WHITE_BOAR_GU_1.get(), 4));
+
+        click(helper, player, boar);
+
+        assertTrue(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "a former Vital Gu was refused");
+        assertTrue(boar.isEmpty(), "a former Vital Gu outlived its forced use");
+        assertTrue(exhausted(inbox), "no exhaustion message");
         helper.succeed();
     }
 
@@ -212,7 +257,7 @@ public final class ForcedUseGameTests {
         spent(moonlight);
         long essence = ApertureEssenceService.getSpendable(player);
 
-        assertTrue(KillingMoveService.drive(player, KillingMoveService.PLAIN) != null, "the forced cast did not land");
+        assertTrue(MoonBladeDrive.drive(player, MoonBladeDrive.PLAIN) != null, "the forced cast did not land");
         assertEquals(essence - BLADE_COST - move.getPartnerEssence(), ApertureEssenceService.getSpendable(player));
         assertTrue(moonlight.isEmpty(), "the forced main Gu outlived its cast");
         assertTrue(exhausted(inbox), "no exhaustion message");
@@ -234,6 +279,11 @@ public final class ForcedUseGameTests {
     private static void click(GameTestHelper helper, ServerPlayer player, ItemStack gu) {
         player.setItemInHand(InteractionHand.MAIN_HAND, gu);
         charge(helper, player, gu);
+    }
+
+    private static void vital(ServerPlayer player, ItemStack gu) {
+        VitalGuState.bind(gu, player, ApertureData.PRIMARY);
+        ApertureStorageService.adoptVital(player, ApertureData.PRIMARY, gu);
     }
 
     private static ServerPlayer holder(GameTestHelper helper, Rank rank, List<Component> inbox) {

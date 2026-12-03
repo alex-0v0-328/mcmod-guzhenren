@@ -1,15 +1,19 @@
 package net.alex.guzhenren.gameplay.clock;
 
 import com.google.common.math.LongMath;
+import net.alex.guzhenren.gameplay.path.PathEffect;
+import net.alex.guzhenren.gameplay.path.PathEffectService;
+import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * 玩家时间流速服务：所有随自身时间缩放的数值均须经此类的三个入口换算。
  * <ul>
- *   <li>总时间倍率就是自身时间倍率：{@link #getSelfRate} 遍历玩家身上的活动药水效果并累加
+ *   <li>总时间倍率就是自身时间倍率：{@link #getSelfRate} 遍历玩家身上的更蛊流派效果（真值，不读原版药水图标），按层数累加
  *       {@link TimeRateContributor}（如两更蛊[Second Watch Gu]、三更蛊[Third Watch Gu]），保底为 {@link #NORMAL_RATE}；
  *       未来宙道造诣加成也在此处唯一接入。纯算术重载接受分数倍率，最低 {@link #MIN_RATE}。</li>
  *   <li>⚠ 所在维度的时间倍率不进玩家换算（Alex 定）：人在福地里冷却、真元、念头照常，寿元按主世界时钟扣；福地的倍率只让
@@ -40,9 +44,13 @@ public final class TimeFlow {
     //region the rate [速率]
     public static int getSelfRate(@NotNull Player player) {
         int rate = 0;
-        for (MobEffectInstance instance : player.getActiveEffects()) {
-            if (instance.getEffect().value() instanceof TimeRateContributor contributor) {
-                rate += contributor.timeRate(instance.getAmplifier());
+        long now = player.level().getGameTime();
+        for (PathEffect<?> effect : PathEffectService.getEffects(player)) {
+            if (effect.type() != ModPathEffectTypes.WATCH_RATE || effect.hasRunOut(now)) continue;
+
+            ResourceLocation form = (ResourceLocation) effect.payload();
+            if (BuiltInRegistries.MOB_EFFECT.get(form) instanceof TimeRateContributor contributor) {
+                rate += contributor.timeRate(effect.layers() - 1);
             }
         }
         //   TODO(宙道造诣): a grade term joins HERE, so that no caller has to learn about it.

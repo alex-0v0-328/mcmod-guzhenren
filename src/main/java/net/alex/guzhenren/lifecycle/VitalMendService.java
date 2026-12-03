@@ -40,12 +40,12 @@ public final class VitalMendService {
 
     private static boolean mendStored(ServerPlayer player, float healed, float full) {
         for (int aperture = 0; aperture < ApertureData.MAX_APERTURES; aperture++) {
-            ItemStack vital = ApertureStorageService.getVital(player, aperture);
-            if (!isWoundedVital(vital, player)) continue;
+            if (!isWoundedVital(ApertureStorageService.getVital(player, aperture), player)) continue;
 
-            ItemStack stack = vital.copy();
-            mend(player, stack, healed, full);
-            ApertureStorageService.setVital(player, aperture, stack);
+            ApertureStorageService.editVital(player, aperture, stack -> {
+                mend(player, stack, healed, full);
+                return true;
+            });
             return true;
         }
         return false;

@@ -7,8 +7,8 @@ import net.alex.guzhenren.effect.BleedingEffect;
 import net.alex.guzhenren.entity.projectile.MoonBladeEntity;
 import net.alex.guzhenren.entity.projectile.ProjectileHits;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.killingmove.KillingMoveService;
 import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeBehavior;
+import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
@@ -46,7 +46,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>未命中月刃 {@link MoonBladeEntity#LIFETIME_TICKS} 后消失、不存档；测试中悬停，因场景墙挡真实飞行。</li>
  *   <li>带目标的 {@code MoonBladeEntity.shoot} 弯向视线外 2 格静止目标，也中视线上目标，追横移目标，被中间墙挡下；
  *       无目标月刃直飞越过，不锁定、不倾斜。</li>
- *   <li>服务端校验客户端目标（{@code KillingMoveService.resolveTarget}）：收前方活体；拒身后、本人、无实体 id。</li>
+ *   <li>服务端校验客户端目标（{@code MoonBladeDrive.resolveTarget}）：收前方活体；拒身后、本人、无实体 id。</li>
  *   <li>命中规则（{@link ProjectileHits}，气波共用）：月刃打射手自己的宠物；两道月刃相继打碎盔甲架；穿过旁观者打到身后的
  *       目标；射手不被选作锁定目标，刚发射离手时也不挨打；伤到射手自己的伤害减半、伤到别人的不减半。</li>
  *   <li>目标为射手南方 3 格的无意识村民；射手朝南（yaw 0），经真实 {@link MoonBladeBehavior} 发射；月刃每 tick 飞 1.5
@@ -231,11 +231,11 @@ public final class MoonBladeGameTests {
         Villager ahead = target(helper, OFF_LINE_TARGET);
         Villager behind = target(helper, new BlockPos(4, 1, 1));
 
-        assertTrue(KillingMoveService.resolveTarget(player, ahead.getId()) == ahead, "a target ahead is taken");
-        assertNull(KillingMoveService.resolveTarget(player, behind.getId()));
-        assertNull(KillingMoveService.resolveTarget(player, player.getId()));
-        assertNull(KillingMoveService.resolveTarget(player, KillingMoveService.NO_TARGET));
-        assertNull(KillingMoveService.resolveTarget(player, Integer.MAX_VALUE));
+        assertTrue(MoonBladeDrive.resolveTarget(player, ahead.getId()) == ahead, "a target ahead is taken");
+        assertNull(MoonBladeDrive.resolveTarget(player, behind.getId()));
+        assertNull(MoonBladeDrive.resolveTarget(player, player.getId()));
+        assertNull(MoonBladeDrive.resolveTarget(player, MoonBladeDrive.NO_TARGET));
+        assertNull(MoonBladeDrive.resolveTarget(player, Integer.MAX_VALUE));
         helper.succeed();
     }
 

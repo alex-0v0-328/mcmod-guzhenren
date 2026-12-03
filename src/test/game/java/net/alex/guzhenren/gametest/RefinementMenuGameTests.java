@@ -19,7 +19,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestApertures.awakenedMortal;
 
 /**
- * 炼蛊界面测试。自动填入不拿他人本命蛊；无论界面广播几次，炼制计时每 tick 只进一次。
+ * 炼蛊界面测试。自动填入不拿他人本命蛊；无论界面广播几次，炼制计时每 tick 只进一次；仪式运行中 shift 点击不能把材料并进
+ * 已锁的网格。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -71,6 +72,41 @@ public final class RefinementMenuGameTests {
                 + (before - menu.getPhaseLeft()) + " ticks");
         menu.removed(player);
         helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void runningRitualRefusesShiftClickMergeIntoTheGrid(GameTestHelper helper) {
+        ServerPlayer player = awakenedMortal(helper);
+        ApertureEssenceService.refill(player);
+        List<Item> ingredients = List.of(ModItems.SOUR_LIQUOR.get(), ModItems.BITTER_LIQUOR.get(),
+                ModItems.SPICY_LIQUOR.get(), ModItems.SWEET_LIQUOR.get(), ModItems.LIQUOR_WORM_1.get(),
+                ModItems.LIQUOR_WORM_1.get());
+        for (int i = 0; i < ingredients.size(); i++) player.getInventory().setItem(9 + i, new ItemStack(ingredients.get(i)));
+        GameTestRecipes.learnAll(player);
+        RefinementMenu menu = new RefinementMenu(1, player.getInventory());
+        menu.clickMenuButton(player, RefinementMenu.BUTTON_RECIPE_BASE + fourFlavorsIndex(helper));
+        menu.clickMenuButton(player, RefinementMenu.BUTTON_CRAFT);
+        helper.assertTrue(menu.isRunning(), "the ritual did not start");
+        int before = countInGrid(menu, ModItems.SOUR_LIQUOR.get());
+        player.getInventory().setItem(20, new ItemStack(ModItems.SOUR_LIQUOR.get(), 2));
+
+        for (int i = RefinementMenu.INVENTORY_START; i < menu.slots.size(); i++) {
+            if (menu.getSlot(i).getItem().is(ModItems.SOUR_LIQUOR.get())) menu.quickMoveStack(player, i);
+        }
+
+        helper.assertValueEqual(countInGrid(menu, ModItems.SOUR_LIQUOR.get()), before,
+                "a shift-click merged material into the locked grid");
+        menu.removed(player);
+        helper.succeed();
+    }
+
+    private static int countInGrid(RefinementMenu menu, Item item) {
+        int count = 0;
+        for (int i = 0; i < GuRecipe.INPUT_SIZE; i++) {
+            ItemStack stack = menu.getSlot(i).getItem();
+            if (stack.is(item)) count += stack.getCount();
+        }
+        return count;
     }
 
     private static int fourFlavorsIndex(GameTestHelper helper) {

@@ -135,7 +135,9 @@ public final class VitalGuGameTests {
         UUID offlineOwner = UUID.randomUUID();
         PendingVitalPenalties ledger = PendingVitalPenalties.get(helper.getLevel().getServer());
 
-        GuDeaths.exhaust(holder, vitalOwnedBy(offlineOwner, ApertureData.PRIMARY));
+        ItemStack lost = vitalOwnedBy(offlineOwner, ApertureData.PRIMARY);
+        helper.assertTrue(GuDeaths.exhaust(holder, lost), "a survival holder's Gu was spared");
+        helper.assertTrue(lost.isEmpty(), "the exhausted Gu kept its stack");
         helper.assertValueEqual(ledger.count(offlineOwner), 1, "offline owner's vital loss recorded");
 
         PendingVitalPenalties reloaded = PendingVitalPenalties.load(

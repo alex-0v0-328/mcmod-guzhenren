@@ -2,12 +2,12 @@ package net.alex.guzhenren.item.gu.mortal.path.wood;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.alex.guzhenren.core.StoneVault;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>无饱食时钟：无需喂食、也不会饿死；野生状态下仍可长按炼化，炼化后右键催动固定返回
  *       {@code FAIL}（{@link #keepsRefusedClick} 为 {@code false}，不挥手且放行副手）。</li>
  *   <li>在每秒一次的 {@link #payOwnUpkeep} 被动心跳中，为持有者回复 5% 最大真元并产出 {@code stonesPerSecond} 块元石：
- *       依次尝试存入随身及空窍存储中的元老蛊[Primeval Elder Gu]、主背包、快捷栏与副手，仍放不下时向地面掉落；受伤照常产
+ *       依次尝试存入随身及空窍存储中已炼化的元老蛊[Primeval Elder Gu]、主背包、快捷栏与副手，仍放不下时向地面掉落；受伤照常产
  *       出，不修伤。</li>
  * </ul>
  */
@@ -70,19 +70,16 @@ public class TreasureLotusGuItem extends TendedGuItem {
             left = fillStoredElders(player, aperture, left);
             if (left <= 0) break;
 
-            ItemStack vital = ApertureStorageService.getVital(player, aperture);
-            int moved = storeInElder(vital, left);
-            if (moved > 0) {
-                ApertureStorageService.setVital(player, aperture, vital);
-                left -= moved;
-            }
+            int wanted = left;
+            Integer moved = ApertureStorageService.editVital(player, aperture, vital -> storeInElder(vital, wanted));
+            if (moved != null) left -= moved;
         }
         return left;
     }
 
     private int fillStoredElders(ServerPlayer player, int aperture, int amount) {
         if (ApertureStorageService.getView(player, aperture).stream()
-                .noneMatch(stored -> stored.getItem() instanceof PrimevalElderGuItem)) return amount;
+                .noneMatch(TreasureLotusGuItem::isReadyVault)) return amount;
         int left = amount;
         List<ItemStack> storedItems = new ArrayList<>(ApertureStorageService.getItems(player, aperture));
         boolean storedChanged = false;
@@ -97,7 +94,11 @@ public class TreasureLotusGuItem extends TendedGuItem {
     }
 
     private int storeInElder(ItemStack stack, int amount) {
-        return stack.getItem() instanceof PrimevalElderGuItem elder ? elder.storeStones(stack, amount) : 0;
+        return isReadyVault(stack) ? ((StoneVault) stack.getItem()).storeStones(stack, amount) : 0;
+    }
+
+    private static boolean isReadyVault(ItemStack stack) {
+        return stack.getItem() instanceof StoneVault vault && vault.isVaultReady(stack);
     }
 
     private void dropToInventory(ServerPlayer player, int amount) {

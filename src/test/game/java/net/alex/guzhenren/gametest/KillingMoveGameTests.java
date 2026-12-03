@@ -13,6 +13,7 @@ import net.alex.guzhenren.gameplay.mind.KillingMoveData;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.killingmove.KillingMove;
 import net.alex.guzhenren.item.gu.killingmove.KillingMoveService;
+import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
 import net.alex.guzhenren.network.ClientIntents;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
@@ -35,10 +36,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
+import static net.alex.guzhenren.gametest.GameTestGu.owed;
 import static net.alex.guzhenren.gametest.GameTestGu.refined;
 import static net.alex.guzhenren.gametest.GameTestGu.spent;
 import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.GameTestPlayers.exhausted;
+import static net.alex.guzhenren.gametest.GameTestPlayers.messages;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
@@ -50,10 +53,10 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * <ul>
  *   <li>未开招时轻点由主手月光蛊[Moonlight Gu]射一道月刃，小光蛊[Little Light Gu]不计费；不领招的血月蛊[Blood Moon Gu]
  *       开招时也射普通月刃。</li>
- *   <li>选招即开：配合蛊扣 3 饱食[Hunger]、不扣真元[Essence]，配合蛊在快捷栏、主背包、副手或空窍存储皆可（存储者写
- *       回）；再选免费关。</li>
+ *   <li>选招即开：配合蛊先从背包进食再记 1 次饱食[Hunger]、不扣真元[Essence]，记进透支照常提示，创造模式耗空也开；配合
+ *       蛊在快捷栏、主背包、副手或空窍存储皆可（存储者写回）；再选免费关。</li>
  *   <li>开招时轻点射双倍伤害月刃，配合蛊计 20 真元、不扣饱食；月刃伤害读自被击中铁傀儡（100 血，无甲）。</li>
- *   <li>拒绝：真元不够付两蛊（不计费、招仍开）；配合蛊不在（提示并关招）；配合蛊低于启动饱食（不开）；未知招、蛊不领的
+ *   <li>拒绝：真元不够付两蛊（不计费、招仍开）；配合蛊不在（提示并关招）；配合蛊吃过背包仍付不起（不开）；未知招、蛊不领的
  *       招、野生配合或主蛊（开不了）。</li>
  *   <li>创造模式不受真元门槛限制：真元为 0 仍射出双倍月刃、真元不变、招仍开；池里只剩 5 点（不够付）也照射、池不动；同
  *       样的零真元生存玩家被拒、不计费。</li>
@@ -74,6 +77,8 @@ public final class KillingMoveGameTests {
     private static final Vec3 TARGET = new Vec3(4.5D, 1.0D, 7.5D);
     private static final BlockPos BLADE_POS = new BlockPos(4, 2, 4);
     private static final int PARTNER_SLOT = 2;
+    private static final int BAG_SLOT = 9;
+    private static final String OVERDRAWING_KEY = "guzhenren.item.gu.overdrawing";
     private static final String MOVE = KillingMove.LITTLE_LIGHT_AMPLIFY.getId();
     private static final long BLADE_ESSENCE = 10L;
     private static final long BLOOD_MOON_ESSENCE = 640L;
@@ -87,7 +92,7 @@ public final class KillingMoveGameTests {
         ItemStack light = inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 12);
         long essence = ApertureEssenceService.getSpendable(player);
 
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
 
         assertEquals(1, blades(helper));
         assertEquals(essence - BLADE_ESSENCE, ApertureEssenceService.getSpendable(player));
@@ -143,12 +148,12 @@ public final class KillingMoveGameTests {
 
         assertTrue(KillingMoveService.listUsable(player, ModItems.MOONLIGHT_GU_1.get()).isEmpty(),
                 "an unlearned move was listed");
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
         assertEquals(0, blades(helper));
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
         assertEquals(0, used(light));
 
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
         assertEquals(1, blades(helper));
         assertEquals(0, used(light));
         helper.succeed();
@@ -175,13 +180,13 @@ public final class KillingMoveGameTests {
         ItemStack light = inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 12);
         long essence = ApertureEssenceService.getSpendable(player);
 
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
         assertTrue(KillingMoveService.isActive(player, KillingMove.LITTLE_LIGHT_AMPLIFY), "the pick did not switch on");
         assertEquals(0, blades(helper));
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "the start took essence");
         assertEquals(1, used(light));
 
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
         float afterwards = KillingMoveService.getDamageFactor(player, (MortalGuItem) moonlight.getItem());
 
         assertEquals(1, blades(helper));
@@ -200,8 +205,8 @@ public final class KillingMoveGameTests {
         Item moonlight = ModItems.MOONLIGHT_GU_1.get();
         hold(player, moonlight, 12);
 
-        assertNull(KillingMoveService.drive(player, MOVE));
-        KillingMoveService.Cast cast = assertNotNull(KillingMoveService.drive(player, KillingMoveService.PLAIN),
+        assertNull(MoonBladeDrive.drive(player, MOVE));
+        KillingMoveService.Cast cast = assertNotNull(MoonBladeDrive.drive(player, MoonBladeDrive.PLAIN),
                 () -> "a landed cast answered no tooltip");
         assertEquals(KillingMove.LITTLE_LIGHT_AMPLIFY, cast.move());
         assertEquals(2, cast.used().size());
@@ -213,12 +218,12 @@ public final class KillingMoveGameTests {
         assertEquals(1, used(partner.stack()));
         assertFalse(main.spent() || partner.spent(), "a living Gu came back spent");
 
-        assertNull(KillingMoveService.drive(player, MOVE));
+        assertNull(MoonBladeDrive.drive(player, MOVE));
         hold(player, moonlight, 12);
         player.getCooldowns().removeCooldown(moonlight);
-        assertNull(KillingMoveService.drive(player, KillingMoveService.PLAIN));
+        assertNull(MoonBladeDrive.drive(player, MoonBladeDrive.PLAIN));
         PlayerData.get(player).setKillingMoves(KillingMoveData.DEFAULT);
-        assertNull(KillingMoveService.drive(player, MOVE));
+        assertNull(MoonBladeDrive.drive(player, MOVE));
         helper.succeed();
     }
 
@@ -227,11 +232,11 @@ public final class KillingMoveGameTests {
         ServerPlayer player = awakened(helper, null);
         ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get(), 12);
         ItemStack light = inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 12);
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
         long left = BLADE_ESSENCE + PARTNER_ESSENCE - 1L;
         ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player) - left);
 
-        assertNull(KillingMoveService.drive(player, KillingMoveService.PLAIN));
+        assertNull(MoonBladeDrive.drive(player, MoonBladeDrive.PLAIN));
 
         assertEquals(0, blades(helper));
         assertEquals(left, ApertureEssenceService.getSpendable(player));
@@ -247,10 +252,10 @@ public final class KillingMoveGameTests {
         ServerPlayer player = awakened(helper, null);
         hold(player, ModItems.MOONLIGHT_GU_1.get(), 12);
         inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 12);
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
         ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player));
 
-        assertNull(KillingMoveService.drive(player, KillingMoveService.PLAIN));
+        assertNull(MoonBladeDrive.drive(player, MoonBladeDrive.PLAIN));
 
         assertEquals(0, blades(helper));
         assertEquals(0L, ApertureEssenceService.getSpendable(player));
@@ -264,10 +269,10 @@ public final class KillingMoveGameTests {
         IronGolem golem = target(helper);
         ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get(), 12);
         inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 12);
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
         ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player));
 
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
 
         assertEquals(1, blades(helper));
         assertEquals(0L, ApertureEssenceService.getSpendable(player), "a creative cast took essence");
@@ -276,7 +281,7 @@ public final class KillingMoveGameTests {
         hold(player, moonlight.getItem(), 12);
         player.getCooldowns().removeCooldown(moonlight.getItem());
         ApertureEssenceService.add(player, 5L);
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
 
         assertEquals(2, blades(helper));
         assertEquals(5L, ApertureEssenceService.getSpendable(player), "a cast short of the cost took the pool");
@@ -294,12 +299,12 @@ public final class KillingMoveGameTests {
         assertTrue(KillingMoveService.listUsable(player, ModItems.MOONLIGHT_GU_1.get()).isEmpty(),
                 "a move with only a wild partner was listed");
         for (String wrong : new String[] {MOVE, "killing_move_mortal_unknown", "moonlight_gu_1"}) {
-            ClientIntents.killingMove(player, wrong, KillingMoveService.NO_TARGET);
+            ClientIntents.killingMove(player, wrong, MoonBladeDrive.NO_TARGET);
         }
         assertNull(KillingMoveService.getActive(player));
         ItemStack light = inSlot(player, 20, ModItems.LITTLE_LIGHT_GU_1.get(), 12);
         player.getCooldowns().addCooldown(light.getItem(), 20);
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
 
         assertTrue(KillingMoveService.isActive(player, KillingMove.LITTLE_LIGHT_AMPLIFY),
                 "a refined partner on the vanilla cooldown kept the move from switching on");
@@ -319,8 +324,8 @@ public final class KillingMoveGameTests {
 
         assertEquals(List.of(KillingMove.LITTLE_LIGHT_AMPLIFY),
                 KillingMoveService.listUsable(player, ModItems.MOONLIGHT_GU_1.get()));
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
 
         assertEquals(1, blades(helper));
         assertEquals(1, used(light));
@@ -337,8 +342,8 @@ public final class KillingMoveGameTests {
 
         assertEquals(List.of(KillingMove.LITTLE_LIGHT_AMPLIFY),
                 KillingMoveService.listUsable(player, ModItems.MOONLIGHT_GU_1.get()));
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
 
         assertEquals(1, blades(helper));
         assertEquals(1, used(light));
@@ -359,10 +364,10 @@ public final class KillingMoveGameTests {
         KillingMoveService.refreshStoreBacked(player);
         assertEquals(List.of(KillingMove.LITTLE_LIGHT_AMPLIFY),
                 KillingMoveService.listUsable(player, ModItems.MOONLIGHT_GU_1.get()));
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
         assertEquals(1, used(ApertureStorageService.getItems(player, ApertureData.PRIMARY).get(1)),
                 "the start hunger was not written back to the store");
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
 
         assertEquals(1, blades(helper));
         assertEquals(essence - BLADE_ESSENCE - PARTNER_ESSENCE, ApertureEssenceService.getSpendable(player));
@@ -377,16 +382,63 @@ public final class KillingMoveGameTests {
         ItemStack light = spent(inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 0));
         long essence = ApertureEssenceService.getSpendable(player);
 
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
 
         assertNull(KillingMoveService.getActive(player));
         assertEquals(0, used(light));
         assertEquals(0, blades(helper));
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
 
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
         assertEquals(1, blades(helper));
         assertEquals(essence - BLADE_ESSENCE, ApertureEssenceService.getSpendable(player), "a plain tap billed more");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aSpentPartnerEatsFromTheBagAndStarts(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper, null);
+        hold(player, ModItems.MOONLIGHT_GU_1.get(), 12);
+        ItemStack light = spent(inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 0));
+        ItemStack dust = new ItemStack(Items.GLOWSTONE_DUST, 2);
+        player.getInventory().setItem(BAG_SLOT, dust);
+
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
+
+        assertTrue(KillingMoveService.isActive(player, KillingMove.LITTLE_LIGHT_AMPLIFY), "a fed partner refused");
+        assertTrue(dust.isEmpty(), "the partner did not eat before the start");
+        assertEquals(0, owed(light), "the first dust did not clear the overdraft");
+        assertEquals(1, used(light), "the second dust's day did not pay the start");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aStartIntoTheOverdraftWarnsOnce(GameTestHelper helper) {
+        List<Component> inbox = new ArrayList<>();
+        ServerPlayer player = awakened(helper, inbox);
+        hold(player, ModItems.MOONLIGHT_GU_1.get(), 12);
+        ItemStack light = inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 0);
+
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
+
+        assertTrue(KillingMoveService.isActive(player, KillingMove.LITTLE_LIGHT_AMPLIFY), "the start was refused");
+        assertEquals(1, owed(light), "the start did not overdraw");
+        assertEquals(1, messages(inbox, OVERDRAWING_KEY).size(), "no overdraft warning");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aCreativeStartTakesASpentPartner(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper, null);
+        player.getAbilities().instabuild = true;
+        hold(player, ModItems.MOONLIGHT_GU_1.get(), 12);
+        ItemStack light = spent(inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 0));
+
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
+
+        assertTrue(KillingMoveService.isActive(player, KillingMove.LITTLE_LIGHT_AMPLIFY), "creative was refused");
+        assertFalse(light.isEmpty(), "a creative start killed the partner");
+        assertEquals(3, owed(light));
         helper.succeed();
     }
 
@@ -397,12 +449,12 @@ public final class KillingMoveGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.MOONLIGHT_GU_1.get()));
         long essence = ApertureEssenceService.getSpendable(player);
 
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
 
         assertEquals(0, blades(helper));
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
-        assertTrue(KillingMoveService.asBladeGu(player.getMainHandItem()) == null, "a wild Moonlight Gu was taken");
+        assertTrue(MoonBladeDrive.asBladeGu(player.getMainHandItem()) == null, "a wild Moonlight Gu was taken");
         helper.succeed();
     }
 
@@ -412,14 +464,14 @@ public final class KillingMoveGameTests {
         ItemStack light = inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 12);
         ItemStack bloodMoon = hold(player, ModItems.BLOOD_MOON_GU_3.get(), 48);
 
-        assertNotNull(KillingMoveService.asBladeGu(bloodMoon), () -> "a refined Blood Moon Gu is not a blade Gu");
+        assertNotNull(MoonBladeDrive.asBladeGu(bloodMoon), () -> "a refined Blood Moon Gu is not a blade Gu");
         assertTrue(KillingMoveService.listUsable(player, bloodMoon.getItem()).isEmpty(),
                 "a Blood Moon Gu listed a killing move");
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
         assertEquals(0, blades(helper));
         assertEquals(0, used(bloodMoon));
 
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
         assertEquals(1, blades(helper));
         assertEquals(0, used(light));
         helper.succeed();
@@ -448,11 +500,11 @@ public final class KillingMoveGameTests {
         ServerPlayer player = awakened(helper, null);
         ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get(), 12);
         inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 12);
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
         player.getInventory().setItem(PARTNER_SLOT, ItemStack.EMPTY);
         long essence = ApertureEssenceService.getSpendable(player);
 
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
 
         assertEquals(0, blades(helper));
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
@@ -468,13 +520,13 @@ public final class KillingMoveGameTests {
         ItemStack light = inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 12);
         long essence = ApertureEssenceService.getSpendable(player);
 
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
 
         assertNull(KillingMoveService.getActive(player));
         assertEquals(1, used(light), "switching off changed the partner's hunger");
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
         assertEquals(1, blades(helper));
         assertEquals(essence - BLADE_ESSENCE, ApertureEssenceService.getSpendable(player), "a plain tap billed more");
         helper.succeed();
@@ -485,11 +537,11 @@ public final class KillingMoveGameTests {
         ServerPlayer player = awakened(helper, null);
         hold(player, ModItems.MOONLIGHT_GU_1.get(), 12);
         ItemStack light = inSlot(player, PARTNER_SLOT, ModItems.LITTLE_LIGHT_GU_1.get(), 12);
-        ClientIntents.killingMove(player, MOVE, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MOVE, MoonBladeDrive.NO_TARGET);
         hold(player, ModItems.BLOOD_MOON_GU_3.get(), 48);
         long essence = ApertureEssenceService.getSpendable(player);
 
-        ClientIntents.killingMove(player, KillingMoveService.PLAIN, KillingMoveService.NO_TARGET);
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
 
         assertEquals(1, blades(helper));
         assertEquals(essence - BLOOD_MOON_ESSENCE, ApertureEssenceService.getSpendable(player),

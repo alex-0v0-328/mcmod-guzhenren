@@ -14,7 +14,6 @@ import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
-import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -89,7 +88,7 @@ public final class CrashStrikeGameTests {
     public static void allOutEffortLeavesTheStrikeAloneAndDrawsNoPhantom(GameTestHelper helper) {
         ServerPlayer player = boars(helper, "gzr-crash-strike-round");
         CrashSources plain = CrashSources.of(player);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, ALL_OUT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, ALL_OUT_TICKS);
         assertEquals(plain, CrashSources.of(player), "All-Out Effort moved the crash sources");
         Pig pig = idlePig(helper, NEAR);
         float blow = blow(BOAR_POINTS, TWO_BOARS_RATIO);

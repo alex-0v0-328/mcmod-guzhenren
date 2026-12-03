@@ -2,8 +2,10 @@ package net.alex.guzhenren.gametest;
 
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.gameplay.aperture.Aperture;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
+import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorage;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
@@ -43,8 +45,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * <ul>
  *   <li>补食：饱食[Hunger]有空位时催动前从背包吃，每次扣量（催动、灌注[Channel]一步、日钟；随身或在空窍[Aperture]里）后
  *       也吃；总吃满，食物不治伤；日切不扣只补，没有蛊会饿死。</li>
- *   <li>元石[Primeval Stone]：付费时真元[Essence]池低于一半补到 80%，余缺也烧元石；门槛计随身元石；散装先于元老蛊
- *       [Primeval Elder Gu]存量；元老蛊任意格可付，存储中的最后付；炼化逐步烧；无空窍时无用；创造模式不耗。</li>
+ *   <li>元石[Primeval Stone]：付费时主空窍可花真元[Essence]（精炼池计 1:2）低于一半补到 80%，余缺也烧元石；门槛计随身元石；散装先于元老蛊[Primeval Elder Gu]存量；只认已炼化的元老蛊，任意格可付，
+ *       存储中的最后付；炼化逐步烧；无空窍时无用；创造模式不耗（炼蛊台供给格是手放的，照扣）。</li>
  *   <li>花豕蛊[Flower Boar Gu]为普通催动（一转，40 真元，存粮 2 天、每天 10 次，猪排每块 1 天）；白豕蛊[White Boar Gu]为灌注（每轮
  *       1,800 真元、8 饱食，满条 4 够半轮），经 {@code onUseTick} 逐步驱动，按蛊节奏一轮 8 步、每步 225、隔 2 tick。</li>
  *   <li>一转基数 80 的空窍容 80 真元，低于 40 起补、补到 64；二转容 800（白豕蛊炼化费）；元石每块 100，溢出作废。</li>
@@ -234,6 +236,68 @@ public final class GuSupplyGameTests {
 
         assertEquals(8, stones.getCount(), "1 to top up, 1 more for the 20 the pool could not cover");
         assertEquals(80L, ApertureEssenceService.getSpendable(player), "the change of the last stone");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aFullDistilledPoolPaysWithoutBurningStones(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, Rank.ONE);
+        ItemStack stones = bag(player, BAG_SLOT, ModItems.PRIMEVAL_STONE.get(), 10);
+        Aperture aperture = ApertureService.getAperture(player);
+        ApertureService.set(player, ApertureData.PRIMARY, aperture.withCurrentEssence(0L)
+                .withDistilledEssence(aperture.getMaxEssence()).withDistilling(true));
+
+        assertTrue(PrimevalStoneSupply.pay(player, 40L), "a full distilled pool could not pay 40");
+
+        assertEquals(10, stones.getCount(), "stones burned although the distilled pool covered the cost");
+        assertEquals(aperture.getMaxEssence() * 2L - 40L, ApertureEssenceService.getSpendable(player),
+                "the distilled pool paid other than the 40 asked");
+        assertEquals(0L, ApertureEssenceService.getCurrentEssence(player),
+                "the plain pool was topped up while distilling");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aSourceStackTopsUpThePoolInsteadOfTheBag(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, Rank.ONE);
+        ItemStack bagStones = bag(player, BAG_SLOT, ModItems.PRIMEVAL_STONE.get(), 10);
+        ItemStack source = new ItemStack(ModItems.PRIMEVAL_STONE.get(), 10);
+        drainTo(player, 10L);
+
+        PrimevalStoneSupply.topUpFrom(player, source);
+
+        assertEquals(9, source.getCount(), "the source stack did not pay the top-up of 1 stone");
+        assertEquals(10, bagStones.getCount(), "the bag paid for the source's top-up");
+        assertEquals(80L, ApertureEssenceService.getSpendable(player), "the stone filled the pool of 80");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aSourceStackPaysEvenInCreative(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, Rank.ONE);
+        player.getAbilities().instabuild = true;
+        ItemStack source = new ItemStack(ModItems.PRIMEVAL_STONE.get(), 10);
+        drainTo(player, 10L);
+
+        PrimevalStoneSupply.topUpFrom(player, source);
+
+        assertEquals(9, source.getCount(), "a hand-placed supply stack went free in creative");
+        assertEquals(80L, ApertureEssenceService.getSpendable(player));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void anUnrefinedElderGuIsNoStoneSource(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, Rank.ONE);
+        ItemStack wild = new ItemStack(ModItems.PRIMEVAL_ELDER_GU_1.get());
+        ((PrimevalElderGuItem) wild.getItem()).storeStones(wild, 10);
+        player.getInventory().setItem(BAG_SLOT, wild);
+        drainTo(player, 0L);
+
+        assertFalse(PrimevalStoneSupply.canAfford(player, 40L), "a wild Elder Gu counted as worth on hand");
+        assertFalse(PrimevalStoneSupply.pay(player, 40L), "a wild Elder Gu paid");
+
+        assertEquals(10L, PrimevalElderGuItem.getStored(wild), "stones left a wild Elder Gu");
         helper.succeed();
     }
 

@@ -23,8 +23,8 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
 import net.alex.guzhenren.item.GuItem;
+import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
 import net.alex.guzhenren.item.gu.mortal.path.strength.ChargedPunch;
 import net.alex.guzhenren.item.gu.mortal.path.strength.StoreStrengthBehavior;
@@ -218,7 +218,7 @@ public final class StoreStrengthGameTests {
         assertFactor(player, StoreStrength.CHARGE_TICKS, 3.0F);
         assertFactor(player, StoreStrength.CHARGE_TICKS + LEAST_TICKS, 3.0F);
 
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         assertEquals(RANK_FIVE_TIER, StrengthService.getAllOutTier(player), "the rank five tier is not read");
         assertFactor(player, LEAST_TICKS / 2, 0.0F);
         assertFactor(player, LEAST_TICKS, 1.5F);
@@ -392,7 +392,7 @@ public final class StoreStrengthGameTests {
                 "a full charge at 5% did not crit");
         assertOverload(player, health, points, RANK_FIVE);
 
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         locked.setHealth(TARGET_HEALTH);
         fillCharge(player);
         player.setHealth(player.getMaxHealth());
@@ -418,7 +418,7 @@ public final class StoreStrengthGameTests {
         assertEquals(fist(player, BEAR_POINTS * 2), TARGET_HEALTH - locked.getHealth(), DELTA);
         assertTrue(BeastPhantomEntity.findOwned(player).isEmpty(), "a missed roll on half a charge crit");
 
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         assertEquals(1.0D, StrengthCrit.getChance(player), DELTA);
         locked.setHealth(TARGET_HEALTH);
         player.setHealth(player.getMaxHealth());

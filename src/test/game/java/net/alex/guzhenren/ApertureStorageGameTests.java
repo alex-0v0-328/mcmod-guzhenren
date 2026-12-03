@@ -23,7 +23,7 @@ public final class ApertureStorageGameTests {
     @GameTest(template = "empty9x9x9")
     public static void storageCopiesCallerInput(GameTestHelper helper) {
         ItemStack source = new ItemStack(Items.DIRT, 3);
-        ApertureStorage storage = new ApertureStorage(List.of(List.of(source)), List.of(source));
+        ApertureStorage storage = new ApertureStorage(List.of(List.of(source)), List.of(source), List.of());
 
         source.setCount(7);
 
@@ -36,7 +36,7 @@ public final class ApertureStorageGameTests {
     public static void storageReadersDoNotExposeState(GameTestHelper helper) {
         ApertureStorage storage = new ApertureStorage(
                 List.of(List.of(new ItemStack(Items.DIRT, 3))),
-                List.of(new ItemStack(Items.DIRT, 4)));
+                List.of(new ItemStack(Items.DIRT, 4)), List.of());
 
         storage.get(0).getFirst().setCount(7);
         storage.getVital(0).setCount(8);

@@ -4,8 +4,6 @@ import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.SkinService;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
@@ -44,7 +42,7 @@ public final class SkinBehavior extends TemperingBehavior<Skin> {
 
     @Override
     protected void temper(MortalGuItem gu, ServerPlayer player) {
-        Amplification amplification = canBeAmplified() ? AmplifyEffectGuItem.bill(player, gu) : Amplification.NONE;
+        Amplification amplification = canBeAmplified() ? Amplification.bill(player, gu) : Amplification.NONE;
         BodyService.wearSkin(player, getGrade(), durationTicks * amplification.factor());
         TimedEffects.markSkinAmplified(player, amplification);
         SkinService.tickSkin(player);

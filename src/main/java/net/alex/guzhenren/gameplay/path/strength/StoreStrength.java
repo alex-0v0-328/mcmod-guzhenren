@@ -7,6 +7,7 @@ import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.ModEvents;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.data.PlayerData;
+import net.alex.guzhenren.gameplay.path.timed.TimedBuffs;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -23,7 +24,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 蓄力蛊[Store Strength Gu]与惯力蛊[Habitual Strength Gu]的蓄力进度与蓄力一拳[Charged Punch]结算规则。
  * <ul>
- *   <li>起蓄条件（{@code canCharge}）：身上带有蓄力蛊或惯力蛊状态标记（{@link #hasBuff}）、已入兽力虚影流或人力钧力流
+ *   <li>起蓄条件（{@code canCharge}）：身上带有蓄力蛊或惯力蛊限时增益流派效果（{@link #hasBuff}，读真值、不读原版图标）、已入兽力虚影流或人力钧力流
  *       （含生效中的限时兽力）、主手为空（{@link AttackDamageService#isFistHand}）；客户端在 Epic Fight 锁定目标并按住
  *       攻击键满 {@link #HOLD_TICKS} 后发包请求 {@link #start}。</li>
  *   <li>起蓄瞬间若带有惯力蛊状态，则开启可移动蓄力标记（{@link #isMobile}，双蛊并存时按惯力蛊计，同步给所有追踪客户端并
@@ -121,7 +122,8 @@ public final class StoreStrength {
 
     //region Charge [蓄力]
     public static boolean hasBuff(@NotNull Player player) {
-        return player.hasEffect(ModEffects.STORE_STRENGTH_GU) || player.hasEffect(ModEffects.HABITUAL_STRENGTH_GU);
+        return TimedBuffs.hasBuff(player, ModEffects.STORE_STRENGTH_GU)
+                || TimedBuffs.hasBuff(player, ModEffects.HABITUAL_STRENGTH_GU);
     }
 
     private static boolean canCharge(@NotNull Player player) {
@@ -141,7 +143,7 @@ public final class StoreStrength {
     public static boolean start(@NotNull ServerPlayer player) {
         if (!canCharge(player)) return false;
         CHARGES.put(player.getUUID(), 0.0F);
-        PlayerData.get(player).setMobileCharge(player.hasEffect(ModEffects.HABITUAL_STRENGTH_GU));
+        PlayerData.get(player).setMobileCharge(TimedBuffs.hasBuff(player, ModEffects.HABITUAL_STRENGTH_GU));
         return true;
     }
 

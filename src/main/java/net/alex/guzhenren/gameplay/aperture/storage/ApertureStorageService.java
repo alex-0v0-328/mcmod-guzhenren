@@ -1,6 +1,7 @@
 package net.alex.guzhenren.gameplay.aperture.storage;
 
 import java.util.List;
+import java.util.function.Function;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
@@ -10,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 空窍存蛊与本命蛊的唯一运行时写入服务。
@@ -22,6 +24,8 @@ import org.jetbrains.annotations.NotNull;
  *   <li>⚠ 存蛊写入直接更新 {@link PlayerData#setApertureStorage}，绝不经过会发布 {@code ApertureChangedEvent} 及刷新最
  *       大生命值的 {@link ApertureService}；但 {@link #setVital} 仍须调 {@link ApertureService#setPrimaryPath}（流派未
  *       变时内部直接返回），否则更换同流派或新流派本命蛊会漏设主修。</li>
+ *   <li>{@link #editSlot} 与 {@link #editVital} 是「拷贝存储格 → 在副本上修改 → 有变化才写回」的唯一写法：返回修改函数的结果，
+ *       写回被拒时返回 {@code null}；{@code editVital} 只写组件，不记令牌、不改主修（那是 {@link #setVital} 的绑定语义）。</li>
  *   <li>{@link #shiftForFirstAperture} 响应 {@code FirstApertureInsertedEvent}（由 {@link ApertureStorageEvents} 转
  *       发），与 {@link ApertureData#insertFirst} 同步后移各空窍存储下标。</li>
  *   <li>{@link #load(Player, int)} 汇总该窍普通存蛊与本命蛊的负载并与 {@link #MAX_LOAD} 比较；{@code commit} 仅在写入后
@@ -85,12 +89,30 @@ public final class ApertureStorageService {
         return Math.min(incoming.getMaxStackSize(), existingCount + freeLoad / getCostPerItem(holder, incomingRank));
     }
 
-    public static void set(@NotNull ServerPlayer player, int aperture, @NotNull List<ItemStack> items) {
-        commit(player, aperture, get(player).with(aperture, items));
+    public static boolean set(@NotNull ServerPlayer player, int aperture, @NotNull List<ItemStack> items) {
+        return commit(player, aperture, get(player).with(aperture, items));
     }
 
-    public static void setSlot(@NotNull ServerPlayer player, int aperture, int index, @NotNull ItemStack stack) {
-        commit(player, aperture, get(player).withSlot(aperture, index, stack));
+    public static boolean setSlot(@NotNull ServerPlayer player, int aperture, int index, @NotNull ItemStack stack) {
+        return commit(player, aperture, get(player).withSlot(aperture, index, stack));
+    }
+
+    public static <T> @Nullable T editSlot(@NotNull ServerPlayer player, int aperture, int index,
+            @NotNull Function<ItemStack, T> edit) {
+        List<ItemStack> view = getView(player, aperture);
+        ItemStack original = index >= 0 && index < view.size() ? view.get(index) : ItemStack.EMPTY;
+        ItemStack copy = original.copy();
+        T result = edit.apply(copy);
+        return ItemStack.matches(original, copy) || setSlot(player, aperture, index, copy) ? result : null;
+    }
+
+    public static <T> @Nullable T editVital(@NotNull ServerPlayer player, int aperture,
+            @NotNull Function<ItemStack, T> edit) {
+        ItemStack original = getVital(player, aperture);
+        ItemStack copy = original.copy();
+        T result = edit.apply(copy);
+        return ItemStack.matches(original, copy) || commit(player, aperture, get(player).withVital(aperture, copy))
+                ? result : null;
     }
 
     public static boolean setVital(@NotNull ServerPlayer player, int aperture, @NotNull ItemStack stack) {

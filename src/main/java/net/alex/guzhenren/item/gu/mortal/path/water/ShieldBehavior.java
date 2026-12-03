@@ -4,9 +4,8 @@ import net.alex.guzhenren.gameplay.body.ShieldService;
 import net.alex.guzhenren.gameplay.body.ShieldType;
 import net.alex.guzhenren.item.gu.GuBehavior;
 import net.alex.guzhenren.item.gu.MortalGuItem;
+import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -28,7 +27,7 @@ public record ShieldBehavior(ShieldType type, float points, int durationTicks) i
 
     @Override
     public void applyEffect(MortalGuItem gu, ServerPlayer player, ItemStack stack) {
-        Amplification amplification = AmplifyEffectGuItem.bill(player, gu);
+        Amplification amplification = Amplification.bill(player, gu);
         ShieldService.raise(player, type, points, durationTicks * amplification.factor());
         TimedEffects.markShieldAmplified(player, type, amplification);
     }

@@ -10,8 +10,10 @@ import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.PanelAction;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrength;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrengthChargeEvent;
+import net.alex.guzhenren.gameplay.path.timed.TimedBuffs;
 import net.alex.guzhenren.gameplay.plunge.PlungeService;
 import net.alex.guzhenren.item.gu.killingmove.KillingMoveService;
+import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
 import net.alex.guzhenren.item.gu.mortal.path.qi.QiWaveService;
 import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
 import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
@@ -96,9 +98,9 @@ public final class ClientIntents {
         if (!canAct(player)) return;
         if (vertical < -1 || vertical > 1 || horizontal < -1 || horizontal > 1 || !Float.isFinite(yRot)) return;
         if (!canDash(vertical, horizontal,
-                player.hasEffect(ModEffects.HORIZONTAL_CRASH_GU),
-                player.hasEffect(ModEffects.VERTICAL_CRASH_GU),
-                player.hasEffect(ModEffects.CHARGING_CRASH_GU))) return;
+                TimedBuffs.hasBuff(player, ModEffects.HORIZONTAL_CRASH_GU),
+                TimedBuffs.hasBuff(player, ModEffects.VERTICAL_CRASH_GU),
+                TimedBuffs.hasBuff(player, ModEffects.CHARGING_CRASH_GU))) return;
         if (ApertureNourishService.isCultivating(player) || AwakeningRitualService.holdsStill(player)) return;
         EpicFightIntegration.dash(player, vertical, horizontal, yRot);
     }
@@ -127,7 +129,7 @@ public final class ClientIntents {
     public static void killingMove(@NotNull ServerPlayer player, @NotNull String move, int target) {
         if (!canAct(player)) return;
 
-        KillingMoveService.Cast cast = KillingMoveService.drive(player, move, target);
+        KillingMoveService.Cast cast = MoonBladeDrive.drive(player, move, target);
         if (cast != null) PacketDistributor.sendToPlayer(player, KillingMoveTooltipPayload.of(cast));
     }
 

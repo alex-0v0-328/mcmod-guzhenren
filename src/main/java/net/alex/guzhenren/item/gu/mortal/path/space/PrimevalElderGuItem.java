@@ -94,7 +94,6 @@ public class PrimevalElderGuItem extends TendedGuItem implements StoneVault {
     protected void applyEffect(ServerPlayer player, ItemStack stack) {
         if (player.getAbilities().instabuild) setStored(stack, capacity);
         else deposit(player, stack);
-        payOwnUpkeep(player, stack);
         playPickup(player);
     }
 

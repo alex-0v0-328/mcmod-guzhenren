@@ -1,8 +1,6 @@
-package net.alex.guzhenren.item.gu.stack;
+package net.alex.guzhenren.item.gu;
 
 import net.alex.guzhenren.gameplay.clock.TimeFlow;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -10,8 +8,8 @@ import net.minecraft.world.item.ItemCooldowns;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 持续照顾型蛊[Tended Gu]（{@link TendedGuItem}）的物品栈长冷却时间戳工具：原版物品冷却仅用于绘制扇形转圈动画，物品栈上
- * 的主世界游戏时间戳才是跨重登与跨容器的冷却真值。
+ * 持续照顾型蛊[Tended Gu]（{@code TendedGuItem}）的物品栈长冷却时间戳工具：原版物品冷却仅用于绘制扇形转圈动画，物品栈上
+ * 的主世界游戏时间戳才是跨重登与跨容器的冷却真值；读取剩余冷却时取玩家所在世界的游戏时间，维度与主世界共用同一计时，客户端亦然。
  * <ul>
  *   <li>⚠ {@link #createCooldownStamp} 在写入时间戳时直接将玩家当前时间流速（{@link TimeFlow}）缩短的等待差额往回扣
  *       减，避免在读取剩余冷却时二次缩放导致已结束或进行中的冷却因流速变化而跳变。</li>
@@ -38,8 +36,7 @@ public final class GuCooldowns {
     }
 
     public static int getCooldownLeft(Player player, @Nullable Long stamp, int window) {
-        MinecraftServer server = player.getServer();
-        return server == null ? 0 : stampCooldownLeft(server.overworld().getGameTime(), stamp, window);
+        return stampCooldownLeft(player.level().getGameTime(), stamp, window);
     }
 
     public static void applyPostRefineCooldown(ItemCooldowns cooldowns, Item item, int wanted) {

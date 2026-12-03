@@ -61,7 +61,6 @@ public final class ModDataComponents {
     //endregion
 
     //region One Gu's own [单只蛊专用]
-    public static final Supplier<DataComponentType<Integer>> AWAKEN_BASE = registerInt("awaken_base");
     public static final Supplier<DataComponentType<Long>> STORED_STONES = registerLong("stored_stones");
     public static final Supplier<DataComponentType<LeafGrowth>> LEAF_GROWTH =
             register("leaf_growth", LeafGrowth.CODEC, StreamCodec.of(LeafGrowth::encode, LeafGrowth::decode));

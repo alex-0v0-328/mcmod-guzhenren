@@ -24,6 +24,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestApertures.awakenedMortal;
@@ -33,7 +34,8 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.serverTicks;
 
 /**
  * 空窍存储与本命蛊界面：放置与 Shift 移动受负载上限约束；本命蛊在超负载与负载内的交换、空手取出、Shift 放入与
- * 心跳刷新，本命蛊界面全部槽位在界面框内；界面须保留的存储蛊维护写入。
+ * 心跳刷新，本命蛊界面全部槽位在界面框内；界面须保留的存储蛊维护写入；日切时本命槽补食而令牌与主修不变，野生存储蛊
+ * 不吃食。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -277,6 +279,49 @@ public final class ApertureStorageMenuGameTests {
         helper.assertValueEqual(GameTestGu.hunger(after.get(0)), WORM_FULL, "the worm's feeding was lost");
         helper.assertTrue(PrimevalElderGuItem.getStored(after.get(2)) > 0L,
                 "stones the lotus minted into the stored elder were written over");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aVitalGuEatsAtTheRolloverAndKeepsItsBinding(GameTestHelper helper) {
+        ServerPlayer player = awakenedMortal(helper);
+        ItemStack vital = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 1);
+        VitalGuState.bind(vital, player, ApertureData.PRIMARY);
+        PlayerData.get(player).setApertureStorage(
+                ApertureStorage.DEFAULT.withVital(ApertureData.PRIMARY, vital.copy()));
+        ApertureStorageService.adoptVital(player, ApertureData.PRIMARY, vital);
+        ItemStack liquor = new ItemStack(ModItems.LIQUOR.get(), 16);
+        player.getInventory().setItem(9, liquor);
+        int kind = ApertureService.get(player).getKindAt(ApertureData.PRIMARY);
+        long token = ApertureStorageService.getVitalToken(player, kind);
+        GuPath path = ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath();
+
+        ApertureStorageTick.tickStored(player, 1L);
+
+        ItemStack after = ApertureStorageService.getVital(player, ApertureData.PRIMARY);
+        helper.assertValueEqual(GameTestGu.hunger(after), WORM_FULL, "the vital worm was not fed back to full");
+        helper.assertTrue(liquor.getCount() < 16, "the vital worm ate nothing from the holder's bag");
+        helper.assertTrue(VitalGuState.isCurrentVital(after, player), "the upkeep write unbound the vital gu");
+        helper.assertValueEqual(ApertureStorageService.getVitalToken(player, kind), token,
+                "the upkeep write changed the vital token");
+        helper.assertTrue(ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath() == path,
+                "the upkeep write changed the primary path");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aWildStoredGuEatsAndSettlesNothing(GameTestHelper helper) {
+        ServerPlayer player = awakenedMortal(helper);
+        ItemStack wild = new ItemStack(ModItems.WHITE_BOAR_GU_1.get());
+        PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY, List.of(wild)));
+        ItemStack pork = new ItemStack(Items.PORKCHOP, 5);
+        player.getInventory().setItem(9, pork);
+
+        ApertureStorageTick.tickStored(player, 1L);
+
+        ItemStack after = ApertureStorageService.getItems(player, ApertureData.PRIMARY).getFirst();
+        helper.assertTrue(ItemStack.matches(wild, after), "a wild stored gu was changed by the rollover");
+        helper.assertValueEqual(pork.getCount(), 5, "a wild stored gu ate");
         helper.succeed();
     }
 

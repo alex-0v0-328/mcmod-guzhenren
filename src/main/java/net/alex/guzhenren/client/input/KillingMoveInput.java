@@ -11,6 +11,7 @@ import net.alex.guzhenren.gameplay.dimension.TreasureYellowHeavenGuard;
 import net.alex.guzhenren.item.gu.killingmove.KillingMove;
 import net.alex.guzhenren.item.gu.killingmove.KillingMoveBookItem;
 import net.alex.guzhenren.item.gu.killingmove.KillingMoveService;
+import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.network.payload.KillingMovePayload;
 import net.minecraft.ChatFormatting;
@@ -36,7 +37,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * 月刃蛊的客户端输入处理器。
  * <ul>
- *   <li>主手持有已炼化的月刃蛊（{@link KillingMoveService#asBladeGu}）按右键时，无论玩家是否已学会杀招[Killing Move]，
+ *   <li>主手持有已炼化的月刃蛊（{@link MoonBladeDrive#asBladeGu}）按右键时，无论玩家是否已学会杀招[Killing Move]，
  *       均拦截原版物品使用并改为按住 {@link RadialMenu}；待发送的 {@link KillingMovePayload} 由
  *       {@link KillingMoveGesture} 决策并交服务端重查。</li>
  *   <li>轻点（在 {@code RadialMenu.OPEN_DELAY_TICKS} 弹出前松开）立即不蓄力出刃（施放普通月刃或已开启的杀招）；长按
@@ -47,8 +48,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *       实例（服务端每秒的饱食心跳会重新同步物品栈）；旁观者与身处宝黄天[Treasure Yellow Heaven]时把点击交还原版，与服
  *       务端一样拒绝。</li>
  *   <li>发包时附带锁定目标 ID（{@link #aimedTarget}）：优先取 {@link EpicFightClientIntegration#getLockOnTarget}，否则
- *       选取准星下 {@link KillingMoveService#AIM_RANGE} 格内的活体（碰撞箱放宽 {@link #AIM_SLACK} 并遇方块截断），
- *       均无目标则发 {@link KillingMoveService#NO_TARGET}；服务端会在月刃转向追踪前再次校验。</li>
+ *       选取准星下 {@link MoonBladeDrive#AIM_RANGE} 格内的活体（碰撞箱放宽 {@link #AIM_SLACK} 并遇方块截断），
+ *       均无目标则发 {@link MoonBladeDrive#NO_TARGET}；服务端会在月刃转向追踪前再次校验。</li>
  *   <li>同时负责补充需要玩家上下文的物品提示行（物品自身 {@code appendHoverText} 拿不到玩家）：为已学会杀招的已炼化主
  *       蛊追加长按提示，并为已读过的杀招书追加「已学习」行。</li>
  * </ul>
@@ -65,7 +66,7 @@ public final class KillingMoveInput {
     private KillingMoveInput() {}
 
     /** 月刃要转向的实体 id：Epic Fight 锁定目标，否则准星下的活体，否则无。 */
-    private static int aimedTarget(LocalPlayer player) { return aimedTarget(player, KillingMoveService.AIM_RANGE); }
+    private static int aimedTarget(LocalPlayer player) { return aimedTarget(player, MoonBladeDrive.AIM_RANGE); }
 
     /** 同上，准星看出 {@code range} 格；锁定目标不限距离。 */
     private static int aimedTarget(LocalPlayer player, double range) {
@@ -90,7 +91,7 @@ public final class KillingMoveInput {
                 nearestDistance = distance;
             }
         }
-        return nearest == null ? KillingMoveService.NO_TARGET : nearest.getId();
+        return nearest == null ? MoonBladeDrive.NO_TARGET : nearest.getId();
     }
 
     private static boolean isAimable(Entity entity) {
@@ -105,7 +106,7 @@ public final class KillingMoveInput {
 
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || player.isSpectator() || TreasureYellowHeavenGuard.isInside(player)) return;
-        TendedGuItem gu = KillingMoveService.asBladeGu(player.getMainHandItem());
+        TendedGuItem gu = MoonBladeDrive.asBladeGu(player.getMainHandItem());
         if (gu == null) return;
 
         event.setCanceled(true);
@@ -124,7 +125,7 @@ public final class KillingMoveInput {
             }
             return;
         }
-        TendedGuItem gu = KillingMoveService.asBladeGu(stack);
+        TendedGuItem gu = MoonBladeDrive.asBladeGu(stack);
         if (gu != null && KillingMoveService.knowsAnyLedBy(player, gu)) {
             event.getToolTip().add(Component.translatable(TOOLTIP_HINT).withStyle(ChatFormatting.GRAY));
         }

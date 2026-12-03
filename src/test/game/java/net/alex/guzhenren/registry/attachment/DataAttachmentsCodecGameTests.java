@@ -36,7 +36,7 @@ public final class DataAttachmentsCodecGameTests {
         ApertureStorage expected = new ApertureStorage(
                 List.of(List.of(new ItemStack(Items.DIRT, 3), ItemStack.EMPTY, new ItemStack(Items.STONE)),
                         List.of(new ItemStack(Items.APPLE, 2))),
-                List.of(new ItemStack(Items.DIRT)));
+                List.of(new ItemStack(Items.DIRT)), List.of());
         ApertureStorage decoded = nbtRoundTrip(expected);
         assertSameContents(expected, decoded);
         assertEquals(2, decoded.byAperture().size());
@@ -51,7 +51,8 @@ public final class DataAttachmentsCodecGameTests {
     @GameTest(template = "empty9x9x9")
     public static void apertureStorageTrimsTrailingHoles(GameTestHelper helper) {
         ApertureStorage trimmed = new ApertureStorage(
-                List.of(List.of(new ItemStack(Items.DIRT)), List.of(), List.of(ItemStack.EMPTY)), List.of());
+                List.of(List.of(new ItemStack(Items.DIRT)), List.of(), List.of(ItemStack.EMPTY)), List.of(),
+                List.of());
         assertEquals(1, trimmed.byAperture().size());
         ApertureStorage decoded = nbtRoundTrip(trimmed);
         assertSameContents(trimmed, decoded);

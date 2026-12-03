@@ -15,7 +15,6 @@ import net.alex.guzhenren.gameplay.body.ExtremePhysique;
 import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
-import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,8 +42,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>希望蛊[Hope Gu]一点即开始：收蛊、定眼前悬浮点并随玩家滑行；{@link AwakeningTimeline#AWAKEN_TICKS} 按点击所掷基数开窍，不早一
  *       tick；{@link AwakeningTimeline#RELEASE_TICKS} 揭晓并解除定身；{@link AwakeningTimeline#END_TICKS} 结束。</li>
  *   <li>十绝天资点击时定体质并开该体质；换维度、登录、死亡立即完成，重置则清除不开窍。</li>
- *   <li>希望蛊拒绝已开窍、仪式中、刚被生物击中、附近有怪（按床判定，虎不算）者；定身中不能温养[Nourish]；沿用旧版持握仪
- *       式留在物品上的掷骰。</li>
+ *   <li>希望蛊拒绝已开窍、仪式中、刚被生物击中、附近有怪（按床判定，虎不算）者；定身中不能温养[Nourish]。</li>
  *   <li>模拟玩家无连接驱动 tick，故前移起始 tick 再手调 {@link AwakeningRitualService#tick}；也不在玩家列表，全服公告经
  *       其点名的资质[Aptitude]检查。</li>
  *   <li>客户端部分（闪光、牌匾、定身保持、悬浮蛊）在客户端查。</li>
@@ -59,7 +57,6 @@ public final class AwakeningRitualGameTests {
     private static final Vec3 SLIDE = new Vec3(1.5D, 0.0D, 1.5D);
     private static final int SECOND_GRADE_BASE = 65;
     private static final int TEN_EXTREMES_BASE = 100;
-    private static final int LEGACY_BASE = 87;
 
     private AwakeningRitualGameTests() {}
 
@@ -237,20 +234,6 @@ public final class AwakeningRitualGameTests {
         assertFalse(ApertureNourishService.canNourish(player, 0), "nourishing started inside the stance");
         startAgo(player, AwakeningTimeline.RELEASE_TICKS);
         assertTrue(ApertureNourishService.canNourish(player, 0), "nourishing still waits after the stance lifted");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void ritualTakesALegacyRoll(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        ItemStack gu = player.getMainHandItem();
-        gu.set(ModDataComponents.AWAKEN_BASE, LEGACY_BASE);
-
-        gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-
-        AwakeningRitual ritual = AwakeningRitualService.get(player);
-        assertTrue(ritual != null, "the click started no ritual");
-        assertEquals(LEGACY_BASE, ritual.base(), "the ritual re-rolled a stack's old roll");
         helper.succeed();
     }
 

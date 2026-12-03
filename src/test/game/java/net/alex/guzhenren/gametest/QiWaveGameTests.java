@@ -18,9 +18,9 @@ import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
+import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
 import net.alex.guzhenren.item.gu.mortal.path.qi.QiWaveService;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
@@ -247,7 +247,7 @@ public final class QiWaveGameTests {
     public static void underAllOutEffortTheCritBearStillOverloadsTheBody(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, STAND);
         PathStrengthService.grant(player, BeastStrength.BEAR);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, ALL_OUT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, ALL_OUT_TICKS);
         Villager villager = target(helper, AHEAD);
         int settled = BEAR_POINTS * CRIT_FACTOR;
         assertEquals(CAPACITY, StrengthService.getCapacity(player), "All-Out Effort lifted the capacity");
@@ -364,7 +364,7 @@ public final class QiWaveGameTests {
     public static void anOpeningPunchSettlesNoRound(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, STAND);
         PathStrengthService.grant(player, BeastStrength.BEAR);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, ALL_OUT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, ALL_OUT_TICKS);
         Villager villager = target(helper, AHEAD);
 
         ComboRound.beginStrike(player, false);

@@ -10,10 +10,11 @@ import net.alex.guzhenren.gameplay.body.ExtremePhysique;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
+import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
+import net.alex.guzhenren.gameplay.path.timed.TimedBuffs;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
@@ -61,9 +62,9 @@ public final class StrengthService {
     }
 
     public static int getAllOutTier(@NotNull Player player) {
-        MobEffectInstance effect = player.getEffect(ModEffects.ALL_OUT_EFFORT_GU);
+        PathEffect<TimedBuff> effect = TimedBuffs.findBuff(player, ModEffects.ALL_OUT_EFFORT_GU);
         if (effect == null || PathStrengthService.getHeldBranch(player) == StrengthPathBranch.NORMAL) return NO_ALL_OUT;
-        return Math.max(ALL_OUT_LOWEST_TIER, effect.getAmplifier());
+        return Math.max(ALL_OUT_LOWEST_TIER, effect.payload().amplifier());
     }
 
     public static int getPermanentPoints(@NotNull Player player) {

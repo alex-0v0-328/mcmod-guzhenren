@@ -31,8 +31,8 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.GuBehavior;
 import net.alex.guzhenren.item.gu.MortalGuItem;
+import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem.Amplification;
 import net.alex.guzhenren.item.gu.mortal.path.strength.AllOutEffortBehavior;
 import net.alex.guzhenren.item.gu.mortal.path.strength.BeastStrengthBehavior;
 import net.alex.guzhenren.item.gu.mortal.path.strength.HumanStrengthBehavior;
@@ -192,7 +192,7 @@ public final class StrengthSettlementGameTests {
         assertEquals(0.05D, StrengthCrit.getChance(player), DELTA);
         assertEquals(base + 5.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE), DELTA);
 
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             assertEquals(12, StrengthService.getCapacity(player), "All-Out Effort lifted the capacity");
             assertEquals(40, StrengthService.getSettledPoints(player), "All-Out Effort moved the settled points");
@@ -200,7 +200,7 @@ public final class StrengthSettlementGameTests {
             assertEquals(1.0D, StrengthCrit.getChance(player), DELTA);
             assertEquals(base + 5.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE), DELTA);
 
-            player.removeEffect(ModEffects.ALL_OUT_EFFORT_GU);
+            GameTestBuffs.end(player, ModEffects.ALL_OUT_EFFORT_GU);
             helper.runAfterDelay(SETTLE_TICKS, () -> {
                 assertEquals(12, StrengthService.getCapacity(player));
                 assertEquals(0.05D, StrengthCrit.getChance(player), DELTA);
@@ -218,8 +218,8 @@ public final class StrengthSettlementGameTests {
         PathStrengthService.grant(player, BeastStrength.TIGER);
         assertEquals(104, StrengthService.getStrengthPoints(player));
 
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS));
-        bare.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, 0, EFFECT_TICKS);
+        GameTestBuffs.allOut(bare, RANK_FIVE_TIER, EFFECT_TICKS);
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             assertEquals(0.80D, StrengthCrit.getChance(player), DELTA);
             assertEquals(12, StrengthService.getCapacity(player), "All-Out Effort lifted the capacity");
@@ -254,7 +254,7 @@ public final class StrengthSettlementGameTests {
         assertNull(check(player, ModItems.HABITUAL_STRENGTH_GU_4.get(), StoreStrengthBehavior.class));
 
         assertEquals(24, StrengthService.getCapacity(player), "the timed boar moved the capacity");
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         assertEquals(24, StrengthService.getCapacity(player), "All-Out Effort lifted the capacity");
         assertEquals(1.0D, StrengthCrit.getChance(player), DELTA);
 
@@ -267,7 +267,7 @@ public final class StrengthSettlementGameTests {
     public static void aHitUnderAllOutEffortRecoilsPastTheSameCapacity(GameTestHelper helper) {
         ServerPlayer player = fighter(helper, "gzr-strength-gametest");
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         float max = player.getMaxHealth();
         float recoil = max * BodyOverload.RECOIL_RATIO;
         player.setHealth(max);
@@ -277,7 +277,7 @@ public final class StrengthSettlementGameTests {
         assertEquals(max - recoil, player.getHealth(), DELTA);
 
         player.setHealth(max);
-        player.removeEffect(ModEffects.ALL_OUT_EFFORT_GU);
+        GameTestBuffs.end(player, ModEffects.ALL_OUT_EFFORT_GU);
         assertEquals(12, StrengthService.getCapacity(player));
         strike(helper, player, new BlockPos(4, 1, 6));
         assertEquals(max - recoil, player.getHealth(), DELTA);
@@ -324,7 +324,7 @@ public final class StrengthSettlementGameTests {
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
         assertFalse(StrengthService.canAdmit(player, BeastStrength.BLACK_BOAR), "a full rank one admitted a second boar");
 
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             assertEquals(24, StrengthService.getCapacity(player), "All-Out Effort lifted the capacity");
             assertFalse(StrengthService.canAdmit(player, BeastStrength.BLACK_BOAR), "All-Out Effort admitted a beast");
@@ -364,10 +364,10 @@ public final class StrengthSettlementGameTests {
         assertSame(stack, player.getMainHandItem());
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS, RANK_FIVE_TIER));
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         assertEquals(24, StrengthService.getCapacity(player), "All-Out Effort lifted the capacity");
         assertHumanCapacity(check(player, ModItems.JIN_STRENGTH_GU_1.get(), HumanStrengthBehavior.class));
-        player.removeEffect(ModEffects.ALL_OUT_EFFORT_GU);
+        GameTestBuffs.end(player, ModEffects.ALL_OUT_EFFORT_GU);
 
         BodyService.wearSkin(player, Skin.IRON_SKIN_3, 0);
         assertNull(check(player, ModItems.JIN_STRENGTH_GU_1.get(), HumanStrengthBehavior.class));
@@ -823,7 +823,7 @@ public final class StrengthSettlementGameTests {
                 EFFECT_TICKS, Amplification.NONE);
         assertTrue(bodyRows(player).contains(new InfoModel.CapacityRow(64, 60, 4)), () -> "" + bodyRows(player));
 
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS));
+        GameTestBuffs.allOut(player, 0, EFFECT_TICKS);
         assertTrue(bodyRows(player).contains(new InfoModel.CapacityRow(64, 60, 4)),
                 () -> "All-Out Effort moved the strength row: " + bodyRows(player));
         helper.succeed();
@@ -844,7 +844,7 @@ public final class StrengthSettlementGameTests {
         assertTrue(crit > 0 && rows.get(crit - 1) instanceof InfoModel.AttackRow,
                 () -> "the crit row does not follow the attack row: " + rows);
 
-        player.addEffect(ModEffects.instance(ModEffects.ALL_OUT_EFFORT_GU, EFFECT_TICKS));
+        GameTestBuffs.allOut(player, 0, EFFECT_TICKS);
         assertTrue(bodyRows(player).contains(new InfoModel.CritRow(0.8F)),
                 () -> "rank three All-Out did not show 80%: " + bodyRows(player));
 

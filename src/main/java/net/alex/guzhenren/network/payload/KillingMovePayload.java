@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * 催动主手刃类蛊及可选杀招[Killing Move]的客户端意图载荷（配合蛊由服务端自动挑选），携带轮盘选中的杀招 ID（点按普攻时为
- * {@code KillingMoveService.PLAIN}）与松手时锁定目标的实体 ID（无目标时为 {@code KillingMoveService.NO_TARGET}）；客户
+ * {@code MoonBladeDrive.PLAIN}）与松手时锁定目标的实体 ID（无目标时为 {@code MoonBladeDrive.NO_TARGET}）；客户
  * 端轮盘仅展示可用项，服务端由 {@link ClientIntents#killingMove} 重查目标存在性、存活状态、前方朝向及距离等全部条件。
  */
 

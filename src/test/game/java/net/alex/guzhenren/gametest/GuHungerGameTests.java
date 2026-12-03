@@ -60,7 +60,7 @@ public final class GuHungerGameTests {
         int[] bar = {0, 4, 6, 8, 10, 12};
         for (Supplier<Item> entry : channels) {
             TendedGuItem gu = (TendedGuItem) entry.get();
-            GuHunger.HungerBar hunger = (GuHunger.HungerBar) gu.getGuProperties().buildHunger();
+            GuHunger.HungerBar hunger = (GuHunger.HungerBar) gu.getGuProperties().getHunger();
             helper.assertValueEqual(hunger.max(), bar[gu.getGuProperties().getRank().ordinal()], gu + " bar");
             helper.assertValueEqual(hunger.perRound(), 2 * hunger.max(), gu + " round");
         }
@@ -74,7 +74,7 @@ public final class GuHungerGameTests {
         gu.set(ModDataComponents.REFINED_GU_STATE, new RefinedGuState(true, 0, 0, 3));
         player.getInventory().setItem(0, gu);
         TendedGuItem item = (TendedGuItem) gu.getItem();
-        GuHunger.HungerBar bar = (GuHunger.HungerBar) item.getGuProperties().buildHunger();
+        GuHunger.HungerBar bar = (GuHunger.HungerBar) item.getGuProperties().getHunger();
         Item food = BuiltInRegistries.ITEM.stream()
                 .filter(each -> item.getGuProperties().eats(new ItemStack(each))).findFirst().orElseThrow();
         BlissfulStorage storage = BlissfulStorage.of(BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL));
@@ -101,18 +101,19 @@ public final class GuHungerGameTests {
                 ModItems.ALL_OUT_EFFORT_GU_4, ModItems.ALL_OUT_EFFORT_GU_5, ModItems.HEAVENLY_MUGWORT_GU_3,
                 ModItems.JADE_SKIN_GU_1, ModItems.WHITE_JADE_GU_2, ModItems.AMPLIFY_EFFECT_GU_2,
                 ModItems.AMPLIFY_EFFECT_GU_3, ModItems.AMPLIFY_EFFECT_GU_4, ModItems.AMPLIFY_EFFECT_GU_5,
-                ModItems.LITTLE_LIGHT_GU_1, ModItems.LIQUOR_WORM_1, ModItems.NINE_EYES_LIQUOR_WORM_4,
-                ModItems.ROAMING_ZOMBIE_GU_2, ModItems.ASURA_ZOMBIE_GU_5);
+                ModItems.LITTLE_LIGHT_GU_1, ModItems.LIQUOR_WORM_1, ModItems.NINE_EYES_LIQUOR_WORM_4);
+        List<Supplier<Item>> zombies = List.of(ModItems.ROAMING_ZOMBIE_GU_2, ModItems.ASURA_ZOMBIE_GU_5);
         int[] days = {0, 2, 5, 9, 14, 20};
         for (Supplier<Item> entry : blades) assertDayBar(helper, entry.get(), days, 40, 5);
         for (Supplier<Item> entry : others) assertDayBar(helper, entry.get(), days, 10, 3);
+        for (Supplier<Item> entry : zombies) assertDayBar(helper, entry.get(), days, 5, 2);
         helper.succeed();
     }
 
     private static void assertDayBar(GameTestHelper helper, Item item, int[] days, int perDay, int overdraft) {
         TendedGuItem gu = (TendedGuItem) item;
         int rank = gu.getGuProperties().getRank().ordinal();
-        GuHunger.DayBar bar = (GuHunger.DayBar) gu.getGuProperties().buildHunger();
+        GuHunger.DayBar bar = (GuHunger.DayBar) gu.getGuProperties().getHunger();
         helper.assertValueEqual(bar.max(), days[rank], gu + " days");
         helper.assertValueEqual(bar.perDay(), perDay, gu + " uses a day");
         helper.assertValueEqual(bar.maxOverdraft(), overdraft, gu + " overdraft");
@@ -136,7 +137,7 @@ public final class GuHungerGameTests {
     public static void aDayOfUsesCostsOneDayThenTheNextOpensAndOverdraftCaps(GameTestHelper helper) {
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-gametest-mock").unconnected().build();
         ItemStack gu = GameTestGu.inSlot(player, 0, ModItems.MOONLIGHT_GU_1.get(), 2);
-        GuHunger.DayBar bar = (GuHunger.DayBar) ((TendedGuItem) gu.getItem()).getGuProperties().buildHunger();
+        GuHunger.DayBar bar = (GuHunger.DayBar) ((TendedGuItem) gu.getItem()).getGuProperties().getHunger();
 
         for (int i = 0; i < 40; i++) helper.assertFalse(bar.spendUse(player, gu, 1), "a paid use was forced");
         helper.assertValueEqual(bar.getDays(gu), 1, "forty uses cost one day");
@@ -159,7 +160,7 @@ public final class GuHungerGameTests {
         ItemStack gu = GameTestGu.inSlot(player, 0, ModItems.JADE_SKIN_GU_1.get(), 2);
         long today = helper.getLevel().getDayTime() / Ticks.DAY;
         gu.set(ModDataComponents.GU_RATION, GuHunger.DayBar.getRation(gu).withToday(today - 1, 7));
-        GuHunger.DayBar bar = (GuHunger.DayBar) ((TendedGuItem) gu.getItem()).getGuProperties().buildHunger();
+        GuHunger.DayBar bar = (GuHunger.DayBar) ((TendedGuItem) gu.getItem()).getGuProperties().getHunger();
 
         GuUpkeep.tickCarried(player, 1L);
         helper.assertValueEqual(GameTestGu.used(gu), 0, "yesterday's count survived the boundary");
@@ -184,7 +185,7 @@ public final class GuHungerGameTests {
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-gametest-mock").unconnected().build();
         ItemStack gu = GameTestGu.inSlot(player, 0, ModItems.FLOWER_BOAR_GU_1.get(), 2);
         TendedGuItem item = (TendedGuItem) gu.getItem();
-        GuHunger.DayBar bar = (GuHunger.DayBar) item.getGuProperties().buildHunger();
+        GuHunger.DayBar bar = (GuHunger.DayBar) item.getGuProperties().getHunger();
         helper.assertFalse(item.isBarVisible(gu), "a full store showed a bar");
 
         bar.spendUse(player, gu, 1);
@@ -206,7 +207,7 @@ public final class GuHungerGameTests {
                 .filter(each -> item.getGuProperties().eats(new ItemStack(each))).findFirst().orElseThrow();
         player.getInventory().setItem(1, new ItemStack(food, 2));
 
-        item.getGuProperties().buildHunger().feed(item, player, gu);
+        item.getGuProperties().getHunger().feed(item, player, gu);
         helper.assertValueEqual(GameTestGu.owed(gu), 0, "the first food did not clear the overdraft");
         helper.assertValueEqual(GameTestGu.hunger(gu), 1, "the second food did not add a day");
         helper.assertTrue(player.getInventory().getItem(1).isEmpty(), "two foods were not both eaten");
