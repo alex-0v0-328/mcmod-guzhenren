@@ -1,13 +1,13 @@
-"""The School Uniform [学堂制服] Epic Fight skinned meshes, built from the Blockbench project's OBJ export.
+"""The clothing [服饰] Epic Fight skinned meshes, built from an outfit's Blockbench project OBJ export.
 
-    python -B tools/school_uniform_ef_mesh.py UNIFORM.obj [--out DIR] [--hem-full-z PX]
+    python -B tools/clothing_ef_mesh.py OUTFIT OUTFIT.obj [--out DIR] [--hem-full-z PX]
 
 Epic Fight reads assets/<ns>/animmodels/armor/<item id>.json before it falls back to converting the GeckoLib cubes,
-and that conversion hangs the whole tunic on Torso and keeps the hem rigid, so the thighs pass through it. This tool
-writes school_uniform_chestplate.json, school_uniform_leggings.json and school_uniform_boots.json into --out (the mod's
+and that conversion hangs the whole tunic on Torso, keeps the hem rigid, so the thighs pass through it, and shows the
+wide and the slim sleeves at once. This tool writes one mesh per item of OUTFIT (see OUTFITS) into --out (the mod's
 animmodels/armor folder by default) in the layout of Epic Fight's own animmodels/armor/chestplate.json.
 
-The input is Blockbench's native OBJ export of Assets/blockbench-gzr/armor/geckolib-school-uniform (File > Export >
+The input is Blockbench's native OBJ export of Assets/blockbench-gzr/armor/geckolib-<outfit> (File > Export >
 OBJ Model, or Codecs.obj.compile() over the Blockbench MCP): block units, Blockbench space, one `o` per exported cube,
 named as in the project. Geometry and UV stay those of the cubes, so the meshes share the GeckoLib textures; rerun the
 tool whenever a cube, its UV or the texture layout changes. Output is in Epic Fight's Blender space (Z up, +Y front,
@@ -37,7 +37,6 @@ JOINT_INDEX = {name: i for i, name in enumerate(JOINTS)}
 DEFAULT_OUT = os.path.join('src', 'main', 'resources', 'assets', 'guzhenren', 'animmodels', 'armor')
 
 # Pixels, Epic Fight space (z up).
-BODY_BOTTOM, BODY_TOP = 11.45, 24.55  # body_tunic's edges with its 0.55 inflate
 JACKET_ROWS = [(0 / 6, 1.0), (1 / 6, 0.75), (2 / 6, 0.75), (3 / 6, 0.5), (4 / 6, 0.26), (5 / 6, 0.23), (6 / 6, 0.0)]
 HEM_FULL_Z = 10.0
 HEM_ROWS = [10.5, 9.75, 9.0, 8.0]
@@ -45,19 +44,37 @@ BAND = 1.0  # half width of the seam blend
 ELBOW = (18.03, 18.0, 17.98)
 KNEE = (6.03, 6.0, 5.98)
 
-SLOTS = {
-    'school_uniform_chestplate': {
-        'torso': ['body_tunic', 'body_belt', 'body_hem_front', 'body_hem_back'],
-        'leftArm': ['left_outer_sleeve', 'left_inner_sleeve', 'left_sleeve_bandage'],
-        'leftArmSlim': ['left_outer_sleeve_slim', 'left_inner_sleeve_slim', 'left_sleeve_bandage_slim'],
-        'rightArm': ['right_outer_sleeve', 'right_inner_sleeve', 'right_sleeve_bandage'],
-        'rightArmSlim': ['right_outer_sleeve_slim', 'right_inner_sleeve_slim', 'right_sleeve_bandage_slim'],
+# Per outfit: body = body_tunic's bottom and top edges with its inflate; items = item id -> mesh part -> cube names.
+OUTFITS = {
+    'school_uniform': {
+        'body': (11.45, 24.55),  # 0.55 inflate
+        'items': {
+            'school_uniform_chestplate': {
+                'torso': ['body_tunic', 'body_belt', 'body_hem_front', 'body_hem_back'],
+                'leftArm': ['left_outer_sleeve', 'left_inner_sleeve', 'left_sleeve_bandage'],
+                'leftArmSlim': ['left_outer_sleeve_slim', 'left_inner_sleeve_slim', 'left_sleeve_bandage_slim'],
+                'rightArm': ['right_outer_sleeve', 'right_inner_sleeve', 'right_sleeve_bandage'],
+                'rightArmSlim': ['right_outer_sleeve_slim', 'right_inner_sleeve_slim', 'right_sleeve_bandage_slim'],
+            },
+            'school_uniform_leggings': {
+                'noGroups': ['left_leg_pants', 'left_leg_puttee', 'right_leg_pants', 'right_leg_puttee'],
+            },
+            'school_uniform_boots': {
+                'noGroups': ['left_boot_shoe', 'right_boot_shoe'],
+            },
+        },
     },
-    'school_uniform_leggings': {
-        'noGroups': ['left_leg_pants', 'left_leg_puttee', 'right_leg_pants', 'right_leg_puttee'],
-    },
-    'school_uniform_boots': {
-        'noGroups': ['left_boot_shoe', 'right_boot_shoe'],
+    'duanda': {
+        'body': (11.55, 24.45),  # 0.45 inflate
+        'items': {
+            'duanda': {
+                'torso': ['body_tunic', 'body_hem_front', 'body_hem_back'],
+                'leftArm': ['left_sleeve'],
+                'leftArmSlim': ['left_sleeve_slim'],
+                'rightArm': ['right_sleeve'],
+                'rightArmSlim': ['right_sleeve_slim'],
+            },
+        },
     },
 }
 
@@ -134,8 +151,9 @@ def cut_all(polys: list, axis: int, cuts: list[float]) -> list:
     return polys
 
 
-def jacket_weights(z: float) -> dict[str, float]:
-    f = min(max((z - BODY_BOTTOM) / (BODY_TOP - BODY_BOTTOM), 0.0), 1.0)
+def jacket_weights(z: float, body: tuple[float, float]) -> dict[str, float]:
+    bottom, top = body
+    f = min(max((z - bottom) / (top - bottom), 0.0), 1.0)
     for (f0, t0), (f1, t1) in zip(JACKET_ROWS, JACKET_ROWS[1:]):
         if f <= f1:
             t = t0 + (t1 - t0) * ((f - f0) / (f1 - f0) if f1 > f0 else 0)
@@ -143,10 +161,11 @@ def jacket_weights(z: float) -> dict[str, float]:
     return {'Chest': 1.0}
 
 
-def body_weights(x: float, z: float, hem_full_z: float) -> dict[str, float]:
-    w = jacket_weights(z)
-    if z < BODY_BOTTOM:
-        thigh = min((BODY_BOTTOM - z) / (BODY_BOTTOM - hem_full_z), 1.0)
+def body_weights(x: float, z: float, hem_full_z: float, body: tuple[float, float]) -> dict[str, float]:
+    w = jacket_weights(z, body)
+    bottom = body[0]
+    if z < bottom:
+        thigh = min((bottom - z) / (bottom - hem_full_z), 1.0)
         left = min(max((BAND - x) / (2 * BAND), 0.0), 1.0)
         w = {k: v * (1 - thigh) for k, v in w.items()}
         w['Thigh_L'] = thigh * left
@@ -166,11 +185,11 @@ def limb_weights(y: float, z: float, side: str, kind: str) -> dict[str, float]:
     return {(mid if stretch_side else upper) + side: 1.0}
 
 
-def weights_for(region: str, pos_px: tuple, hem_full_z: float) -> dict[str, float]:
+def weights_for(region: str, pos_px: tuple, hem_full_z: float, body: tuple[float, float]) -> dict[str, float]:
     """Joint shares of a vertex in pixels: at most three joints (Epic Fight's cap), summing to 1."""
     x, y, z = pos_px
     if region == 'body':
-        w = body_weights(x, z, hem_full_z)
+        w = body_weights(x, z, hem_full_z, body)
     elif region.startswith('arm_'):
         w = limb_weights(y, z, region[-1], 'arm')
     elif region.startswith('leg_'):
@@ -184,10 +203,10 @@ def weights_for(region: str, pos_px: tuple, hem_full_z: float) -> dict[str, floa
     return {k: round(v / s, 4) for k, v in w.items()}
 
 
-def cuts_for(region: str, hem_full_z: float) -> dict[int, list[float]]:
+def cuts_for(region: str, hem_full_z: float, body: tuple[float, float]) -> dict[int, list[float]]:
     """Planes per axis (0 = x, 2 = z) that add rows and columns, so the weights bend along them."""
     if region == 'body':
-        rows = [BODY_BOTTOM + f * (BODY_TOP - BODY_BOTTOM) for f, _ in JACKET_ROWS[1:-1]]
+        rows = [body[0] + f * (body[1] - body[0]) for f, _ in JACKET_ROWS[1:-1]]
         return {2: sorted(set(rows + HEM_ROWS + [hem_full_z])), 0: [-BAND, 0.0, BAND]}
     if region.startswith('arm_'):
         return {2: list(ELBOW)}
@@ -208,7 +227,8 @@ def area_ok(pos: list, a: int, b: int, c: int, n: tuple) -> bool:
     return d > 1e-12
 
 
-def build(objs: dict[str, list], groups: dict[str, list[str]], hem_full_z: float) -> tuple[list, list, list, dict]:
+def build(objs: dict[str, list], groups: dict[str, list[str]], hem_full_z: float,
+          body: tuple[float, float]) -> tuple[list, list, list, dict]:
     """(positions with weights, uvs, normals, triangle corners per part) for one armour piece."""
     pos, uvs, nrm = [], [], []
     pkey, ukey, nkey = {}, {}, {}
@@ -226,7 +246,7 @@ def build(objs: dict[str, list], groups: dict[str, list[str]], hem_full_z: float
             if name not in objs:
                 raise ValueError(f'the OBJ has no object {name}')
             region = region_of(name)
-            cuts = cuts_for(region, hem_full_z)
+            cuts = cuts_for(region, hem_full_z, body)
             for quad in objs[name]:
                 n = to_ef(quad[0][2])
                 poly = [(tuple(c * 16 for c in to_ef(p)), uv) for p, uv, _ in quad]
@@ -238,7 +258,7 @@ def build(objs: dict[str, list], groups: dict[str, list[str]], hem_full_z: float
                 for piece in pieces:
                     ids = []
                     for p_px, uv in piece:
-                        w = weights_for(region, p_px, hem_full_z)
+                        w = weights_for(region, p_px, hem_full_z, body)
                         pk = (tuple(round(c, 4) for c in p_px), tuple(sorted(w.items())))
                         pi = idx(pos, pkey, pk, (tuple(c / 16 for c in p_px), w))
                         ui = idx(uvs, ukey, tuple(round(c, 6) for c in uv), uv)
@@ -278,13 +298,14 @@ def to_json(pos: list, uvs: list, nrm: list, parts: dict) -> dict:
     }}
 
 
-def write_meshes(obj_path: str, out_dir: str, hem_full_z: float = HEM_FULL_Z) -> dict[str, str]:
-    """Writes the three meshes; returns each item id's file."""
+def write_meshes(outfit: str, obj_path: str, out_dir: str, hem_full_z: float = HEM_FULL_Z) -> dict[str, str]:
+    """Writes one mesh per item of the outfit; returns each item id's file."""
+    spec = OUTFITS[outfit]
     objs = parse_obj(obj_path)
     os.makedirs(out_dir, exist_ok=True)
     written = {}
-    for item, groups in SLOTS.items():
-        pos, uvs, nrm, parts = build(objs, groups, hem_full_z)
+    for item, groups in spec['items'].items():
+        pos, uvs, nrm, parts = build(objs, groups, hem_full_z, spec['body'])
         path = os.path.join(out_dir, item + '.json')
         with open(path, 'w', encoding='utf-8', newline='\n') as file:
             json.dump(to_json(pos, uvs, nrm, parts), file, separators=(',', ':'))
@@ -296,12 +317,13 @@ def write_meshes(obj_path: str, out_dir: str, hem_full_z: float = HEM_FULL_Z) ->
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('obj', help="Blockbench's OBJ export of the School Uniform project")
-    parser.add_argument('--out', default=DEFAULT_OUT, help='folder for the three meshes (default: %(default)s)')
+    parser.add_argument('outfit', choices=sorted(OUTFITS), help='the outfit, as named in the mod')
+    parser.add_argument('obj', help="Blockbench's OBJ export of the outfit's project")
+    parser.add_argument('--out', default=DEFAULT_OUT, help='folder for the meshes (default: %(default)s)')
     parser.add_argument('--hem-full-z', type=float, default=HEM_FULL_Z,
                         help='height in pixels at and below which the hem follows the thighs alone (default: 10.0)')
     args = parser.parse_args(argv)
-    write_meshes(args.obj, args.out, args.hem_full_z)
+    write_meshes(args.outfit, args.obj, args.out, args.hem_full_z)
     return 0
 
 

@@ -30,7 +30,8 @@ import net.alex.guzhenren.item.AdvancementIconItem;
 import net.alex.guzhenren.item.Booklet;
 import net.alex.guzhenren.item.BookletItem;
 import net.alex.guzhenren.item.Chronicle;
-import net.alex.guzhenren.item.armor.SchoolUniformItem;
+import net.alex.guzhenren.item.armor.ClothingItem;
+import net.alex.guzhenren.item.armor.Outfit;
 import net.alex.guzhenren.item.gu.GuBehavior;
 import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.GuType;
@@ -1023,19 +1024,21 @@ public final class ModItems {
     //endregion
 
     //region Clothing [服饰]
-    public static final DeferredItem<SchoolUniformItem> SCHOOL_UNIFORM_CHESTPLATE = registerSchoolUniform(
-            "school_uniform_chestplate", ArmorItem.Type.CHESTPLATE, "学堂制服上衣", true);
-    public static final DeferredItem<SchoolUniformItem> SCHOOL_UNIFORM_LEGGINGS = registerSchoolUniform(
-            "school_uniform_leggings", ArmorItem.Type.LEGGINGS, "学堂制服下装", true);
-    public static final DeferredItem<SchoolUniformItem> SCHOOL_UNIFORM_BOOTS = registerSchoolUniform(
-            "school_uniform_boots", ArmorItem.Type.BOOTS, "学堂布鞋", false);
+    public static final DeferredItem<ClothingItem> SCHOOL_UNIFORM_CHESTPLATE = registerClothing(
+            "school_uniform_chestplate", Outfit.SCHOOL_UNIFORM, ArmorItem.Type.CHESTPLATE, "学堂制服上衣", true);
+    public static final DeferredItem<ClothingItem> SCHOOL_UNIFORM_LEGGINGS = registerClothing(
+            "school_uniform_leggings", Outfit.SCHOOL_UNIFORM, ArmorItem.Type.LEGGINGS, "学堂制服下装", true);
+    public static final DeferredItem<ClothingItem> SCHOOL_UNIFORM_BOOTS = registerClothing(
+            "school_uniform_boots", Outfit.SCHOOL_UNIFORM, ArmorItem.Type.BOOTS, "学堂布鞋", false);
+    public static final DeferredItem<ClothingItem> DUANDA = registerClothing(
+            "duanda", Outfit.DUANDA, ArmorItem.Type.CHESTPLATE, "短打", true);
 
-    private static DeferredItem<SchoolUniformItem> registerSchoolUniform(
-            String id, ArmorItem.Type type, String simplified, boolean dyeable) {
-        var builder = REGISTRAR.typedItem(id, () -> new SchoolUniformItem(
-                        ModArmorMaterials.SCHOOL_UNIFORM, type,
+    private static DeferredItem<ClothingItem> registerClothing(
+            String id, Outfit outfit, ArmorItem.Type type, String simplified, boolean dyeable) {
+        var builder = REGISTRAR.typedItem(id, () -> new ClothingItem(
+                        outfit, ModArmorMaterials.CLOTH, type,
                         new Item.Properties().durability(
-                                type.getDurability(ModArmorMaterials.SCHOOL_UNIFORM_DURABILITY_MULTIPLIER)),
+                                type.getDurability(ModArmorMaterials.CLOTH_DURABILITY_MULTIPLIER)),
                         dyeable))
                 .lang(simplified)
                 .tab(ModCreativeTabs.GU_MATERIAL);

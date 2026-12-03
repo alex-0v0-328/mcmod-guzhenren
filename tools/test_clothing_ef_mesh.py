@@ -1,4 +1,4 @@
-"""The School Uniform Epic Fight mesh tool: OBJ cuts, joint weights per region, and the three written meshes."""
+"""The clothing Epic Fight mesh tool: OBJ cuts, joint weights per region, and the meshes written per outfit."""
 from __future__ import annotations
 
 import json
@@ -6,9 +6,9 @@ import os
 import tempfile
 import unittest
 
-import school_uniform_ef_mesh as mesh
+import clothing_ef_mesh as mesh
 
-# Blockbench pixels (x, y up, -z front) of each exported cube: left limbs on -x, as the project has them.
+# Blockbench pixels (x, y up, -z front) of each school uniform cube: left limbs on -x, as the project has them.
 CUBES = {
     'body_tunic': (-4.55, 4.55, 11.45, 24.55, -2.55, 2.55),
     'body_belt': (-4.65, 4.65, 13.6, 15.9, -2.65, 2.65),
@@ -82,7 +82,7 @@ class WrittenMeshes(unittest.TestCase):
         cls.dir = tempfile.TemporaryDirectory()
         obj = os.path.join(cls.dir.name, 'uniform.obj')
         write_obj(obj, CUBES)
-        cls.files = mesh.write_meshes(obj, os.path.join(cls.dir.name, 'out'))
+        cls.files = mesh.write_meshes('school_uniform', obj, os.path.join(cls.dir.name, 'out'))
         cls.pieces = {item: json.load(open(path, encoding='utf-8')) for item, path in cls.files.items()}
 
     @classmethod
@@ -90,10 +90,11 @@ class WrittenMeshes(unittest.TestCase):
         cls.dir.cleanup()
 
     def test_each_item_gets_its_parts_with_triangles_inside_the_tables(self):
-        self.assertEqual(set(mesh.SLOTS), set(self.pieces))
+        items = mesh.OUTFITS['school_uniform']['items']
+        self.assertEqual(set(items), set(self.pieces))
         for item, piece in self.pieces.items():
             v = piece['vertices']
-            self.assertEqual(set(mesh.SLOTS[item]), set(v['parts']), item)
+            self.assertEqual(set(items[item]), set(v['parts']), item)
             for part in v['parts'].values():
                 corners = part['array']
                 self.assertTrue(corners and len(corners) % 9 == 0, item)
@@ -130,38 +131,68 @@ class WrittenMeshes(unittest.TestCase):
         obj = os.path.join(self.dir.name, 'partial.obj')
         write_obj(obj, {k: v for k, v in CUBES.items() if k != 'left_boot_shoe'})
         with self.assertRaisesRegex(ValueError, 'left_boot_shoe'):
-            mesh.write_meshes(obj, os.path.join(self.dir.name, 'partial'))
+            mesh.write_meshes('school_uniform', obj, os.path.join(self.dir.name, 'partial'))
+
+
+class DuandaMesh(unittest.TestCase):
+
+    CUBES = {
+        'body_tunic': (-4.45, 4.45, 11.55, 24.45, -2.45, 2.45),
+        'body_hem_front': (-4.52, 4.52, 6.98, 12.02, -3.02, 0.02),
+        'body_hem_back': (-4.53, 4.53, 6.97, 12.03, -0.03, 3.03),
+        'left_sleeve': (-8.27, -3.73, 12.73, 24.27, -2.27, 2.27),
+        'left_sleeve_slim': (-7.27, -3.73, 12.73, 24.27, -2.27, 2.27),
+        'right_sleeve': (3.73, 8.27, 12.73, 24.27, -2.27, 2.27),
+        'right_sleeve_slim': (3.73, 7.27, 12.73, 24.27, -2.27, 2.27),
+    }
+
+    def test_one_chest_mesh_with_both_sleeve_widths_and_the_hem_on_the_thighs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            obj = os.path.join(tmp, 'duanda.obj')
+            write_obj(obj, self.CUBES)
+            files = mesh.write_meshes('duanda', obj, os.path.join(tmp, 'out'))
+            self.assertEqual({'duanda'}, set(files))
+            piece = json.load(open(files['duanda'], encoding='utf-8'))
+        self.assertEqual({'torso', 'leftArm', 'leftArmSlim', 'rightArm', 'rightArmSlim'},
+                         set(piece['vertices']['parts']))
+        hem = [(p, s) for p, s in vertices(piece) if p[2] < 10.0 - 1e-6]
+        self.assertTrue(hem)
+        for (x, _, _), shares in hem:
+            self.assertFalse({'Torso', 'Chest'} & set(shares), (x, shares))
+
+
+BODY = mesh.OUTFITS['school_uniform']['body']
 
 
 class Weights(unittest.TestCase):
 
     def test_the_tunic_runs_from_torso_at_its_hem_to_chest_at_its_collar(self):
-        self.assertEqual({'Torso': 1.0}, mesh.weights_for('body', (0, 0, mesh.BODY_BOTTOM), mesh.HEM_FULL_Z))
-        self.assertEqual({'Chest': 1.0}, mesh.weights_for('body', (0, 0, mesh.BODY_TOP), mesh.HEM_FULL_Z))
-        middle = mesh.weights_for('body', (0, 0, 18.0), mesh.HEM_FULL_Z)
+        self.assertEqual({'Torso': 1.0}, mesh.weights_for('body', (0, 0, BODY[0]), mesh.HEM_FULL_Z, BODY))
+        self.assertEqual({'Chest': 1.0}, mesh.weights_for('body', (0, 0, BODY[1]), mesh.HEM_FULL_Z, BODY))
+        middle = mesh.weights_for('body', (0, 0, 18.0), mesh.HEM_FULL_Z, BODY)
         self.assertEqual({'Torso', 'Chest'}, set(middle))
 
     def test_hem_full_z_sets_where_the_torso_lets_go(self):
-        self.assertEqual({'Thigh_L': 1.0}, mesh.weights_for('body', (-3, 0, 9.5), 10.0))
-        self.assertIn('Torso', mesh.weights_for('body', (-3, 0, 9.5), 9.0))
+        self.assertEqual({'Thigh_L': 1.0}, mesh.weights_for('body', (-3, 0, 9.5), 10.0, BODY))
+        self.assertIn('Torso', mesh.weights_for('body', (-3, 0, 9.5), 9.0, BODY))
 
     def test_the_seam_blends_both_thighs(self):
-        self.assertEqual({'Thigh_L': 0.5, 'Thigh_R': 0.5}, mesh.weights_for('body', (0, 0, 8.0), 10.0))
+        self.assertEqual({'Thigh_L': 0.5, 'Thigh_R': 0.5}, mesh.weights_for('body', (0, 0, 8.0), 10.0, BODY))
 
     def test_sleeves_bend_at_the_elbow_ring_behind_the_arm(self):
-        self.assertEqual({'Arm_L': 1.0}, mesh.weights_for('arm_L', (-7, 0, 20.0), 10.0))
-        self.assertEqual({'Hand_L': 1.0}, mesh.weights_for('arm_L', (-7, 0, 15.0), 10.0))
-        self.assertEqual({'Elbow_R': 1.0}, mesh.weights_for('arm_R', (7, -1, 18.0), 10.0))
-        self.assertEqual({'Arm_R': 1.0}, mesh.weights_for('arm_R', (7, 1, 18.0), 10.0))
+        self.assertEqual({'Arm_L': 1.0}, mesh.weights_for('arm_L', (-7, 0, 20.0), 10.0, BODY))
+        self.assertEqual({'Hand_L': 1.0}, mesh.weights_for('arm_L', (-7, 0, 15.0), 10.0, BODY))
+        self.assertEqual({'Elbow_R': 1.0}, mesh.weights_for('arm_R', (7, -1, 18.0), 10.0, BODY))
+        self.assertEqual({'Arm_R': 1.0}, mesh.weights_for('arm_R', (7, 1, 18.0), 10.0, BODY))
 
     def test_trousers_bend_at_the_knee_ring_in_front_of_the_leg(self):
-        self.assertEqual({'Thigh_L': 1.0}, mesh.weights_for('leg_L', (-2, 0, 9.0), 10.0))
-        self.assertEqual({'Leg_L': 1.0}, mesh.weights_for('leg_L', (-2, 0, 3.0), 10.0))
-        self.assertEqual({'Knee_R': 1.0}, mesh.weights_for('leg_R', (2, 1, 6.0), 10.0))
-        self.assertEqual({'Thigh_R': 1.0}, mesh.weights_for('leg_R', (2, -1, 6.0), 10.0))
+        self.assertEqual({'Thigh_L': 1.0}, mesh.weights_for('leg_L', (-2, 0, 9.0), 10.0, BODY))
+        self.assertEqual({'Leg_L': 1.0}, mesh.weights_for('leg_L', (-2, 0, 3.0), 10.0, BODY))
+        self.assertEqual({'Knee_R': 1.0}, mesh.weights_for('leg_R', (2, 1, 6.0), 10.0, BODY))
+        self.assertEqual({'Thigh_R': 1.0}, mesh.weights_for('leg_R', (2, -1, 6.0), 10.0, BODY))
 
     def test_shoes_follow_the_shin(self):
-        self.assertEqual({'Leg_R': 1.0}, mesh.weights_for('boot_R', (2, 0, 1.0), 10.0))
+        self.assertEqual({'Leg_R': 1.0}, mesh.weights_for('boot_R', (2, 0, 1.0), 10.0, BODY))
 
 
 class Geometry(unittest.TestCase):

@@ -17,9 +17,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * 本模组护甲材质注册表。
  * <ul>
- *   <li>{@link #SCHOOL_UNIFORM} 对齐原版皮革甲数值（胸 3 / 腿 2 / 鞋 1，附魔值 15，无韧性与击退抗性，羊毛修复）；
- *       声明可染色主布料层与固定细节层两层 {@link ArmorMaterial.Layer}，供 Epic Fight {@code WearableItemLayer}
- *       在制服蒙皮网格上逐层绘制并与 GeckoLib 双层渲染保持一致。</li>
+ *   <li>{@link #CLOTH} 服饰[Clothing]布料，对齐原版皮革甲数值（胸 3 / 腿 2 / 鞋 1，附魔值 15，无韧性与击退抗性，羊毛
+ *       修复）；声明可染色主布料层与固定细节层两层 {@link ArmorMaterial.Layer}，供 Epic Fight
+ *       {@code WearableItemLayer} 在服饰蒙皮网格上逐层绘制并与 GeckoLib 双层渲染保持一致（贴图由
+ *       {@code ClothingItem#getArmorTexture} 按款式给出）。</li>
  * </ul>
  */
 
@@ -30,10 +31,10 @@ public final class ModArmorMaterials {
     public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS =
             DeferredRegister.create(Registries.ARMOR_MATERIAL, Guzhenren.MOD_ID);
 
-    public static final int SCHOOL_UNIFORM_DURABILITY_MULTIPLIER = 5;
+    public static final int CLOTH_DURABILITY_MULTIPLIER = 5;
 
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SCHOOL_UNIFORM = ARMOR_MATERIALS.register(
-            "school_uniform", () -> new ArmorMaterial(
+    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> CLOTH = ARMOR_MATERIALS.register(
+            "cloth", () -> new ArmorMaterial(
                     Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
                         map.put(ArmorItem.Type.BOOTS, 1);
                         map.put(ArmorItem.Type.LEGGINGS, 2);
@@ -45,8 +46,8 @@ public final class ModArmorMaterials {
                     SoundEvents.ARMOR_EQUIP_LEATHER,
                     () -> Ingredient.of(ItemTags.WOOL),
                     List.of(
-                            new ArmorMaterial.Layer(Guzhenren.id("school_uniform"), "", true),
-                            new ArmorMaterial.Layer(Guzhenren.id("school_uniform"), "_base", false)),
+                            new ArmorMaterial.Layer(Guzhenren.id("cloth"), "", true),
+                            new ArmorMaterial.Layer(Guzhenren.id("cloth"), "_base", false)),
                     0.0F,
                     0.0F));
 

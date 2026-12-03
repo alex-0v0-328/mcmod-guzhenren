@@ -20,25 +20,26 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 学堂制服[School Uniform]的 Epic Fight 蒙皮网格：EF 按物品 id 读 {@code animmodels/armor/<id>.json}，缺失时退回自动转换
+ * 服饰[Clothing]的 Epic Fight 蒙皮网格：EF 按物品 id 读 {@code animmodels/armor/<id>.json}，缺失时退回自动转换
  * （衣身只挂 Torso、下摆被大腿穿过）。坐标为 EF Blender 系（单位为格，Z 向上，−X 为左）。
- * 袖子在 EF 网格与 GeckoLib geo 中各有配 4 像素宽、3 像素宽皮肤手臂的两份：内袖与腕绷带贴手臂，直筒外袖每侧宽出 0.5 像素
- * （geo 左臂在 +X，EF 左臂在 −X）。
+ * 袖子在 EF 网格与 GeckoLib geo 中各有配 4 像素宽、3 像素宽皮肤手臂的两份：贴臂层（学堂制服内袖与腕绷带、短打单层袖）
+ * 与手臂同宽，学堂制服直筒外袖每侧宽出 0.5 像素（geo 左臂在 +X，EF 左臂在 −X）。
  */
 
-class SchoolUniformMeshTest {
+class ClothingMeshTest {
 
     private static final String MESHES = "assets/guzhenren/animmodels/armor/";
     private static final String ARMATURE = "assets/epicfight/animmodels/entity/biped.json";
     private static final List<String> PIECES =
-            List.of("school_uniform_chestplate", "school_uniform_leggings", "school_uniform_boots");
+            List.of("school_uniform_chestplate", "school_uniform_leggings", "school_uniform_boots", "duanda");
+    private static final List<String> CHESTS = List.of("school_uniform_chestplate", "duanda");
+    private static final Map<String, Integer> SLEEVE_CUBES = Map.of("school_uniform", 3, "duanda", 1);
     private static final double PIXEL = 1.0D / 16.0D;
     private static final double HEM_FULL_Z = 10.0D * PIXEL;
-    private static final String GEO = "assets/guzhenren/geo/armor/school_uniform.geo.json";
     private static final double HUG = 0.4D;
 
     @Test
-    @DisplayName("each uniform piece ships a mesh whose vertices sum to one weight over at most three biped joints")
+    @DisplayName("each clothing piece ships a mesh whose vertices sum to one weight over at most three biped joints")
     void everyPieceShipsAWellFormedMesh() throws IOException {
         List<String> joints = readJoints();
         for (String piece : PIECES) {
@@ -88,57 +89,66 @@ class SchoolUniformMeshTest {
         List<String> joints = readJoints();
         int left = joints.indexOf("Thigh_L");
         int right = joints.indexOf("Thigh_R");
-        int hem = 0;
-        for (Vertex vertex : vertices(read(MESHES + "school_uniform_chestplate.json").getAsJsonObject("vertices"))) {
-            if (vertex.z >= HEM_FULL_Z - 1.0E-6D) continue;
-            hem++;
-            if (vertex.x <= -PIXEL) {
-                assertEquals(List.of(left), vertex.joints, "vertex " + vertex.index);
-            } else if (vertex.x >= PIXEL) {
-                assertEquals(List.of(right), vertex.joints, "vertex " + vertex.index);
-            } else {
-                assertEquals(2, vertex.joints.size(), "vertex " + vertex.index);
-                assertTrue(vertex.joints.containsAll(List.of(left, right)), "vertex " + vertex.index);
+        for (String piece : CHESTS) {
+            int hem = 0;
+            for (Vertex vertex : vertices(read(MESHES + piece + ".json").getAsJsonObject("vertices"))) {
+                if (vertex.z >= HEM_FULL_Z - 1.0E-6D) continue;
+                hem++;
+                if (vertex.x <= -PIXEL) {
+                    assertEquals(List.of(left), vertex.joints, piece + " vertex " + vertex.index);
+                } else if (vertex.x >= PIXEL) {
+                    assertEquals(List.of(right), vertex.joints, piece + " vertex " + vertex.index);
+                } else {
+                    assertEquals(2, vertex.joints.size(), piece + " vertex " + vertex.index);
+                    assertTrue(vertex.joints.containsAll(List.of(left, right)), piece + " vertex " + vertex.index);
+                }
             }
+            assertTrue(hem > 0, piece + " hem hangs below 10 px");
         }
-        assertTrue(hem > 0, "the hem hangs below 10 px");
     }
 
     @Test
-    @DisplayName("each skin arm width gets its own sleeves: inner sleeve and bandage on the arm, outer sleeve half a pixel past each side")
+    @DisplayName("each skin arm width gets its own sleeves: hugging layers on the arm, outer sleeve half a pixel past each side")
     void eachArmWidthGetsItsOwnSleeves() throws IOException {
-        Map<String, JsonObject> bones = new HashMap<>();
-        read(GEO).getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")
-                .forEach(bone -> bones.put(bone.getAsJsonObject().get("name").getAsString(), bone.getAsJsonObject()));
         Map<String, double[]> arms = Map.of("left_arm_wide", new double[] {4, 8}, "left_arm_slim", new double[] {4, 7},
                 "right_arm_wide", new double[] {-8, -4}, "right_arm_slim", new double[] {-7, -4});
-        for (var arm : arms.entrySet()) {
-            JsonObject bone = bones.get(arm.getKey());
-            assertNotNull(bone, arm.getKey() + " ships");
-            double[] skin = arm.getValue();
-            assertEquals(3, bone.getAsJsonArray("cubes").size(), arm.getKey());
-            for (var element : bone.getAsJsonArray("cubes")) {
-                JsonObject cube = element.getAsJsonObject();
-                double x0 = cube.getAsJsonArray("origin").get(0).getAsDouble();
-                double width = cube.getAsJsonArray("size").get(0).getAsDouble();
-                double inflate = cube.get("inflate").getAsDouble();
-                boolean inner = cube.getAsJsonArray("size").get(2).getAsDouble() == 4.0D;
-                double margin = inner ? 0.0D : 0.5D;
-                assertEquals(skin[1] - skin[0] + 2.0D * margin, width, 1.0E-6D,
-                        arm.getKey() + (inner ? " inner layer as wide as the arm" : " outer sleeve a pixel wider than the arm"));
-                assertEquals(skin[0] - margin, x0, 1.0E-6D,
-                        arm.getKey() + (inner ? " inner layer on the arm" : " outer sleeve half a pixel past each side"));
-                if (inner) assertTrue(inflate <= HUG, arm.getKey() + " inner layer stands " + inflate + " px off");
+        for (var outfit : SLEEVE_CUBES.entrySet()) {
+            Map<String, JsonObject> bones = new HashMap<>();
+            read("assets/guzhenren/geo/armor/" + outfit.getKey() + ".geo.json").getAsJsonArray("minecraft:geometry")
+                    .get(0).getAsJsonObject().getAsJsonArray("bones")
+                    .forEach(bone -> bones.put(bone.getAsJsonObject().get("name").getAsString(), bone.getAsJsonObject()));
+            for (var arm : arms.entrySet()) {
+                String label = outfit.getKey() + " " + arm.getKey();
+                JsonObject bone = bones.get(arm.getKey());
+                assertNotNull(bone, label + " ships");
+                double[] skin = arm.getValue();
+                assertEquals((int) outfit.getValue(), bone.getAsJsonArray("cubes").size(), label);
+                for (var element : bone.getAsJsonArray("cubes")) {
+                    JsonObject cube = element.getAsJsonObject();
+                    double x0 = cube.getAsJsonArray("origin").get(0).getAsDouble();
+                    double width = cube.getAsJsonArray("size").get(0).getAsDouble();
+                    double inflate = cube.get("inflate").getAsDouble();
+                    boolean inner = cube.getAsJsonArray("size").get(2).getAsDouble() == 4.0D;
+                    double margin = inner ? 0.0D : 0.5D;
+                    assertEquals(skin[1] - skin[0] + 2.0D * margin, width, 1.0E-6D,
+                            label + (inner ? " inner layer as wide as the arm" : " outer sleeve a pixel wider than the arm"));
+                    assertEquals(skin[0] - margin, x0, 1.0E-6D,
+                            label + (inner ? " inner layer on the arm" : " outer sleeve half a pixel past each side"));
+                    if (inner) assertTrue(inflate <= HUG, label + " inner layer stands " + inflate + " px off");
+                }
             }
         }
-        JsonObject chest = read(MESHES + "school_uniform_chestplate.json").getAsJsonObject("vertices");
-        for (String side : List.of("left", "right")) {
-            double[] wide = xRange(chest, side + "Arm");
-            double[] slim = xRange(chest, side + "ArmSlim");
-            boolean left = side.equals("left");
-            assertEquals(wide[left ? 0 : 1] + (left ? 1.0D : -1.0D), slim[left ? 0 : 1], 1.0E-3D,
-                    side + " slim sleeves end a pixel further in on the outer side");
-            assertEquals(wide[left ? 1 : 0], slim[left ? 1 : 0], 1.0E-3D, side + " sleeves share the inner edge");
+        for (String piece : CHESTS) {
+            JsonObject chest = read(MESHES + piece + ".json").getAsJsonObject("vertices");
+            for (String side : List.of("left", "right")) {
+                double[] wide = xRange(chest, side + "Arm");
+                double[] slim = xRange(chest, side + "ArmSlim");
+                boolean left = side.equals("left");
+                assertEquals(wide[left ? 0 : 1] + (left ? 1.0D : -1.0D), slim[left ? 0 : 1], 1.0E-3D,
+                        piece + " " + side + " slim sleeves end a pixel further in on the outer side");
+                assertEquals(wide[left ? 1 : 0], slim[left ? 1 : 0], 1.0E-3D,
+                        piece + " " + side + " sleeves share the inner edge");
+            }
         }
     }
 
@@ -186,7 +196,7 @@ class SchoolUniformMeshTest {
     }
 
     private static JsonObject read(String path) throws IOException {
-        try (InputStream in = SchoolUniformMeshTest.class.getClassLoader().getResourceAsStream(path)) {
+        try (InputStream in = ClothingMeshTest.class.getClassLoader().getResourceAsStream(path)) {
             assertNotNull(in, path + " ships");
             return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         }

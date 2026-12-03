@@ -21,7 +21,7 @@ import net.alex.guzhenren.client.radial.RadialMenu;
 import net.alex.guzhenren.client.renderer.ModEntityRenderers;
 import net.alex.guzhenren.client.renderer.SkinFlashLayer;
 import net.alex.guzhenren.client.renderer.SkinFlashes;
-import net.alex.guzhenren.client.renderer.armor.SchoolUniformArmorRenderer;
+import net.alex.guzhenren.client.renderer.armor.ClothingArmorRenderer;
 import net.alex.guzhenren.client.screen.ApertureStorageScreen;
 import net.alex.guzhenren.client.screen.BookletScreen;
 import net.alex.guzhenren.client.screen.KnownRecipes;
@@ -34,7 +34,7 @@ import net.alex.guzhenren.client.slider.HoldSlider;
 import net.alex.guzhenren.compat.EpicFightClientIntegration;
 import net.alex.guzhenren.compat.TravelersTitlesIntegration;
 import net.alex.guzhenren.item.BookletItem;
-import net.alex.guzhenren.item.armor.SchoolUniformItem;
+import net.alex.guzhenren.item.armor.ClothingItem;
 import net.alex.guzhenren.item.armor.UniformColor;
 import net.alex.guzhenren.item.gu.mortal.path.wood.NineLeafVitalityGrassItem;
 import net.alex.guzhenren.network.ModPayloads;
@@ -64,6 +64,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -167,14 +168,14 @@ public final class ClientEvents {
             BookletItem.readOnClient(BookletScreen::open);
             GuRecipeItem.hookClient(new GuRecipeItem.ClientHooks(BookletScreen::openRecipe, KnownRecipes::find,
                     KnownRecipes::getIds));
-            SchoolUniformItem.renderOnClient(() -> new GeoRenderProvider() {
+            ClothingItem.renderOnClient(outfit -> new GeoRenderProvider() {
                 private @Nullable GeoArmorRenderer<?> renderer;
 
                 @Override
                 public <T extends LivingEntity> @NotNull HumanoidModel<?> getGeoArmorRenderer(
                         @Nullable T livingEntity, ItemStack itemStack, @Nullable EquipmentSlot equipmentSlot,
                         @Nullable HumanoidModel<T> original) {
-                    if (this.renderer == null) this.renderer = new SchoolUniformArmorRenderer();
+                    if (this.renderer == null) this.renderer = new ClothingArmorRenderer(outfit);
                     return this.renderer;
                 }
             });
@@ -198,19 +199,18 @@ public final class ClientEvents {
             public int getArmorLayerTintColor(@NotNull ItemStack stack, @NotNull LivingEntity entity,
                                               ArmorMaterial.@NotNull Layer layer, int layerIdx, int fallbackColor) {
                 if (!layer.dyeable()) return 0xFFFFFFFF;
-                if (stack.getItem() instanceof SchoolUniformItem uniform && uniform.isDyeable()) {
+                if (stack.getItem() instanceof ClothingItem clothing && clothing.isDyeable()) {
                     return UniformColor.argb(UniformColor.getColor(stack));
                 }
                 return 0;
             }
-        }, ModItems.SCHOOL_UNIFORM_CHESTPLATE.get(), ModItems.SCHOOL_UNIFORM_LEGGINGS.get(),
-                ModItems.SCHOOL_UNIFORM_BOOTS.get());
+        }, ClothingItem.all().toArray(Item[]::new));
     }
 
     @SubscribeEvent
     public static void onRegisterItemColors(RegisterColorHandlersEvent.Item event) {
         event.register((stack, tintIndex) -> tintIndex == 0 ? UniformColor.argb(UniformColor.getColor(stack)) : -1,
-                ModItems.SCHOOL_UNIFORM_CHESTPLATE.get(), ModItems.SCHOOL_UNIFORM_LEGGINGS.get());
+                ClothingItem.all().filter(ClothingItem::isDyeable).toArray(Item[]::new));
     }
 
     @SubscribeEvent

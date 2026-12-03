@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
-import net.alex.guzhenren.item.armor.SchoolUniformDyeRecipe;
+import net.alex.guzhenren.item.armor.ClothingDyeRecipe;
 import net.alex.guzhenren.refinement.recipe.GuIngredient;
 import net.alex.guzhenren.refinement.recipe.GuRecipe;
 import net.alex.guzhenren.refinement.recipe.RefinementRecipe;
@@ -121,7 +121,7 @@ public class ModRecipeProvider extends RecipeProvider {
         addBlasting(output, Items.IRON_INGOT, ModItems.STEEL_INGOT, 0.1F);
         addStorage(output, ModItems.STEEL_INGOT, ModItems.STEEL_BLOCK);
 
-        SpecialRecipeBuilder.special(SchoolUniformDyeRecipe::new).save(output, Guzhenren.id("school_uniform_dye"));
+        SpecialRecipeBuilder.special(ClothingDyeRecipe::new).save(output, Guzhenren.id("clothing_dye"));
     }
 
     //region Cooking [烧炼]

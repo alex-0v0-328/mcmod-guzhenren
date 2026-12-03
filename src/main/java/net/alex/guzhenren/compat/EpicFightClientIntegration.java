@@ -10,7 +10,7 @@ import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.flight.SecondStageService;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrength;
 import net.alex.guzhenren.gameplay.plunge.PlungeService;
-import net.alex.guzhenren.item.armor.SchoolUniformItem;
+import net.alex.guzhenren.item.armor.ClothingItem;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -58,7 +58,7 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClie
  *       {@link EpicFightLivingMotions#CHARGE_HOLD_MOVE}，优先级高于在 {@code MIDDLE} 叠加层播放的野生蛊炼化持握动作
  *       {@link EpicFightLivingMotions#REFINE_LOOP}（{@link TendedGuItem#isRefining}）；当基础层播放攻击或落地等主帧动画
  *       时合成层自动让位。</li>
- *   <li>学堂制服[School Uniform]护甲贴图事件（{@link #onAnimatedArmorTexture}）：EF 每件护甲共用一份网格，绘制前在此按
+ *   <li>服饰[Clothing]护甲贴图事件（{@link #onAnimatedArmorTexture}）：EF 每件护甲共用一份网格，绘制前在此按
  *       穿戴者皮肤只留上衣网格中匹配的袖子部件（标准手臂 {@code leftArm} / {@code rightArm}，纤细手臂
  *       {@code *ArmSlim}），第一人称已隐藏的手臂保持隐藏。</li>
  *   <li>{@link #getLockOnTarget} 读取 {@link EpicFightCameraAPI} 当前镜头锁定且存活的实体（未锁定时返回
@@ -159,7 +159,7 @@ public final class EpicFightClientIntegration {
     }
 
     private static void onAnimatedArmorTexture(AnimatedArmorTextureEvent event) {
-        if (!(event.getItemStack().getItem() instanceof SchoolUniformItem item)) return;
+        if (!(event.getItemStack().getItem() instanceof ClothingItem item)) return;
         event.setResultLocation(null);
         if (event.getEquipmentSlot() != EquipmentSlot.CHEST) return;
         SkinnedMesh mesh = WearableItemLayer.getCachedModel(item);

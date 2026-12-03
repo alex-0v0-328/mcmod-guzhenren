@@ -1,7 +1,7 @@
 package net.alex.guzhenren.registry.recipe;
 
 import net.alex.guzhenren.Guzhenren;
-import net.alex.guzhenren.item.armor.SchoolUniformDyeRecipe;
+import net.alex.guzhenren.item.armor.ClothingDyeRecipe;
 import net.alex.guzhenren.refinement.recipe.RefinementRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -28,9 +28,9 @@ public final class ModRecipes {
             RECIPE_TYPES.register("refinement", RecipeType::simple);
     public static final DeferredHolder<RecipeSerializer<?>, RefinementRecipe.Serializer> REFINEMENT_SERIALIZER =
             RECIPE_SERIALIZERS.register("refinement", id -> new RefinementRecipe.Serializer());
-    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<SchoolUniformDyeRecipe>>
-            SCHOOL_UNIFORM_DYE_SERIALIZER = RECIPE_SERIALIZERS.register("school_uniform_dye",
-            () -> new SimpleCraftingRecipeSerializer<>(SchoolUniformDyeRecipe::new));
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<ClothingDyeRecipe>>
+            CLOTHING_DYE_SERIALIZER = RECIPE_SERIALIZERS.register("clothing_dye",
+            () -> new SimpleCraftingRecipeSerializer<>(ClothingDyeRecipe::new));
 
     public static void register(IEventBus modEventBus) {
         RECIPE_TYPES.register(modEventBus);

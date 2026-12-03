@@ -8,18 +8,19 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 学堂制服[School Uniform]的 16 色低饱和古风重映射表与物品染色读写工具。
+ * 服饰[Clothing]的 16 色低饱和古风重映射表与物品染色读写工具。
  * <ul>
  *   <li>原版 16 种 {@link DyeColor} 逐一映射到低饱和做旧古风 RGB 色值（非自由混色），默认色为玄墨炭黑
- *       （{@link #DEFAULT}，{@code #2D313C}）。</li>
+ *       （{@link #DEFAULT}，{@code #2D313C}）；水炼药锅洗去染色得素麻米白（{@link #WASHED}，同 Java 版皮革甲洗回本色）。</li>
  *   <li>物品堆上的默认色不写入 {@link ModDataComponents#UNIFORM_COLOR}（写默认色等价于移除组件），保证创造栏取
- *       出、洗色还原与显式染黑后的物品堆数据一致。</li>
+ *       出与显式染黑后的物品堆数据一致。</li>
  * </ul>
  */
 
 public final class UniformColor {
 
     public static final DyeColor DEFAULT = DyeColor.BLACK;
+    public static final DyeColor WASHED = DyeColor.WHITE;
     private static final Map<DyeColor, Integer> PALETTE = buildPalette();
 
     private UniformColor() {}
@@ -60,10 +61,6 @@ public final class UniformColor {
     public static DyeColor getColor(ItemStack stack) {
         DyeColor stored = stack.get(ModDataComponents.UNIFORM_COLOR.get());
         return stored != null ? stored : DEFAULT;
-    }
-
-    public static boolean isDefault(ItemStack stack) {
-        return getColor(stack) == DEFAULT;
     }
 
     public static void setColor(ItemStack stack, DyeColor color) {

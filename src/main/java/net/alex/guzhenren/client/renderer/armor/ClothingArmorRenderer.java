@@ -3,8 +3,8 @@ package net.alex.guzhenren.client.renderer.armor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
-import net.alex.guzhenren.Guzhenren;
-import net.alex.guzhenren.item.armor.SchoolUniformItem;
+import net.alex.guzhenren.item.armor.ClothingItem;
+import net.alex.guzhenren.item.armor.Outfit;
 import net.alex.guzhenren.item.armor.UniformColor;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -20,28 +20,27 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import software.bernie.geckolib.util.Color;
 
 /**
- * 学堂制服[School Uniform]双层 GeckoLib 护甲渲染器。
+ * 服饰[Clothing]双层 GeckoLib 护甲渲染器，每个 {@link Outfit} 款式一份。
  * <ul>
- *   <li>主渲染通道绘制 {@code school_uniform_layer.png} 并按物品堆的 {@link UniformColor} 乘色；固定细节层
- *       （{@code school_uniform_base.png}：白领缘、素白腰带、滚边、绷带与黑面白底布鞋）通过 {@link BaseDetailLayer}
- *       以纯白 {@code 0xFFFFFFFF} 叠绘其上，不受染色影响并保留附魔光效。</li>
- *   <li>袖子（外袖、内袖、腕绷带）按手臂宽度分两份骨骼：{@code *_arm_wide} 配 4 像素宽手臂，{@code *_arm_slim} 配纤细
- *       皮肤的 3 像素宽手臂；内袖与腕绷带贴手臂，直筒外袖每侧比手臂宽 0.5 像素套在内袖外。{@link #preRender} 按穿戴者皮肤
- *       （{@link #isSlimArmed}）隐藏不匹配的一份。</li>
- *   <li>Epic Fight 下不走本渲染器：EF 读 {@code animmodels/armor/<物品 id>.json} 三份蒙皮网格（几何与 UV 同
- *       {@code school_uniform.geo.json}，下摆随大腿，袖子同样分 {@code leftArm} / {@code leftArmSlim} 等部件），改 geo
- *       几何或 UV 须用 {@code tools/school_uniform_ef_mesh.py} 重新生成。</li>
+ *   <li>主渲染通道绘制款式的灰度主布料贴图并按物品堆的 {@link UniformColor} 乘色；固定细节层（领缘、腰带、滚边、
+ *       绷带、鞋等）通过 {@link BaseDetailLayer} 以纯白 {@code 0xFFFFFFFF} 叠绘其上，不受染色影响并保留附魔光效。</li>
+ *   <li>袖子按手臂宽度分两份骨骼：{@code *_arm_wide} 配 4 像素宽手臂，{@code *_arm_slim} 配纤细皮肤的 3 像素宽手臂；
+ *       {@link #preRender} 按穿戴者皮肤（{@link #isSlimArmed}）隐藏不匹配的一份。</li>
+ *   <li>Epic Fight 下不走本渲染器：EF 读 {@code animmodels/armor/<物品 id>.json} 蒙皮网格（几何与 UV 同款式 geo，
+ *       下摆随大腿，袖子同样分 {@code leftArm} / {@code leftArmSlim} 等部件）。</li>
  * </ul>
  */
 
-public final class SchoolUniformArmorRenderer extends GeoArmorRenderer<SchoolUniformItem> {
+public final class ClothingArmorRenderer extends GeoArmorRenderer<ClothingItem> {
 
-    private static final ResourceLocation BASE_TEXTURE = Guzhenren.id("textures/armor/school_uniform_base.png");
     private static final List<String> WIDE_BONES = List.of("left_arm_wide", "right_arm_wide");
     private static final List<String> SLIM_BONES = List.of("left_arm_slim", "right_arm_slim");
 
-    public SchoolUniformArmorRenderer() {
-        super(new SchoolUniformArmorModel());
+    private final ResourceLocation baseTexture;
+
+    public ClothingArmorRenderer(Outfit outfit) {
+        super(new ClothingArmorModel(outfit));
+        this.baseTexture = outfit.baseTexture();
         addRenderLayer(new BaseDetailLayer(this));
     }
 
@@ -50,7 +49,7 @@ public final class SchoolUniformArmorRenderer extends GeoArmorRenderer<SchoolUni
     }
 
     @Override
-    public void preRender(PoseStack poseStack, SchoolUniformItem animatable, BakedGeoModel model,
+    public void preRender(PoseStack poseStack, ClothingItem animatable, BakedGeoModel model,
                           @Nullable MultiBufferSource bufferSource, @Nullable VertexConsumer buffer, boolean isReRender,
                           float partialTick, int packedLight, int packedOverlay, int colour) {
         super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight,
@@ -61,26 +60,26 @@ public final class SchoolUniformArmorRenderer extends GeoArmorRenderer<SchoolUni
     }
 
     @Override
-    public Color getRenderColor(SchoolUniformItem animatable, float partialTick, int packedLight) {
+    public Color getRenderColor(ClothingItem animatable, float partialTick, int packedLight) {
         if (this.currentStack != null && animatable.isDyeable()) {
             return Color.ofOpaque(UniformColor.rgb(UniformColor.getColor(this.currentStack)));
         }
         return Color.WHITE;
     }
 
-    private final class BaseDetailLayer extends GeoRenderLayer<SchoolUniformItem> {
+    private final class BaseDetailLayer extends GeoRenderLayer<ClothingItem> {
 
-        private BaseDetailLayer(SchoolUniformArmorRenderer renderer) {
+        private BaseDetailLayer(ClothingArmorRenderer renderer) {
             super(renderer);
         }
 
         @Override
-        public void render(PoseStack poseStack, SchoolUniformItem animatable, BakedGeoModel bakedModel,
+        public void render(PoseStack poseStack, ClothingItem animatable, BakedGeoModel bakedModel,
                            RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer,
                            float partialTick, int packedLight, int packedOverlay) {
-            RenderType detailType = RenderType.armorCutoutNoCull(BASE_TEXTURE);
-            boolean foil = SchoolUniformArmorRenderer.this.currentStack != null
-                    && SchoolUniformArmorRenderer.this.currentStack.hasFoil();
+            RenderType detailType = RenderType.armorCutoutNoCull(ClothingArmorRenderer.this.baseTexture);
+            boolean foil = ClothingArmorRenderer.this.currentStack != null
+                    && ClothingArmorRenderer.this.currentStack.hasFoil();
             VertexConsumer detailBuffer = ItemRenderer.getArmorFoilBuffer(bufferSource, detailType, foil);
             getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, detailType, detailBuffer,
                     partialTick, packedLight, packedOverlay, 0xFFFFFFFF);

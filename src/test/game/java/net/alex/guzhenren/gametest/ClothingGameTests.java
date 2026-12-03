@@ -2,7 +2,7 @@ package net.alex.guzhenren.gametest;
 
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
-import net.alex.guzhenren.item.armor.SchoolUniformDyeRecipe;
+import net.alex.guzhenren.item.armor.ClothingDyeRecipe;
 import net.alex.guzhenren.item.armor.UniformColor;
 import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -33,15 +33,15 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 学堂制服[School Uniform]的 GameTest：覆盖皮革对齐数值、工作台 16 色重映射换色（含保留组件、防同色误染、靴子禁
- * 染）与水炼药锅洗回默认玄墨炭黑。
+ * 服饰[Clothing]的 GameTest：学堂制服与短打的皮革对齐数值、工作台 16 色重映射换色（含保留组件、防同色误染、靴子禁
+ * 染）与水炼药锅洗成素麻米白。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
 @PrefixGameTestTemplate(false)
-public final class SchoolUniformGameTests {
+public final class ClothingGameTests {
 
-    private SchoolUniformGameTests() {}
+    private ClothingGameTests() {}
 
     @GameTest(template = "empty9x9x9")
     public static void schoolUniformStatsMatchLeatherBaseline(GameTestHelper helper) {
@@ -76,8 +76,26 @@ public final class SchoolUniformGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
+    public static void duandaIsADyeableClothChestPiece(GameTestHelper helper) {
+        var duanda = ModItems.DUANDA.get();
+        assertEquals(EquipmentSlot.CHEST, duanda.getEquipmentSlot());
+        assertEquals(3, duanda.getDefense());
+        assertEquals(80, new ItemStack(duanda).getMaxDamage());
+        assertTrue(duanda.isDyeable(), "duanda must be dyeable");
+        assertEquals(ModItems.SCHOOL_UNIFORM_CHESTPLATE.get().getMaterial(), duanda.getMaterial());
+        assertEquals(DyeColor.BLACK, UniformColor.getColor(new ItemStack(duanda)));
+
+        ClothingDyeRecipe recipe = new ClothingDyeRecipe(CraftingBookCategory.EQUIPMENT);
+        CraftingInput toWhite = CraftingInput.of(2, 1, List.of(new ItemStack(duanda), new ItemStack(Items.WHITE_DYE)));
+        assertTrue(recipe.matches(toWhite, helper.getLevel()), "white dye should match duanda");
+        assertEquals(DyeColor.WHITE,
+                UniformColor.getColor(recipe.assemble(toWhite, helper.getLevel().registryAccess())));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
     public static void dyeRecipeSwitchesColorAndPreservesComponents(GameTestHelper helper) {
-        SchoolUniformDyeRecipe recipe = new SchoolUniformDyeRecipe(CraftingBookCategory.EQUIPMENT);
+        ClothingDyeRecipe recipe = new ClothingDyeRecipe(CraftingBookCategory.EQUIPMENT);
 
         ItemStack chest = new ItemStack(ModItems.SCHOOL_UNIFORM_CHESTPLATE.get());
         chest.setDamageValue(12);
@@ -111,7 +129,7 @@ public final class SchoolUniformGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void waterCauldronWashesUniformBackToDefaultBlack(GameTestHelper helper) {
+    public static void waterCauldronWashesClothingToWhite(GameTestHelper helper) {
         BlockPos relPos = new BlockPos(4, 2, 4);
         BlockPos absPos = helper.absolutePos(relPos);
         BlockState cauldron = Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3);
@@ -126,14 +144,24 @@ public final class SchoolUniformGameTests {
         ItemInteractionResult washed = interaction.interact(
                 cauldron, helper.getLevel(), absPos, player, InteractionHand.MAIN_HAND, leggings);
         assertTrue(washed.consumesAction(), "washing dyed uniform should succeed");
-        assertEquals(DyeColor.BLACK, UniformColor.getColor(leggings));
+        assertEquals(DyeColor.WHITE, UniformColor.getColor(leggings));
         assertEquals(2, (int) helper.getBlockState(relPos).getValue(LayeredCauldronBlock.LEVEL));
 
-        // Washing an already-default uniform passes without lowering water level again.
+        // Washing already-white clothing passes without lowering water level again.
         ItemInteractionResult noop = interaction.interact(
                 helper.getBlockState(relPos), helper.getLevel(), absPos, player, InteractionHand.MAIN_HAND, leggings);
-        assertFalse(noop.consumesAction(), "washing default uniform should pass");
+        assertFalse(noop.consumesAction(), "washing white clothing should pass");
         assertEquals(2, (int) helper.getBlockState(relPos).getValue(LayeredCauldronBlock.LEVEL));
+
+        // Default black duanda washes to white too; boots are not washable.
+        ItemStack duanda = new ItemStack(ModItems.DUANDA.get());
+        ItemInteractionResult washedDuanda = CauldronInteraction.WATER.map().get(ModItems.DUANDA.get()).interact(
+                helper.getBlockState(relPos), helper.getLevel(), absPos, player, InteractionHand.MAIN_HAND, duanda);
+        assertTrue(washedDuanda.consumesAction(), "washing black duanda should succeed");
+        assertEquals(DyeColor.WHITE, UniformColor.getColor(duanda));
+        assertEquals(1, (int) helper.getBlockState(relPos).getValue(LayeredCauldronBlock.LEVEL));
+        assertFalse(CauldronInteraction.WATER.map().containsKey(ModItems.SCHOOL_UNIFORM_BOOTS.get()),
+                "boots are not dyeable and must not be washable");
         helper.succeed();
     }
 }

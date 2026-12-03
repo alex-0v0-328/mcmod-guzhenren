@@ -6,6 +6,7 @@ import net.alex.guzhenren.compat.FtbUltimineIntegration;
 import net.alex.guzhenren.gameplay.aperture.ApertureNourishService;
 import net.alex.guzhenren.gameplay.aperture.StonePurse;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
+import net.alex.guzhenren.item.armor.ClothingItem;
 import net.alex.guzhenren.item.armor.UniformColor;
 import net.alex.guzhenren.item.gu.PrimevalStoneSupply;
 import net.alex.guzhenren.item.gu.StoredGuItems;
@@ -85,16 +86,18 @@ public class Guzhenren {
     private static void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             CauldronInteraction washUniform = (state, level, pos, player, hand, stack) -> {
-                if (UniformColor.isDefault(stack)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                if (UniformColor.getColor(stack) == UniformColor.WASHED) {
+                    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                }
                 if (!level.isClientSide) {
-                    UniformColor.setColor(stack, UniformColor.DEFAULT);
+                    UniformColor.setColor(stack, UniformColor.WASHED);
                     player.awardStat(Stats.CLEAN_ARMOR);
                     LayeredCauldronBlock.lowerFillLevel(state, level, pos);
                 }
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             };
-            CauldronInteraction.WATER.map().put(ModItems.SCHOOL_UNIFORM_CHESTPLATE.get(), washUniform);
-            CauldronInteraction.WATER.map().put(ModItems.SCHOOL_UNIFORM_LEGGINGS.get(), washUniform);
+            ClothingItem.all().filter(ClothingItem::isDyeable)
+                    .forEach(clothing -> CauldronInteraction.WATER.map().put(clothing, washUniform));
         });
     }
 }
