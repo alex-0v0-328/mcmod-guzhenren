@@ -32,7 +32,7 @@ description: Background in-game testing for GZR through the bgtest and mcpfabric
 - A kept modded world asks the experimental world-gen backup question; the companion mod answers it.
 - `invoke`, `nbt`, `tooltip`, `repeat` and `screen` return longs past 2^53, NaN and infinities as text.
 - `tp` places the feet: subtract the 1.62 eye height when aiming a close-up shot.
-- Tools missing from mcpfabric: local `.mcp.json` needs `MCPFABRIC_TOOLSETS=play,operator,world,entities,ui,devtools` (never `compact`), then a Claude Desktop restart.
+- Tools missing from mcpfabric: local `.mcp.json` needs `MCPFABRIC_TOOLSETS=operator,entities,vision,session,ui,devtools` (never `compact`), then a Claude Desktop restart.
 
 ## Fallback
 
