@@ -46,20 +46,17 @@ import org.jetbrains.annotations.Nullable;
  * {@link PanelPage} 子类绘制；库藏页由容器界面 {@link Storage} 承载，其余页由普通界面 {@link Pages} 承载。
  * <ul>
  *   <li>面板开着时整帧不渲染世界（{@link #hidesWorld}，{@code GameRendererMixin} 跳过）；启动参数
- *       {@code -D}{@value #KEEP_WORLD_PROPERTY}{@code =true} 退回照常渲染，供光影或性能模组冲突时排查。</li>
- *   <li>常态页签只有图标与灰字，悬停与选中才画底板。</li>
+ *       {@code -D}{@value #KEEP_WORLD_PROPERTY}{@code =true} 退回照常渲染。</li>
  *   <li>页面原点在库藏页是两张卡片的左上角（即 {@code leftPos}/{@code topPos}，背包格按它摆），其余页为 0。</li>
  *   <li>绘制顺序：一个 {@code GuiBatch} 里先一个 {@link SpriteBatch} 画全部精灵图，再填充、再文字；物品图标与头像在
  *       批外；顶栏另起一批画在页面之上；弹窗与操作提示（顶栏下居中的 {@code chip}）在界面自身绘制之后，盖在背包格与
  *       光标物品之上。</li>
- *   <li>库藏页鼠标停在背包格上时数字键仍归原版（与快捷栏交换）；切页时发 {@link PanelActions.View}，服务端据此只算并
- *       记下正在看的页。</li>
+ *   <li>切页时发 {@link PanelActions.View}，服务端据此只算并记下正在看的页。</li>
  *   <li>跨库藏页切页就换一个界面实例，面板对象（页码、页面状态、输入框内容与提示）原样带过去；{@link Pages} 自己补齐
  *       容器界面的关面板（Esc 与物品栏键发关闭包）、不暂停与光标上拿着的物品。服务端菜单不受换界面影响；换实例不算关
  *       面板，不调页面的 {@code closed}。</li>
  *   <li>两个输入框（秘境页白名单名字、库藏页搜索）每个界面实例重建，先填旧值后挂监听，不重发；搜索内容一变就经
  *       {@link StoragePage} 发给服务端，筛选在服务端做；聚焦时吞掉除 Esc 外的按键，免得按 E 关掉面板。</li>
- *   <li>全屏没有「面板外」（库藏页 {@code hasClickedOutside} 恒假）：拿着物品点空处不会扔出去。</li>
  *   <li>数据只来自菜单里按面板段缓存的快照段：开面板时随缓冲带来，之后每秒与每次操作后由
  *       {@link EarthSpiritPanelPayload} 替换（{@link #onPanel}）。</li>
  *   <li>本文件有意超过 300 行：四页切换与全屏布局、两处输入框、共享顶栏与输入转发及两个承载界面同属一个面板生命周期，

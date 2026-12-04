@@ -26,7 +26,7 @@ import org.jetbrains.annotations.NotNull;
  *   <li>冲撞位移由 Epic Fight 在所属客户端驱动，前 2 tick 即走完大半路程；因此服务端必须在起冲当 tick、下发动画包之前调
  *       用 {@link #clear} 一次性破除沿途可破方块，并通过同一连接立即补发 {@link ClientboundBlockUpdatePacket}，防止客户
  *       端撞上服务端已破的方块。</li>
- *   <li>扫描长度严格等于 {@link CrashSources#getTravel}（不加前伸余量，以免在停点前方多挖出空洞通道，Alex 定）。</li>
+ *   <li>扫描长度严格等于 {@link CrashSources#getTravel}。</li>
  *   <li>⚠ 为避免逐块广播原版破坏音效与粒子造成噪音，不调用 {@code Level.destroyBlock}，改为每
  *       {@link AreaDamageShatter#PARTICLE_EVERY} 块发一组碎屑、整次清路仅在首块位置播一次破坏音，并手动补齐掉落、流体回
  *       填与 {@code BLOCK_DESTROY} 游戏事件；创造模式破双格方块上半时同样调用 {@link AreaDamageShatter#clearLowerHalf}

@@ -30,12 +30,12 @@ import org.jetbrains.annotations.Nullable;
  * 通用锚定维度进出与维度内飞行授权服务。
  * <ul>
  *   <li>唯一返回点存于 {@link DimensionReturnData}（死亡时由 {@code PlayerDataService} 清空）；{@link #exit} 先撤维度
- *       飞行授权，仅当进入前在飞且撤销后仍具备飞行能力时才恢复飞行状态，回到有效返回点返回 {@code true}，兜底传回主世界
+ *       飞行授权再决定是否恢复飞行状态，回到有效返回点返回 {@code true}，兜底传回主世界
  *       公共出生点返回 {@code false}。</li>
  *   <li>{@link #getArrival} 的 {@code SURFACE} 与 {@code REALM} 模式先强制加载目标列区块：未加载区块的
  *       {@code Level.getHeight} 会读成世界最低高度，首次进入未生成位置会在服务端线程同步生成该区块。</li>
  *   <li>{@code REALM} 模式把出生点当作相对本维度天地秘境山心的偏移（秘境未解出时相对原点），该列顶是流体时改落
- *       {@value #DRY_SEARCH} 格内最近的干地（同距先北后西，逐列同步生成），都湿就仍落原列。</li>
+ *       {@value #DRY_SEARCH} 格内最近的干地（逐列同步生成）。</li>
  *   <li>⚠ 锚定维度内的飞行通过 {@link FlightAbility} 临时属性修饰符授予（不落盘），切勿直接改写随玩家存档且与游戏模式
  *       共用的 {@code Abilities.mayfly}，以免异常离开时在生存模式永久残留飞行权限。</li>
  *   <li>{@link #ensureFlight} 每 tick 补齐维度飞行授权（不强制进入飞行姿态）；玩家离开所有授予飞行的锚定维度后每 tick

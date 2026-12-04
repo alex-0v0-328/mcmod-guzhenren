@@ -18,7 +18,6 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 把一个已加载区块扫成 {@link MapTile}：只读区块自身的方块，邻区块只读已加载的高度图，区块加载事件里拿到的区块也能扫。
  * <ul>
- *   <li>段：水与岩浆看流体判（含水方块按水，树叶、栅栏除外）。</li>
  *   <li>扫描底 = 该列与四邻最低地表下 {@value #DEPTH_BELOW} 格（邻区块没加载或整列空气的不算）；底以下碰到实心的地面、
  *       木、建筑或白名单外方块即记往下实心（{@link MapTile#OPEN}，白名单外的另记 {@link MapTerrain#OTHER}）并停，流体、
  *       树叶不停；扫到最低建造高度的段是实底，整列都可穿过的 {@code ground} 记最低建造高度减 1。</li>

@@ -41,8 +41,7 @@ import org.jetbrains.annotations.Nullable;
  *       希望蛊[Hope Gu]未预掷）时重掷资质以免开出零基础空窍；开出十绝天资时按 {@code tenExtreme} 赋予十绝体（
  *       {@code NONE} 则随机掷取）。</li>
  *   <li>{@link #openSecond} 是开启或覆盖第二空窍的唯一入口：未开第一空窍时第二空窍暂居下标 {@code 0}，之后希望蛊开启
- *       第一空窍会插入下标 {@code 0}、发布 {@link FirstApertureInsertedEvent} 并后移温养目标下标；覆盖时存储中的本命蛊
- *       保持原位。</li>
+ *       第一空窍会插入下标 {@code 0}、发布 {@link FirstApertureInsertedEvent} 并后移温养目标下标。</li>
  *   <li>⚠ {@link #relocate} 是按玩家所在维度结算区域气息[Regional Aura]的唯一入口：五域内逐窍 {@link Aperture#moveTo}
  *       到该域，五域之外按各窍自己的气息域结算；新开与被覆盖的空窍经 {@code Aperture.bornIn} 盖上所在域。</li>
  *   <li>超 300 行：唯一写入入口，含主空窍与按下标成对的读写重载。</li>

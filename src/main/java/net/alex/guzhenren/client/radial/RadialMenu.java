@@ -19,16 +19,13 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 长按呼出的扇形选择器控制器；何时按住、展示哪些条目与选中回调由 {@link Owner} 决定。
  * <ul>
- *   <li>同一时间仅维持一个活跃长按（{@link #hold}），须按住满 {@link #OPEN_DELAY_TICKS} tick 才正式弹出（轻点不显示），
- *       条目列表在弹出瞬间读取一次并在松开前保持不变。</li>
- *   <li>松开按键时若落在启用扇区则调用 {@link Owner#pick}，落在内圈死区或禁用扇区则无事发生；若完全没有条目则调用一
- *       次 {@link Owner#empty} 并等待松开；弹出前松开或在 {@code empty} 后松开均调用 {@link Owner#releaseUnopened}（默
- *       认空操作）；打开界面或登出时直接丢弃状态而不调用任何回调。</li>
+ *   <li>同一时间仅维持一个活跃长按（{@link #hold}），条目列表在弹出瞬间读取一次并在松开前保持不变。</li>
+ *   <li>松开按键时落在启用扇区才调用 {@link Owner#pick}；若完全没有条目则调用一次 {@link Owner#empty} 并等待松开；
+ *       弹出前松开或在 {@code empty} 后松开均调用 {@link Owner#releaseUnopened}（默认空操作）；打开界面或登出时直接丢
+ *       弃状态而不调用任何回调。</li>
  *   <li>⚠ {@link Owner#isHeld} 因其他原因变为 false（例如物品被切走离手）同样会立即结束长按并照常回调 {@code pick}
  *       或 {@code releaseUnopened}，因此会发包的持有者须自行再次确认物品仍在手中。</li>
- *   <li>⚠ 菜单弹出期间相机视角锁定而玩家移动照常：{@code MouseHandlerMixin} 把本应转动镜头的鼠标位移（按屏幕像素）
- *       改交给 {@link #steer}，推动一枚被限制在外圈半径内的不可见光标，仅通过高亮对应扇区反馈指向。</li>
- *   <li>长按期间屏蔽交互键向世界的穿透及快捷栏滚轮滚动，使物品留在手中且同一点击不会意外攻击或放置方块。</li>
+ *   <li>⚠ 菜单弹出期间 {@code MouseHandlerMixin} 把本应转动镜头的鼠标位移（按屏幕像素）改交给 {@link #steer}。</li>
  *   <li>动画按墙钟时间由 {@link RadialMotion} 推进并由 {@link RadialDrawing} 绘制；松开后立即结束长按（恢复镜头并派发
  *       选中结果），仅保留用于绘制离场动画的 {@code Exit} 状态。</li>
  * </ul>

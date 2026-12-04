@@ -16,9 +16,9 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  *   <li>本包所有视觉环统一通过 {@link #sendRing} 以数量 0、速度倍率 1.0 发送，使粒子系统直接将速度向量解读为朝向法线
  *       （{@code FACING_MOTION}）；速度仅承载长度为 {@link #RING_NORMAL_DRIFT} 格/刻的法线方向（避免零向量触发
- *       {@code RingGeometry} 平放回退，同时粒子寿命内漂移不足 1/4 格而近似静止）。</li>
- *   <li>冲刺轨迹（{@link #dashCone}）沿实测水平位移经 {@link RingTrailSpacing} 铺设 {@code shockwave_ring}，而非固定
- *       逐刻发放，避免服务端动画位移分块到达导致粒子挤在起止两端；{@link #DASH_MAX_RINGS} 须不小于
+ *       {@code RingGeometry} 平放回退）。</li>
+ *   <li>冲刺轨迹（{@link #dashCone}）沿实测水平位移经 {@link RingTrailSpacing} 铺设 {@code shockwave_ring}；
+ *       {@link #DASH_MAX_RINGS} 须不小于
  *       {@link net.alex.guzhenren.gameplay.path.strength.CrashDash#MAX_TRAVEL} / {@link RingTrailSpacing#SPACING}，
  *       否则长冲刺轨迹无报错地断在终点前。</li>
  *   <li>玩家同一时间至多存在一个活动 {@link DashBurst}（新触发在持续期间直接跳过，防止窗口期内重复发包重放整条轨迹）；

@@ -29,8 +29,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  *   <li>{@link #SPIRIT_SPRING}（元泉[Spirit Spring]）的 {@code BlockItem} 在
  *       {@link net.alex.guzhenren.registry.item.ModItems} 注册；此处直接读取 {@link ModFluids#SPIRIT_SPRING} 是安全的，
  *       因流体注册先于方块执行。</li>
- *   <li>{@link #NINE_LEAF_VITALITY_GRASS_3}（野生九叶生机草[Nine Leaf Vitality Grass]）不加入花朵标签，谜之炖菜效果仅作
- *       构造占位而不对外提供。</li>
+ *   <li>{@link #NINE_LEAF_VITALITY_GRASS_3}（野生九叶生机草[Nine Leaf Vitality Grass]）的谜之炖菜效果仅作构造占位而不
+ *       对外提供。</li>
  *   <li>{@link #SOULSUNDER_STONE} 与 {@link #GUTS_STONE}（荡魂山石与胆石[Guts Stone]）由 {@code gameplay.secretrealm}
  *       与 Gu World 放置；胆石的 {@code forceSolidOn} 使流体冲不走、只能敲。</li>
  * </ul>

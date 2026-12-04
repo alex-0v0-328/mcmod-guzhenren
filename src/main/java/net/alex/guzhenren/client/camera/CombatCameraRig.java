@@ -37,12 +37,10 @@ import yesman.epicfight.api.client.event.types.camera.CoupleTPSCamera;
  *       发时不得再发，否则同一帧叠加两次。该事件构造器标 {@code @ApiStatus.Internal}，NeoForge 21.1 没有公开的发布
  *       入口，只能直接构造。</li>
  *   <li>镜头距离经 {@link #approach} 半衰期平滑（单帧至多计 {@link #MAX_FRAME_SECONDS} 秒），蓄力与恢复各用一档
- *       半衰期；蓄力期间经 EF 的 {@code COUPLE_CAMERA} 让身体朝向跟随镜头（{@link #onCoupleCamera}）。</li>
- *   <li>俯仰收拢（{@link #getSqueeze}）只动镜头相对眼睛的左右与上下偏移，低头或抬头时角色不挡准星。</li>
+ *       半衰期；蓄力期间 EF 的 {@code COUPLE_CAMERA} 经 {@link #onCoupleCamera} 处理。</li>
  *   <li>推拉后的位置从眼睛出发重做原版式 8 射线避障（偏移 {@link #PROBE} 格），只会被墙拉近，不穿墙。</li>
  *   <li>横冲系冲撞由 {@code DashInput} 调 {@link #kick} 记下时刻；{@link #onComputeFov} 按距该时刻的秒数衰减视野
- *       放宽（{@link #getKick}），与镜头模式无关，第一人称同样生效，并随原版「视场角效果」滑条缩放；手部渲染的 FOV
- *       不受影响。</li>
+ *       放宽（{@link #getKick}）。</li>
  * </ul>
  */
 

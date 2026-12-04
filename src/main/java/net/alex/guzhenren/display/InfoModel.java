@@ -54,8 +54,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * B 面板所有显示行与分区的数据目录，与 {@link ModDisplayText} 的文本措辞分离。
  * <ul>
- *   <li>统一决定绘制哪些行、以何种顺序排列以及何时显示带「无」的占位标题，避免将占位标题紧挨着真实道痕[Path Marks]数字
- *       显示。</li>
+ *   <li>统一决定绘制哪些行、以何种顺序排列以及何时显示带「无」的占位标题。</li>
  *   <li>{@code Entry} 与四个页签子接口（{@link ApertureEntry}、{@link BodyEntry}、{@link PathEntry}、
  *       {@link MindEntry}）均 {@code sealed} 不写 {@code permits}，行记录都在本文件内且只实现一个子接口；渲染先按子接口
  *       分派再穷尽 {@code switch}（无 {@code default}），新增行类型补齐措辞前无法编译，故禁放宽任一层密封。</li>

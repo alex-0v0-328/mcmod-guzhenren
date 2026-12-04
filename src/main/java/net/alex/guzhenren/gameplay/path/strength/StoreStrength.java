@@ -28,9 +28,8 @@ import org.jetbrains.annotations.NotNull;
  *       攻击键满 {@link #HOLD_TICKS} 后发包请求 {@link #start}。</li>
  *   <li>起蓄瞬间若带有惯力蛊状态，则开启可移动蓄力标记（{@link #isMobile}），同步给所有追踪客户端并在蓄力结束或中断时撤
  *       除。</li>
- *   <li>{@link #isReady} 留有 {@link #RELEASE_SLACK_TICKS} 容差吸收网络抖动；{@link #getReleaseFactor} 未蓄够为
- *       {@code 0}，进入结算力量点[Strength Points]前由 {@link #getExactFactor} 取整到万分位，消掉逐 tick 累加的浮点
- *       误差。</li>
+ *   <li>{@link #isReady} 留有 {@link #RELEASE_SLACK_TICKS} 容差；{@link #getReleaseFactor} 未蓄够为 {@code 0}，进入
+ *       结算力量点[Strength Points]前由 {@link #getExactFactor} 取整到万分位，消掉逐 tick 累加的浮点误差。</li>
  *   <li>服务端 tick 为唯一权威：首次蓄满时发布 {@link StoreStrengthChargeEvent.Change#FULL}，服务端被动中断时发布
  *       {@link StoreStrengthChargeEvent.Change#DROPPED}，避免服务端卡顿时客户端抢先亮起蓄满提示。</li>
  *   <li>⚠ 蓄力进度仅保存在服务端内存映射 {@code CHARGES} 中，不落盘存储；死亡、切换维度或登出均取消蓄力。</li>

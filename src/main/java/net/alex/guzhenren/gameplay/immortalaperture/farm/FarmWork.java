@@ -47,7 +47,6 @@ import org.jetbrains.annotations.Nullable;
  *       种一株弹一株。</li>
  *   <li>{@link #uproot} 须把作物重置为未选，否则开面板每秒补种（{@link #topUp}）会马上种回原作物；{@link #topUp}
  *       轮到哪块记在 {@link FarmState#topUpCursor()}（不存档）。</li>
- *   <li>{@link #look} 的生长进度 = 全田作物龄之和 ÷ 满龄之和。</li>
  *   <li>⚠ 强加载用 NeoForge {@link #TICKETS} 的带刻工单：原版 {@code /forceload} 的区块附近没有玩家时不随机刻，作物
  *       不长。工单以 {@link FieldPlot#center} 为主人，NeoForge 跨重启保存；失主时 {@link #release} 撤掉，认主时
  *       {@link #retain} 重挂；读档时校验回调把无主福地（或已不是福地的维度）的工单全部丢掉。</li>

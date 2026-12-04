@@ -26,8 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>{@link #tryStart} 在玩家心跳中调用，经 {@link TendedGuItem#tryAutoUse} 开启并扣费；{@link #tick} 只移除玩家
  *       死亡/濒死或已不再持有同源已炼化蛊虫的状态，正常到期由流派效果自身过期处理。</li>
- *   <li>⚠ 自力更生与苦力状态均为持久化流派效果，重登后原样保留，登录首 tick 复查持有条件而不重新扣费；若低转状态运行途
- *       中拾入高转同种蛊，需等当前轮次结束后才由高转蛊接替开启。</li>
+ *   <li>⚠ 自力更生与苦力状态均为持久化流派效果，重登后原样保留，登录首 tick 复查持有条件而不重新扣费。</li>
  *   <li>⚠ 手持右键门槛（{@link AutoUseBehavior#checkEffect}）仅放行来自本类的自动开启调用：可变静态字段
  *       {@code starting} 作为服务端单次 {@link #start} 调用栈内的线程上下文，由 {@code try/finally} 严格包裹，使
  *       {@link #isStarting} 仅在该瞬间对当前玩家返回 {@code true}。</li>

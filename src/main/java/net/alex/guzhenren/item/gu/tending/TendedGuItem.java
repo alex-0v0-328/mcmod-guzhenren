@@ -53,8 +53,8 @@ import org.jetbrains.annotations.Nullable;
  *       {@code topUpFor} 补至至少 {@code GuChanneling.ESSENCE_FLOOR} 后定量。</li>
  *   <li>{@link #isRefining} 与 {@link #isChanneling} 读取实体正在使用的物品栈，使服务端与可见范围内的客户端都能判断玩家
  *       是否正在按住炼化或灌注，供 Epic Fight 桥接切换对应动作姿态。</li>
- *   <li>⚠ {@link #canBeVital} 拦住催动即消失的一次性蛊成为本命蛊（否则首次点击即失去本命蛊、绑定凭空消失）；元老蛊
- *       [Primeval Elder Gu]与强行点亮中的小光蛊同样经它拒入本命槽。</li>
+ *   <li>⚠ {@link #canBeVital} 拦住催动即消失的照顾后消耗型蛊成为本命蛊；元老蛊[Primeval Elder Gu]与强行点亮中的小光
+ *       蛊同样经它拒入本命槽。</li>
  *   <li>蛊的死亡（力竭、炼废、伤重）一律经 {@link GuDeaths}：死因豁免、公告、{@link VitalGuLostEvent} 与移除物品栈都在
  *       那里；拒绝门（{@link #stopsShortUse}、{@link #billAsPartner}、{@link #takeUse}）留在本类。</li>
  *   <li>本文件有意超过 300 行：除上述规则外余下为原版 {@code Item} 覆写与行为钩子；灌注本身即本类的 {@code onUseTick}，

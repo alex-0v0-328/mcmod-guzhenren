@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  *       在副本上扣费后写回；客户端读不到服务端空窍存储，存储辅蛊的可用性由 {@link KillingMoveEvents} 调
  *       {@link #refreshStoreBacked} 同步至 {@code KillingMoveData}，{@link #listUsable} 据此连同随身辅蛊一并列出。</li>
  *   <li>{@link #toggle} 切换开关（{@code KillingMoveData.active} 仅同步、不存档）；开启经 {@code TendedGuItem.takeUse}
- *       记辅蛊一次催动的饱食[Hunger]，无可用辅蛊则静默忽略（客户端轮盘不列出）。</li>
+ *       记辅蛊一次催动的饱食[Hunger]。</li>
  *   <li>月刃驱动在杀招开启且由主手主蛊领衔时调用 {@link #cast}：先以 {@code PrimevalStoneSupply.canAffordOrCreative}
  *       预检主辅两份真元，主蛊再经 {@code tryUseInPlace} 照常校验并扣费，辅蛊额外支付
  *       {@link KillingMove#getPartnerEssence} 点真元（不扣饱食）。</li>

@@ -29,8 +29,8 @@ import org.jetbrains.annotations.Nullable;
  *       取消温养；越界下标由 {@link #start} 经 {@link #canNourish} 拒绝。</li>
  *   <li>⚠ 冲刷成功升转时必须同时将阶段重置为 {@link Stage#LOWEST}（否则残留巅峰倍率会让真元上限暴增）。</li>
  *   <li>⚠ {@link #resolve} 是供单元测试校验的纯函数，按 {@code 0..99} 骰点查普通或十绝结果表。</li>
- *   <li>⚠ {@link #petrify} 是 {@code petrified} 的唯一写入入口（同时清零进度与压力、停止当前温养）；此后唯有
- *       {@link #convertPetrifiedPressure}（五转无下一转时返回 {@code false}，由调用方引爆）或角色重置能解除石化。</li>
+ *   <li>⚠ {@link #petrify} 是 {@code petrified} 的唯一写入入口；此后唯有 {@link #convertPetrifiedPressure}（五转无下
+ *       一转时返回 {@code false}，由调用方引爆）或角色重置能解除石化。</li>
  * </ul>
  */
 

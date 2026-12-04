@@ -34,14 +34,13 @@ import software.bernie.geckolib.util.Color;
 /**
  * 兽力虚影渲染器。
  * <ul>
- *   <li>先全亮绘制半透明的 {@code <model>_phantom} 贴图，再叠绘 {@code <model>_phantom_glowmask} 作为自发光层（身体
- *       以自身颜色微光，不透明眼部最亮）；贴图只经 {@link #getTextureLocation} 选定，不混用野兽原版贴图；各族路径在类
- *       加载时建好（{@code RESOURCES}），每帧只查表。</li>
+ *   <li>先全亮绘制半透明的 {@code <model>_phantom} 贴图，再叠绘 {@code <model>_phantom_glowmask} 作为自发光层；贴图
+ *       只经 {@link #getTextureLocation} 选定，不混用野兽原版贴图；各族路径在类加载时建好（{@code RESOURCES}），每帧只
+ *       查表。</li>
  *   <li>马族没有 GeckoLib 模型，由 {@link #render} 委托原版马模型（{@link HorsePhantomModel}）按相同双层管线绘制
  *       （偏航、俯仰与淡出一致）。</li>
- *   <li>主人身旁虚影与兽力冲击统一读取 {@link BeastPhantomVisual}（淡出、偏移、以脚底为原点缩放、发光倍率）；启用
- *       背面剔除（同魂体交易者）以免远侧剪影透出，且不产生阴影或受击染红。</li>
- *   <li>自发光层仅保留遮罩自身 Alpha 的 {@link #GLOW_ALPHA} 比例，避免半透明身体被全强度覆盖成完全不透明。</li>
+ *   <li>主人身旁虚影与兽力冲击统一读取 {@link BeastPhantomVisual}（淡出、偏移、以脚底为原点缩放、发光倍率）。</li>
+ *   <li>自发光层仅保留遮罩自身 Alpha 的 {@link #GLOW_ALPHA} 比例。</li>
  *   <li>⚠ 本体层与发光层均使用自建的背面剔除且不写深度的渲染类型（{@link #BODY} 与 {@link #GLOW}）：原版半透明实
  *       体类型会写入深度，而在 Iris 光影下玩家皮肤渲染晚于虚影，会导致第三人称时身后虚影直接把玩家本体遮没。</li>
  *   <li>⚠ 不可改用 {@code RenderType.eyes}：该类型忽略顶点 Alpha，会把覆盖全身的发光遮罩绘成满强度不透明。</li>

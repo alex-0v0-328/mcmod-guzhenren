@@ -45,8 +45,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>长胆石：{@link #leaveGutsStone} 先按一半概率 {@link #stackGutsStone}（格子未加载或已不是胆石就退回），再
  *       {@link #growGutsStone}；放下的胆石都记入 {@link GutsStones}。{@link #pickColumn} 在圆盘里均匀取点，取整到方块
  *       后越出半径的作废（斜向取整会多出一格）。</li>
- *   <li>胆识蛊[Guts Gu]：{@link #dissolveGutsGu} 清背包、光标、2×2 合成格与空窍存储（含本命槽）里的全部胆识蛊；掉落物
- *       由物品自身每秒查 {@link #dissolvesAt} 后消失；判定统一走 {@link #isGutsGu}。</li>
+ *   <li>胆识蛊[Guts Gu]：{@link #dissolveGutsGu} 清玩家身上与空窍存储里的全部胆识蛊；掉落物由物品自身每秒查
+ *       {@link #dissolvesAt} 后消失；判定统一走 {@link #isGutsGu}。</li>
  *   <li>⚠ 性能：区域伤害每秒一次，只在 {@link SecretRealms} 判定附近有玩家后查实体；长胆石每次死亡至多
  *       {@value #GROW_ATTEMPTS} 次高度图查询，不扫描山体、不加载区块。</li>
  *   <li>⚠ 胆石方块以 {@code Block} 静态类型取用，不调 {@code GutsStoneBlock} 的方法：后者删坐标要回调

@@ -40,9 +40,9 @@ import org.jetbrains.annotations.Nullable;
  * 限时凡蛊（兽力/冲撞/全力以赴/力气增益、限时玉皮、天蓬护盾、生机叶、更蛊[Watch Gu]时间流速）的身体流派效果
  * 管理与同步工具。
  * <ul>
- *   <li>限时增益、生机叶与更蛊的 {@link PathEffect} 即状态真值，原版药水效果仅作图标、倒计时与等级投影
- *       （{@code /effect clear} 只能让图标暂隐至下一轮心跳），因此催动门槛与玩法规则（攻击、负重、时间流速）统一查询
- *       {@link TimedBuffs#findBuff} 等真值入口（本类同名方法委托之）。</li>
+ *   <li>限时增益、生机叶与更蛊的 {@link PathEffect} 即状态真值，原版药水效果仅作图标、倒计时与等级投影，
+ *       因此催动门槛与玩法规则（攻击、负重、时间流速）统一查询 {@link TimedBuffs#findBuff} 等真值入口（本类同名方法委托
+ *       之）。</li>
  *   <li>限时玉皮与天蓬护盾的真值分别存于 {@code BodyData} 与 {@code ShieldData}，本类监听其穿脱/升落事件同步流派效果，
  *       并在流派效果被移除或自然到期时反向清除对应皮肤或护盾。</li>
  *   <li>⚠ {@link #onEnded} 只在 {@code Reason.REPLACED} 以外的结束时反向清除，且仅当玩家当前皮肤或护盾仍归属该效果，

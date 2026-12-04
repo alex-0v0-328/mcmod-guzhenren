@@ -52,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
  *       （{@link Pasture#at}，栅栏圈在 2×2 区块的 30×30 占地周界）外扩后正好是这 4 个区块；在不在栏内只看实体坐标，
  *       不看栅栏。</li>
  *   <li>{@link #enclose}：先 {@link TreeFelling#fell} 砍树再叠栅栏，放完按四邻重算形状，栅栏才连得上；改地形先过
- *       {@link ModEvents#canGrief}；已是栅栏或门的格子跳过，再圈一次只补缺的；{@link #unfence} 拆下的不掉落。</li>
+ *       {@link ModEvents#canGrief}；已是栅栏或门的格子跳过，再圈一次只补缺的。</li>
  *   <li>⚠ 已知缺口（Alex 定保持现状）：周界格上碰撞箱不到整格的玩家方块（火把、告示牌、地毯等）照旧不动，栅栏叠在上面，
  *       猪、鸡、兔与幼崽能从底下钻出；悬空方块下的空当也不补；流体列跳过，但选址已拒绝周界有流体。</li>
  *   <li>{@link #relocate}、{@link #gather} 只收 {@link Animal}（野生蛊不是），不带捕食者（{@link #isPredator}）。</li>

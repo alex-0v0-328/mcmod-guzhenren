@@ -44,15 +44,13 @@ import org.jetbrains.annotations.Nullable;
  *       {@link #applyModules} 依次执行全部行为。</li>
  *   <li>{@link #getUseEssence} 对道痕蚀刻类蛊为 0；{@link #getEffectSource} 固定为本蛊物品注册 ID，是其全部流派效果
  *       的来源。</li>
- *   <li>⚠ {@link #hasUse} 恒为 {@code true}：野生蛊至少要响应炼化，否则玩家会以为按键失灵。</li>
+ *   <li>⚠ {@link #hasUse} 恒为 {@code true}。</li>
  *   <li>⚠ 真元门槛 {@link #checkEssenceGate} 经 {@link PrimevalStoneSupply#canAfford} 计入随身元石[Primeval Stone]
  *       （客户端只计背包与副手，服务端终判），扣费统一走 {@link PrimevalStoneSupply#pay}；原地催动（杀招[Killing Move]
  *       与功倍[Amplify Effect]驱动）改走 {@link #checkInPlaceEssenceGate}，创造模式免门槛；门槛与自身催动钩子
  *       （{@code checkOwnUse}、{@code performOwnUse}）只属需照顾蛊。</li>
- *   <li>⚠ 不单独校验 {@code isAwakened}，由真元门槛自然拦截（未开窍者真元上限为 0 且不计随身元石）：一次性蛊不设
- *       真元门槛，按设计允许未开窍凡人直接使用（如生机叶蛊[Vitality Leaf Gu]、寿蛊[Lifespan Gu]、胆识蛊[Guts Gu]、
- *       第二空窍蛊[Second Aperture Gu]），舍利蛊[Relics Gu]由 {@link #checkStageUpGate} 拦截，唯独希望蛊显式拒绝已开窍
- *       玩家。</li>
+ *   <li>⚠ 不单独校验 {@code isAwakened}，由真元门槛自然拦截（未开窍者真元上限为 0 且不计随身元石）；不设真元门槛的
+ *       一次性蛊因此对未开窍者放行。</li>
  *   <li>所有成功催动以 {@link #spend} 收尾：设冷却、扣物品栈后发布 {@link GuUsedEvent}，是监听凡蛊催动的唯一公共
  *       接缝。</li>
  *   <li>本命绑定状态存于物品栈组件、仅经 {@link VitalGuState} 读写，本类只渲染本命前缀名称与附魔光效。</li>

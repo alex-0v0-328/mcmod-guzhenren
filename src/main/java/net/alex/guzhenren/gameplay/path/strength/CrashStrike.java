@@ -37,9 +37,7 @@ import org.jetbrains.annotations.NotNull;
  *   <li>{@link #start} 在服务端发起冲撞时登记 {@code Run}：因位移由客户端驱动，服务端每 tick 测量上报位置的水平步长，经
  *       {@link #hasStopped} 判停（含网络延迟余量的截止时限 {@link #getDeadline} 兜底）；发生传送、死亡、登出或切换维度
  *       则作废本次登记。</li>
- *   <li>伤害读停下时的结算力量点[Strength Points]（{@link StrengthSnapshot#settledPoints}），打击半径、崩裂与冲撞距离读
- *       起手时的总力量点（{@link CrashSources}）。</li>
- *   <li>{@link #strike} 崩裂后发布 {@link CrashStruckEvent} 触发冲击环粒子（挥空同样崩裂并发事件）。</li>
+ *   <li>{@link #strike} 崩裂后发布 {@link CrashStruckEvent} 触发冲击环粒子。</li>
  *   <li>起点坑不在起冲第 0 tick 挖掘（否则 Epic Fight 前 2 tick 原地过渡会让玩家掉进坑里被坑沿卡停），而是等玩家水平离
  *       开起点超过 {@code radius + PIT_CLEARANCE}（{@link #hasLeftPit}）或停下时再回头补挖。</li>
  *   <li>所有高度计算固定取站立姿态身高（{@link Pose#STANDING}），不受 Epic Fight 闪避动作压低碰撞箱的影响。</li>

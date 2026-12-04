@@ -31,11 +31,8 @@ import org.jetbrains.annotations.Nullable;
  *       底色、贴图与标记按维度时间乘 {@code MapTint}。</li>
  *   <li>⚠ 离开本页调 {@link LandMapClient#stopView}（服务端不看页，不退订会一直扫和发），关面板调
  *       {@link LandMapClient#clear} 并关掉贴图线程。</li>
- *   <li>本页吃掉操作键，E 不再关面板；滚轮以光标为锚缩放；Q 逆时针转、E 顺时针转（R 备用：顺时针，
- *       Shift+R 逆时针）。按下与松开相距不到 {@value #CLICK_SLOP} 像素算点击：拿着工具即执行工具；拿着工具时右键或
- *       Esc 退回选择模式。</li>
+ *   <li>本页吃掉操作键，不交给面板。</li>
  *   <li>Esc 依次关传送菜单、收对象栏弹窗、退工具、清选区，都没有才交给面板关闭。</li>
- *   <li>相机对准山心（参照平面 = 山底）；秘境还没解出山心时对准玩家脚下；「回山心」键同。</li>
  *   <li>⚠ 绘制都在 {@link #fills}（贴图、头像与罗盘指针是立即绘制，见 {@link MapScene}），叠加部件的精灵在同一步另起
  *       {@link SpriteBatch}；精灵批开画前先冲掉已排的填充，所以刻度线、图例色块、工具栏竖线排在叠加底之后、卡片
  *       之前。</li>

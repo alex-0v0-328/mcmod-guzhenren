@@ -23,8 +23,7 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>{@link #rewindAround} 经 {@link ChunkOriginGenerator} 在后台重生成，完毕后回服务端主线程把本次催动作为一批交给
  *       {@link ChunkRestoreQueue}，由 {@link #tickQueue} 每服务端 tick 按区段预算渐进还原。</li>
- *   <li>{@link #restore} 一次还原整区块，分摊队列逐区段调同一 {@link #restoreSection}：只写与裸地形不同的格；生物实体、
- *       掉落物与生物群系保持不变。</li>
+ *   <li>{@link #restore} 一次还原整区块，分摊队列逐区段调同一 {@link #restoreSection}：只写与裸地形不同的格。</li>
  *   <li>⚠ 性能：只有某个区段可能含 {@link ModBlockTags#MORTAL_AS_BEFORE_IMMUNE} 方块（原貌跳过结构起点、不含荡魂山）
  *       时，{@link #findKept} 才自上而下逐列扫一遍整区块算出保留位，每区块一次；其余区块不额外扫。</li>
  *   <li>⚠ 写入时抑制邻居更新，因此方阵边界被截断的树木外侧半边会保留枝叶，填平坑洞旁的水流也会保持静止直至下次

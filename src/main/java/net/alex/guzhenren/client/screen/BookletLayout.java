@@ -9,12 +9,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * {@link Booklet} 跨页排版引擎：仿照翻开的竖排线装书计算每个汉字的精确屏幕位置。
  * <ul>
- *   <li>底图自带 1 像素界栏（x = 144+14k 与 16+14k，k 取 1 至 7）；书册字体每个字形为 12×12 格（墨迹占 0 至 10
- *       列），绘制在列起点向右 {@value #GLYPH_X} 像素、文字区顶加行偏移向下 {@value #GLYPH_Y} 像素处，使墨迹距两侧界栏
- *       以及最右列墨迹距版框均留出 1 像素空隙。</li>
- *   <li>属性行独占一列，引文非开篇时前空一列；避头：列首遇 {@link #NO_COLUMN_START} 中的收尾标点，则连同前一字
+ *   <li>⚠ 字形偏移 {@value #GLYPH_X}、{@value #GLYPH_Y} 像素与 {@code book_spread} 底图的界栏位置及书册字体墨迹范围
+ *       配套，改任一边须同改另一边。</li>
+ *   <li>避头：列首遇 {@link #NO_COLUMN_START} 中的收尾标点，则连同前一字
  *       一起顺移至下一列，使原列少排一行。</li>
- *   <li>古籍（{@link #layChronicle}）跨页连排；避头之外，列尾也不留开头括号（{@link Chronicle#OPENINGS}）。</li>
+ *   <li>古籍（{@link #layChronicle}）跨页连排；避头之外另按 {@link Chronicle#OPENINGS} 避列尾。</li>
  *   <li>⚠ 单页书册不支持翻页：文字超出半页（有插图时）或超出整个跨页（无插图时）会直接拒绝排版并点名报错对应段
  *       落。</li>
  * </ul>

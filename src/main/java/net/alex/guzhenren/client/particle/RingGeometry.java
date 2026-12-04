@@ -16,8 +16,7 @@ import org.joml.Vector3f;
  *   <li>{@link #getExitProgress} 在 {@code lastFrameAge}（含 partial tick）处为 0，经过 {@code lingerTicks + 1} tick
  *       后达到 1；{@link #getFadeAlpha} 在 {@code fadeStart} 之前保持全亮，之后线性淡出。</li>
  *   <li>几乎侧对镜头的环在画面上会缩成不可见的细线，因此将法线朝镜头方向倾斜至最小张角
- *       {@link #MIN_OPENING_DEGREES}（度）：5° 时横向冲刺的大号早期帧仅剩 0.19 格细条导致拖尾像由小变大，30° 时最大帧
- *       侧对仍有约 1.1 格可视宽度。</li>
+ *       {@link #MIN_OPENING_DEGREES}（度）。</li>
  *   <li>{@link #tiltTowardCamera} 仅在侧对（|n·v| 小于 sin {@link #MIN_OPENING_DEGREES}）时朝 {@code cameraForward}
  *       旋转法线，保留法线垂直于视线的分量使边界处连续过渡。</li>
  * </ul>

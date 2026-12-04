@@ -10,8 +10,8 @@ import net.minecraft.world.effect.MobEffectCategory;
  *   <li>{@code TEMPORARY_ZOMBIE}（临时僵尸化）投影 {@code BodyData} 形态，由 {@code UndeadService.tickTemporaryZombie}
  *       每秒按真值重施或摘除，避免牛奶、{@code /effect clear} 或死亡使玩家卡在旧形态；{@code JADE_SKIN_GU}
  *       （玉皮蛊[Jade Skin Gu]）、{@code WHITE_JADE_GU}（白玉蛊[White Jade Gu]）与 {@code HEAVENLY_MUGWORT_GU}
- *       （天蓬蛊[Heavenly Mugwort Gu]）同样每秒按 {@code BodyData} 玉皮或 {@code ShieldData} 护盾层重施或摘除，护盾值打
- *       空时立即移除图标，固定减伤只读皮层状态而不读本效果。</li>
+ *       （天蓬蛊[Heavenly Mugwort Gu]）同样每秒按 {@code BodyData} 玉皮或 {@code ShieldData} 护盾层重施或摘除，固定减伤
+ *       只读皮层状态而不读本效果。</li>
  *   <li>{@code ALL_OUT_EFFORT_GU}（全力以赴蛊[All-Out Effort Gu]）、{@code STORE_STRENGTH_GU}
  *       （蓄力蛊[Store Strength Gu]）与 {@code HABITUAL_STRENGTH_GU}（惯力蛊[Habitual Strength Gu]）只投影限时增益流派
  *       效果的图标、等级与倒计时，蓄力门槛（双端 {@code StoreStrength.hasBuff}）、蓄力期间移动

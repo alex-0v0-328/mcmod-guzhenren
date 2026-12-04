@@ -25,8 +25,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@link Arrival#FLIGHT} 降落在固定坐标并授予区域飞行权限，{@link Arrival#SURFACE} 则忽略坐标 y 值、降落在该柱面
  *       最高的阻挡移动或含流体方块顶面且不授予飞行；{@link Arrival#REALM} 同 {@code SURFACE}，但 {@code spawn} 是相对本
  *       维度天地秘境山心的水平偏移（山心随世界种子挑址，见 {@code SecretRealms}），该列顶是流体时改落最近的干地。</li>
- *   <li>{@link #allowsSelfExit} 免权限自退：宝黄天[Treasure Yellow Heaven]的守卫不给别的出路；福地没有门户，Alex 定与
- *       宝黄天一致。</li>
+ *   <li>{@link #allowsSelfExit} 标记可免权限自退的维度。</li>
  * </ul>
  */
 

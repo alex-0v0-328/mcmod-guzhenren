@@ -33,8 +33,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * 兽力虚影实体：连招轮（{@link ComboRound}）收尾招放出的单个兽种虚影，立于主人身旁并随主人朝向旋转。
  * <ul>
  *   <li>{@link #show} 按单次收尾抽中的兽种更新：在场同兽种留原槽续接（重置寿命而不重新生成），新兽种按 {@link Slot} 声
- *       明序填首个空槽，未抽中的立即移除，不可显形的（{@code BeastStrengthFamily#canManifest}）不占槽；续接时递增同步计
- *       数器 {@code RENEWALS}，客户端据此重置出生 tick。</li>
+ *       明序填首个空槽，未抽中的立即移除；续接时递增同步计数器 {@code RENEWALS}，客户端据此重置出生 tick。</li>
  *   <li>出现与消失仅改渲染变换（{@link #getDrift}、{@link #getScale}、{@link #getFade}、{@link #getGlow}），实体坐标始
  *       终留在槽位。</li>
  *   <li>纯视觉实体：无物理碰撞、不可被选中或攻击、不拦截弹射物、不存档；用命令直接召唤因无主人会在首 tick 自毁；两端每

@@ -30,10 +30,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 线装书册阅读界面：{@link #open} 在客户端初始化时注册为 {@link BookletItem} 的回调，繁简文本与字体在打开时确定。
  * <ul>
- *   <li>{@code book_spread} 精灵图居中且不做缩放，在自动 GUI 缩放下总能留出 320×240 区域，恰好完整展示而无需滚动。</li>
+ *   <li>{@code book_spread} 精灵图居中且不做缩放。</li>
  *   <li>带有插图的书册先用文字区底色遮盖左半页界栏，再居中绘制插图物品。</li>
- *   <li>蛊方图册（{@link #openRecipe}）的网格材料与产物悬停出物品提示。</li>
- *   <li>翻页都播翻书声（按钮自身不播，免得点击时响两次）。</li>
  *   <li>⚠ 多页时方向键与 PageUp、PageDown 一律在此吞掉、先于原版焦点导航，到首末页也不放行，否则焦点会落到翻页按钮
  *       上，回车即误翻。</li>
  * </ul>

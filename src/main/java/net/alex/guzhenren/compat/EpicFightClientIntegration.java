@@ -42,9 +42,9 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClie
  * Epic Fight 联动的客户端动画、模型姿态、护甲网格部件与锁定目标桥接。
  * <ul>
  *   <li>{@link #initialize} 在客户端初始化时向 Epic Fight 注册事件钩子。</li>
- *   <li>基础层常态动作（{@link #onLivingMotion}）在无高优动作占用且玩家未濒死时按「坠击 &gt;
- *       二段飞行[Second-Stage Flight] &gt; 打坐」优先级切换；三类状态均已同步至所有可见客户端（坠击启动时会终止二段飞
- *       行，两端标记在网络传输中可能短暂交错）；打坐的入座与起身过渡动画由服务端下发并短暂接管基础层。</li>
+ *   <li>基础层常态动作（{@link #onLivingMotion}）在无高优动作占用且玩家未濒死时于坠击、二段飞行[Second-Stage Flight]
+ *       与打坐之间切换；三类状态均已同步至所有可见客户端（坠击启动时会终止二段飞行，两端标记在网络传输中可能短暂交
+ *       错）；打坐的入座与起身过渡动画由服务端下发并短暂接管基础层。</li>
  *   <li>二段飞行俯仰倾斜（{@link #onPrepareModel}）的权重在 {@link #onClientTick} 中按 {@link #LEAN_TICKS} 线性渐入渐出
  *       并在帧间插值；本地玩家第一人称时不倾斜（二段中恒为第三人称，仅退出后渐出的几 tick 用得上）。</li>
  *   <li>合成层（{@link #onCompositeMotion}，{@code chest_arms} 上半身遮罩）：惯力蛊[Habitual Strength Gu]可移动蓄力在

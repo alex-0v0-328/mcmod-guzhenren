@@ -28,9 +28,8 @@ import org.jetbrains.annotations.NotNull;
  *   <li>炼化后客户端把主手右键拦截为扇形轮盘，服务端收到直接催动包一律以「需长按选择增幅目标」拒绝
  *       （{@link #useThreshold} 设为 0 以免被真元门槛抢先拦截）；{@link #hasOffhandUse} 返回 {@code false}，保证主手蛊
  *       被拒时保留其自身的拒绝提示。</li>
- *   <li>⚠ 副手路径下主手蛊不支持增幅、功倍蛊未炼化、或主手蛊扣费后剩余真元与随身元石[Primeval Stone]付不起功倍蛊时，
- *       功倍蛊静默不扣费，主手蛊照常按原倍率生效；主手轮盘路径则先用 {@code PrimevalStoneSupply.canAffordOrCreative}
- *       校验两只蛊的真元总和，不足直接拒绝。</li>
+ *   <li>⚠ 两条路径对付不起的处理不同：副手路径经 {@link #tryBill} 只让功倍蛊静默跳过、不拒主手蛊；主手轮盘路径先用
+ *       {@code PrimevalStoneSupply.canAffordOrCreative} 校验两只蛊的真元总和再驱动。</li>
  *   <li>{@link #driveFromHotbar} 经 {@link Amplification#drive} 设置服务端单次调用栈内的线程上下文，不跨调用或跨玩家
  *       留存。</li>
  * </ul>

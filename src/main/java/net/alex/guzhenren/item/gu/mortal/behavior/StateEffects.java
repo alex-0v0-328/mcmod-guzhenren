@@ -33,12 +33,9 @@ import org.jetbrains.annotations.NotNull;
  * 状态类凡蛊（僵尸形态、酒虫[Liquor Worm]精炼、石窍蛊[Stone Aperture Gu]石化空窍、随意蛊[Casual Gu]与
  * 恶念蛊[Malicious Thought Gu]念头充塞）的流派效果管理与同步工具。
  * <ul>
- *   <li>念头充塞与精炼的流派效果即状态真值，原版药水效果仅作图标、倒计时与等级投影（{@code /effect clear} 只能让图标
- *       暂隐至下一轮心跳）。</li>
+ *   <li>念头充塞与精炼的流派效果即状态真值，原版药水效果仅作图标、倒计时与等级投影。</li>
  *   <li>僵尸形态与石化空窍的真值分别存于 {@code BodyData} 与 {@code Aperture}，命令改状态无需调用本类：
- *       {@link #syncZombie}、{@link #syncStone} 在变更事件与玩家登录时由真值推导流派效果（临时僵尸按
- *       {@code zombieTier} 匹配对应转数僵尸蛊，命令未指定档位为负时按 0 档；
- *       石窍按已石化空窍的最高转数匹配石窍蛊）。</li>
+ *       {@link #syncZombie}、{@link #syncStone} 在变更事件与玩家登录时由真值推导流派效果。</li>
  *   <li>⚠ 仅临时僵尸化带变化道流派效果：转为永久僵尸化时 {@link #syncZombie} 经 {@link #dissipate} 将结束 tick 改为当前
  *       时刻并立刻触发到期，按自然到期而非移除结束，{@link #onEnded} 才保留僵尸形态，此后登录或命令均不再补挂。</li>
  *   <li>⚠ 临时僵尸效果被显式移除（{@code Reason.REMOVED}）时 {@link #onEnded} 一并清除僵尸体质，自然到期则交由

@@ -20,13 +20,6 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 本模组方块标签数据生成器。
- * <ul>
- *   <li>如故蛊地形标签 {@link ModBlockTags#AS_BEFORE_TERRAIN} 只收天然地基，排除苔藓、冰、雪层与流体。</li>
- *   <li>荡魂山石进 {@link BlockTags#SNOW_LAYER_CANNOT_SURVIVE_ON}：冻结地物与降雪先问雪层能否存活，故山上不积雪。</li>
- *   <li>知心草作物加入 {@link BlockTags#MAINTAINS_FARMLAND}（防止下方干耕地退化为泥土）与 {@link BlockTags#CROPS}（使蜜
- *       蜂授粉、剑挖掘加速及黑土耕地随机刻加速生效）；农夫乐事沃土排除标签 {@link #UNAFFECTED_BY_RICH_SOIL} 在未安装农
- *       夫乐事时静默闲置。</li>
- * </ul>
  */
 
 public class ModBlockTagsProvider extends BlockTagsProvider {

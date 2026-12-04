@@ -38,12 +38,11 @@ import org.joml.Vector3f;
  *   <li>新增环类型时只需在 {@code ModParticles} 注册并在数据生成 provider 列出帧图，再映射至 {@code create*}
  *       工厂之一。</li>
  *   <li>冲刺拖尾环在冲刺者本人第一人称下跳过渲染：{@link #noteLocalDash(int)} 开启 {@link #DASH_SELF_HIDE_TICKS} 隐藏
- *       窗口（连发总时长加一环含停留的寿命），{@code isOwnDashHiddenNow} 同时校验窗口上下界以防切换世界重置客户端
- *       {@code tickCount}。</li>
+ *       窗口，{@code isOwnDashHiddenNow} 同时校验窗口上下界以防切换世界重置客户端 {@code tickCount}。</li>
  *   <li>⚠ 环由服务端广播、不带冲刺者，客户端只能按生成点认领：离本地玩家 {@link #OWN_DASH_RADIUS} 格内生成的冲刺环
- *       才算自己的（{@link #ownDash}）；同一窗口里贴身冲刺的他人仍会被一起藏掉。</li>
- *   <li>⚠ {@link #RING_LINGER_TICKS} 让环在末帧停留片刻后再消失，否则肉眼难以看清完整绽放。</li>
- *   <li>音障环 {@link Exit#SPREAD} 在停留期继续扩大并淡出，呈现留在空中的气浪消散效果。</li>
+ *       才算自己的（{@link #ownDash}）。</li>
+ *   <li>⚠ {@link #RING_LINGER_TICKS} 让环在末帧停留片刻后再消失。</li>
+ *   <li>音障环 {@link Exit#SPREAD} 在停留期继续扩大并淡出。</li>
  *   <li>范围伤害环 {@link Exit#SWEEP} 仅在绽放期的前 {@link RingConeEmitter#AREA_DAMAGE_TRAVEL_TICKS} tick 内随速度
  *       移动并扩张至 {@link #AREA_DAMAGE_SPAN}，恰好停在冲击锥末端，随后原地每 tick 增长一帧步长
  *       （{@link RingGeometry#getSweepSize}）并淡出。</li>

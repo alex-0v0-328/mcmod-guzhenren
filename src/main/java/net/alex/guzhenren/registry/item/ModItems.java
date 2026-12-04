@@ -105,7 +105,7 @@ import org.jetbrains.annotations.Nullable;
  * 本模组全部物品的 {@code DeferredRegister} 注册表，也是全仓蛊虫数值（炼化、催动消耗、饱食上限与冷却）的唯一真值来源。
  * <ul>
  *   <li>数值写在各物品注册链的 {@link GuProperties} 或阶梯族辅助方法里，他处副本不一致时以此为准（故本类有意超过 300
- *       行）；月刃蛊的 {@value #MOON_BLADE_COOLDOWN_TICKS} 刻间隔为自身连发节奏而非冷却遮罩。</li>
+ *       行）。</li>
  *   <li>每件物品经 {@link ItemRegistrar} 链依次绑定工厂、简体中文名称、模型、标签与可选创造栏，注册顺序即创造栏展示顺
  *       序。</li>
  *   <li>⚠ 蛊虫区段必须严格按 {@link GuPath} 顺序组织（一道一区、道内按分支或蛊族划分），蛊材、书册与图标收尾；物品 ID

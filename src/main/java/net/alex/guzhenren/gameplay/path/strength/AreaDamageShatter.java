@@ -38,8 +38,8 @@ import org.jetbrains.annotations.Nullable;
  *       逐格推进：先查 {@link ModEvents#canGrief}，再查视线遮挡（{@code isExposed}，近处方块先破后自然让出后续视线）与
  *       玩家破坏权限（{@link CrashBreach#mayBreak}）。</li>
  *   <li>⚠ 刻意不调每块都会广播粒子与音效的 {@code playerWillDestroy}（最多 256 块同时炸响会严重吵闹）：改为每
- *       {@link #PARTICLE_EVERY} 块发一组碎屑粒子，整次崩裂仅在最近的首块位置播一次破坏音，猪灵守护方块整击统一激怒一次
- *       附近猪灵；{@link CrashBreach} 沿路破块共用 {@link #showDebris} 与 {@link #playBreak}。</li>
+ *       {@link #PARTICLE_EVERY} 块发一组碎屑粒子，整次崩裂仅在最近的首块位置播一次破坏音，并手动补上猪灵守护方块的激
+ *       怒；{@link CrashBreach} 沿路破块共用 {@link #showDebris} 与 {@link #playBreak}。</li>
  *   <li>⚠ 双格高方块在创造模式或不可收获时破上半格，必须先由 {@link #clearLowerHalf} 以 {@code UPDATE_SUPPRESS_DROPS}
  *       清掉下半格，否则下半格会在形状更新中额外爆出掉落物；可收获时破任意半格即正常掉落一份。</li>
  * </ul>

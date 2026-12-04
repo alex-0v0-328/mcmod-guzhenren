@@ -30,14 +30,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 左上角玩家状态 HUD：一行铭牌，其下每个资源池一条定长条，条下写寿元。
  * <ul>
- *   <li>注册在原版快捷栏图层之上（{@link net.alex.guzhenren.client.event.ClientEvents}），在 {@code hideGui}、旁观模
- *       式或 F3 调试界面开启时隐藏。</li>
- *   <li>铭牌措辞取自 {@link ModDisplayText}，与信息命令一致；条下一行写「寿元 86.4 [16岁]」；十绝体压力倒计时时再
- *       下一行写朱砂字。</li>
- *   <li>填充是五阶灰度乘数据色的九宫格贴图；读数放不下（命令改出的超大魂魄）时各条一起加宽。</li>
- *   <li>精炼段与普通真元之间不画分界线（竖线贴着读数会读成「1」）；未开窍或六转以上不画真元条。</li>
- *   <li>精炼流光画在墨框外左列、两个台阶角与精炼段上下两行，精炼占满时右端也闭合；底色取
- *       {@link ApertureSea#getRefinedRing}，用客户端时钟，两窍同步。</li>
+ *   <li>注册在原版快捷栏图层之上（{@link net.alex.guzhenren.client.event.ClientEvents}）。</li>
+ *   <li>铭牌措辞取自 {@link ModDisplayText}，与信息命令一致。</li>
+ *   <li>填充是五阶灰度乘数据色的九宫格贴图；精炼流光底色取 {@link ApertureSea#getRefinedRing}。</li>
  *   <li>读数经 {@link ModDisplayText#formatHudPool} 写出，字顶对齐填充首行。</li>
  *   <li>内容只取决于空窍、肉体、魂魄附件与压力倒计时整秒数，仅在 {@link Key} 变化时重建 {@link Layout}，静帧零文字分
  *       配；各条合批一个 {@link SpriteBatch}，流光与文字合批一个 {@link GuiBatch}（流光先画）。</li>

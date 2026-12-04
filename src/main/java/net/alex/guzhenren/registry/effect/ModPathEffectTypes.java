@@ -41,8 +41,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 全部流派效果类型（{@link PathEffectType}）常量表以及按 ID 解析的 {@link #CODEC} 与 {@link #EFFECT_CODEC}。
  * <ul>
- *   <li>采用本模组封闭静态列表而非 NeoForge 注册表：由本类静态常量统一驱动存档与网络编解码器，不开放给外部模组扩展；所
- *       有载荷类型均保留在本包或所属领域。</li>
+ *   <li>由本类静态常量（非 NeoForge 注册表）统一驱动存档与网络编解码器；所有载荷类型均保留在本包或所属领域。</li>
  *   <li>⚠ {@link #BY_ID} 映射必须在全部类型常量之前声明（类初始化时按字段顺序注册），且每个注册 ID 即存档键名，任何改
  *       名都会导致旧存档中的对应流派效果全部丢失。</li>
  *   <li>{@link #BUFF} 为各类限时增益投影，承载兽力[Beast Strength]、冲撞与全力以赴蛊[All-Out Effort Gu]；

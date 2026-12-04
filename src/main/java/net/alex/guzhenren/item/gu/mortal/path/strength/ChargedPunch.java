@@ -42,11 +42,10 @@ import org.jetbrains.annotations.Nullable;
  * 具。
  * <ul>
  *   <li>由 {@link StoreStrength#release} 确认达到最短蓄力并清槽后触发；暴击[Crit]单独掷一次、不进连招轮[Combo Round]
- *       （{@link #strike(ServerPlayer, LivingEntity, float, boolean)} 接收掷定的结果，供测试直接调用），人力钧力流派暴
- *       击不另加效果（扇形溢出本来就始终有）。</li>
+ *       （{@link #strike(ServerPlayer, LivingEntity, float, boolean)} 接收掷定的结果，供测试直接调用）。</li>
  *   <li>{@link #getTarget} 复验客户端上报的目标实体 ID，防止伪造包将拳劲转向身后或超远目标；注意
  *       {@link #MAX_TARGET_DISTANCE} 高于 Epic Fight 默认锁定距离。</li>
- *   <li>近战扇形（{@link #swing}）始终沿中轴发射冲击环（{@link RingConeEmitter#areaDamageRing}，挥空同样播放）。</li>
+ *   <li>近战扇形（{@link #swing}）沿中轴发射冲击环（{@link RingConeEmitter#areaDamageRing}）。</li>
  *   <li>过载反噬[Body Overload]只在打中时结算一次：近战扇形命中后直接结算，远程交给 {@link BodyOverload.Shot} 在首次造
  *       成伤害的爆开时结算。</li>
  * </ul>
