@@ -1027,8 +1027,7 @@ public final class ModItems {
                         new Item.Properties().durability(
                                 type.getDurability(ModArmorMaterials.CLOTH_DURABILITY_MULTIPLIER)),
                         dyeable))
-                .lang(simplified)
-                .tab(ModCreativeTabs.GU_MATERIAL);
+                .lang(simplified);
         if (dyeable) builder.model(ItemModel.LAYERED);
         return builder.register();
     }

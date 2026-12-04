@@ -1074,10 +1074,10 @@
   "item.guzhenren.white_boar_gu_1": "一转白豕蛊",
   "item.guzhenren.white_jade_gu_2": "二转白玉蛊",
   "itemGroup.guzhenren.books": "蛊方、杀招与图册",
+  "itemGroup.guzhenren.clothing": "服饰",
   "itemGroup.guzhenren.gu_material": "蛊材",
   "itemGroup.guzhenren.mortal_gu": "凡蛊",
   "itemGroup.guzhenren.strength_mortal_gu": "力道蛊虫",
-  "itemGroup.guzhenren.wood_mortal_gu": "木道蛊虫",
   "key.categories.guzhenren": "蛊真人",
   "key.guzhenren.open_info": "打开信息面板",
   "tooltip.guzhenren.uniform_color": "颜色：%s"

@@ -117,7 +117,7 @@ public final class BookletGameTests {
             last = round;
         }
         for (CreativeModeTab other : List.of(ModCreativeTabs.MORTAL_GU.get(), ModCreativeTabs.GU_MATERIAL.get(),
-                ModCreativeTabs.STRENGTH_MORTAL_GU.get(), ModCreativeTabs.WOOD_MORTAL_GU.get())) {
+                ModCreativeTabs.STRENGTH_MORTAL_GU.get(), ModCreativeTabs.CLOTHING.get())) {
             assertFalse(getShown(helper, other).contains(booklet), "the booklet shows in " + other.getDisplayName());
         }
         helper.succeed();

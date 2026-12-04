@@ -1,13 +1,14 @@
 package net.alex.guzhenren.registry.item;
 
 import static net.alex.guzhenren.gameplay.path.GuPath.STRENGTH;
-import static net.alex.guzhenren.gameplay.path.GuPath.WOOD;
 
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.item.BookletItem;
+import net.alex.guzhenren.item.armor.ClothingItem;
+import net.alex.guzhenren.item.armor.UniformColor;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.killingmove.KillingMoveBookItem;
 import net.alex.guzhenren.item.material.GuMaterialItem;
@@ -18,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -27,9 +29,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * 本模组创造模式物品栏注册表，按物品类型、所属流派或在 {@link ItemRegistrar} 中显式声明的 {@code tab} 规则分配物品。
  * <ul>
- *   <li>栏位顺序依次为蛊材、凡蛊（排除独立建栏的力道与木道凡蛊）、力道蛊虫、木道蛊虫、书（蛊方、杀招[Killing Move]书、
- *       图册与史书合一页）；蛊材排在 {@code OTHER_MOD_TABS} 列出的整合包模组页签之后，使第二页上排为四个外部页签加蛊
- *       材、下排为本模组其余四页；未安装的模组 ID 被 NeoForge 排序忽略。</li>
+ *   <li>栏位顺序依次为蛊材、凡蛊（排除独立建栏的力道凡蛊，木道凡蛊归此页）、力道蛊虫、书（蛊方、杀招[Killing Move]
+ *       书、图册与史书合一页）、服饰；蛊材排在 {@code OTHER_MOD_TABS} 列出的整合包模组页签之后，使第二页上排为四个外部
+ *       页签加蛊材、下排为本模组其余四页；未安装的模组 ID 被 NeoForge 排序忽略。</li>
+ *   <li>服饰页可染色件按 {@link DyeColor} 原版顺序每色列一件（共 16 件，默认色不写组件，见 {@link UniformColor}），
+ *       不可染色件列一件。</li>
  *   <li>谓词按传入顺序分轮列出：书页先列蛊方（按客户端配方表每张列一本），再列杀招书，最后列书册（图册在前、史书按节在
  *       后，即注册顺序）；同一轮内按注册顺序，显式声明 {@code tab} 的物品只在第一轮列出。</li>
  *   <li>通过注册链 {@code tab} 参数声明的物品（如元泉[Spirit Spring] {@code BlockItem}、纯水桶、钢锭、钢块、蛊植种子
@@ -61,12 +65,11 @@ public final class ModCreativeTabs {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> STRENGTH_MORTAL_GU = register(
             "strength_mortal_gu", () -> ModItems.FLOWER_BOAR_GU_1.get(), Guzhenren.id("mortal_gu"),
             item -> belongsInPathTab(item, STRENGTH));
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> WOOD_MORTAL_GU = register(
-            "wood_mortal_gu", () -> ModItems.VITALITY_LEAF_GU_1.get(), Guzhenren.id("strength_mortal_gu"),
-            item -> belongsInPathTab(item, WOOD));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> BOOKS = register(
-            "books", () -> ModItems.GU_RECIPE.get(), new ResourceLocation[] { Guzhenren.id("wood_mortal_gu") },
+            "books", () -> ModItems.GU_RECIPE.get(), new ResourceLocation[] { Guzhenren.id("strength_mortal_gu") },
             GuRecipeItem.class::isInstance, KillingMoveBookItem.class::isInstance, BookletItem.class::isInstance);
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CLOTHING = register(
+            "clothing", () -> ModItems.DUANDA.get(), Guzhenren.id("books"), ClothingItem.class::isInstance);
 
     private static DeferredHolder<CreativeModeTab, CreativeModeTab> register(
             String id, Supplier<? extends Item> icon, ResourceLocation before, Predicate<Item> accepted) {
@@ -100,6 +103,12 @@ public final class ModCreativeTabs {
 
             if (item instanceof GuRecipeItem) {
                 for (ResourceLocation id : GuRecipeItem.listForCreativeTab()) output.accept(GuRecipeItem.of(item, id));
+            } else if (item instanceof ClothingItem clothing && clothing.isDyeable()) {
+                for (DyeColor color : DyeColor.values()) {
+                    ItemStack stack = new ItemStack(clothing);
+                    UniformColor.setColor(stack, color);
+                    output.accept(stack);
+                }
             } else {
                 output.accept(item);
             }
@@ -107,7 +116,7 @@ public final class ModCreativeTabs {
     }
 
     static boolean belongsInMortalGu(Item item) {
-        return item instanceof MortalGuItem gu && gu.getPath() != STRENGTH && gu.getPath() != WOOD;
+        return item instanceof MortalGuItem gu && gu.getPath() != STRENGTH;
     }
 
     static boolean belongsInPathTab(Item item, GuPath path) {
