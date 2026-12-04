@@ -40,7 +40,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertSame;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 活玩家灌注类蛊[Channeled Gu]的身体效果：十二炼体档记作永久金道道痕[Path Marks]（以点计），每部位一槽，可替换、可由命
+ * 活玩家道痕蚀刻类蛊[Path Mark Carving Gu]的身体效果：十二炼体档记作永久金道道痕[Path Marks]（以点计），每部位一槽，可替换、可由命
  * 令设置与清除，死亡时抹去或保留；玉皮封于铜皮之上；兽力[Beast Strength]授予与撤销；人力层数随存储计数；B 面板行。无力
  * 量读取这些道痕。
  */

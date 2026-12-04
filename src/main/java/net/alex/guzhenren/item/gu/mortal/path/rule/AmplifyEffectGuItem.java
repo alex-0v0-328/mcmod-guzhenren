@@ -18,7 +18,7 @@ import net.minecraft.world.item.TooltipFlag;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 功倍蛊[Amplify Effect Gu]物品：二至五转持续照顾型蛊[Tended Gu]，不可单独催动生效，专用于倍增另一只凡蛊的效果。
+ * 功倍蛊[Amplify Effect Gu]物品：二至五转需照顾蛊[Tended Gu]，不可单独催动生效，专用于倍增另一只凡蛊的效果。
  * <ul>
  *   <li>两条结算路径：握于副手时随主手蛊催动结算；握于主手时经客户端扇形轮盘选快捷栏目标，由 {@link #driveFromHotbar}
  *       原地驱动；{@link #canAmplify} 是客户端轮盘与服务端两条路径共用的唯一资格判定。</li>

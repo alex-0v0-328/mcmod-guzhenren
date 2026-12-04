@@ -52,7 +52,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 在线玩家限时蛊肉身效果测试。增益、玉皮、天蓬护盾、生机叶、更蛊形态：催动铺点，结束收回；效果是状态真相，喝奶不清；
+ * 在线玩家限时蛊肉体效果测试。增益、玉皮、天蓬护盾、生机叶、更蛊形态：催动铺点，结束收回；效果是状态真相，喝奶不清；
  * 再催延长时长，不加点；层数叠加，高档替换低档，移除效果即结束状态；功倍蛊[Amplify Effect Gu]律道点只加一次。
  */
 

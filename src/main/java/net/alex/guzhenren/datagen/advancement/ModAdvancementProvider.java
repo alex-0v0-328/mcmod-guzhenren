@@ -28,7 +28,7 @@ import org.jetbrains.annotations.NotNull;
  * <ul>
  *   <li>根节点 {@code first_awakening} 要求玩家同时满足「获得希望蛊[Hope Gu]」与「完成首次希望蛊开窍仪式
  *       （{@link net.alex.guzhenren.advancement.HopeGuUsedTrigger}）」两个条件（AND 关系）。</li>
- *   <li>修为进阶链挂载在根节点之下，依次通过 {@link net.alex.guzhenren.advancement.RankReachedTrigger} 检测二转至五转
+ *   <li>境界进阶链挂载在根节点之下，依次通过 {@link net.alex.guzhenren.advancement.RankReachedTrigger} 检测二转至五转
  *       （其中三转巅峰从三转节点分叉）；进度图标统一使用携带对应转数与阶段模型数据的 {@link AdvancementIconItem}。</li>
  * </ul>
  */

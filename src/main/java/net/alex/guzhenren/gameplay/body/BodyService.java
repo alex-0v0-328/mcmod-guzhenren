@@ -26,7 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 玩家肉身数据（{@link BodyData}）的唯一运行时写入服务：统一管理寿元与年龄时钟、体质转换、筋骨皮肉淬炼、解剖伤势与种族
+ * 玩家肉体数据（{@link BodyData}）的唯一运行时写入服务：统一管理寿元与年龄时钟、体质转换、筋骨皮肉淬炼、解剖伤势与种族
  * 天赋。
  * <ul>
  *   <li>{@link #tickAging} 锚定 {@code lastDayIndex}，仅用于驱动三处蛊虫每日饱食[Hunger]结算；

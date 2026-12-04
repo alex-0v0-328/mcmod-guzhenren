@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 持续照顾型蛊[Tended Gu]的三种死因：力竭 {@link #exhaust}、炼废 {@link #ruin}、伤重 {@link #dieOfWounds}；蛊不会饿死。
+ * 需照顾蛊[Tended Gu]的三种死因：力竭 {@link #exhaust}、炼废 {@link #ruin}、伤重 {@link #dieOfWounds}；蛊不会饿死。
  * <ul>
  *   <li>本类是全部死因的唯一汇流点，也是 {@link VitalGuLostEvent} 的唯一发布方；新增死因必须经由此处统一收口。</li>
  *   <li>死因豁免只在此判定：创造模式全免；现任本命蛊[Vital Gu]（{@code VitalGuState.isLiveVital}，旧标记不算）免炼废与

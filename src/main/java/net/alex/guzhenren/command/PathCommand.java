@@ -22,16 +22,16 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@code /gzr path} 子命令：修改各流派造诣与肉身裸道痕[Path Marks]、移除流派效果，并挂载力道子命令
+ * {@code /gzr path} 子命令：修改各流派造诣与肉体裸道痕[Path Marks]、移除流派效果，并挂载力道子命令
  * （{@link StrengthCommand}）。
  * <ul>
  *   <li>流派参数通过 {@link ModEnumArgument} 解析，数据修改分别委托给 {@link PathService} 与
  *       {@link PathEffectService}。</li>
- *   <li>{@code marks <path> set|add|sub <marks> [points set|add|sub <points>]} 先写该流派的肉身裸道痕条数、再可选写点
+ *   <li>{@code marks <path> set|add|sub <marks> [points set|add|sub <points>]} 先写该流派的肉体裸道痕条数、再可选写点
  *       数，{@code marks <path> points set|add|sub <points>} 则单独写点数；条与点互不自动换算。</li>
  *   <li>{@code effect remove <type>} 移除指定类型的全部流派效果及其附带道痕，{@code effect clear} 清空全部流派效果。
  *       </li>
- *   <li>⚠ 本命令仅允许直接修改肉身裸道痕，不提供手动挂载流派效果的入口：效果道痕必须由设置种族、体质或肉身品级等来源命
+ *   <li>⚠ 本命令仅允许直接修改肉体裸道痕，不提供手动挂载流派效果的入口：效果道痕必须由设置种族、体质或肉体品级等来源命
  *       令自动挂载并随来源一同撤销，若手动绕过来源注入效果将导致该效果永远无法被正常卸载。</li>
  *   <li>⚠ 子分支字面量 {@code marks}、{@code attainment}、{@code effect} 必须置于流派参数之前：因为 {@link GuPath} 枚
  *       举本身包含 {@code strength}，若将流派参数直接挂在 {@code path} 下与 {@code strength} 字面量子命令并列，会导致力

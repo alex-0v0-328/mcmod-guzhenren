@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * {@code /gzr gu} 子命令：{@code condition set <normal|injured|dying>} 把目标玩家主手的需照顾蛊设为该伤势档并取满次数
- * （{@link GuHealth#set}）；主手不是持续照顾型蛊[Tended Gu]的目标被拒。目前濒死只能经此或炼蛊失败得到。
+ * （{@link GuHealth#set}）；主手不是需照顾蛊[Tended Gu]的目标被拒。目前濒死只能经此或炼蛊失败得到。
  */
 
 public final class GuCommand {

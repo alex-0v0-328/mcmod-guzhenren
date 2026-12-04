@@ -42,7 +42,7 @@ final class GameTestGu {
         return player;
     }
 
-    /** 饱食[Hunger]为 {@code hunger} 的已炼化物品；{@code item} 非持续照顾型蛊[Tended Gu]则测试失败。 */
+    /** 饱食[Hunger]为 {@code hunger} 的已炼化物品；{@code item} 非需照顾蛊[Tended Gu]则测试失败。 */
     static ItemStack refined(Item item, int hunger) {
         assertTrue(item instanceof TendedGuItem, item + " is no tended Gu");
         TendedGuItem gu = (TendedGuItem) item;

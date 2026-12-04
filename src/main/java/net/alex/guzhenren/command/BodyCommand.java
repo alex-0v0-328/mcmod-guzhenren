@@ -28,10 +28,10 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 
 /**
- * {@code /gzr body} 子命令：修改肉身状态（常规体质、种族、筋、骨、皮、肢体与七窍伤势、附加部位、寿元、年龄），结果由 B
+ * {@code /gzr body} 子命令：修改肉体状态（常规体质、种族、筋、骨、皮、肢体与七窍伤势、附加部位、寿元、年龄），结果由 B
  * 面板读取。
  * <ul>
- *   <li>不设开窍门禁（凡人同样具有肉身与寿元）；流派道痕归 {@code /gzr path} 管理，十绝体因决定第一空窍基础真元而归入
+ *   <li>不设开窍门禁（凡人同样具有肉体与寿元）；流派道痕归 {@code /gzr path} 管理，十绝体因决定第一空窍基础真元而归入
  *       {@code /gzr aperture talent}。</li>
  *   <li>{@code skin set bronze_skin|iron_skin [rank]}、{@code tendon set steel_tendon [rank]} 与
  *       {@code bone set iron_bone [rank]} 省略转数时默认取该系列最低转，按转数与最低转之差索引同族连续枚举项

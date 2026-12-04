@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * 通知可见范围内客户端播放玩家换皮闪光特效的服务端下行载荷（由 {@link net.alex.guzhenren.network.ModPayloads} 注册），
- * 仅携带实体 ID 与 {@link Skin} 类型以弥补他人肉身附件不对旁观者同步及单靠附件无法感知换皮瞬间的限制。
+ * 仅携带实体 ID 与 {@link Skin} 类型以弥补他人肉体附件不对旁观者同步及单靠附件无法感知换皮瞬间的限制。
  */
 
 public record SkinFlashPayload(int entityId, Skin skin) implements CustomPacketPayload {

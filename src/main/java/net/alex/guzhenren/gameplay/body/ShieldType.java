@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.function.Supplier;
 
 /**
- * 蛊虫升起的肉身护盾种类枚举：定义 HUD 护盾条填充色、是否附带霸体（全额格挡时自身免击退）以及对应的投影药水效果。
+ * 蛊虫升起的肉体护盾种类枚举：定义 HUD 护盾条填充色、是否附带霸体（全额格挡时自身免击退）以及对应的投影药水效果。
  * <ul>
  *   <li>封闭词汇枚举，{@link ShieldData} 每种最多存一层，护盾点数与持续时间由对应蛊虫注册定义；新增护盾蛊只需在此添加枚
  *       举常量与译名，{@link ShieldService} 与 HUD 渲染自动适配。</li>

@@ -26,7 +26,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 持续照顾型蛊[Tended Gu]的饱食[Hunger]日钟：道痕蚀刻类饱食条满条半轮、闲置不掉，天数条（{@code GuHunger.DayBar}）的
+ * 需照顾蛊[Tended Gu]的饱食[Hunger]日钟：道痕蚀刻类饱食条满条半轮、闲置不掉，天数条（{@code GuHunger.DayBar}）的
  * 天数、当天次数与透支；没有哪只蛊会饿死。
  */
 

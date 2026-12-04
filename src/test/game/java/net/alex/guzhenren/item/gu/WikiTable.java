@@ -320,8 +320,8 @@ final class WikiTable {
         if (paths.size() == 1) facts.put("道", paths.getFirst());
         Matcher type = Pattern.compile("(道痕蚀刻|防御|攻击|移动|调查|隐匿|治疗|存储|修炼|增幅)类").matcher(metadata);
         facts.put("类型", type.find() ? type.group(1) : "无");
-        if (metadata.contains("一次性") || parent.equals("## 一次性蛊虫")) facts.put("饱食类别", "一次性");
-        else if (parent.equals("## 灌注型蛊虫")) facts.put("饱食类别", "灌注型");
+        if (metadata.contains("一次性") || parent.equals("## 一次性蛊虫")) facts.put("饱食类别", "一次性蛊");
+        else if (parent.equals("## 道痕蚀刻类蛊虫")) facts.put("饱食类别", "道痕蚀刻类");
         return facts;
     }
 

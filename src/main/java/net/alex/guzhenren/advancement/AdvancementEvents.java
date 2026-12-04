@@ -8,7 +8,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 /**
- * 将玩法层事件桥接至原版进度触发器的事件监听类：监听 {@link RealmReachedEvent} 触发修为进阶条件
+ * 将玩法层事件桥接至原版进度触发器的事件监听类：监听 {@link RealmReachedEvent} 触发境界进阶条件
  * {@link RankReachedTrigger}，监听 {@link ApertureAwakenedEvent} 触发希望蛊开窍条件 {@link HopeGuUsedTrigger}，使底层玩
  * 法包无需反向依赖进度包。
  */

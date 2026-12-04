@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * （皮、筋、骨）淬炼至目标档位 {@code G}。
  * <ul>
  *   <li>身体部位由子类指定，目标档位在注册时注入；炼体蛊催动后不消耗物品栈，炼成后可转交他人；两款玉皮属于限时防御蛊，
- *       其余永久皮、筋、骨均为灌注[Channel]型道痕[Path Marks]蚀刻蛊，灌注满一轮即永久生效，此后再次催动会被门槛拒
+ *       其余永久皮、筋、骨均为道痕蚀刻类蛊[Path Mark Carving Gu]，灌注[Channel]满一轮即永久生效，此后再次催动会被门槛拒
  *       绝。</li>
  *   <li>{@link #checkEffect} 委托目标档位的 {@link BodyGrade#canReplace} 判定当前部位档位是否允许被替换，被拒时统一返回
  *       附带当前档位译名的拒绝提示；{@link #applyEffect} 调用子类 {@link #temper} 经 {@code BodyService} 一次性写入档

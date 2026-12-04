@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 持续照顾型蛊[Tended Gu]的伤势规则：正常、受伤、濒死三态存于 {@link GuCondition} 组件（缺省即正常），不设生命点数。
+ * 需照顾蛊[Tended Gu]的伤势规则：正常、受伤、濒死三态存于 {@link GuCondition} 组件（缺省即正常），不设生命点数。
  * <ul>
  *   <li>受伤 9 次、濒死 3 次，无时间期限；{@link #wearUse} 每次催动扣 1，受伤用尽转濒死，濒死用尽伤重而亡（创造模式与
  *       现任本命蛊[Vital Gu]不因伤死、也不炼废，旧本命标记不算，豁免统一由 {@link GuDeaths} 判定）；无饱食条的蛊不计

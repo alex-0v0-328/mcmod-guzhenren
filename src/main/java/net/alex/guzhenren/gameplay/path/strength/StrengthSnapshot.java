@@ -4,7 +4,7 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 力道结算在单次查询中的不可变快照：由 {@link StrengthService#snapshot} 一次性采集肉身、流派效果与增幅，避免单次结算重
+ * 力道结算在单次查询中的不可变快照：由 {@link StrengthService#snapshot} 一次性采集肉体、流派效果与增幅，避免单次结算重
  * 复遍历状态。
  * <ul>
  *   <li>{@code capacity} 为承受力（只有一个数，增幅与全力以赴都不改它）；{@code totalPoints} 为总力量点[Strength

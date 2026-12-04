@@ -11,10 +11,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 肉身皮肤的心跳维护与固定减伤服务。
+ * 肉体皮肤的心跳维护与固定减伤服务。
  * <ul>
  *   <li>{@link #tickSkin} 在心跳中脱下已到期的限时玉皮，并将穿戴中的限时玉皮投影为对应药水效果（{@code JADE_SKIN_GU} /
- *       {@code WHITE_JADE_GU}）供 HUD 显示图标与倒计时；永久皮肤不投影药水效果，仅在 B 面板肉身页展示。</li>
+ *       {@code WHITE_JADE_GU}）供 HUD 显示图标与倒计时；永久皮肤不投影药水效果，仅在 B 面板肉体页展示。</li>
  *   <li>{@link #reduceDamage} 从可抵挡伤害中减去当前皮肤的固定减免值；已到期的限时玉皮在心跳正式脱下前的间隔内不再减
  *       伤。</li>
  *   <li>真实状态唯一存于 {@link BodyData#skin()} 与 {@code skinEndTick}：因原版 {@code MobEffect} 无到期回调且会被

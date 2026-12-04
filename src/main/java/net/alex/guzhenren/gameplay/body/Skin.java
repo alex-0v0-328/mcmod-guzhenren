@@ -5,16 +5,16 @@ import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 肉身皮肤品阶枚举：涵盖原生皮、力道防御蛊赋予的限时玉皮/白玉皮，以及一至四转铜皮蛊、铁皮蛊永久改造的铜皮与铁皮。
+ * 肉体皮肤品阶枚举：涵盖原生皮、力道防御蛊赋予的限时玉皮/白玉皮，以及一至四转铜皮蛊、铁皮蛊永久改造的铜皮与铁皮。
  * <ul>
  *   <li>在 {@link BodyData} 中占一槽（同一时刻仅有一层皮肤），统一定义皮肤系别、转数、每次可抵挡伤害的固定减免点数
- *       （{@link #reduce}）与肉身承受力加成（力量点[Strength Points]，由 {@code StrengthService.getCapacity} 计
+ *       （{@link #reduce}）与肉体承受力加成（力量点[Strength Points]，由 {@code StrengthService.getCapacity} 计
  *       入）。</li>
  *   <li>玉皮系属于限时皮肤（{@link #isTimed}，持续时间由物品定义，到期由心跳脱下），不提供承受力加成（以免承受力在两次
  *       心跳之间残留最多 1 秒）；铜皮系与铁皮系为永久改造，死亡重生后保留。</li>
  *   <li>{@link #canReplace} 替换规则：任何皮肤均可替换原生皮；永久皮仅能替换同系更低转数的皮肤；限时玉皮仅能替换原生皮
  *       （玉皮与白玉皮互不叠加、替换或续期）。</li>
- *   <li>⚠ 本枚举表示肉身防御档位而非玩家外观贴图，{@code SkinFlashPayload} 仅在受击或穿戴时叠加闪光染色。</li>
+ *   <li>⚠ 本枚举表示肉体防御档位而非玩家外观贴图，{@code SkinFlashPayload} 仅在受击或穿戴时叠加闪光染色。</li>
  * </ul>
  */
 

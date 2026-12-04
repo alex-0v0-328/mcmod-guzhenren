@@ -23,7 +23,7 @@ import static net.alex.guzhenren.gametest.GameTestApertures.awakenedMortal;
 import static net.alex.guzhenren.gametest.GameTestApertures.mortal;
 
 /**
- * 资源加法饱和测试。肉身、真元[Essence]、魂魄、脑海、道[Path]加法在 long 范围内饱和，不回绕。
+ * 资源加法饱和测试。肉体、真元[Essence]、魂魄、脑海、道[Path]加法在 long 范围内饱和，不回绕。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)

@@ -14,7 +14,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 肉身解剖部位状态记录（嵌于 {@link BodyData}）：承载六肢体（{@link BodyPart}）与七窍（{@link Organ}）的伤势，以及额外
+ * 肉体解剖部位状态记录（嵌于 {@link BodyData}）：承载六肢体（{@link BodyPart}）与七窍（{@link Organ}）的伤势，以及额外
  * 长出的附加部位（{@link Appendage}）。
  * <ul>
  *   <li>筋、骨、皮、肉的炼体改造档位仍为全身统一一档，直接存于 {@link BodyData} 的四个独立字段，不按肢体拆分。</li>

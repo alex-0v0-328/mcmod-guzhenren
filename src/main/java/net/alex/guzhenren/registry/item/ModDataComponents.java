@@ -23,7 +23,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * 挂载在单个物品堆上的持久同步 {@link DataComponentType} 注册表。
  * <ul>
- *   <li>全体持续照顾型蛊[Tended Gu]共用的核心状态归 {@link RefinedGuState} 管理，伤势归 {@link GuCondition}（缺省即正
+ *   <li>全体需照顾蛊[Tended Gu]共用的核心状态归 {@link RefinedGuState} 管理，伤势归 {@link GuCondition}（缺省即正
  *       常），天数饱食条的天数、当天次数与透支归 {@link GuRation}，每日次数条归 {@link GuDailyUses}；本类其余组件仅覆
  *       盖本命蛊绑定（{@code VITAL_*}，仅经 {@code VitalGuState} 读写）与单蛊专属字段
  *       （例如小光蛊的动态光源标记 {@code LITTLE_LIGHT_BRIGHT} 与强行催动[Forced Use]轮次标记

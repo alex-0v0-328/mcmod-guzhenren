@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>在窄栏条件下（如 GUI 6 缩放下仅 122 px 宽的空窍文字栏），{@link #getValueLeft} 先向左压缩值列直
  *       至贴近标签后 {@code VALUE_MIN_GAP}（绝不压盖标签），仍溢出时由 {@link #clip} 截断为「...」并由面板在悬停时显
  *       示完整文本。</li>
- *   <li>{@link #draw} 按 sealed 行条目的四个页签子接口分派到空窍、肉身、流派、脑海四个绘制方法，每层都是无
+ *   <li>{@link #draw} 按 sealed 行条目的四个页签子接口分派到空窍、肉体、流派、脑海四个绘制方法，每层都是无
  *       {@code default} 分支的穷举 {@code switch}，确保新增行类型若漏写渲染逻辑会直接触发编译失败。</li>
  * </ul>
  */

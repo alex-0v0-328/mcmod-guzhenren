@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  *       （{@link DamageTypeTags#BYPASSES_COOLDOWN}），使单拳触发的多道兽力气波能全额结算伤害；月刃、气波与蓄力一拳另加入
  *       {@link DamageTypeTags#CAN_BREAK_ARMOR_STAND}，否则原版 {@code ArmorStand#hurt} 对这些伤害一律返回 {@code false}，
  *       命中规则放行的盔甲架（{@code ProjectileHits}）实际不会受伤。</li>
- *   <li>流血与过载反噬加入穿透护甲标签；过载反噬另加无视效果与无视附魔标签，使抗性、保护附魔、皮肤固定减伤与肉身护盾
+ *   <li>流血与过载反噬加入穿透护甲标签；过载反噬另加无视效果与无视附魔标签，使抗性、保护附魔、皮肤固定减伤与肉体护盾
  *       （{@code SkinService.canTurn}）都不抵它，按公式实扣；范围伤害、蓄力一拳、冲撞打击与过载反噬均加入无击退标签（前
  *       三者由技能自身控制击退位移，过载反噬为无来源坐标的体内反冲，若不加无击退标签会被 1.21 原版朝随机水平方向击
  *       退）。</li>

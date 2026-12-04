@@ -9,7 +9,7 @@
 | 技术栈 | Minecraft 1.21.1 / NeoForge / Mod 1.0.0（一至五转）；三仓均 `main` 单线，禁切分支或移植他版本 |
 | 语言 | 回复、Wiki、注释、规则用简体中文；代码、commit、技能用美式英语<br>游戏内仅简繁中文（手写简体），英文只在翻译键、注册 ID、类名 |
 | `./` | GUZHENREN（`alex-0v0-328/mcmod-guzhenren`，公开）：玩法、实体、物品、维度旅行、守卫、聚落 |
-| `../mcmod-guworld/` | GUWORLD（`alex-0v0-328/mcmod-guworld`，公开；mod id `guworld`，包 `net.alex.guzhenrenworld`）：<br>维度、地形、群系、结构、灵泉 |
+| `../mcmod-guworld/` | GUWORLD（`alex-0v0-328/mcmod-guworld`，公开；mod id `guworld`，包 `net.alex.guzhenrenworld`）：<br>维度、地形、群系、结构、元泉 |
 | `../mcmod-wiki-gzr/` | Wiki（`alex-0v0-328/guzhenren-mod-wiki`，私有）：`开发向-guzhenren/`、`开发向-guworld/`、`玩家向/` |
 | 其余 | 临时文件放 `../../Temps/<项目>/<任务目录>/`；`../assets/` 资产源只读<br>MCP：GitHub 只查询；Context7 只认 NeoForge 1.21.1、GeckoLib 4 |
 

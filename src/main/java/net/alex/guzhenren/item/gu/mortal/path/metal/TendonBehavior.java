@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 钢筋蛊[Steel Tendon Gu]炼体行为：将玩家筋络永久淬炼为对应转数的钢筋档位（{@link Tendon}），肉身承受力加成由目标档位决
+ * 钢筋蛊[Steel Tendon Gu]炼体行为：将玩家筋络永久淬炼为对应转数的钢筋档位（{@link Tendon}），肉体承受力加成由目标档位决
  * 定。
  */
 

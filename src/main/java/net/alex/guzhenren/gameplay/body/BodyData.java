@@ -13,7 +13,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 玩家肉身状态附件（键 {@code body_data}），运行时仅由 {@link BodyService} 写入。
+ * 玩家肉体状态附件（键 {@code body_data}），运行时仅由 {@link BodyService} 写入。
  * <ul>
  *   <li>具体十绝体[Ten Extreme Physiques]枚举存于此处，空窍仅存储代表十绝天资的满值基础真元。</li>
  *   <li>⚠ 15 个组件使用手写 {@link #encode} 与 {@link #decode} 同步，两者的字段读写顺序必须严格一致。</li>

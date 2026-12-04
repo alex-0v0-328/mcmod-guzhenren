@@ -8,7 +8,7 @@ import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 持续照顾型蛊[Tended Gu]的伤势记录：挂在 {@code GU_CONDITION} 数据组件上，组件缺省即正常。
+ * 需照顾蛊[Tended Gu]的伤势记录：挂在 {@code GU_CONDITION} 数据组件上，组件缺省即正常。
  * <ul>
  *   <li>{@link Stage} 三态各带满额使用次数：受伤 9 次、濒死 3 次；正常不计次，也不落组件（读写只经
  *       {@code GuHealth}）。</li>

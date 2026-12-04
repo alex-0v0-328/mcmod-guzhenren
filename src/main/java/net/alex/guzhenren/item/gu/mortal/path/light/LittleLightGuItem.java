@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 小光蛊[Little Light Gu]物品：一转持续照顾型蛊[Tended Gu]，催动作为手持强光开关而非单次法术效果。
+ * 小光蛊[Little Light Gu]物品：一转需照顾蛊[Tended Gu]，催动作为手持强光开关而非单次法术效果。
  * <ul>
  *   <li>动态光源由 {@code assets/guzhenren/dynamiclights/item/} 下两份 LambDynamicLights 配置声明；点亮组件
  *       {@link ModDataComponents#LITTLE_LIGHT_BRIGHT} 同步至客户端且仅在开启期间存在，熄灭时直接移除而非写入

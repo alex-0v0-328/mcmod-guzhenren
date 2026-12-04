@@ -21,11 +21,11 @@ import org.jetbrains.annotations.Nullable;
  * 单只凡蛊的静态数值规格：注册时经流式构建链声明，是该蛊数值身份的唯一权威来源。
  * <ul>
  *   <li>实例存于 {@link MortalGuItem}，供 {@link TendedGuItem}、物品提示框与 HUD 读取；饱食[Hunger]条只存一份不可变的
- *       {@link GuHunger}（{@link #getHunger}），{@link #getEssenceCost} 对灌注[Channel]蛊取每轮真元、其余取单次价；
+ *       {@link GuHunger}（{@link #getHunger}），{@link #getEssenceCost} 对道痕蚀刻类蛊取每轮真元、其余取单次价；
  *       行为专属参数（如持续时长、效果等级）留在 {@link GuBehavior}。</li>
  *   <li>未调用 {@link #effect} 者不施加持续流派效果、不带道痕[Path Marks]（如瞬发蛊或纯数值修改蛊）；
  *       {@link #createEffect} 构建的流派效果实例交由 {@code PathEffectService.apply} 施加。</li>
- *   <li>⚠ 构建链再声明第二种饱食条、或给灌注蛊声明单次价，当场抛异常；{@link #validate} 是注册期启动校验的底线护栏
+ *   <li>⚠ 构建链再声明第二种饱食条、或给道痕蚀刻类蛊声明单次价，当场抛异常；{@link #validate} 是注册期启动校验的底线护栏
  *       （绝不可绕过）：天数条透支超过当天次数、灌注满条为空、每日次数条吃食或不设罚期、灌注真元不能被每轮饱食整除、
  *       声明效果载体却无道痕、凡蛊效果带整条道痕时，点名该蛊抛异常阻止启动。</li>
  * </ul>

@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@link #shiftForFirstAperture} 响应 {@code FirstApertureInsertedEvent}（由 {@link ApertureStorageEvents} 转
  *       发），与 {@link ApertureData#insertFirst} 同步后移各空窍存储下标。</li>
  *   <li>{@link #load(Player, int)} 汇总该窍普通存蛊与本命蛊的负载并与 {@link #MAX_LOAD} 比较；{@code commit} 仅在写入后
- *       负载同时超过 {@link #MAX_LOAD} 且高于写入前负载时才拒绝写入，确保因修为跌落而超载的空窍仍能取出物品。</li>
+ *       负载同时超过 {@link #MAX_LOAD} 且高于写入前负载时才拒绝写入，确保因境界跌落而超载的空窍仍能取出物品。</li>
  * </ul>
  */
 

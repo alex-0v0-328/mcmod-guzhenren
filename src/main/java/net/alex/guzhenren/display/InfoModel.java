@@ -111,7 +111,7 @@ public final class InfoModel {
     public record PathChoice(boolean primary, int aperture, @Nullable GuPath path) implements ApertureEntry {}
     //endregion
 
-    //region Body [肉身]
+    //region Body [肉体]
     public record PhysiqueRow(@Nullable Physique physique, ExtremePhysique extremePhysique) implements BodyEntry {}
 
     public record RaceRow(Race race) implements BodyEntry {}

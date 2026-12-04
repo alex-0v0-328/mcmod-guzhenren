@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemCooldowns;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 持续照顾型蛊[Tended Gu]（{@code TendedGuItem}）的物品栈长冷却时间戳工具：原版物品冷却仅用于绘制扇形转圈动画，物品栈上
+ * 需照顾蛊[Tended Gu]（{@code TendedGuItem}）的物品栈长冷却时间戳工具：原版物品冷却仅用于绘制扇形转圈动画，物品栈上
  * 的主世界游戏时间戳才是跨重登与跨容器的冷却真值；读取剩余冷却时取玩家所在世界的游戏时间，维度与主世界共用同一计时，客户端亦然。
  * <ul>
  *   <li>⚠ {@link #createCooldownStamp} 在写入时间戳时直接将玩家当前时间流速（{@link TimeFlow}）缩短的等待差额往回扣

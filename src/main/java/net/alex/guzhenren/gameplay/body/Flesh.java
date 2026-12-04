@@ -5,7 +5,7 @@ import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 肉身血肉品阶枚举：存于 {@link BodyData}，当前仅含无加成的原生血肉（{@link #NATIVE}），预留给后续炼体蛊按声明顺序向上
+ * 肉体血肉品阶枚举：存于 {@link BodyData}，当前仅含无加成的原生血肉（{@link #NATIVE}），预留给后续炼体蛊按声明顺序向上
  * 替换（{@link #canReplace}）。
  */
 

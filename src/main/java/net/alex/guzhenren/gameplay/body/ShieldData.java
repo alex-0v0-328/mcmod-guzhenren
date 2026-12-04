@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 肉身分层护盾数据附件（键 {@code shield_data}）：每种 {@link ShieldType} 最多占一层，按升起时间由新到旧排列即受击扣减
+ * 肉体分层护盾数据附件（键 {@code shield_data}）：每种 {@link ShieldType} 最多占一层，按升起时间由新到旧排列即受击扣减
  * 顺序。
  * <ul>
  *   <li>运行时仅由 {@link ShieldService} 写入；{@link #raise} 将新护盾层置于列表首位并替换同种旧层（同种不叠加）。</li>

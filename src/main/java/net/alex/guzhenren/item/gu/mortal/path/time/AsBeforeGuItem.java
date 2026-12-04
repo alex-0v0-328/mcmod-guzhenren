@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 如故系五转持续照顾型蛊[Tended Gu]的抽象基类：涵盖将玩家身体回溯一天的 {@link ManAsBeforeGuItem} 与将周围陆地/水域恢复
+ * 如故系五转需照顾蛊[Tended Gu]的抽象基类：涵盖将玩家身体回溯一天的 {@link ManAsBeforeGuItem} 与将周围陆地/水域恢复
  * 为初始裸地形的 {@link TerrainAsBeforeGuItem}，封装共用的身体快照采样与拒绝提示。
  * <ul>
  *   <li>饱食[Hunger]固定为不吃食的 {@link GuHunger.DailyBar}（规格见 {@code ModItems}）：每天刷新次数，用完可透支，透支

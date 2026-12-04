@@ -66,7 +66,7 @@ public final class WikiItemsGameTests {
     private static final String MECHANISM_SUFFIX = "道蛊虫.md";
     private static final String TIME_PAGE = "开发向-guzhenren/玩家资料维护.md";
     private static final String TOTAL_PAGE = "玩家向/1.0.0/蛊真人Mod-总表.md";
-    private static final List<String> BRANCH_ROWS = List.of("一次性", "道痕蚀刻型", "即时型");
+    private static final List<String> BRANCH_ROWS = List.of("一次性蛊", "道痕蚀刻类", "催动类");
     private static final String RECAST = "冷却中可再催，饱食 ×2";
     private static final String NO_RECAST = "不可再催";
     private static final String GONE = "用后消失";
@@ -148,7 +148,7 @@ public final class WikiItemsGameTests {
         for (int i = 0; i < BRANCH_ROWS.size(); i++) {
             total.row("分支", BRANCH_ROWS.get(i)).expect("数量", List.of(branches.get(i)));
         }
-        total.expectMatch("需照顾蛊 = 道痕蚀刻型 \\+ 即时型：(\\d+) 只", List.of(tended));
+        total.expectMatch("需照顾蛊 = 道痕蚀刻类 \\+ 催动类：(\\d+) 只", List.of(tended));
         total.expectMatch("成功使用后消失：(\\d+) 只", List.of(consumed));
         for (Table table : Table.values()) {
             if (table.title != null) total.row("饱食类别", table.title).expect("数量", List.of(count(table)));

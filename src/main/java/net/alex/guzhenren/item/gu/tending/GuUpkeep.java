@@ -5,7 +5,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 每秒心跳对已炼化持续照顾型蛊[Tended Gu]的维持遍历工具。
+ * 每秒心跳对已炼化需照顾蛊[Tended Gu]的维持遍历工具。
  * <ul>
  *   <li>遍历覆盖三类存储位置（随身背包经 {@link #tickCarried} 由 {@code Heartbeat.beat} 直调，各空窍存储格与本命槽经
  *       {@link #tickInContainer} 由 {@code ApertureStorageTick} 调用）：每只蛊先支付维持开销，跨日心跳（

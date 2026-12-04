@@ -90,7 +90,7 @@ public final class ModAttachments {
                     .build());
     //endregion
 
-    //region Body [肉身]
+    //region Body [肉体]
     public static final Supplier<AttachmentType<BodyData>> BODY =
             registerSynced("body_data", BodyData.DEFAULT, BodyData.CODEC,
                     StreamCodec.of(BodyData::encode, BodyData::decode));

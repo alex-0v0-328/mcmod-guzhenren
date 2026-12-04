@@ -11,7 +11,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 玩家最大生命值临时 {@link AttributeModifier} 服务：汇总修为转数与铁骨（{@code Bone.getMaxHealthBonus}）的生命加成。
+ * 玩家最大生命值临时 {@link AttributeModifier} 服务：汇总境界转数与铁骨（{@code Bone.getMaxHealthBonus}）的生命加成。
  * <ul>
  *   <li>转数加成取自 {@link ApertureService#getHealthRank}：仅认第一空窍（未开窍[Awakening]按凡人 20 点计，孤立第二空窍
  *       不增加生命上限）。</li>

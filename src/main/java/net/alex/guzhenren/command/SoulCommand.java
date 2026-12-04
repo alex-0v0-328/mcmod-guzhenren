@@ -6,7 +6,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 
 /**
- * {@code /gzr soul} 子命令：独立于肉身状态修改目标玩家的魂魄上限与当前值（{@link SoulService}），结果由 B 面板读取；凡
+ * {@code /gzr soul} 子命令：独立于肉体状态修改目标玩家的魂魄上限与当前值（{@link SoulService}），结果由 B 面板读取；凡
  * 人同样具有魂魄，因此不设开窍门禁。
  */
 

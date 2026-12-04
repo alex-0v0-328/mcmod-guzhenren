@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 舍利蛊[Relics Gu]行为：供一次性消耗蛊（{@link net.alex.guzhenren.item.gu.OneShotGuItem}）将持有者主空窍提升一个小阶
+ * 舍利蛊[Relics Gu]行为：供一次性蛊（{@link net.alex.guzhenren.item.gu.OneShotGuItem}）将持有者主空窍提升一个小阶
  * 段，仅限与本蛊同转时使用；{@link #checkEffect} 委托 {@link MortalGuItem#checkStageUpGate} 拒绝转数不符或已达
  * {@link Stage#HIGHEST} 的情形，{@link #applyEffect} 调用 {@link ApertureService#shiftStage} 升阶并触发境界进度准则。
  */

@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 生机叶蛊[Vitality Leaf Gu]行为：供一次性消耗蛊（{@link net.alex.guzhenren.item.gu.OneShotGuItem}）赋予玩家生机叶持续
+ * 生机叶蛊[Vitality Leaf Gu]行为：供一次性蛊（{@link net.alex.guzhenren.item.gu.OneShotGuItem}）赋予玩家生机叶持续
  * 回血效果（{@link TimedEffects#grantLeaf}）。
  * <ul>
  *   <li>{@link #checkEffect} 通过 {@link TimedEffects#hasLeaf} 拦截已有生机叶效果的玩家（持续期间再次催动直接拒绝而非刷

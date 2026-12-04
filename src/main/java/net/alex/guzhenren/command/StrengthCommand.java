@@ -10,7 +10,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 
 /**
- * {@code /gzr path strength} 子命令：修改目标玩家肉身持有的兽力[Beast Strength]与人力，结果由 B 面板读取。
+ * {@code /gzr path strength} 子命令：修改目标玩家肉体持有的兽力[Beast Strength]与人力，结果由 B 面板读取。
  * <ul>
  *   <li>支持兽力的赋予、移除与清空（{@code grant|revoke|clear}）以及人力的增减与设置
  *       （{@code human <kind> set|add|sub}，读取 {@code int} 参数后安全收窄）。</li>

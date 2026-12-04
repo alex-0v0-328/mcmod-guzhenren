@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 天元宝莲[Heavenly Essence Treasure Lotus Gu]物品：被动产出元石[Primeval Stone]并回复真元的持续照顾型蛊[Tended Gu]。
+ * 天元宝莲[Heavenly Essence Treasure Lotus Gu]物品：被动产出元石[Primeval Stone]并回复真元的需照顾蛊[Tended Gu]。
  * <ul>
  *   <li>无饱食时钟：无需喂食、也不会饿死；野生状态下仍可长按炼化，炼化后右键催动固定返回
  *       {@code FAIL}（{@link #keepsRefusedClick} 为 {@code false}，不挥手且放行副手）。</li>

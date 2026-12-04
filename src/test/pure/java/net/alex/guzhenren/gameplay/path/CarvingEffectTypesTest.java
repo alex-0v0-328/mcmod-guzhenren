@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 灌注类蛊[Channeled Gu]施于身体的五种流派效果：ID、单槽、不投射图标、存档往返；活玩家见
+ * 道痕蚀刻类蛊[Path Mark Carving Gu]施于身体的五种流派效果：ID、单槽、不投射图标、存档往返；活玩家见
  * {@code CarvingEffectGameTests}。
  */
 

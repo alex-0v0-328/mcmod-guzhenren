@@ -19,7 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 力道综合结算服务：计算肉身承受力、总力量点[Strength Points]、结算力量点与永久力量的准入。
+ * 力道综合结算服务：计算肉体承受力、总力量点[Strength Points]、结算力量点与永久力量的准入。
  * <ul>
  *   <li>纯只读静态服务：{@link #getPermanentPoints} 从永久兽力[Beast Strength]与人力流派效果的道痕[Path Marks]点换算永
  *       久力量点，{@link #getAmplifiers} 采集限时兽力与各 {@link StrengthAmplifierProvider} 增幅；{@link #snapshot} 一

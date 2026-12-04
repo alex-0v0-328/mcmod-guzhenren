@@ -15,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
  *       户端按同一时间轴（{@link AwakeningTimeline}）推进。</li>
  *   <li>⚠ 玩家身上存在此附件即视为正在进行开窍仪式；{@link #DEFAULT} 仅供 NeoForge 附件构建器作初始化占位，业务读取以
  *       {@code hasData} 为准。</li>
- *   <li>预掷的十绝体[Ten Extreme Physiques]（非十绝为 {@code NONE}）随此附件同步给所有追踪客户端，以便周围玩家在肉身附
+ *   <li>预掷的十绝体[Ten Extreme Physiques]（非十绝为 {@code NONE}）随此附件同步给所有追踪客户端，以便周围玩家在肉体附
  *       件仅同步本人的情况下也能渲染出正确的十绝牌匾。</li>
  *   <li>{@code offset} 为悬停点相对眼睛的偏移而非世界坐标：定身只清按键不清惯性，起手后玩家仍会滑行一段，
  *       {@link #hoverPoint} 随玩家当前眼睛位置平移，蛊始终停在视线前方。</li>

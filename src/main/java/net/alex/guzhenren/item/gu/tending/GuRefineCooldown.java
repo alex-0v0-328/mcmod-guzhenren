@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 持续照顾型蛊[Tended Gu]的长冷却门控：{@link #check} 是催动、点按及 {@code TendedGuItem.tryAutoUse} 共用的唯一冷却检
+ * 需照顾蛊[Tended Gu]的长冷却门控：{@link #check} 是催动、点按及 {@code TendedGuItem.tryAutoUse} 共用的唯一冷却检
  * 查入口，{@link #put} 负责在催动后写入冷却。
  * <ul>
  *   <li>剩余长冷却取效果冷却（声明 {@code canUseDuringEffectCooldown} 时豁免）与炼化后保护冷却（自 {@code REFINED_AT}

@@ -20,7 +20,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 元老蛊[Primeval Elder Gu]物品：随身存储元石[Primeval Stone]的持续照顾型蛊[Tended Gu]。
+ * 元老蛊[Primeval Elder Gu]物品：随身存储元石[Primeval Stone]的需照顾蛊[Tended Gu]。
  * <ul>
  *   <li>炼化后主手右键单击即免费将背包内全部元石存入蛊中（无蓄力条）；取出元石不走常规催动：客户端长按滑条
  *       （{@code PrimevalElderInput}）选定组数后，服务端 {@link #tryWithdraw} 免费取出至多 {@code stacks} 组（每组 64

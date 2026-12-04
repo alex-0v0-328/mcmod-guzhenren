@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 肉身高速撞地或撞墙产生的物理撞击坑工具（供坠击落地与二段飞行[Second-Stage Flight]撞毁共用）。
+ * 肉体高速撞地或撞墙产生的物理撞击坑工具（供坠击落地与二段飞行[Second-Stage Flight]撞毁共用）。
  * <ul>
  *   <li>{@link #blast} 在撞击点触发一次原版爆炸：通过 {@code NoEntityDamage} 屏蔽所有实体伤害（生物、玩家与掉落物均完好
  *       无损），仅保留原版对周围生物的冲击波击退（发起玩家自身已被原版排除）。</li>

@@ -22,7 +22,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 九叶生机草[Nine Leaf Vitality Grass]物品：可生长并采摘生机叶蛊[Vitality Leaf Gu]的二转持续照顾型蛊[Tended Gu]，至多蓄
+ * 九叶生机草[Nine Leaf Vitality Grass]物品：可生长并采摘生机叶蛊[Vitality Leaf Gu]的二转需照顾蛊[Tended Gu]，至多蓄
  * 满九片叶。
  * <ul>
  *   <li>无饱食时钟：无需喂食、不会饿死、也不自动修复损伤；已炼化状态下启用「右键一击两用」：右键轻点免费摘下一片生机叶

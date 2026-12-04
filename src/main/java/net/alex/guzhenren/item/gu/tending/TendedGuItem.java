@@ -29,7 +29,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 持续照顾型蛊[Tended Gu]基类：经炼化、日常进食与照料维护的凡蛊[Mortal Gu]生命周期宿主。
+ * 需照顾蛊[Tended Gu]基类：经炼化、日常进食与照料维护的凡蛊[Mortal Gu]生命周期宿主。
  * <ul>
  *   <li>{@code Item.Properties} 由本宿主统一设定、不交由注册处决定：野生、炼化、进食与催动状态共用一份物品栈数据组件，
  *       堆叠上限固定为 1。</li>

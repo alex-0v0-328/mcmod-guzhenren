@@ -16,11 +16,11 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * B 面板肉身页签中的方块人伤势图示：六大肢体各自按伤势程度着色，外层再叠绘一张固定颜色的轮廓线。
+ * B 面板肉体页签中的方块人伤势图示：六大肢体各自按伤势程度着色，外层再叠绘一张固定颜色的轮廓线。
  * <ul>
  *   <li>精灵图位于 {@code textures/gui/sprites/body/}，同画布同原点叠放并由 Pixel Art 会话分层导出：六张纯白平涂的
  *       肢体图层分别乘以各自伤势色，最上层的 {@code outline} 轮廓图保持原色不染色。</li>
- *   <li>不绘制七窍以及筋骨皮肉改造状态（由 Alex 选定）：七窍伤势仅在鼠标悬停头部时的提示中列出，肉身改造仅在右侧文字
+ *   <li>不绘制七窍以及筋骨皮肉改造状态（由 Alex 选定）：七窍伤势仅在鼠标悬停头部时的提示中列出，肉体改造仅在右侧文字
  *       行中展示。</li>
  *   <li>悬停提示按部位只列出有伤条目（由 Alex 选定）：某肢体有伤时显示对应伤势（头部额外列出受伤的窍），「无伤」一
  *       律不展示；当所有条目均无伤时返回空列表，使 {@code renderComponentTooltip} 自动不弹出提示框，悬停无伤肢体

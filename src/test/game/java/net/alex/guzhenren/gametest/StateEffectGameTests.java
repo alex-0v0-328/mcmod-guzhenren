@@ -50,7 +50,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 在线玩家状态蛊效果测试。
  * <ul>
- *   <li>临时僵尸化与僵尸是有害肉身效果，经蛊、体质命令、恢复、点被削都随形态。</li>
+ *   <li>临时僵尸化与僵尸是有害肉体效果，经蛊、体质命令、恢复、点被削都随形态。</li>
  *   <li>酒虫[Liquor Worm]精炼真元以该效果为状态真相；石化空窍[Aperture]是空窍效果；随意蛊[Casual Gu]、
  *       恶念蛊[Malicious Thought Gu]的念头是脑海效果。</li>
  *   <li>各效果按时到期，喝奶不掉，死亡清空；力量不读这些道痕[Path Marks]。</li>

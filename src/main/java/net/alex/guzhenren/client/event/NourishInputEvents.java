@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
  * <ul>
  *   <li>{@link #isHeldStill} 为真时定住本地玩家：清零全部移动输入，并保持玩家自有视野设置（不受速度或药水效果拉
  *       伸）。</li>
- *   <li>{@link #holdsTurn} 负责锁定视角转向，覆盖范围在定身之上额外包含按住灌注类蛊[Channeled Gu]（
+ *   <li>{@link #holdsTurn} 负责锁定视角转向，覆盖范围在定身之上额外包含按住道痕蚀刻类蛊[Path Mark Carving Gu]（
  *       {@code EpicFightIntegration#isMeditating}），灌注期间只锁转向不锁移动；鼠标转向输入由
  *       {@code MouseHandlerMixin} 丢弃，温养运镜镜头则另由 {@code CultivationCamera} 接管。</li>
  *   <li>⚠ 定身限制必须在客户端实施：若仅在服务端强制停步，下一 tick 就会被客户端持续按住的按键移动输入抵消。</li>

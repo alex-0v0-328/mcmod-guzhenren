@@ -39,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>精炼流光画在墨框外左列、两个台阶角与精炼段上下两行，精炼占满时右端也闭合；底色取
  *       {@link ApertureSea#getRefinedRing}，用客户端时钟，两窍同步。</li>
  *   <li>读数经 {@link ModDisplayText#formatHudPool} 写出，字顶对齐填充首行。</li>
- *   <li>内容只取决于空窍、肉身、魂魄附件与压力倒计时整秒数，仅在 {@link Key} 变化时重建 {@link Layout}，静帧零文字分
+ *   <li>内容只取决于空窍、肉体、魂魄附件与压力倒计时整秒数，仅在 {@link Key} 变化时重建 {@link Layout}，静帧零文字分
  *       配；各条合批一个 {@link SpriteBatch}，流光与文字合批一个 {@link GuiBatch}（流光先画）。</li>
  * </ul>
  */

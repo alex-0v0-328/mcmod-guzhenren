@@ -42,7 +42,7 @@ import org.jetbrains.annotations.NotNull;
  *   <li>⚠ 仅临时僵尸化带变化道流派效果：转为永久僵尸化时 {@link #syncZombie} 经 {@link #dissipate} 将结束 tick 改为当前
  *       时刻并立刻触发到期，按自然到期而非移除结束，{@link #onEnded} 才保留僵尸形态，此后登录或命令均不再补挂。</li>
  *   <li>⚠ 临时僵尸效果被显式移除（{@code Reason.REMOVED}）时 {@link #onEnded} 一并清除僵尸体质，自然到期则交由
- *       {@code UndeadService.tickTemporaryZombie} 恢复肉身；
+ *       {@code UndeadService.tickTemporaryZombie} 恢复肉体；
  *       石化空窍不随流派效果结束解封，下次空窍写入时重新补齐效果。</li>
  * </ul>
  */

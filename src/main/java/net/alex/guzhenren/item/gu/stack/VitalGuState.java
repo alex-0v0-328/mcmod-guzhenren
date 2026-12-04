@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * 物品栈的本命蛊[Vital Gu]绑定状态工具：作为 {@code VITAL_OWNER}、{@code VITAL_APERTURE}、{@code VITAL_TOKEN} 三项数据
  * 组件的唯一读写入口。
  * <ul>
- *   <li>任意物品栈均可安全查询绑定状态，但只有持续照顾型蛊[Tended Gu]允许被绑定；凡蛊基类 {@link MortalGuItem} 负责在名
+ *   <li>任意物品栈均可安全查询绑定状态，但只有需照顾蛊[Tended Gu]允许被绑定；凡蛊基类 {@link MortalGuItem} 负责在名
  *       称与光效上呈现本命标记。</li>
  *   <li>空窍归属按种类（{@code ApertureData.PRIMARY} / {@code SECOND}）而非下标索引记录：当希望蛊[Hope Gu]把第一空窍插
  *       入独立的第二空窍之前时，原有绑定依然有效；{@link #bind} 存入下标对应的空窍种类，{@link #getBoundIndex} 再按持有

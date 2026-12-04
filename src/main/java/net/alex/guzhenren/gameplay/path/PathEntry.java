@@ -7,7 +7,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 单条流派的进度记录（嵌于 {@link PathData}）：包含流派造诣（{@link GuAttainment}）与肉身裸道痕[Path Marks]
+ * 单条流派的进度记录（嵌于 {@link PathData}）：包含流派造诣（{@link GuAttainment}）与肉体裸道痕[Path Marks]
  * （{@link PathMarks}）。
  * <ul>
  *   <li>裸道痕仅存于肉体且本身不产生具体效果；造诣与裸道痕在同一对象内联存档。</li>

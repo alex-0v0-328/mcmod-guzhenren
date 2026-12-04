@@ -9,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
  * <ul>
  *   <li>反噬 = 超出承受力的结算力量点 ÷ 承受力 × 最大生命 × {@link #RECOIL_RATIO}，扣减
  *       {@code guzhenren:body_overload} 无源穿透护甲伤害；永久力量、增幅、暴击、蓄力与苦力共用这一条算式。该伤害类型另
- *       带无视效果与无视附魔标签，抗性、保护附魔、皮肤固定减伤与肉身护盾都不抵它（Alex 定，按公式实扣）。</li>
+ *       带无视效果与无视附魔标签，抗性、保护附魔、皮肤固定减伤与肉体护盾都不抵它（Alex 定，按公式实扣）。</li>
  *   <li>只在出拳造成伤害时结算，每次出手一次，挥空不扣：空手出拳命中（只认原版挥拳与 Epic Fight 出招，见
  *       {@link BeastPhantomEvents#isPunch}）经 {@link ComboRound#claimOverload} 去重后调用
  *       {@link #recoil(ServerPlayer)}；蓄力一拳[Charged Punch]与终点破坏打击[Crash Strike]命中后各调一次

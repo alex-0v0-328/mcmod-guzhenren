@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 胆识蛊[Guts Gu]行为：供一次性消耗蛊（{@link net.alex.guzhenren.item.gu.OneShotGuItem}）通过
+ * 胆识蛊[Guts Gu]行为：供一次性蛊（{@link net.alex.guzhenren.item.gu.OneShotGuItem}）通过
  * {@link SoulService#addMax} 永久增加定额魂魄上限（不恢复当前魂魄值），上限边界由服务层统一钳制。
  * <ul>
  *   <li>{@link #checkEffect} 只放行荡魂山[Soulsunder Mountain]范围内的催动；范围外或未生成荡魂山（未装 Gu World）时拒

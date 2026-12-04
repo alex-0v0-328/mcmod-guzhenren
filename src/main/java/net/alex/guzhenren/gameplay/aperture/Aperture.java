@@ -14,7 +14,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 单个空窍的不可变数据记录，嵌于 {@link ApertureData}，决定真元容量并承载修为与状态。
+ * 单个空窍的不可变数据记录，嵌于 {@link ApertureData}，决定真元容量并承载境界与状态。
  * <ul>
  *   <li>⚠ {@code baseEssence} 为正时夹取到 {@code [MIN_BASE, MAX_BASE]}（20 至 100）；{@code 0} 专属于
  *       {@link #NONE}，{@code 1} 至 {@code 19} 是无意义的空洞区间而非合法取值。</li>
@@ -22,13 +22,13 @@ import org.jetbrains.annotations.Nullable;
  *       {@link #decode} 为手写实现；兼修流派与主修相同时在紧凑构造器中自动清空。</li>
  *   <li>⚠ {@code second} 标记该空窍由第二空窍蛊[Second Aperture Gu]开启（而非希望蛊[Hope Gu]）：列表下标仅反映当前
  *       排位，此标记才是区分第一、第二空窍的身份依据。</li>
- *   <li>⚠ {@code rank}、{@code stage} 是玩家所在域（{@code site}）的修为；其余各域在当地修到的修为存于
+ *   <li>⚠ {@code rank}、{@code stage} 是玩家所在域（{@code site}）的境界；其余各域在当地修到的境界存于
  *       {@code elsewhere}（不含 {@code site}）；温养进度全窍一份，换域不变。{@link #moveTo} 是换域的唯一入口：新域取「当地记录」与「全域
- *       最高修为降一转」（{@link Cultivation#lowered}）中较高者，两池真元按上限比例缩放。</li>
- *   <li>⚠ 区域气息[Regional Aura] {@code aura} 恒指向修为最高的一域：紧凑构造器在别域修为超过它时改写，打平不改；
- *       {@link #isSuppressed} 即当前修为低于全域最高。紧凑构造器另把当前修为托在保底之上（掉阶不会低于保底）。</li>
+ *       最高境界降一转」（{@link Cultivation#lowered}）中较高者，两池真元按上限比例缩放。</li>
+ *   <li>⚠ 区域气息[Regional Aura] {@code aura} 恒指向境界最高的一域：紧凑构造器在别域境界超过它时改写，打平不改；
+ *       {@link #isSuppressed} 即当前境界低于全域最高。紧凑构造器另把当前境界托在保底之上（掉阶不会低于保底）。</li>
  *   <li>⚠ 同时改转数与小境界一律用 {@link #withRealm} 一次写入：{@code withRank} 接 {@code withStage} 会经过一个更
- *       高的中间修为，打平时误把气息改到所在域。</li>
+ *       高的中间境界，打平时误把气息改到所在域。</li>
  *   <li>十三参构造器把气息与所在域记为中州、无他域记录；{@link #bornIn} 给新开的空窍盖上出生域。</li>
  * </ul>
  */

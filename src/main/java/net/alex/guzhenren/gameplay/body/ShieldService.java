@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 肉身分层护盾服务：管理各 {@link ShieldType} 护盾层的升起、到期清理与受击格挡结算。
+ * 肉体分层护盾服务：管理各 {@link ShieldType} 护盾层的升起、到期清理与受击格挡结算。
  * <ul>
  *   <li>{@link #raise} 将新护盾层满额置顶并重置计时（同种旧层直接替换、不叠加）；初始点数先经
  *       {@link ShieldRaisingEvent} 供上层特性缩放（如石龟兽力[Beast Strength] ×1.5），落盘后发布

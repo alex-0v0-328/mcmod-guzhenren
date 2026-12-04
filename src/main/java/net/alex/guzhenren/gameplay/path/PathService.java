@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 玩家流派进度（造诣与肉身裸道痕[Path Marks]）的唯一运行时写入服务。
+ * 玩家流派进度（造诣与肉体裸道痕[Path Marks]）的唯一运行时写入服务。
  * <ul>
  *   <li>裸道痕指不依附于任何流派效果、仅留在肉体上的道痕条与点（当前仅由管理员指令写入）；种族、体质与蛊虫带来的效果道
  *       痕归 {@link PathEffectService} 管理。</li>

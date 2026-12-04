@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  *       {@code MAX_BASE - 1} 并清空压力。</li>
  *   <li>{@link #setTalent} 将第一空窍设为十绝天资时，若尚无十绝体则经 {@code BodyService} 赋予；设为更低档时先摘除
  *       十绝体再重掷基础真元，防止重掷结果被 {@code enforce} 强制拉回满值。</li>
- *   <li>⚠ 肉身十绝体变更时，{@link ApertureEvents} 调 {@link #onExtremePhysiqueChanged} 对齐第一空窍基础真元，并经
+ *   <li>⚠ 肉体十绝体变更时，{@link ApertureEvents} 调 {@link #onExtremePhysiqueChanged} 对齐第一空窍基础真元，并经
  *       {@code reconcileTalentPaths} 更新 {@link #TALENT_SOURCE} 的永久 {@code EXTREME_PHYSIQUE} 空窍流派效果（登录缺失
  *       或体质不符时由 {@link #syncTalentEffect} 补齐；此为现有两处跨领域授予之一）。</li>
  *   <li>⚠ {@link #awaken} 不校验玩家是否已开窍（由调用方把关，仅在空窍槽已满时忽略）：{@code baseEssence <= 0}（

@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 即时一次性消耗凡蛊宿主：继承 {@link MortalGuItem}，右键单击即催动并消耗物品栈，不炼化、不耗真元[Essence]，自身不维护任
+ * 一次性蛊宿主：继承 {@link MortalGuItem}，右键单击即催动并消耗物品栈，不炼化、不耗真元[Essence]，自身不维护任
  * 何物品栈状态。
  * <ul>
  *   <li>{@link #useDurationTicks} 恒为 0，催动后施加 {@link #CONSUMED_COOLDOWN_TICKS}（0.5 秒）冷却；{@link #checkUse}

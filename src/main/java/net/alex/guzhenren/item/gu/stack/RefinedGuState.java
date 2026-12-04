@@ -6,7 +6,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 持续照顾型蛊[Tended Gu]的单物品栈状态记录：保存炼化进度、已投入真元与饱食[Hunger]点数。
+ * 需照顾蛊[Tended Gu]的单物品栈状态记录：保存炼化进度、已投入真元与饱食[Hunger]点数。
  * <ul>
  *   <li>本记录挂载于 {@code REFINED_GU_STATE} 数据组件；{@code hunger} 只给道痕蚀刻类的饱食条，天数条的天数另存
  *       {@link GuRation}；伤势另存 {@link GuCondition}，缺省即正常。</li>

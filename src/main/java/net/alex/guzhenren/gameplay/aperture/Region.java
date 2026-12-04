@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 五域枚举：空窍区域气息[Regional Aura]与各域修为记录的键，由所在维度推出。
+ * 五域枚举：空窍区域气息[Regional Aura]与各域境界记录的键，由所在维度推出。
  * <ul>
  *   <li>中州即原版主世界，其余四域取 {@link ModDimensions} 的维度键。</li>
  *   <li>⚠ {@link #of} 给五域之外的维度（下界、末地、宝黄天、福地）回 {@code null}：调用方按该空窍的气息域结算（不受压

@@ -36,20 +36,20 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>⚠ 构造器统一 {@code stacksTo(1)}，子类无需重设：物品栈数据组件整组共享，可堆叠会让整组蛊共用一份炼化、饱食或
  *       资质状态。</li>
- *   <li>三类生命周期宿主：炼化即催动的一次性消耗蛊 {@link OneShotGuItem}（无物品栈状态）、持续照顾型蛊[Tended Gu]
- *       {@link TendedGuItem}（携带 {@link RefinedGuState}）及其一次性消耗子类 {@link ConsumedGuItem}；希望蛊[Hope Gu]
+ *   <li>三类生命周期宿主：炼化即催动的一次性蛊 {@link OneShotGuItem}（无物品栈状态）、需照顾蛊[Tended Gu]
+ *       {@link TendedGuItem}（携带 {@link RefinedGuState}）及其照顾后消耗型子类 {@link ConsumedGuItem}；希望蛊[Hope Gu]
  *       直接继承本类以启动开窍[Awakening]仪式。</li>
  *   <li>⚠ 构造器在注册期调 {@link GuProperties#validate}，配置错误启动即点名报错；挂了多于一个
  *       {@link GuBehavior#canBeAmplified} 行为也当场抛异常；{@link #checkModules} 按注册顺序返回首个拒绝原因，
  *       {@link #applyModules} 依次执行全部行为。</li>
- *   <li>{@link #getUseEssence} 对灌注[Channel]蛊为 0；{@link #getEffectSource} 固定为本蛊物品注册 ID，是其全部流派效果
+ *   <li>{@link #getUseEssence} 对道痕蚀刻类蛊为 0；{@link #getEffectSource} 固定为本蛊物品注册 ID，是其全部流派效果
  *       的来源。</li>
  *   <li>⚠ {@link #hasUse} 恒为 {@code true}：野生蛊至少要响应炼化，否则玩家会以为按键失灵。</li>
  *   <li>⚠ 真元门槛 {@link #checkEssenceGate} 经 {@link PrimevalStoneSupply#canAfford} 计入随身元石[Primeval Stone]
  *       （客户端只计背包与副手，服务端终判），扣费统一走 {@link PrimevalStoneSupply#pay}；原地催动（杀招[Killing Move]
  *       与功倍[Amplify Effect]驱动）改走 {@link #checkInPlaceEssenceGate}，创造模式免门槛；门槛与自身催动钩子
- *       （{@code checkOwnUse}、{@code performOwnUse}）只属持续照顾型蛊。</li>
- *   <li>⚠ 不单独校验 {@code isAwakened}，由真元门槛自然拦截（未开窍者真元上限为 0 且不计随身元石）：一次性消耗蛊不设
+ *       （{@code checkOwnUse}、{@code performOwnUse}）只属需照顾蛊。</li>
+ *   <li>⚠ 不单独校验 {@code isAwakened}，由真元门槛自然拦截（未开窍者真元上限为 0 且不计随身元石）：一次性蛊不设
  *       真元门槛，按设计允许未开窍凡人直接使用（如生机叶蛊[Vitality Leaf Gu]、寿蛊[Lifespan Gu]、胆识蛊[Guts Gu]、
  *       第二空窍蛊[Second Aperture Gu]），舍利蛊[Relics Gu]由 {@link #checkStageUpGate} 拦截，唯独希望蛊显式拒绝已开窍
  *       玩家。</li>

@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  *       新增杀招只需在此添加枚举项并注册同 ID 的杀招书
  *       （{@link KillingMoveBookItem}）。例如 {@link #LITTLE_LIGHT_AMPLIFY} 由月光蛊[Moonlight Gu]或月芒蛊[Moonglow Gu]
  *       主导、小光蛊[Little Light Gu]辅助，使月刃伤害翻倍，启动消耗一次小光蛊饱食，每发月刃额外消耗 20 点真元。</li>
- *   <li>主蛊与辅蛊均须为已炼化的持续照顾型蛊[Tended Gu]；{@link #isLedBy}（采用简单循环以便轮盘与提示框在渲染帧内零分配
+ *   <li>主蛊与辅蛊均须为已炼化的需照顾蛊[Tended Gu]；{@link #isLedBy}（采用简单循环以便轮盘与提示框在渲染帧内零分配
  *       查询）与 {@link #isBackedBy} 是判定主辅蛊资格的唯一入口，由客户端轮盘与服务端 {@link KillingMoveService} 共用；
  *       玩家是否已习得杀招（{@link KillingMoveService#knows}）以及辅蛊在背包或空窍存储中的检索均归
  *       {@link KillingMoveService} 负责。</li>

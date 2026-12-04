@@ -222,7 +222,7 @@ class WikiTableTest {
             entry.expect("转", List.of(1L));
             assertEquals("木", entry.cell("道"));
             assertEquals("治疗", entry.cell("类型"));
-            assertEquals("一次性", entry.cell("饱食类别"));
+            assertEquals("一次性蛊", entry.cell("饱食类别"));
             entry.expect("堆叠", List.of(64L));
         }
     }
@@ -230,7 +230,7 @@ class WikiTableTest {
     @Test
     void seriesRowsInheritTheFixedRankFromHeadingOrFollowingLine() {
         String text = """
-                ## 灌注型蛊虫
+                ## 道痕蚀刻类蛊虫
 
                 ### 白豕蛊与黑豕蛊，一转力道 · 道痕蚀刻类
 
@@ -246,7 +246,7 @@ class WikiTableTest {
             assertEquals(2, entries.size());
             entries.getFirst().expect("转", List.of(1L));
             entries.getLast().expect("炼化真元", List.of(800L));
-            assertEquals("灌注型", entries.getLast().cell("饱食类别"));
+            assertEquals("道痕蚀刻类", entries.getLast().cell("饱食类别"));
         }
     }
 
@@ -285,7 +285,7 @@ class WikiTableTest {
     @Test
     void transposedGuTablesKeepNamesRanksAndCostsTogether() {
         String text = """
-                ## 灌注型蛊虫
+                ## 道痕蚀刻类蛊虫
 
                 ### 兽力
 

@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 持续照顾型蛊[Tended Gu]的饱食[Hunger]密封接口：由 {@link GuProperties#getHunger} 持有蛊虫规格的唯一实现；没有哪种
+ * 需照顾蛊[Tended Gu]的饱食[Hunger]密封接口：由 {@link GuProperties#getHunger} 持有蛊虫规格的唯一实现；没有哪种
  * 实现会饿死蛊虫，付不起只会强行催动[Forced Use]或拒绝灌注[Channel]。
  * <ul>
  *   <li>四种实现及存值：{@link DayBar} 天数条（{@link GuRation}）、{@link HungerBar} 道痕蚀刻类饱食条

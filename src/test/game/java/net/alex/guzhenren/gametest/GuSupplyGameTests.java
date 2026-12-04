@@ -41,7 +41,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 活玩家持续照顾型蛊[Tended Gu]的两种自动补给。
+ * 活玩家需照顾蛊[Tended Gu]的两种自动补给。
  * <ul>
  *   <li>补食：饱食[Hunger]有空位时催动前从背包吃，每次扣量（催动、灌注[Channel]一步、日钟；随身或在空窍[Aperture]里）后
  *       也吃；总吃满，食物不治伤；日切不扣只补，没有蛊会饿死。</li>

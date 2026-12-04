@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 即时增益行为：为玩家赋予指定类型、时长与等级的限时流派增益（{@link TimedEffects#grantBuff}）。
  * <ul>
- *   <li>挂载本行为的持续照顾型蛊[Tended Gu]均同时挂载 {@link RecastBehavior}（具体蛊虫名单见 wiki《蛊虫条目》）。</li>
+ *   <li>挂载本行为的需照顾蛊[Tended Gu]均同时挂载 {@link RecastBehavior}（具体蛊虫名单见 wiki《蛊虫条目》）。</li>
  *   <li>兽力类增益（{@link BeastStrengthBuff}）在催动前先经 {@link MarkInterference#check} 检查是否受人力钧力流派互斥拦
  *       截；当玩家身上已有同种药水效果且等级高于本蛊时拒绝催动（避免低转蛊白白扣费），等级相同或更低时则刷新或覆盖旧效
  *       果及其道痕[Path Marks]点数。</li>

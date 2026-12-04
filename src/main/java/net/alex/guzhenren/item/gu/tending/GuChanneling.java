@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 持续照顾型蛊[Tended Gu]的灌注[Channel]定额计算器：负责计算单轮灌注或炼化野生蛊时每步允许注入的真元上限。
+ * 需照顾蛊[Tended Gu]的灌注[Channel]定额计算器：负责计算单轮灌注或炼化野生蛊时每步允许注入的真元上限。
  * <ul>
  *   <li>宿主 {@link TendedGuItem} 负责交互钩子、进食与实际扣费，本类仅计算单步注入量并推进已投入计数，保证不超出单轮上
  *       限；灌注步会以饱食[Hunger]剩余点数折算的真元作为封顶，因此宿主必须先执行进食再调用本类定量；满一轮后为伤势计
