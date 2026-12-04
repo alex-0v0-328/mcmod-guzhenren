@@ -1,9 +1,9 @@
 ---
-name: review-change
-description: Use when reviewing GZR changes or explicitly confirming that a behavior works.
+name: code-readonly
+description: Read-only review for GZR — use for every look-without-touching request: reviewing a diff, commit or another session's work, auditing a system, confirming that a behavior works or a number holds, or answering "审查", "看看对不对", "确认一下", "有没有问题", "检查一下这个改动". Makes zero file edits; reports findings by severity with path:line.
 ---
 
-> **Trigger**: Reviewing GZR changes or confirming a behavior works.
+> **Trigger**: Any read-only review, audit or confirmation of GZR code or behavior.
 > **Mode**: Read-only — a review request alone authorizes zero file edits.
 > **Output**: Actionable findings ordered by severity (`trigger`, `path:line`, `impact`, `smallest fix`), separated from pre-existing defects and undecided design.
 

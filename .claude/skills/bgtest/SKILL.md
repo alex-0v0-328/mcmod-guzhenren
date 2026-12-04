@@ -1,6 +1,6 @@
 ---
 name: bgtest
-description: Background in-game testing for GZR through the bgtest and mcpfabric MCP servers — use when a change must be seen or driven in a real client (screens, HUD, tooltips, key or item use, entities, multi-day ticks), when a goal lists in-game observations that need screenshot evidence, or when a breakpoint in the running game is needed. Covers status → start → act → stop, Alex's rules and the known traps.
+description: Background in-game testing for GZR through the bgtest and mcpfabric MCP servers — use when a change must be seen or driven in a real client (screens, HUD, tooltips, key or item use, entities, multi-day ticks), when a goal lists in-game observations that need screenshot evidence, when a breakpoint in the running game is needed, or when Alex says "实机测一下", "进游戏看看", "截图给我" or "bgtest". Covers status → start → act → stop, Alex's rules and the known traps.
 ---
 
 > **Trigger**: A behavior needs a real client: GUI/HUD/tooltip look, key or item use, entity or world state, day advance, a debugger breakpoint, or screenshots for a goal-listed check.

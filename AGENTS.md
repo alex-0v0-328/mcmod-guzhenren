@@ -28,7 +28,7 @@
 ## 高频思路
 
 1. **开工**：看 `git status`、`git diff`，分清自己、Alex 的 IDEA 与他会话的改动；他会话改了你的文件就停写、读其版本、请 Alex 分归属；新机器先做《维护说明#工具与运行环境》初始化。
-2. **方案**：非小改动先拆目标、查现状、只问未明项，计划写进对话；新玩法与界面先走 `new-content` 的设计确认。
+2. **方案**：非小改动先拆目标、查现状、只问未明项，计划写进对话；新玩法与界面先走 `create-new` 的设计确认。
 3. **脚本**：新脚本先说用途；临时的放任务目录，长期的进 `tools/` 并补用途、测试、入口。
 4. **检查**：`python -B tools/local_checks.py <阶段>`（`--list`；GUWORLD 加 `--project guworld`）；手动 Gradle 只经 `python -B tools/project_runtime.py gradlew.bat <任务>`。
    - 改 datagen provider 先跑 `data` 再跑 `gametest`；改 Mixin、AT、lang 后跑 JetBrains `get_file_problems`；改包或构建脚本后核对 IDEA Gradle 重载。
@@ -37,17 +37,17 @@
 
 ## 技能索引
 
-Claude Code 按描述自动触发；Codex、opencode 按表读 `.claude/skills/<名>/SKILL.md`。
+场景一到就主动调用，不等 Alex 点名（`grill-me` 除外）：Claude Code 按描述自动触发；Codex、opencode 按表读 `.claude/skills/<名>/SKILL.md`。
 
 | 技能 | 何时调用 |
 | --- | --- |
-| `new-content` | 新增蛊、实体、物品、机制或界面（含设计确认） |
-| `wiki-sync` | 改代码后、编辑 Wiki 前 |
-| `review-change` | 审查改动、确认某行为成立（只读） |
-| `bgtest` | 后台实机测试、游戏内截图、断点调试 |
-| `side-session` | 开子会话（含 `create-pixel-art` 等预设）、写 brief、等待与归档 |
-| `commit-push` | 提交推送、CI 变红 |
-| `exit-session` | 目标完成、结束会话 |
+| `create-new` | 新增或重做蛊、实体、物品、方块、效果、服饰、机制、进度或界面（先设计确认，Alex 说「开始」才写代码） |
+| `sync-wiki` | 改了 Wiki 描述的行为、数值、名称、ID、路径或类之后，提交前；编辑 Wiki 时 |
+| `code-readonly` | 一切只读请求：审查改动或他会话成果、审计系统、确认某行为或数值成立（零改文件） |
+| `bgtest` | 要在真实客户端看或操作：界面、HUD、提示框、按键与物品使用、实体、跨日；截图取证；断点调试 |
+| `pixel-art-session` | 需要新像素画（图标、GUI 部件、徽记、贴图、皮肤），在 `create-pixel-art` 环境开子会话 |
+| `commit-push` | 提交推送、CI 变红、`exit-session` 发现未推送改动 |
+| `exit-session` | Alex 说目标完成或结束会话 |
 | `grill-me` | 仅 Alex 输入 `/grill-me` 或说 “grill me” |
 
 ## 权威入口
