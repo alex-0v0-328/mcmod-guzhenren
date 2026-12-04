@@ -146,19 +146,42 @@ class DuandaMesh(unittest.TestCase):
         'right_sleeve_slim': (3.73, 7.27, 12.73, 24.27, -2.27, 2.27),
     }
 
-    def test_one_chest_mesh_with_both_sleeve_widths_and_the_hem_on_the_thighs(self):
+    @classmethod
+    def setUpClass(cls):
         with tempfile.TemporaryDirectory() as tmp:
             obj = os.path.join(tmp, 'duanda.obj')
-            write_obj(obj, self.CUBES)
+            write_obj(obj, cls.CUBES)
             files = mesh.write_meshes('duanda', obj, os.path.join(tmp, 'out'))
-            self.assertEqual({'duanda'}, set(files))
-            piece = json.load(open(files['duanda'], encoding='utf-8'))
-        self.assertEqual({'torso', 'leftArm', 'leftArmSlim', 'rightArm', 'rightArmSlim'},
-                         set(piece['vertices']['parts']))
-        hem = [(p, s) for p, s in vertices(piece) if p[2] < 10.0 - 1e-6]
-        self.assertTrue(hem)
-        for (x, _, _), shares in hem:
-            self.assertFalse({'Torso', 'Chest'} & set(shares), (x, shares))
+            cls.items = set(files)
+            with open(files['duanda'], encoding='utf-8') as file:
+                piece = json.load(file)
+        positions = vertices(piece)
+        cls.parts = {name: [positions[i] for i in sorted(set(part['array'][0::3]))]
+                     for name, part in piece['vertices']['parts'].items()}
+
+    def test_one_chest_mesh_with_both_sleeve_widths_and_the_hem_twice(self):
+        self.assertEqual({'duanda'}, self.items)
+        self.assertEqual({'torso', 'hemLeftForward', 'hemRightForward', 'leftArm', 'leftArmSlim', 'rightArm',
+                          'rightArmSlim'}, set(self.parts))
+        self.assertFalse([p for p, _ in self.parts['torso'] if p[2] < 10.0])
+
+    def test_each_hem_keeps_the_front_on_one_thigh_and_the_back_on_the_other(self):
+        for part, front, back in (('hemLeftForward', 'Thigh_L', 'Thigh_R'), ('hemRightForward', 'Thigh_R', 'Thigh_L')):
+            low = [(p, s) for p, s in self.parts[part] if p[2] < 10.0 - 1e-6]
+            middles = 0
+            for (x, y, z), shares in low:
+                self.assertTrue(set(shares) <= {'Thigh_L', 'Thigh_R'}, (part, x, y, z, shares))
+                if abs(x) >= 4.0:
+                    self.assertEqual({'Thigh_L' if x < 0 else 'Thigh_R': 1.0}, shares, (part, x, y, z))
+                elif abs(x) < 1e-6 and abs(y) > 1.0:
+                    middles += 1
+                    self.assertEqual({front if y > 0 else back: 1.0}, shares, (part, x, y, z))
+            self.assertTrue(middles)
+
+    def test_both_hems_share_one_shape(self):
+        def shape(part):
+            return {tuple(round(c, 3) for c in p) for p, _ in self.parts[part]}
+        self.assertEqual(shape('hemLeftForward'), shape('hemRightForward'))
 
 
 class DachangMesh(unittest.TestCase):
@@ -229,6 +252,13 @@ class Weights(unittest.TestCase):
     def test_the_seam_blends_both_thighs(self):
         self.assertEqual({'Thigh_L': 0.5, 'Thigh_R': 0.5}, mesh.weights_for('body', (0, 0, 8.0), 10.0, BODY))
         self.assertEqual({'Thigh_L': 0.5, 'Thigh_R': 0.5}, mesh.weights_for('body', (0, 0, 2.0), 10.0, BODY))
+
+    def test_a_swinging_box_follows_its_lead_and_eases_back_by_the_far_edge(self):
+        self.assertEqual({'Thigh_L': 1.0}, mesh.weights_for('body', (0, 0, 8.0), 10.0, BODY, 'L'))
+        self.assertEqual({'Thigh_L': 1.0}, mesh.weights_for('body', (-3, 0, 8.0), 10.0, BODY, 'L'))
+        self.assertEqual({'Thigh_L': 0.5, 'Thigh_R': 0.5}, mesh.weights_for('body', (2, 0, 8.0), 10.0, BODY, 'L'))
+        self.assertEqual({'Thigh_R': 1.0}, mesh.weights_for('body', (4, 0, 8.0), 10.0, BODY, 'L'))
+        self.assertEqual({'Thigh_L': 0.25, 'Thigh_R': 0.75}, mesh.weights_for('body', (-1, 0, 8.0), 10.0, BODY, 'R'))
 
     def test_below_the_knee_the_hem_moves_from_thigh_to_shin(self):
         self.assertEqual({'Thigh_L': 1.0}, mesh.weights_for('body', (-3, 0, 7.0), 10.0, BODY))

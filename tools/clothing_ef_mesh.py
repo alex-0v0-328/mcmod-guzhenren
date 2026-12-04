@@ -13,18 +13,23 @@ named as in the project. Geometry and UV stay those of the cubes, so the meshes 
 tool whenever a cube, its UV or the texture layout changes. Output is in Epic Fight's Blender space (Z up, +Y front,
 -X left, block units).
 
-Weights depend on the position alone, so overlapping layers bend alike and never cross:
+Weights depend on the position alone (and a swinging hem part's lead), so overlapping layers bend alike and never
+cross:
     tunic, belt, hem top   Epic Fight's skin jacket split from Torso up to Chest over the tunic's height
     hem below the tunic    Torso fades into the thighs, fully thigh at --hem-full-z (10.0 px, Alex's pick);
                            x <= -1 px Thigh_L, x >= 1 px Thigh_R, the seam between them blended; below the knee
                            (6.5 px) each side hands over to its shin, fully shin at 3 px, so a long hem bends
                            with the leg and covers the shoe; the middle column stays on the thighs
+    swinging hem           an outfit whose hem ships as SWING parts: each part keeps the front box on one thigh and
+                           the back box on the other, blending to each side's own thigh by the far leg's outer edge
+                           (4 px); the mod shows the part whose front thigh leads, so the hem opens with the stride
     sleeves                as the skin's arms: Arm above 18.03 px, the 18.0 ring Elbow behind, Hand below 17.98
     trousers, puttees      as the skin's legs: Thigh above 6.03 px, the 6.0 ring Knee in front, Leg below 5.98
     shoes                  Leg
 
-Each sleeve comes twice, as part <side>Arm for 4 px skin arms and <side>ArmSlim for 3 px ones; the mod hides the
-one that does not match the wearer's skin before Epic Fight draws the mesh.
+Each sleeve comes twice, as part <side>Arm for 4 px skin arms and <side>ArmSlim for 3 px ones, and a swinging hem
+twice, as hemLeftForward and hemRightForward; before Epic Fight draws the mesh the mod hides the sleeve that does not
+match the wearer's skin and the hem whose front thigh trails.
 """
 from __future__ import annotations
 
@@ -45,6 +50,9 @@ HEM_ROWS = [10.5, 9.75, 9.0, 8.0]
 SHIN_TOP, SHIN_FULL = 6.5, 3.0
 SHIN_ROWS = [6.5, 5.5, 4.5, 3.75, 3.0]
 BAND = 1.0  # half width of the seam blend
+SWING = {'hemLeftForward': 'L', 'hemRightForward': 'R'}  # hem part -> the thigh its front box follows
+SWING_REACH = 4.0  # where the far half is back on its own thigh
+SWING_COLS = [float(c) for c in range(-4, 5)]
 ELBOW = (18.03, 18.0, 17.98)
 KNEE = (6.03, 6.0, 5.98)
 
@@ -72,7 +80,9 @@ OUTFITS = {
         'body': (11.55, 24.45),  # 0.45 inflate
         'items': {
             'duanda': {
-                'torso': ['body_tunic', 'body_hem_front', 'body_hem_back'],
+                'torso': ['body_tunic'],
+                'hemLeftForward': ['body_hem_front', 'body_hem_back'],
+                'hemRightForward': ['body_hem_front', 'body_hem_back'],
                 'leftArm': ['left_sleeve'],
                 'leftArmSlim': ['left_sleeve_slim'],
                 'rightArm': ['right_sleeve'],
@@ -180,13 +190,21 @@ def jacket_weights(z: float, body: tuple[float, float]) -> dict[str, float]:
     return {'Chest': 1.0}
 
 
-def body_weights(x: float, z: float, hem_full_z: float, body: tuple[float, float]) -> dict[str, float]:
+def body_weights(x: float, z: float, hem_full_z: float, body: tuple[float, float],
+                 lead: str | None = None) -> dict[str, float]:
+    """lead: the thigh a swinging box follows at the middle, or None for the blended seam."""
     w = jacket_weights(z, body)
     bottom = body[0]
     if z < bottom:
         thigh = min((bottom - z) / (bottom - hem_full_z), 1.0)
-        shin = min(max((SHIN_TOP - z) / (SHIN_TOP - SHIN_FULL), 0.0), 1.0) * min(abs(x) / BAND, 1.0)
-        left = min(max((BAND - x) / (2 * BAND), 0.0), 1.0)
+        if lead is None:
+            left = min(max((BAND - x) / (2 * BAND), 0.0), 1.0)
+            across = min(abs(x) / BAND, 1.0)
+        else:
+            own = min(max(x if lead == 'L' else -x, 0.0) / SWING_REACH, 1.0)
+            left = 1 - own if lead == 'L' else own
+            across = 1.0
+        shin = min(max((SHIN_TOP - z) / (SHIN_TOP - SHIN_FULL), 0.0), 1.0) * across
         w = {k: v * (1 - thigh) for k, v in w.items()}
         for side, part in (('L', left), ('R', 1 - left)):
             w['Thigh_' + side] = thigh * part * (1 - shin)
@@ -206,11 +224,12 @@ def limb_weights(y: float, z: float, side: str, kind: str) -> dict[str, float]:
     return {(mid if stretch_side else upper) + side: 1.0}
 
 
-def weights_for(region: str, pos_px: tuple, hem_full_z: float, body: tuple[float, float]) -> dict[str, float]:
+def weights_for(region: str, pos_px: tuple, hem_full_z: float, body: tuple[float, float],
+                lead: str | None = None) -> dict[str, float]:
     """Joint shares of a vertex in pixels: at most three joints (Epic Fight's cap), summing to 1."""
     x, y, z = pos_px
     if region == 'body':
-        w = body_weights(x, z, hem_full_z, body)
+        w = body_weights(x, z, hem_full_z, body, lead)
     elif region.startswith('arm_'):
         w = limb_weights(y, z, region[-1], 'arm')
     elif region.startswith('leg_'):
@@ -224,11 +243,13 @@ def weights_for(region: str, pos_px: tuple, hem_full_z: float, body: tuple[float
     return {k: round(v / s, 4) for k, v in w.items()}
 
 
-def cuts_for(region: str, hem_full_z: float, body: tuple[float, float]) -> dict[int, list[float]]:
+def cuts_for(region: str, hem_full_z: float, body: tuple[float, float],
+             swing: bool = False) -> dict[int, list[float]]:
     """Planes per axis (0 = x, 2 = z) that add rows and columns, so the weights bend along them."""
     if region == 'body':
         rows = [body[0] + f * (body[1] - body[0]) for f, _ in JACKET_ROWS[1:-1]]
-        return {2: sorted(set(rows + HEM_ROWS + SHIN_ROWS + [hem_full_z])), 0: [-BAND, 0.0, BAND]}
+        cols = SWING_COLS if swing else [-BAND, 0.0, BAND]
+        return {2: sorted(set(rows + HEM_ROWS + SHIN_ROWS + [hem_full_z])), 0: cols}
     if region.startswith('arm_'):
         return {2: list(ELBOW)}
     if region.startswith('leg_'):
@@ -267,7 +288,10 @@ def build(objs: dict[str, list], groups: dict[str, list[str]], hem_full_z: float
             if name not in objs:
                 raise ValueError(f'the OBJ has no object {name}')
             region = region_of(name)
-            cuts = cuts_for(region, hem_full_z, body)
+            lead = SWING.get(part)
+            if lead and 'back' in name:
+                lead = 'R' if lead == 'L' else 'L'
+            cuts = cuts_for(region, hem_full_z, body, lead is not None)
             for quad in objs[name]:
                 n = to_ef(quad[0][2])
                 poly = [(tuple(c * 16 for c in to_ef(p)), uv) for p, uv, _ in quad]
@@ -279,7 +303,7 @@ def build(objs: dict[str, list], groups: dict[str, list[str]], hem_full_z: float
                 for piece in pieces:
                     ids = []
                     for p_px, uv in piece:
-                        w = weights_for(region, p_px, hem_full_z, body)
+                        w = weights_for(region, p_px, hem_full_z, body, lead)
                         pk = (tuple(round(c, 4) for c in p_px), tuple(sorted(w.items())))
                         pi = idx(pos, pkey, pk, (tuple(c / 16 for c in p_px), w))
                         ui = idx(uvs, ukey, tuple(round(c, 6) for c in uv), uv)

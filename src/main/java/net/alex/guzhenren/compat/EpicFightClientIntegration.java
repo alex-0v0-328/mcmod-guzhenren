@@ -51,7 +51,8 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClie
  *       {@code HIGH} 叠加层播放 {@link EpicFightLivingMotions#CHARGE_HOLD_MOVE}，优先于 {@code MIDDLE} 叠加层的野生蛊炼
  *       化持握 {@link EpicFightLivingMotions#REFINE_LOOP}；基础层播攻击、落地等主帧动画时由 Epic Fight 自动让位。</li>
  *   <li>服饰[Clothing]（{@link #onAnimatedArmorTexture}）：EF 每件护甲共用一份网格，绘制前按穿戴者皮肤只留上衣网格中匹
- *       配的袖子（标准 {@code leftArm}/{@code rightArm}，纤细 {@code *ArmSlim}），第一人称已隐藏的手臂保持隐藏。</li>
+ *       配的袖子（标准 {@code leftArm}/{@code rightArm}，纤细 {@code *ArmSlim}），第一人称已隐藏的手臂保持隐藏；
+ *       短打下摆的两份由 {@link ClothingHemSwing} 按哪条腿在前留一份。</li>
  * </ul>
  */
 
@@ -161,6 +162,7 @@ public final class EpicFightClientIntegration {
             mesh.getPart(arm).setHidden(!shown || slim);
             mesh.getPart(arm + "Slim").setHidden(!shown || !slim);
         }
+        ClothingHemSwing.pick(mesh, event.getLivingEntity());
     }
 
     private static boolean isLeaning(Player player) {
