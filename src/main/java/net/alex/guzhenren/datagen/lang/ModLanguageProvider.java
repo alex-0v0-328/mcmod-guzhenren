@@ -267,7 +267,7 @@ public class ModLanguageProvider extends LanguageProvider {
 
         add("guzhenren.screen.info.title",                  "信息");
         add("guzhenren.screen.tab.aperture",                "空窍");
-        add("guzhenren.screen.tab.body",                    "肉身");
+        add("guzhenren.screen.tab.body",                    "肉体");
         add("guzhenren.screen.tab.soul",                    "魂魄");
         add("guzhenren.screen.tab.paths",                   "流派");
         add("guzhenren.screen.tab.mind",                    "脑海");
@@ -320,9 +320,9 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.impact.hold",                        "冲刷失败，大境界未变");
         add("guzhenren.impact.drop_stage",                  "冲刷失败，小境界掉落");
         add("guzhenren.impact.drop_base",                   "冲刷失败，资质受损");
-        add("guzhenren.screen.label.realm",                 "修为");
+        add("guzhenren.screen.label.realm",                 "境界");
         add("guzhenren.screen.label.aperture_status",       "空窍状态");
-        add("guzhenren.screen.label.talent",                "天赋");
+        add("guzhenren.screen.label.talent",                "资质");
         add("guzhenren.screen.label.aura",                  "区域气息");
         add("guzhenren.screen.label.essence",               "真元");
         add("guzhenren.screen.label.distilled",             "精炼真元");
