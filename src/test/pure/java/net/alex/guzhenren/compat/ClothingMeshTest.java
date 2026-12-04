@@ -1,5 +1,6 @@
 package net.alex.guzhenren.compat;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -26,7 +27,9 @@ import org.junit.jupiter.api.Test;
  * （衣身只挂 Torso、下摆被大腿穿过）。坐标为 EF Blender 系（单位为格，Z 向上，−X 为左）。
  * 袖子在 EF 网格与 GeckoLib geo 中各有配 4 像素宽、3 像素宽皮肤手臂的两份：贴臂层（学堂制服内袖与腕绷带、短打单层袖）
  * 与手臂同宽，学堂制服直筒外袖与大氅喇叭袖每侧宽出 0.5 像素（geo 左臂在 +X，EF 左臂在 −X）。大氅垂袖低于 10 像素，
- * 下摆随腿只看衣身部件：膝下由大腿交给小腿。短打下摆另做两份（前片跟一条大腿、后片跟另一条），客户端按哪条腿在前选一份。
+ * 下摆随腿只看随腿的那个部件（学堂制服衣身、大氅 {@code hemDrape}）：膝下由大腿交给小腿。短打下摆另做两份（前片跟一条
+ * 大腿、后片跟另一条），客户端按哪条腿在前选一份；大氅下摆同样两份，但按前后深度分（正面跟一条大腿、背面跟另一条，
+ * 侧面在 ±3.5 像素间混合，膝下不交给小腿），客户端只在打坐时换随腿那份。
  */
 
 class ClothingMeshTest {
@@ -36,12 +39,16 @@ class ClothingMeshTest {
     private static final List<String> PIECES = List.of(
             "school_uniform_chestplate", "school_uniform_leggings", "school_uniform_boots", "duanda", "dachang");
     private static final List<String> CHESTS = List.of("school_uniform_chestplate", "duanda", "dachang");
+    private static final Map<String, String> LEG_HEMS =
+            Map.of("school_uniform_chestplate", "torso", "dachang", "hemDrape");
     private static final List<String> SWINGING = List.of("duanda");
     private static final Map<String, String[]> SWING_PARTS = Map.of(
             "hemLeftForward", new String[] {"Thigh_L", "Thigh_R"},
             "hemRightForward", new String[] {"Thigh_R", "Thigh_L"});
     private static final Map<String, Integer> SLEEVE_CUBES = Map.of("school_uniform", 3, "duanda", 1, "dachang", 4);
     private static final double PIXEL = 1.0D / 16.0D;
+    private static final double DACHANG_BODY_BOTTOM = 11.1D * PIXEL;
+    private static final double DACHANG_DEPTH = 3.5D * PIXEL;
     private static final double HEM_FULL_Z = 10.0D * PIXEL;
     private static final double SHIN_TOP_Z = 6.5D * PIXEL;
     private static final double SHIN_FULL_Z = 3.0D * PIXEL;
@@ -111,11 +118,9 @@ class ClothingMeshTest {
             double bottom = HEM_FULL_Z;
             Set<Long> heights = new HashSet<>();
             JsonObject chest = read(MESHES + piece + ".json").getAsJsonObject("vertices");
-            Set<Integer> torso = new HashSet<>();
-            JsonArray corners = chest.getAsJsonObject("parts").getAsJsonObject("torso").getAsJsonArray("array");
-            for (int i = 0; i < corners.size(); i += 3) torso.add(corners.get(i).getAsInt());
+            Set<Integer> legHem = partVertices(chest, LEG_HEMS.getOrDefault(piece, "torso"));
             for (Vertex vertex : vertices(chest)) {
-                if (!torso.contains(vertex.index) || vertex.z >= HEM_FULL_Z - 1.0E-6D) continue;
+                if (!legHem.contains(vertex.index) || vertex.z >= HEM_FULL_Z - 1.0E-6D) continue;
                 hem++;
                 String label = piece + " vertex " + vertex.index;
                 if (vertex.x <= -PIXEL || vertex.x >= PIXEL) {
@@ -161,12 +166,9 @@ class ClothingMeshTest {
                 int back = joints.indexOf(swing.getValue()[1]);
                 Set<Integer> part = partVertices(mesh, swing.getKey());
                 assertFalse(part.isEmpty(), label + " ships");
-                Set<List<Long>> shape = new HashSet<>();
                 int middles = 0;
                 for (int index : part) {
                     Vertex vertex = all.get(index);
-                    shape.add(List.of(Math.round(vertex.x / PIXEL * 1.0E3D), Math.round(vertex.y / PIXEL * 1.0E3D),
-                            Math.round(vertex.z / PIXEL * 1.0E3D)));
                     if (vertex.z >= HEM_FULL_Z - 1.0E-6D) continue;
                     String at = label + " vertex " + index;
                     assertTrue(List.of(front, back).containsAll(vertex.joints), at + " hangs on the thighs alone");
@@ -180,10 +182,47 @@ class ClothingMeshTest {
                     }
                 }
                 assertTrue(middles > 0, label + " has a middle column below 10 px");
-                shapes.put(swing.getKey(), shape);
+                shapes.put(swing.getKey(), shape(all, part));
             }
             assertEquals(shapes.get("hemLeftForward"), shapes.get("hemRightForward"),
                     piece + " both hems share one shape");
+        }
+    }
+
+    @Test
+    @DisplayName("the dachang hem ships three times: two open front to back on the thighs alone, one follows the legs")
+    void theDachangHemOpensFrontToBack() throws IOException {
+        List<String> joints = readJoints();
+        JsonObject mesh = read(MESHES + "dachang.json").getAsJsonObject("vertices");
+        List<Vertex> all = vertices(mesh);
+        for (int index : partVertices(mesh, "torso")) {
+            assertTrue(all.get(index).z >= DACHANG_BODY_BOTTOM - 1.0E-6D,
+                    "dachang tunic vertex " + index + " reaches into the hem");
+        }
+        double[] drape = outline(mesh, "hemDrape");
+        for (var swing : SWING_PARTS.entrySet()) {
+            String label = "dachang " + swing.getKey();
+            int front = joints.indexOf(swing.getValue()[0]);
+            int back = joints.indexOf(swing.getValue()[1]);
+            Set<Integer> part = partVertices(mesh, swing.getKey());
+            int fronts = 0;
+            int backs = 0;
+            for (int index : part) {
+                Vertex vertex = all.get(index);
+                if (vertex.z >= HEM_FULL_Z - 1.0E-6D) continue;
+                String at = label + " vertex " + index;
+                assertTrue(List.of(front, back).containsAll(vertex.joints), at + " hangs on the thighs alone");
+                if (vertex.y >= DACHANG_DEPTH - 1.0E-6D) {
+                    fronts++;
+                    assertEquals(List.of(front), vertex.joints, at + " in front hangs on the leader");
+                } else if (vertex.y <= -DACHANG_DEPTH + 1.0E-6D) {
+                    backs++;
+                    assertEquals(List.of(back), vertex.joints, at + " behind hangs on the other thigh");
+                }
+            }
+            assertTrue(fronts > 0 && backs > 0, label + " reaches past 3.5 px in front and behind below 10 px");
+            assertArrayEquals(drape, outline(mesh, swing.getKey()), 1.0E-2D,
+                    label + " shares the draped hem's outline");
         }
     }
 
@@ -244,6 +283,41 @@ class ClothingMeshTest {
             max = Math.max(max, x);
         }
         return new double[] {min, max};
+    }
+
+    /** 包围盒与面积（像素）：随步与随腿的下摆切分平面不同，只有外形一致。 */
+    private static double[] outline(JsonObject vertices, String part) {
+        JsonArray positions = vertices.getAsJsonObject("positions").getAsJsonArray("array");
+        JsonArray corners = vertices.getAsJsonObject("parts").getAsJsonObject(part).getAsJsonArray("array");
+        double[] box = {Double.MAX_VALUE, -Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, Double.MAX_VALUE,
+                -Double.MAX_VALUE};
+        double area = 0.0D;
+        for (int i = 0; i < corners.size(); i += 9) {
+            double[][] p = new double[3][3];
+            for (int k = 0; k < 3; k++) {
+                int index = corners.get(i + k * 3).getAsInt();
+                for (int axis = 0; axis < 3; axis++) {
+                    p[k][axis] = positions.get(index * 3 + axis).getAsDouble() / PIXEL;
+                    box[axis * 2] = Math.min(box[axis * 2], p[k][axis]);
+                    box[axis * 2 + 1] = Math.max(box[axis * 2 + 1], p[k][axis]);
+                }
+            }
+            double[] u = {p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]};
+            double[] w = {p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]};
+            area += Math.sqrt(Math.pow(u[1] * w[2] - u[2] * w[1], 2) + Math.pow(u[2] * w[0] - u[0] * w[2], 2)
+                    + Math.pow(u[0] * w[1] - u[1] * w[0], 2)) / 2.0D;
+        }
+        return new double[] {box[0], box[1], box[2], box[3], box[4], box[5], area};
+    }
+
+    private static Set<List<Long>> shape(List<Vertex> all, Set<Integer> part) {
+        Set<List<Long>> shape = new HashSet<>();
+        for (int index : part) {
+            Vertex vertex = all.get(index);
+            shape.add(List.of(Math.round(vertex.x / PIXEL * 1.0E3D), Math.round(vertex.y / PIXEL * 1.0E3D),
+                    Math.round(vertex.z / PIXEL * 1.0E3D)));
+        }
+        return shape;
     }
 
     private static Set<Integer> partVertices(JsonObject vertices, String part) {

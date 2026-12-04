@@ -13,8 +13,7 @@ named as in the project. Geometry and UV stay those of the cubes, so the meshes 
 tool whenever a cube, its UV or the texture layout changes. Output is in Epic Fight's Blender space (Z up, +Y front,
 -X left, block units).
 
-Weights depend on the position alone (and a swinging hem part's lead), so overlapping layers bend alike and never
-cross:
+Weights depend on the position alone (and the hem part's kind), so overlapping layers bend alike and never cross:
     tunic, belt, hem top   Epic Fight's skin jacket split from Torso up to Chest over the tunic's height
     hem below the tunic    Torso fades into the thighs, fully thigh at --hem-full-z (10.0 px, Alex's pick);
                            x <= -1 px Thigh_L, x >= 1 px Thigh_R, the seam between them blended; below the knee
@@ -23,13 +22,19 @@ cross:
     swinging hem           an outfit whose hem ships as SWING parts: each part keeps the front box on one thigh and
                            the back box on the other, blending to each side's own thigh by the far leg's outer edge
                            (4 px); the mod shows the part whose front thigh leads, so the hem opens with the stride
+    long swinging hem      an outfit marked 'swing': 'depth', whose hem boxes run from front to back, splits its SWING
+                           parts by depth instead: the front follows the leading thigh and the back the trailing one,
+                           blended over the side faces between y = +-3.5 px, and no shin takes over, so the long hem
+                           stays straight below the knee and opens front to back with the stride; its DRAPE part
+                           follows the legs as the hem above, for the mod to show while the wearer sits
     sleeves                as the skin's arms: Arm above 18.03 px, the 18.0 ring Elbow behind, Hand below 17.98
     trousers, puttees      as the skin's legs: Thigh above 6.03 px, the 6.0 ring Knee in front, Leg below 5.98
     shoes                  Leg
 
 Each sleeve comes twice, as part <side>Arm for 4 px skin arms and <side>ArmSlim for 3 px ones, and a swinging hem
-twice, as hemLeftForward and hemRightForward; before Epic Fight draws the mesh the mod hides the sleeve that does not
-match the wearer's skin and the hem whose front thigh trails.
+twice, as hemLeftForward and hemRightForward (a long one also as hemDrape); before Epic Fight draws the mesh the mod
+hides the sleeve that does not match the wearer's skin, the hem whose front thigh trails, and while the wearer sits
+both swinging hems instead of the draped one.
 """
 from __future__ import annotations
 
@@ -53,10 +58,17 @@ BAND = 1.0  # half width of the seam blend
 SWING = {'hemLeftForward': 'L', 'hemRightForward': 'R'}  # hem part -> the thigh its front box follows
 SWING_REACH = 4.0  # where the far half is back on its own thigh
 SWING_COLS = [float(c) for c in range(-4, 5)]
+DEPTH_REACH = 3.5  # a hem split by depth is all leading thigh at y >= this, all trailing thigh at y <= -this
+DEPTH_CUTS = [float(c) for c in range(-3, 4)]
+DRAPE = 'hemDrape'  # a long swinging hem's copy on the legs
 ELBOW = (18.03, 18.0, 17.98)
 KNEE = (6.03, 6.0, 5.98)
 
-# Per outfit: body = body_tunic's bottom and top edges with its inflate; items = item id -> mesh part -> cube names.
+DACHANG_HEM = ['body_hem_left_upper', 'body_hem_right_upper', 'body_hem_left_lower', 'body_hem_right_lower',
+               'body_hem_back_upper', 'body_hem_back_lower']
+
+# Per outfit: body = body_tunic's bottom and top edges with its inflate; items = item id -> mesh part -> cube names;
+# swing = how a SWING hem shares its thighs, 'box' (the default: front box and back box) or 'depth'.
 OUTFITS = {
     'school_uniform': {
         'body': (11.45, 24.55),  # 0.55 inflate
@@ -92,10 +104,13 @@ OUTFITS = {
     },
     'dachang': {
         'body': (11.1, 23.9),  # -0.1 inflate
+        'swing': 'depth',
         'items': {
             'dachang': {
-                'torso': ['body_tunic', 'body_hem_left_upper', 'body_hem_right_upper', 'body_hem_left_lower',
-                          'body_hem_right_lower', 'body_hem_back_upper', 'body_hem_back_lower'],
+                'torso': ['body_tunic'],
+                'hemLeftForward': DACHANG_HEM,
+                'hemRightForward': DACHANG_HEM,
+                DRAPE: DACHANG_HEM,
                 'leftArm': ['left_sleeve', 'left_sleeve_back', 'left_sleeve_mid', 'left_sleeve_drape'],
                 'leftArmSlim': ['left_sleeve_slim', 'left_sleeve_back_slim', 'left_sleeve_mid_slim',
                                 'left_sleeve_drape_slim'],
@@ -190,9 +205,9 @@ def jacket_weights(z: float, body: tuple[float, float]) -> dict[str, float]:
     return {'Chest': 1.0}
 
 
-def body_weights(x: float, z: float, hem_full_z: float, body: tuple[float, float],
-                 lead: str | None = None) -> dict[str, float]:
-    """lead: the thigh a swinging box follows at the middle, or None for the blended seam."""
+def body_weights(x: float, y: float, z: float, hem_full_z: float, body: tuple[float, float],
+                 lead: str | None = None, by_depth: bool = False) -> dict[str, float]:
+    """lead: the thigh a swinging hem follows at the middle (by_depth: at the front), or None for the blended seam."""
     w = jacket_weights(z, body)
     bottom = body[0]
     if z < bottom:
@@ -200,6 +215,10 @@ def body_weights(x: float, z: float, hem_full_z: float, body: tuple[float, float
         if lead is None:
             left = min(max((BAND - x) / (2 * BAND), 0.0), 1.0)
             across = min(abs(x) / BAND, 1.0)
+        elif by_depth:
+            front = min(max((y + DEPTH_REACH) / (2 * DEPTH_REACH), 0.0), 1.0)
+            left = front if lead == 'L' else 1 - front
+            across = 0.0
         else:
             own = min(max(x if lead == 'L' else -x, 0.0) / SWING_REACH, 1.0)
             left = 1 - own if lead == 'L' else own
@@ -225,11 +244,11 @@ def limb_weights(y: float, z: float, side: str, kind: str) -> dict[str, float]:
 
 
 def weights_for(region: str, pos_px: tuple, hem_full_z: float, body: tuple[float, float],
-                lead: str | None = None) -> dict[str, float]:
+                lead: str | None = None, by_depth: bool = False) -> dict[str, float]:
     """Joint shares of a vertex in pixels: at most three joints (Epic Fight's cap), summing to 1."""
     x, y, z = pos_px
     if region == 'body':
-        w = body_weights(x, z, hem_full_z, body, lead)
+        w = body_weights(x, y, z, hem_full_z, body, lead, by_depth)
     elif region.startswith('arm_'):
         w = limb_weights(y, z, region[-1], 'arm')
     elif region.startswith('leg_'):
@@ -244,12 +263,14 @@ def weights_for(region: str, pos_px: tuple, hem_full_z: float, body: tuple[float
 
 
 def cuts_for(region: str, hem_full_z: float, body: tuple[float, float],
-             swing: bool = False) -> dict[int, list[float]]:
-    """Planes per axis (0 = x, 2 = z) that add rows and columns, so the weights bend along them."""
+             swing: str | None = None) -> dict[int, list[float]]:
+    """Planes per axis (0 = x, 1 = y, 2 = z) that add rows and columns, so the weights bend along them."""
     if region == 'body':
         rows = [body[0] + f * (body[1] - body[0]) for f, _ in JACKET_ROWS[1:-1]]
-        cols = SWING_COLS if swing else [-BAND, 0.0, BAND]
-        return {2: sorted(set(rows + HEM_ROWS + SHIN_ROWS + [hem_full_z])), 0: cols}
+        z = rows + HEM_ROWS + [hem_full_z]
+        if swing == 'depth':  # no shin takes over
+            return {2: sorted(set(z)), 1: DEPTH_CUTS}
+        return {2: sorted(set(z + SHIN_ROWS)), 0: SWING_COLS if swing else [-BAND, 0.0, BAND]}
     if region.startswith('arm_'):
         return {2: list(ELBOW)}
     if region.startswith('leg_'):
@@ -270,7 +291,7 @@ def area_ok(pos: list, a: int, b: int, c: int, n: tuple) -> bool:
 
 
 def build(objs: dict[str, list], groups: dict[str, list[str]], hem_full_z: float,
-          body: tuple[float, float]) -> tuple[list, list, list, dict]:
+          body: tuple[float, float], swing: str = 'box') -> tuple[list, list, list, dict]:
     """(positions with weights, uvs, normals, triangle corners per part) for one armour piece."""
     pos, uvs, nrm = [], [], []
     pkey, ukey, nkey = {}, {}, {}
@@ -289,21 +310,20 @@ def build(objs: dict[str, list], groups: dict[str, list[str]], hem_full_z: float
                 raise ValueError(f'the OBJ has no object {name}')
             region = region_of(name)
             lead = SWING.get(part)
-            if lead and 'back' in name:
+            if lead and swing == 'box' and 'back' in name:
                 lead = 'R' if lead == 'L' else 'L'
-            cuts = cuts_for(region, hem_full_z, body, lead is not None)
+            cuts = cuts_for(region, hem_full_z, body, swing if lead else None)
             for quad in objs[name]:
                 n = to_ef(quad[0][2])
                 poly = [(tuple(c * 16 for c in to_ef(p)), uv) for p, uv, _ in quad]
                 pieces = [poly]
-                for axis in (2, 0):
-                    if axis in cuts:
-                        pieces = cut_all(pieces, axis, cuts[axis])
+                for axis, planes in cuts.items():
+                    pieces = cut_all(pieces, axis, planes)
                 ni = idx(nrm, nkey, tuple(round(c, 6) for c in n), n)
                 for piece in pieces:
                     ids = []
                     for p_px, uv in piece:
-                        w = weights_for(region, p_px, hem_full_z, body, lead)
+                        w = weights_for(region, p_px, hem_full_z, body, lead, swing == 'depth')
                         pk = (tuple(round(c, 4) for c in p_px), tuple(sorted(w.items())))
                         pi = idx(pos, pkey, pk, (tuple(c / 16 for c in p_px), w))
                         ui = idx(uvs, ukey, tuple(round(c, 6) for c in uv), uv)
@@ -350,7 +370,7 @@ def write_meshes(outfit: str, obj_path: str, out_dir: str, hem_full_z: float = H
     os.makedirs(out_dir, exist_ok=True)
     written = {}
     for item, groups in spec['items'].items():
-        pos, uvs, nrm, parts = build(objs, groups, hem_full_z, spec['body'])
+        pos, uvs, nrm, parts = build(objs, groups, hem_full_z, spec['body'], spec.get('swing', 'box'))
         path = os.path.join(out_dir, item + '.json')
         with open(path, 'w', encoding='utf-8', newline='\n') as file:
             json.dump(to_json(pos, uvs, nrm, parts), file, separators=(',', ':'))

@@ -214,8 +214,41 @@ class DachangMesh(unittest.TestCase):
         cls.parts = {name: [positions[i] for i in sorted(set(part['array'][0::3]))]
                      for name, part in v['parts'].items()}
 
-    def test_the_long_hem_hands_over_to_the_shins_below_the_knee(self):
-        low = [(p, s) for p, s in self.parts['torso'] if p[2] < mesh.SHIN_FULL - 1e-6]
+    def test_the_tunic_keeps_no_hem_and_the_three_hems_share_one_shape(self):
+        self.assertEqual({'torso', 'hemLeftForward', 'hemRightForward', 'hemDrape', 'leftArm', 'leftArmSlim',
+                          'rightArm', 'rightArmSlim'}, set(self.parts))
+        self.assertFalse([p for p, _ in self.parts['torso'] if p[2] < 11.1 - 1e-6])
+
+        self.assertEqual(self.outline('hemLeftForward'), self.outline('hemDrape'))
+        self.assertEqual(self.outline('hemRightForward'), self.outline('hemDrape'))
+
+    def outline(self, part):
+        """Bounding box and area in pixels: the hems are cut along other planes, so only their outline matches."""
+        v = self.piece['vertices']
+        p = [tuple(c * 16 for c in v['positions']['array'][3 * i:3 * i + 3])
+             for i in v['parts'][part]['array'][0::3]]
+        area = 0.0
+        for a, b, c in zip(p[0::3], p[1::3], p[2::3]):
+            u, w = [b[i] - a[i] for i in range(3)], [c[i] - a[i] for i in range(3)]
+            cross = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
+            area += sum(k * k for k in cross) ** 0.5 / 2
+        return [round(f(q[i] for q in p), 3) for i in range(3) for f in (min, max)] + [round(area, 2)]
+
+    def test_each_swinging_hem_opens_front_to_back_on_the_thighs_alone(self):
+        for part, front, back in (('hemLeftForward', 'Thigh_L', 'Thigh_R'), ('hemRightForward', 'Thigh_R', 'Thigh_L')):
+            low = [(p, s) for p, s in self.parts[part] if p[2] < mesh.HEM_FULL_Z - 1e-6]
+            ends = set()
+            for (x, y, z), shares in low:
+                self.assertTrue(set(shares) <= {'Thigh_L', 'Thigh_R'}, (part, x, y, z, shares))
+                if abs(y) >= mesh.DEPTH_REACH - 1e-6:
+                    ends.add(y > 0)
+                    self.assertEqual({front if y > 0 else back: 1.0}, shares, (part, x, y, z))
+                elif abs(y) < 1e-6:
+                    self.assertEqual({front: 0.5, back: 0.5}, shares, (part, x, y, z))
+            self.assertEqual({True, False}, ends, part)
+
+    def test_the_draped_hem_hands_over_to_the_shins_below_the_knee(self):
+        low = [(p, s) for p, s in self.parts['hemDrape'] if p[2] < mesh.SHIN_FULL - 1e-6]
         self.assertTrue(low)
         for (x, _, z), shares in low:
             if x <= -1:
@@ -225,8 +258,8 @@ class DachangMesh(unittest.TestCase):
             else:
                 self.assertEqual({'Thigh_L', 'Thigh_R'}, set(shares), (x, z))
 
-    def test_the_hem_is_cut_at_every_shin_row_and_bends_at_the_knee(self):
-        left = [(p, s) for p, s in self.parts['torso'] if p[0] <= -1]
+    def test_the_draped_hem_is_cut_at_every_shin_row_and_bends_at_the_knee(self):
+        left = [(p, s) for p, s in self.parts['hemDrape'] if p[0] <= -1]
         heights = {round(p[2], 4) for p, _ in left}
         for z in (6.5, 5.5, 4.5, 3.75, 3.0):
             self.assertIn(round(z, 4), heights)
@@ -259,6 +292,14 @@ class Weights(unittest.TestCase):
         self.assertEqual({'Thigh_L': 0.5, 'Thigh_R': 0.5}, mesh.weights_for('body', (2, 0, 8.0), 10.0, BODY, 'L'))
         self.assertEqual({'Thigh_R': 1.0}, mesh.weights_for('body', (4, 0, 8.0), 10.0, BODY, 'L'))
         self.assertEqual({'Thigh_L': 0.25, 'Thigh_R': 0.75}, mesh.weights_for('body', (-1, 0, 8.0), 10.0, BODY, 'R'))
+
+    def test_a_hem_split_by_depth_runs_from_the_other_thigh_behind_to_the_leader_in_front(self):
+        self.assertEqual({'Thigh_L': 1.0}, mesh.weights_for('body', (5, 3.5, 2.0), 10.0, BODY, 'L', True))
+        self.assertEqual({'Thigh_R': 1.0}, mesh.weights_for('body', (-5, -3.5, 2.0), 10.0, BODY, 'L', True))
+        self.assertEqual({'Thigh_L': 0.25, 'Thigh_R': 0.75}, mesh.weights_for('body', (0, 1.75, 8.0), 10.0, BODY,
+                                                                               'R', True))
+        self.assertEqual({'Torso': 0.5, 'Thigh_L': 0.5}, mesh.weights_for('body', (-3, 3.5, 10.5), 10.0, (11.0, 24.0),
+                                                                           'L', True))
 
     def test_below_the_knee_the_hem_moves_from_thigh_to_shin(self):
         self.assertEqual({'Thigh_L': 1.0}, mesh.weights_for('body', (-3, 0, 7.0), 10.0, BODY))
