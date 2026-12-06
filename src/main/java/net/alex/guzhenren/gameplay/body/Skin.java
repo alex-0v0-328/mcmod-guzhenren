@@ -5,7 +5,9 @@ import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 肉体皮肤品阶枚举：涵盖原生皮、力道防御蛊赋予的限时玉皮/白玉皮，以及一至四转铜皮蛊、铁皮蛊永久改造的铜皮与铁皮。
+ * 肉体皮肤品阶枚举：涵盖原生皮、土道防御蛊赋予的限时玉皮/白玉皮，以及一至三转铜皮蛊、铁皮蛊与四转古铜皮蛊[Ancient
+ * Bronze Skin Gu]、精铁皮蛊[Essence Iron Skin Gu]永久改造的铜皮与铁皮（枚举常量 {@code BRONZE_SKIN_4}、{@code IRON_SKIN_4}
+ * 分别对应后两者）。
  * <ul>
  *   <li>在 {@link BodyData} 中占一槽（同一时刻仅有一层皮肤），统一定义皮肤系别、转数、每次可抵挡伤害的固定减免点数
  *       （{@link #reduce}）与肉体承受力加成（力量点[Strength Points]，由 {@code StrengthService.getCapacity} 计
@@ -24,13 +26,13 @@ public enum Skin implements BodyGrade<Skin> {
     JADE_SKIN(Family.JADE, 1, 2, 0),
     WHITE_JADE_SKIN(Family.JADE, 2, 4, 0),
     BRONZE_SKIN_1(Family.BRONZE, 1, 1, 4),
-    BRONZE_SKIN_2(Family.BRONZE, 2, 2, 8),
-    BRONZE_SKIN_3(Family.BRONZE, 3, 3, 16),
-    BRONZE_SKIN_4(Family.BRONZE, 4, 5, 32),
+    BRONZE_SKIN_2(Family.BRONZE, 2, 3, 8),
+    BRONZE_SKIN_3(Family.BRONZE, 3, 5, 16),
+    BRONZE_SKIN_4(Family.BRONZE, 4, 9, 32),
     IRON_SKIN_1(Family.IRON, 1, 2, 4),
-    IRON_SKIN_2(Family.IRON, 2, 3, 12),
-    IRON_SKIN_3(Family.IRON, 3, 4, 36),
-    IRON_SKIN_4(Family.IRON, 4, 6, 108);
+    IRON_SKIN_2(Family.IRON, 2, 4, 12),
+    IRON_SKIN_3(Family.IRON, 3, 6, 36),
+    IRON_SKIN_4(Family.IRON, 4, 12, 108);
 
     public enum Family { NATIVE, JADE, BRONZE, IRON }
 

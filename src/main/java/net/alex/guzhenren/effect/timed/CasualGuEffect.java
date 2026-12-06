@@ -11,14 +11,13 @@ import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 随意蛊[Casual Gu]的周期效果：在 10 秒内每秒为玩家脑海补充随机数量的自然念（真值由流派效果
+ * 随意蛊[Casual Gu]的周期效果：在持续期内（时长由蛊虫注册链声明）每秒为玩家脑海补充随机数量的自然念（真值由流派效果
  * {@code StateEffects.grantThought} 持有并负责在被清除后 1 秒内补回）。当前共两档，效果倍率对应转数档位，每次脉冲由
  * {@link MindService} 按 {@code RANGES} 区间抽取数量写入。
  */
 
 public class CasualGuEffect extends PeriodicEffect {
 
-    public static final int DURATION_TICKS = 10 * Ticks.SECOND;
     private static final int[][] RANGES = { { 1, 100 }, { 100, 200 } };
 
     public CasualGuEffect(MobEffectCategory category, int color) {

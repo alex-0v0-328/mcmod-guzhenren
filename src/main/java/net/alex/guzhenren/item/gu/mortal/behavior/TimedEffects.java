@@ -21,6 +21,7 @@ import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.PathEffectType;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuffs;
+import net.alex.guzhenren.item.gu.GuCast;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.mortal.path.water.ShieldBehavior;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
@@ -37,10 +38,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 限时凡蛊（兽力/冲撞/全力以赴/力气增益、限时玉皮、天蓬护盾、生机叶、更蛊[Watch Gu]时间流速）的身体流派效果
- * 管理与同步工具。
+ * 限时凡蛊（兽力/冲撞/全力以赴/力气增益、限时玉皮、天蓬护盾、生机叶、更蛊[Watch Gu]时间流速、小光蛊[Little Light Gu]
+ * 发光）的身体流派效果管理与同步工具。
  * <ul>
- *   <li>限时增益、生机叶与更蛊的 {@link PathEffect} 即状态真值，原版药水效果仅作图标、倒计时与等级投影，
+ *   <li>限时增益、生机叶、更蛊与小光的 {@link PathEffect} 即状态真值，原版药水效果仅作图标、倒计时与等级投影，
  *       因此催动门槛与玩法规则（攻击、负重、时间流速）统一查询 {@link TimedBuffs#findBuff} 等真值入口（本类同名方法委托
  *       之）。</li>
  *   <li>限时玉皮与天蓬护盾的真值分别存于 {@code BodyData} 与 {@code ShieldData}，本类监听其穿脱/升落事件同步流派效果，
@@ -48,7 +49,9 @@ import org.jetbrains.annotations.Nullable;
  *   <li>⚠ {@link #onEnded} 只在 {@code Reason.REPLACED} 以外的结束时反向清除，且仅当玩家当前皮肤或护盾仍归属该效果，
  *       避免触发事件死循环或误清已切换的新状态。</li>
  *   <li>⚠ {@code grant*} 系列方法仅写入 {@link PathEffectService}，图标由其在写入时立即投影；攻击力重算等其余表现由
- *       调用方负责。</li>
+ *       调用方负责。时长一律由调用方先经 {@code GuCast.scaleDuration} 得出再传入；本类只在效果写入后经
+ *       {@link #markAmplified} 把本次催动搭载的功倍蛊[Amplify Effect Gu]的律道道痕并入效果，扣次由功倍框架负责。</li>
+ *   <li>同一限时效果在到期前被再次催动时取较晚的到期时刻（{@link #getLaterEnd}），不累加；更蛊的叠层规则另行处理。</li>
  * </ul>
  */
 
@@ -72,10 +75,9 @@ public final class TimedEffects {
     }
 
     public static void grantBuff(@NotNull ServerPlayer player, @NotNull MortalGuItem gu,
-                                 @NotNull Holder<MobEffect> effect, int amplifier, long durationTicks,
-                                 @NotNull Amplification amplification) {
+                                 @NotNull Holder<MobEffect> effect, int level, long durationTicks) {
         ResourceLocation source = gu.getEffectSource();
-        TimedBuff payload = TimedBuff.of(effect, amplifier);
+        TimedBuff payload = TimedBuff.of(effect, level);
         long endTick = player.level().getGameTime() + durationTicks;
         PathEffect<TimedBuff> own = PathEffectService.find(player, ModPathEffectTypes.BUFF, source);
         if (own != null && own.payload().equals(payload)) {
@@ -85,27 +87,25 @@ public final class TimedEffects {
                     && other.payload() instanceof TimedBuff buff && buff.effect().equals(payload.effect()));
             PathEffectService.apply(player, gu.createEffect(ModPathEffectTypes.BUFF, endTick, payload));
         }
-        markAmplified(player, ModPathEffectTypes.BUFF, source, amplification);
+        markAmplified(player, ModPathEffectTypes.BUFF, gu);
     }
     //endregion
 
-    //region leaf and watch [生机叶与更蛊]
+    //region leaf, watch and light [生机叶、更蛊与小光]
     public static boolean hasLeaf(@NotNull Player player) {
         return PathEffectService.getEffects(player).stream().anyMatch(
                 effect -> effect.type() == ModPathEffectTypes.VITALITY_LEAF);
     }
 
-    public static void grantLeaf(@NotNull ServerPlayer player, @NotNull MortalGuItem gu, long durationTicks,
-                                 @NotNull Amplification amplification) {
-        ResourceLocation source = gu.getEffectSource();
+    public static void grantLeaf(@NotNull ServerPlayer player, @NotNull MortalGuItem gu, float healPerPulse,
+                                 long durationTicks) {
         long endTick = player.level().getGameTime() + durationTicks;
-        PathEffectService.apply(player, gu.createEffect(ModPathEffectTypes.VITALITY_LEAF, endTick, Unit.INSTANCE));
-        markAmplified(player, ModPathEffectTypes.VITALITY_LEAF, source, amplification);
+        PathEffectService.apply(player, gu.createEffect(ModPathEffectTypes.VITALITY_LEAF, endTick, healPerPulse));
+        markAmplified(player, ModPathEffectTypes.VITALITY_LEAF, gu);
     }
 
     public static void grantWatch(@NotNull ServerPlayer player, @NotNull MortalGuItem gu,
-                                  @NotNull Holder<MobEffect> form, long durationTicks,
-                                  @NotNull Amplification amplification) {
+                                  @NotNull Holder<MobEffect> form, long durationTicks) {
         ResourceLocation source = gu.getEffectSource();
         WatchGuEffect rate = (WatchGuEffect) form.value();
         long endTick = player.level().getGameTime() + durationTicks;
@@ -120,16 +120,37 @@ public final class TimedEffects {
                     ? effect.addLayer(layer).withEndTick(Math.max(effect.endTick(), endTick))
                     : effect.withEndTick(Math.max(effect.endTick(), endTick)));
         }
-        markAmplified(player, ModPathEffectTypes.WATCH_RATE, source, amplification);
+        markAmplified(player, ModPathEffectTypes.WATCH_RATE, gu);
+    }
+
+    public static void grantLight(@NotNull ServerPlayer player, @NotNull MortalGuItem gu, long durationTicks) {
+        long endTick = player.level().getGameTime() + durationTicks;
+        PathEffect<Unit> own = PathEffectService.find(player, ModPathEffectTypes.LITTLE_LIGHT, gu.getEffectSource());
+        PathEffectService.apply(player, gu.createEffect(ModPathEffectTypes.LITTLE_LIGHT,
+                getLaterEnd(own, endTick), Unit.INSTANCE));
+        markAmplified(player, ModPathEffectTypes.LITTLE_LIGHT, gu);
+    }
+
+    /** 同一效果仍在身时再被催动取较晚的到期时刻：{@code current} 为在身的同源效果（无则为 {@code null}）。 */
+    public static long getLaterEnd(@Nullable PathEffect<?> current, long endTick) {
+        return current == null || current.isPermanent() ? endTick : Math.max(current.endTick(), endTick);
     }
     //endregion
 
-    //region amplification [增幅]
+    //region amplification [功倍]
+    /** 把本次催动搭载的功倍蛊的律道道痕补进 {@code gu} 刚写入的效果；无功倍修饰时什么也不做。 */
     public static <P> void markAmplified(@NotNull ServerPlayer player, @NotNull PathEffectType<P> type,
-                                         @NotNull ResourceLocation source, @NotNull Amplification amplification) {
-        if (amplification.payer() == null) return;
+                                         @NotNull MortalGuItem gu) {
+        markAmplified(player, type, gu.getEffectSource(), gu);
+    }
 
-        Map<GuPath, PathMarks> wanted = amplification.payer().getGuProperties().getEffectPaths();
+    /** 同上，效果的来源不是 {@code gu} 自身时（如僵尸形态按转数反查来源）显式指定。 */
+    public static <P> void markAmplified(@NotNull ServerPlayer player, @NotNull PathEffectType<P> type,
+                                         @NotNull ResourceLocation source, @NotNull MortalGuItem gu) {
+        MortalGuItem amplifier = GuCast.getAmplifier(player, gu);
+        if (amplifier == null) return;
+
+        Map<GuPath, PathMarks> wanted = amplifier.getGuProperties().getEffectPaths();
         PathEffectService.update(player, type, source, effect -> {
             Map<GuPath, PathMarks> missing = new HashMap<>();
             wanted.forEach((path, marks) -> missing.put(path, marks.minus(effect.getMarks(path))));
@@ -145,9 +166,11 @@ public final class TimedEffects {
     @SubscribeEvent
     public static void onSkinShed(SkinShedEvent event) { syncSkin(event.getPlayer()); }
 
-    public static void markSkinAmplified(@NotNull ServerPlayer player, @NotNull Amplification amplification) {
+    public static void markSkinAmplified(@NotNull ServerPlayer player, @NotNull MortalGuItem gu) {
         PathEffect<Skin> worn = PathEffectService.find(player, ModPathEffectTypes.TIMED_SKIN);
-        if (worn != null) markAmplified(player, ModPathEffectTypes.TIMED_SKIN, worn.source(), amplification);
+        if (worn != null && worn.source().equals(gu.getEffectSource())) {
+            markAmplified(player, ModPathEffectTypes.TIMED_SKIN, gu);
+        }
     }
 
     private static void syncSkin(ServerPlayer player) {
@@ -196,11 +219,9 @@ public final class TimedEffects {
         PathEffectService.removeType(event.getPlayer(), ModPathEffectTypes.MUGWORT_SHIELD);
     }
 
-    public static void markShieldAmplified(@NotNull ServerPlayer player, @NotNull ShieldType type,
-                                           @NotNull Amplification amplification) {
-        if (type != ShieldType.HEAVENLY_MUGWORT) return;
-        MortalGuItem gu = findShieldGu(type);
-        if (gu != null) markAmplified(player, ModPathEffectTypes.MUGWORT_SHIELD, gu.getEffectSource(), amplification);
+    public static void markShieldAmplified(@NotNull ServerPlayer player, @NotNull MortalGuItem gu,
+                                           @NotNull ShieldType type) {
+        if (type == ShieldType.HEAVENLY_MUGWORT) markAmplified(player, ModPathEffectTypes.MUGWORT_SHIELD, gu);
     }
 
     private static @Nullable MortalGuItem findShieldGu(ShieldType type) {

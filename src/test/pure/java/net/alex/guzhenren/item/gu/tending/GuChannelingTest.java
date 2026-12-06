@@ -1,12 +1,13 @@
 package net.alex.guzhenren.item.gu.tending;
 
+import net.alex.guzhenren.item.gu.stack.SatietySpec;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * {@link GuChanneling} 定量算术，倍率 1 与 2：真元池节奏每步取池 1/9 至 1/2，一周期付 8/9；蛊节奏每步一轮的 1/8；下限、
- * 轮上限、饱食[Hunger]上限；创造模式真元池。
+ * 轮上限、存粮封顶（只许跨过存粮高出停灌线的整份边界）；跨份扣存粮；创造模式真元池。
  */
 
 class GuChannelingTest {
@@ -14,7 +15,8 @@ class GuChannelingTest {
     private static final double NORMAL = 1.0;
     private static final int ROUND = 40;
     private static final int STEP = GuChanneling.STEP_TICKS;
-    private final GuChanneling channeling = new GuChanneling(ROUND, new GuHunger.NoClock());
+    private static final int PER_SHARE = 200;
+    private final GuChanneling channeling = new GuChanneling(ROUND, SatietySpec.NONE);
     private final RandomSource random = RandomSource.create(1L);
 
     @Test
@@ -51,8 +53,16 @@ class GuChannelingTest {
     void guPacedStepIsAnEighthOfARoundRoundedUp() {
         assertEquals(5, channeling.getMostThisStepMaySpend(1_000, true, 0, NORMAL, random));
         assertEquals(10, channeling.getMostThisStepMaySpend(1_000, true, 0, 2.0, random));
-        assertEquals(6, new GuChanneling(41, new GuHunger.NoClock())
+        assertEquals(6, new GuChanneling(41, SatietySpec.NONE)
                 .getMostThisStepMaySpend(1_000, true, 0, NORMAL, random));
+    }
+
+    @Test
+    void aRankOneCarvingRoundIsEightGuPacedStepsOfOneShareEach() {
+        GuChanneling carving = new GuChanneling(SatietySpec.carving(4, 8, PER_SHARE, 2).getRoundEssence(),
+                SatietySpec.carving(4, 8, PER_SHARE, 2));
+        assertEquals(PER_SHARE, carving.getMostThisStepMaySpend(10_000, true, 0, NORMAL, random),
+                "1,600 essence over 8 steps is 200 a step, one share");
     }
 
     @Test
@@ -87,15 +97,32 @@ class GuChannelingTest {
     }
 
     @Test
-    void aStepIsCappedByTheEssenceTheHungerCovers() {
+    void aStepIsCappedByTheEssenceTheStoreCovers() {
         assertEquals(3, channeling.stepAmount(1_000, true, 0, 0, 3, NORMAL, random));
         assertEquals(0, channeling.stepAmount(1_000, true, 0, 0, 0, NORMAL, random));
     }
 
     @Test
-    void creativeIgnoresTheHungerCapAndSizesFromAtLeastTheFloor() {
-        assertEquals(Long.MAX_VALUE, GuChanneling.getEssenceCoveredByHunger(true, 0));
-        assertEquals(7L, GuChanneling.getEssenceCoveredByHunger(false, 7));
+    void theStoreCoversOnlyTheSharesAboveTheStopLine() {
+        assertEquals(400L, GuChanneling.getCoverable(PER_SHARE, 2, 0), "two pourable shares cover 400");
+        assertEquals(350L, GuChanneling.getCoverable(PER_SHARE, 2, 50),
+                "a share already begun counts toward the next boundary");
+        assertEquals(150L, GuChanneling.getCoverable(PER_SHARE, 1, 1_250));
+        assertEquals(0L, GuChanneling.getCoverable(PER_SHARE, 0, 0), "on the stop line nothing more is poured");
+        assertEquals(Long.MAX_VALUE, GuChanneling.getCoverable(0, 0, 0), "no share price, no cap");
+    }
+
+    @Test
+    void everyWholeShareBoundaryCrossedCostsOneShare() {
+        assertEquals(0, GuChanneling.getSharesCrossed(PER_SHARE, 0, 199));
+        assertEquals(1, GuChanneling.getSharesCrossed(PER_SHARE, 0, 200));
+        assertEquals(2, GuChanneling.getSharesCrossed(PER_SHARE, 150, 450));
+        assertEquals(0, GuChanneling.getSharesCrossed(PER_SHARE, 400, 400));
+        assertEquals(0, GuChanneling.getSharesCrossed(0, 0, 1_000), "no share price, nothing billed");
+    }
+
+    @Test
+    void creativeSizesFromAtLeastTheFloor() {
         assertEquals(GuChanneling.ESSENCE_FLOOR, GuChanneling.getStepPool(0, true));
         assertEquals(500, GuChanneling.getStepPool(500, true));
         assertEquals(0, GuChanneling.getStepPool(0, false));

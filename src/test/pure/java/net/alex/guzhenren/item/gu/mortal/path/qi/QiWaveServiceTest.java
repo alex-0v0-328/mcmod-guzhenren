@@ -1,7 +1,6 @@
 package net.alex.guzhenren.item.gu.mortal.path.qi;
 
 import java.util.List;
-import net.alex.guzhenren.effect.timed.StrengthQiGuEffect;
 import net.alex.guzhenren.entity.projectile.QiBurst;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrengthFamily;
 import net.minecraft.util.RandomSource;
@@ -15,12 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class QiWaveServiceTest {
 
     private static final double REACH = 3.0D;
-
-    @Test
-    @DisplayName("Strength Qi Gu spec: 30 seconds")
-    void specIsPinned() {
-        assertEquals(600, StrengthQiGuEffect.DURATION_TICKS);
-    }
 
     @Test
     @DisplayName("a wave takes any target past the reach, with no far limit")

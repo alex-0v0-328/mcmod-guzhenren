@@ -6,9 +6,21 @@ import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.effect.BleedingEffect;
 import net.alex.guzhenren.entity.projectile.MoonBladeEntity;
 import net.alex.guzhenren.entity.projectile.ProjectileHits;
+import net.alex.guzhenren.gameplay.aperture.Rank;
+import net.alex.guzhenren.gameplay.path.GuPath;
+import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeBehavior;
 import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
+import net.alex.guzhenren.item.gu.stack.SatietySpec;
+import net.alex.guzhenren.item.gu.tag.GuAmplify;
+import net.alex.guzhenren.item.gu.tag.GuForm;
+import net.alex.guzhenren.item.gu.tag.GuFrequency;
+import net.alex.guzhenren.item.gu.tag.GuFunction;
+import net.alex.guzhenren.item.gu.tag.GuTags;
+import net.alex.guzhenren.item.gu.tag.GuTarget;
+import net.alex.guzhenren.item.gu.tag.GuUse;
+import net.alex.guzhenren.network.ClientIntents;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
@@ -31,6 +43,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.EffectCures;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
@@ -49,8 +62,11 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>服务端校验客户端目标（{@code MoonBladeDrive.resolveTarget}）：收前方活体；拒身后、本人、无实体 id。</li>
  *   <li>命中规则（{@link ProjectileHits}，气波共用）：月刃打射手自己的宠物；两道月刃相继打碎盔甲架；穿过旁观者打到身后的
  *       目标；射手不被选作锁定目标，刚发射离手时也不挨打；伤到射手自己的伤害减半、伤到别人的不减半。</li>
+ *   <li>功倍[Amplify Effect]修饰乘月刃的直接伤害、不乘血月刃的流血（流血仍是 1 级、{@link MoonBladeEntity#BLEEDING_TICKS}）；
+ *       三只月刃蛊按规格声明标签（攻伐、单体、主数值、瞬发、高频）、单次真元 10 / 80 / 640、冷却 2 刻与饱食度规格；杀招
+ *       [Killing Move]倍数见 {@code KillingMoveGameTests}。</li>
  *   <li>目标为射手南方 3 格的无意识村民；射手朝南（yaw 0），经真实 {@link MoonBladeBehavior} 发射；月刃每 tick 飞 1.5
- *       格，数 tick 内命中，检查前先等 {@link #FLIGHT_TICKS}；不覆盖杀招[Killing Move]系数。</li>
+ *       格，数 tick 内命中，检查前先等 {@link #FLIGHT_TICKS}。</li>
  * </ul>
  */
 
@@ -81,6 +97,69 @@ public final class MoonBladeGameTests {
     @GameTest(template = "empty9x9x9")
     public static void bloodMoonBladeTakesFiftyFourAndLeavesBleedingForFiveSeconds(GameTestHelper helper) {
         shootAtTarget(helper, ModItems.BLOOD_MOON_GU_3.get(), 54.0F, true);
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void anAmplifyBoostMultipliesTheBladeDamageButNotTheBleeding(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        Villager villager = target(helper);
+        GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(), ModItems.BLOOD_MOON_GU_3.get());
+
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
+
+        helper.runAfterDelay(FLIGHT_TICKS, () -> {
+            assertEquals(3 * 54.0F, TARGET_HEALTH - villager.getHealth(), 0.0001);
+            MobEffectInstance bleeding = assertNotNull(villager.getEffect(ModEffects.BLEEDING),
+                    () -> "the boosted Blood Moon Blade left no Bleeding");
+            assertEquals(0, bleeding.getAmplifier(), "the boost raised the Bleeding level");
+            assertTrue(bleeding.getDuration() <= MoonBladeEntity.BLEEDING_TICKS
+                    && bleeding.getDuration() > MoonBladeEntity.BLEEDING_TICKS - FLIGHT_TICKS - 1,
+                    "the boost changed how long Bleeding lasts");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void anUnboostedMoonlightCastThroughTheDriveTakesTheBaseDamage(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        Villager villager = target(helper);
+        hold(player, ModItems.MOONLIGHT_GU_1.get());
+
+        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
+
+        helper.runAfterDelay(FLIGHT_TICKS, () -> {
+            assertEquals(6.0, TARGET_HEALTH - villager.getHealth(), 0.0001);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void theMoonBladeGusDeclareTheSpecTagsCostsAndSatiety(GameTestHelper helper) {
+        Item[] gus = {ModItems.MOONLIGHT_GU_1.get(), ModItems.MOONGLOW_GU_2.get(), ModItems.BLOOD_MOON_GU_3.get()};
+        GuPath[] paths = {GuPath.MOON, GuPath.MOON, GuPath.BLOOD};
+        long[] essence = {10L, 80L, 640L};
+        int[] days = {2, 5, 9};
+
+        for (int at = 0; at < gus.length; at++) {
+            MortalGuItem gu = (MortalGuItem) gus[at];
+            GuTags tags = gu.getTags();
+            assertEquals(paths[at], tags.getPath(), gu + " path");
+            assertEquals(GuFunction.ATTACK, tags.getFunction());
+            assertEquals(GuTarget.SINGLE, tags.getTarget());
+            assertEquals(GuAmplify.VALUE, tags.getAmplify());
+            assertEquals(GuForm.INSTANT, tags.getForm());
+            assertEquals(GuUse.CONTINUOUS, tags.getUse());
+            assertEquals(GuFrequency.HIGH, tags.getFrequency());
+            GuProperties properties = gu.getGuProperties();
+            assertEquals(essence[at], properties.getEssenceCost(), gu + " essence");
+            assertEquals(2, properties.getCooldownTicks(), gu + " cooldown");
+            SatietySpec spec = properties.getSatiety();
+            assertEquals(days[at], spec.cap(), gu + " days");
+            assertEquals(40, spec.usesPerShare(), gu + " uses a day");
+            assertEquals(5, spec.overdraft(), gu + " overdraft");
+            assertEquals(1, spec.hungryDaysPerOverdraft(), gu + " hungry days per overdraft");
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")

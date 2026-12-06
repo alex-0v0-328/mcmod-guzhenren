@@ -4,7 +4,6 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.body.Appendage;
 import net.alex.guzhenren.gameplay.body.BodyGrade;
@@ -19,7 +18,6 @@ import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.SkinService;
 import net.alex.guzhenren.gameplay.body.Tendon;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.SkinBehavior;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -189,7 +187,7 @@ public final class BodyCommand {
     }
 
     private static int getDurationTicks(Item gu) {
-        return Objects.requireNonNull(((MortalGuItem) gu).getBehavior(SkinBehavior.class)).getDurationTicks();
+        return ((MortalGuItem) gu).getGuProperties().getDurationTicks();
     }
 
     @FunctionalInterface

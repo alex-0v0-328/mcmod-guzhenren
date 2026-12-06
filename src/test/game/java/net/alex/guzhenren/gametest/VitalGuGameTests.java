@@ -36,6 +36,11 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.serverTicks;
 
 /**
  * 本命蛊绑定、继承、丧失测试，覆盖在线与离线惩罚账本两条路径。
+ * <ul>
+ *   <li>本命槽里的蛊同样会在日切饿死，按本命蛊丧失结算：主人已过出生无敌（{@code tickCount} 超过
+ *       {@link VitalLossService#OFFLINE_VITAL_SETTLE_AFTER_TICKS}）当场反噬；仍在出生无敌内则先记入待结算队列，过后由
+ *       心跳补扣。</li>
+ * </ul>
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -56,7 +61,7 @@ public final class VitalGuGameTests {
 
         ApertureService.awaken(player, 80);
         ApertureService.setPrimaryPath(player, ApertureData.PRIMARY, GuPath.WOOD);
-        GuDeaths.exhaust(player, player.getInventory().getItem(9));
+        GuDeaths.starve(player, player.getInventory().getItem(9));
         serverTicks(player, VitalLossService.OFFLINE_VITAL_SETTLE_AFTER_TICKS + Ticks.SECOND);
 
         helper.assertTrue(ApertureService.getAperture(player, 0).primaryPath() == GuPath.WOOD,
@@ -119,7 +124,7 @@ public final class VitalGuGameTests {
         menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
 
         helper.assertTrue(!VitalGuState.isVital(menu.getCarried()), "the replaced vital kept its mark");
-        GuDeaths.exhaust(player, former);
+        GuDeaths.starve(player, former);
         serverTicks(player, VitalLossService.OFFLINE_VITAL_SETTLE_AFTER_TICKS + Ticks.SECOND);
 
         helper.assertTrue(ApertureService.getAperture(player, 0).primaryPath() == GuPath.STRENGTH,
@@ -130,14 +135,67 @@ public final class VitalGuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
+    public static void aVitalGuStarvingInItsSlotIsChargedAtTheDayTurn(GameTestHelper helper) {
+        List<Component> inbox = new ArrayList<>();
+        ServerPlayer player = GameTestGu.awakened(
+                GameTestPlayers.survival(helper, "gzr-gametest-mock").inbox(inbox).build(), Rank.ONE);
+        serverTicks(player, VitalLossService.OFFLINE_VITAL_SETTLE_AFTER_TICKS + Ticks.SECOND);
+        starvingVital(helper, player);
+
+        GameTestGu.turnDay(player);
+
+        helper.assertTrue(ApertureStorageService.getVital(player, ApertureData.PRIMARY).isEmpty(),
+                "a vital with its last share drained outlived the day turn");
+        helper.assertTrue(GameTestPlayers.starved(inbox), "no starved message");
+        helper.assertValueEqual(messages(inbox, "guzhenren.item.gu.vital_lost").size(), 1,
+                "the starved vital was not charged as lost");
+        helper.assertValueEqual(SoulService.get(player).currentSoul(), 500L, "the vital loss did not halve the soul");
+        helper.assertTrue(ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath() == null,
+                "the lost vital's path stayed");
+        helper.assertValueEqual(PendingVitalPenalties.get(helper.getLevel().getServer()).count(player.getUUID()), 0,
+                "an owner past spawn invulnerability was queued instead of charged");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aVitalGuStarvingInsideSpawnInvulnerabilityIsChargedOnceItEnds(GameTestHelper helper) {
+        List<Component> inbox = new ArrayList<>();
+        ServerPlayer player = GameTestGu.awakened(
+                GameTestPlayers.survival(helper, "gzr-gametest-mock").inbox(inbox).build(), Rank.ONE);
+        starvingVital(helper, player);
+        PendingVitalPenalties ledger = PendingVitalPenalties.get(helper.getLevel().getServer());
+
+        GameTestGu.turnDay(player);
+
+        helper.assertTrue(ApertureStorageService.getVital(player, ApertureData.PRIMARY).isEmpty(),
+                "a vital with its last share drained outlived the day turn");
+        helper.assertTrue(GameTestPlayers.starved(inbox), "no starved message");
+        helper.assertValueEqual(ledger.count(player.getUUID()), 1,
+                "the loss inside spawn invulnerability was not queued");
+        helper.assertTrue(messages(inbox, "guzhenren.item.gu.vital_lost").isEmpty(),
+                "the backlash landed inside spawn invulnerability");
+        helper.assertValueEqual(SoulService.get(player).currentSoul(), 1_000L, "the soul was halved too early");
+
+        serverTicks(player, VitalLossService.OFFLINE_VITAL_SETTLE_AFTER_TICKS + Ticks.SECOND);
+
+        helper.assertValueEqual(ledger.count(player.getUUID()), 0, "the queued loss was not settled");
+        helper.assertValueEqual(messages(inbox, "guzhenren.item.gu.vital_lost").size(), 1,
+                "the queued loss was not charged once");
+        helper.assertValueEqual(SoulService.get(player).currentSoul(), 500L, "the vital loss did not halve the soul");
+        helper.assertTrue(ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath() == null,
+                "the lost vital's path stayed");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
     public static void offlineVitalGuDeathIsRecordedAndSurvivesSave(GameTestHelper helper) {
         ServerPlayer holder = mortal(helper);
         UUID offlineOwner = UUID.randomUUID();
         PendingVitalPenalties ledger = PendingVitalPenalties.get(helper.getLevel().getServer());
 
         ItemStack lost = vitalOwnedBy(offlineOwner, ApertureData.PRIMARY);
-        helper.assertTrue(GuDeaths.exhaust(holder, lost), "a survival holder's Gu was spared");
-        helper.assertTrue(lost.isEmpty(), "the exhausted Gu kept its stack");
+        helper.assertTrue(GuDeaths.starve(holder, lost), "a survival holder's Gu was spared");
+        helper.assertTrue(lost.isEmpty(), "the starved Gu kept its stack");
         helper.assertValueEqual(ledger.count(offlineOwner), 1, "offline owner's vital loss recorded");
 
         PendingVitalPenalties reloaded = PendingVitalPenalties.load(
@@ -219,6 +277,18 @@ public final class VitalGuGameTests {
         ApertureService.setPrimaryPath(player, 0, GuPath.WOOD);
         ApertureService.setPrimaryPath(player, 1, GuPath.STRENGTH);
         return player;
+    }
+
+    /** 魂魄 1,000，本命槽里放 1 份存粮的已炼化白豕蛊（道痕蚀刻类，日切扣 1 份即饿死），身上无粮。 */
+    private static void starvingVital(GameTestHelper helper, ServerPlayer player) {
+        SoulService.setMax(player, 1_000L);
+        SoulService.setCurrent(player, 1_000L);
+        ItemStack vital = GameTestGu.refined(ModItems.WHITE_BOAR_GU_1.get(), 1);
+        VitalGuState.bind(vital, player, ApertureData.PRIMARY);
+        helper.assertTrue(ApertureStorageService.setVital(player, ApertureData.PRIMARY, vital),
+                "the vital slot refused the White Boar Gu");
+        helper.assertTrue(ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath() == GuPath.STRENGTH,
+                "the vital did not set its path");
     }
 
     private static ItemStack boundVital(ServerPlayer owner) {

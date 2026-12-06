@@ -1,12 +1,22 @@
 package net.alex.guzhenren.item.gu;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import net.alex.guzhenren.item.gu.tag.GuFunction;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 只读设定库表格读取器的对抗性用例。 */
+/** 只读设定库表格读取器的对抗性用例；玩家大表的功能分节名清单须与功能标签的简体中文名逐个一致。 */
 
 class WikiTableTest {
 
@@ -210,7 +220,7 @@ class WikiTableTest {
         String text = """
                 ## 一次性蛊虫
 
-                ### 生机叶蛊，一转木道 · 一次性 · 治疗类
+                ### 生机叶蛊，一转木道 · 一次性 · 治疗
 
                 **堆叠**：64；**拒绝**：生机叶效果还在。
                 """;
@@ -221,7 +231,7 @@ class WikiTableTest {
             assertEquals("生机叶蛊", entry.cell("蛊虫"));
             entry.expect("转", List.of(1L));
             assertEquals("木", entry.cell("道"));
-            assertEquals("治疗", entry.cell("类型"));
+            assertEquals("治疗", entry.cell("功能"));
             assertEquals("一次性蛊", entry.cell("饱食类别"));
             entry.expect("堆叠", List.of(64L));
         }
@@ -232,7 +242,7 @@ class WikiTableTest {
         String text = """
                 ## 道痕蚀刻类蛊虫
 
-                ### 白豕蛊与黑豕蛊，一转力道 · 道痕蚀刻类
+                ### 白豕蛊与黑豕蛊，一转力道 · 攻伐
 
                 **炼化真元**：800。
 
@@ -253,7 +263,7 @@ class WikiTableTest {
     @Test
     void aConflictingHeadingRankIsRejected() {
         String text = """
-                ### 白豕蛊，一转力道 · 道痕蚀刻类
+                ### 白豕蛊，一转力道 · 攻伐
 
                 | 蛊虫 | 转 | 炼化真元 |
                 |---|---|---|
@@ -265,9 +275,9 @@ class WikiTableTest {
     @Test
     void rankOnlyRowsUseTheSeriesNameFromTheHeading() {
         String text = """
-                ### 元老蛊，宇道 · 存储类
+                ### 元老蛊，宇道 · 存放
 
-                **饱食类别**：无饱食条。
+                **饱食类别**：无饱食度。
 
                 | 转 | 炼化真元 | 容量 |
                 |---|---|---|
@@ -293,7 +303,7 @@ class WikiTableTest {
                 |---|---|---|
                 | 转 | 一 | 二 |
                 | 流派 | 力道 | 力道 |
-                | 类型 | 道痕蚀刻 | 道痕蚀刻 |
+                | 功能 | 攻伐 | 攻伐 |
                 | 炼化真元 | 800 | 1,600 |
 
                 ### 元老蛊
@@ -308,7 +318,7 @@ class WikiTableTest {
         assertEquals("白豕蛊", rows.getFirst().cell("蛊虫"));
         assertEquals("虎力蛊", rows.get(1).cell("蛊虫"));
         assertEquals("力", rows.get(1).cell("道"));
-        assertEquals("道痕蚀刻", rows.get(1).cell("类型"));
+        assertEquals("攻伐", rows.get(1).cell("功能"));
         rows.get(1).expect("转", List.of(2L));
         rows.get(1).expect("炼化真元", List.of(1600L));
         assertEquals("元老蛊", rows.getLast().cell("蛊虫"));
@@ -335,44 +345,107 @@ class WikiTableTest {
                 () -> WikiTable.parse("gu.md", text.replace("| 转 | 一 |", "| 转 | 二 |")).guRows());
     }
 
-    private static final String TYPED_HEADINGS = """
-            ### 道痕蚀刻类
+    private static final String FUNCTION_HEADINGS = """
+            ### 防御
 
             | 蛊虫 | 转 | 流派 | 效果 |
             |---|---|---|---|
-            | 铜皮蛊 | 一 | 土道 | 永久减 1 |
+            | 铜皮蛊 | 一 | 金道 | 永久减 1 |
 
-            ### 攻击类
+            ### 攻伐
 
             | 蛊虫 | 转 | 流派 | 效果 |
             |---|---|---|---|
             | 月刃蛊 | 一 | 月道 | 一道月刃 |
 
-            ### 无类型
+            ### 纯增益
 
             | 蛊虫 | 转 | 流派 | 效果 |
             |---|---|---|---|
-            | 希望蛊 | 一 | 人道 | 开窍 |
+            | 花豕蛊 | 一 | 力道 | 增幅一猪之力 |
             """;
 
     @Test
-    void aTableWithoutATypeColumnTakesItsTypeFromTheHeading() {
-        List<WikiTable.Row> rows = WikiTable.parse("gu.md", TYPED_HEADINGS).guRows();
+    void aTableWithoutAFunctionColumnTakesItsFunctionFromTheHeading() {
+        List<WikiTable.Row> rows = WikiTable.parse("gu.md", FUNCTION_HEADINGS).guRows();
         assertEquals(3, rows.size());
-        assertEquals("道痕蚀刻", rows.get(0).cell("类型"));
-        assertEquals("攻击", rows.get(1).cell("类型"));
-        assertEquals("无", rows.get(2).cell("类型"));
+        assertEquals("防御", rows.get(0).cell("功能"));
+        assertEquals("攻伐", rows.get(1).cell("功能"));
+        assertEquals("纯增益", rows.get(2).cell("功能"));
+    }
+
+    @Test
+    void aFunctionColumnOverridesTheHeading() {
+        String text = """
+                ### 攻伐
+
+                | 蛊虫 | 转 | 流派 | 功能 | 效果 |
+                |---|---|---|---|---|
+                | 月刃蛊 | 一 | 月道 | 移动 | 一道月刃 |
+                """;
+        assertEquals("移动", WikiTable.parse("gu.md", text).guRows().getFirst().cell("功能"));
+    }
+
+    @Test
+    void aSectionWithoutAFunctionNameLeavesTheFunctionToTheColumn() {
+        String single = """
+                ### 单族专用
+
+                | 蛊虫 | 功能 | 转 | 流派 |
+                |---|---|---|---|
+                | 寿蛊 | 寿蛊 | 一 | 天道 |
+                | 希望蛊 | 希望蛊 | 一 | 人道 |
+                """;
+        List<WikiTable.Row> rows = WikiTable.parse("gu.md", single).guRows();
+        assertEquals("寿蛊", rows.getFirst().cell("功能"));
+        assertEquals("希望蛊", rows.getLast().cell("功能"));
+        String missing = """
+                ### 单族专用
+
+                | 蛊虫 | 转 | 流派 |
+                |---|---|---|
+                | 寿蛊 | 一 | 天道 |
+                """;
+        WikiTable.Row noFunction = WikiTable.parse("gu.md", missing).guRows().getFirst();
+        assertThrows(AssertionError.class, () -> noFunction.cell("功能"));
+    }
+
+    @Test
+    void theFunctionHeadingsAreTheTwelveSharedFunctions() {
+        assertEquals(12, WikiTable.FUNCTION_HEADINGS.size());
+        assertEquals(5, WikiTable.SINGLE_FAMILY_FUNCTIONS.size());
+        assertTrue(WikiTable.FUNCTION_HEADINGS.stream().noneMatch(WikiTable.SINGLE_FAMILY_FUNCTIONS::contains));
+    }
+
+    @Test
+    void functionHeadingsMatchTheFunctionTagNames() {
+        JsonObject chinese = loadZhCn();
+        List<String> shared = new ArrayList<>();
+        List<String> singleFamily = new ArrayList<>();
+        for (GuFunction function : GuFunction.values()) {
+            assertTrue(chinese.has(function.getTranslationKey()), () -> "lang lacks " + function.getTranslationKey());
+            (function.isShown() ? shared : singleFamily).add(chinese.get(function.getTranslationKey()).getAsString());
+        }
+        assertEquals(WikiTable.FUNCTION_HEADINGS, shared);
+        assertEquals(WikiTable.SINGLE_FAMILY_FUNCTIONS, singleFamily);
+    }
+
+    private static JsonObject loadZhCn() {
+        try (InputStream stream = WikiTableTest.class.getResourceAsStream("/assets/guzhenren/lang/zh_cn.json")) {
+            assertNotNull(stream, "zh_cn.json is missing from the classpath");
+            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static final String LABELED_GU = """
             ### 防御
 
-            **类型**：防御
-
             | 蛊虫 | 转 | 流派 | 养护 | 冷却 | 效果 |
             |---|---|---|---|---|---|
-            | 玉皮蛊 | 一 | 土道 | 满条份数：14<br>食物：玉、翡翠 | 30 秒（物品 1 秒）<br>冷却中再催：等完整冷却 | 分支：无<br>每次受伤减 2 |
-            | 玉皮蛊 | 二 | 土道 | 满条份数：26<br>食物：玉 | 1 秒<br>冷却中再催：— | 减 4 |
+            | 玉皮蛊 | 一 | 土道 | 满条份数：14<br>食物：玉、翡翠 | 30 秒（物品 1 秒）<br>拒绝：效果在身 | 分支：无<br>每次受伤减 2 |
+            | 玉皮蛊 | 二 | 土道 | 满条份数：26<br>食物：玉 | 1 秒<br>拒绝：— | 减 4 |
             """;
 
     @Test
@@ -381,11 +454,11 @@ class WikiTableTest {
         assertEquals(2, rows.size());
         WikiTable.Row first = rows.getFirst();
         assertEquals("土", first.cell("道"));
-        assertEquals("防御", first.cell("类型"));
+        assertEquals("防御", first.cell("功能"));
         first.expect("满条份数", List.of(14L));
         assertEquals("玉、翡翠", first.cell("食物"));
         assertEquals("30 秒（物品 1 秒）", first.cell("冷却"));
-        assertEquals("等完整冷却", first.cell("冷却中再催"));
+        assertEquals("效果在身", first.cell("拒绝"));
         assertEquals("", first.cell("养护"));
         assertEquals("分支：无<br>每次受伤减 2", first.cell("效果"));
         assertThrows(AssertionError.class, () -> first.cell("流派"));
@@ -403,8 +476,6 @@ class WikiTableTest {
 
     private static final String SLASH_GU = """
             ### 防御
-
-            **类型**：防御
 
             | 蛊虫 | 流派 | 真元<br>炼化/使用 | 满条份数 | 每轮份数 | 食物 | CD | 条件 |
             |---|---|---|---|---|---|---|---|

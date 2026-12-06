@@ -13,7 +13,6 @@ import net.alex.guzhenren.gameplay.soul.SoulService;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.PrimevalStoneSupply;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
-import net.alex.guzhenren.item.gu.tending.GuHealth;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
 import net.alex.guzhenren.refinement.recipe.GuRecipe;
@@ -31,9 +30,9 @@ import org.jetbrains.annotations.Nullable;
  *   <li>补给槽在投石窗口内优先供应当前窗口所需元石，余量及窗口外阶段则用于为真元池补能；若燃料
  *       为元老蛊[Primeval Elder Gu]且中途耗尽，立即将其退回玩家背包或原地掉落。</li>
  *   <li>魂魄消耗优先扣除当前魂魄，不足部分按 10:1 折算扣除魂魄上限（魂魄归零即触发致死）；正式结算前不消耗网格内材料，
- *       成功时扣清已认领输入并交付产物，失败则令每格材料损失一半（向上取整）、每只需照顾蛊按当前伤势掷骰恶化一档
- *       （{@link GuHealth#rollRefineFailure}）。</li>
- *   <li>唯一凡蛊产物支持本命蛊继承：若配方仅产出一只可作本命的凡蛊（照顾后消耗型除外）且消耗了己方本命蛊，通过 {@link ApertureService#inheritVital}
+ *       成功时扣清已认领输入并交付产物（需照顾蛊经 {@code TendedGuItem.refineAtBirth} 出炉即炼化、饱食度写满），失败
+ *       则令每格非蛊材料损失一半（向上取整），作材料的蛊原样留下。</li>
+ *   <li>唯一凡蛊产物支持本命蛊继承：若配方仅产出一只可作本命的凡蛊（{@code canBeVital}）且消耗了己方本命蛊，通过 {@link ApertureService#inheritVital}
  *       按被吃本命蛊所绑空窍种类择一继承（同时吃两只时槽位靠前且空窍仍存在者胜出，另一空窍清空主修流派），并在产物放入
  *       输出格时即完成令牌绑定与存储登记。</li>
  * </ul>
@@ -205,13 +204,7 @@ final class RefinementRitual {
 
     private void spoil(ServerPlayer server, int slot, int taken) {
         ItemStack stack = input.getItem(slot);
-        if (stack.isEmpty()) return;
-
-        if (stack.getItem() instanceof TendedGuItem) {
-            if (GuHealth.rollRefineFailure(server, stack, server.getRandom())) input.setItem(slot, ItemStack.EMPTY);
-            return;
-        }
-        if (stack.getItem() instanceof MortalGuItem) return;
+        if (stack.isEmpty() || stack.getItem() instanceof MortalGuItem) return;
 
         input.removeItem(slot, (taken + 1) / 2);
     }

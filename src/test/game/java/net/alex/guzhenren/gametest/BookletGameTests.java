@@ -106,7 +106,7 @@ public final class BookletGameTests {
         assertSame(ModItems.GU_RECIPE.get(), tab.getIconItem().getItem());
         List<Item> shelf = getShown(helper, tab);
         assertTrue(shelf.contains(booklet), "Gu Atlas: Hope missing from the book tab");
-        assertTrue(shelf.contains(ModItems.KM_MORTAL_LITTLE_LIGHT_AMPLIFY.get()), "no killing move on the book tab");
+        assertTrue(shelf.contains(ModItems.MORTAL_KILLING_MOVE_LITTLE_LIGHT_AMPLIFY.get()), "no killing move on the book tab");
         List<Class<?>> rounds = List.of(GuRecipeItem.class, KillingMoveBookItem.class, BookletItem.class);
         int last = 0;
         for (Item item : shelf) {

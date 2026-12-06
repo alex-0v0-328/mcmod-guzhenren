@@ -15,7 +15,6 @@ import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthCrit;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
@@ -83,7 +82,7 @@ public final class BeastPhantomGameTests {
         ServerPlayer plain = mortal(helper);
         ServerPlayer boar = mortal(helper);
         TimedEffects.grantBuff(boar, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                EFFECT_TICKS, Amplification.NONE);
+                EFFECT_TICKS);
         GameTestBuffs.allOut(plain, RANK_FIVE_TIER, EFFECT_TICKS);
         GameTestBuffs.allOut(boar, RANK_FIVE_TIER, EFFECT_TICKS);
 

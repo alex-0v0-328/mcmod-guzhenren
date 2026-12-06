@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.charge;
+import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
 
@@ -31,8 +32,11 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
  *   <li>点按摘一片生机叶蛊[Vitality Leaf Gu]，无叶拒绝；长按蓄力 2 秒付 80 真元[Essence]长一叶，满叶或真元不足 80
  *       拒绝；松手时长居中则不摘不长；花方块掉野生满叶草。</li>
  *   <li>点按走真实 {@code use} → {@code releaseUsingItem}，长按走 {@code use} → 蓄满后 {@code finishUsingItem}。</li>
- *   <li>经状态记录设为已炼化，不走 {@code bornRefined}，免炼化后窗口拒首次点击；测试体同一 tick 内运行，
+ *   <li>经夹具设为已炼化，不走 {@code refineAtBirth}，免炼化保护冷却拒首次点击；测试体同一 tick 内运行，
  *       靠把叶子时间戳设到过去固定重新生长。</li>
+ *   <li>⚠ 每次摘叶或长叶都写 20 刻冷却到期刻，同一 tick 内连续按下前先清掉到期刻与原版镜像
+ *       （{@link GameTestGu#clearCooldown}），否则后一次按下被冷却挡住，拒绝原因也会盖过要验的满叶、无叶或真元
+ *       不足。</li>
  * </ul>
  */
 
@@ -64,6 +68,7 @@ public final class NineLeafVitalityGrassGameTests {
                 LeafGrowth.MAX_LEAVES, "a refused pick gives nothing");
 
         ApertureEssenceService.set(player, ApertureData.PRIMARY, ESSENCE_PER_LEAF - 1);
+        clearCooldown(player, grass);
         grass.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(!player.isUsingItem(), "a bare grass on 79 essence refuses before the charge starts");
         helper.succeed();
@@ -103,10 +108,12 @@ public final class NineLeafVitalityGrassGameTests {
         helper.assertValueEqual(player.getInventory().countItem(ModItems.VITALITY_LEAF_GU_1.get()), 0,
                 "growing never picks");
 
+        clearCooldown(player, grass);
         charge(helper, player, grass);
         helper.assertValueEqual(item(grass).getLeaves(grass, now), LeafGrowth.MAX_LEAVES,
                 "the ninth leaf grown");
         long full = ApertureEssenceService.getSpendable(player);
+        clearCooldown(player, grass);
         charge(helper, player, grass);
         helper.assertValueEqual(ApertureEssenceService.getSpendable(player), full,
                 "a full grass refuses to grow, at no cost");
@@ -115,6 +122,7 @@ public final class NineLeafVitalityGrassGameTests {
 
         grass.set(ModDataComponents.LEAF_GROWTH, new LeafGrowth(4, now));
         ApertureEssenceService.set(player, ApertureData.PRIMARY, ESSENCE_PER_LEAF - 1);
+        clearCooldown(player, grass);
         charge(helper, player, grass);
         helper.assertValueEqual(item(grass).getLeaves(grass, now), 4, "79 essence refuses to grow");
         helper.succeed();
@@ -159,6 +167,7 @@ public final class NineLeafVitalityGrassGameTests {
     }
 
     private static void tap(GameTestHelper helper, ServerPlayer player, ItemStack grass) {
+        clearCooldown(player, grass);
         grass.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(player.isUsingItem(), "the press starts a charge");
         player.releaseUsingItem();

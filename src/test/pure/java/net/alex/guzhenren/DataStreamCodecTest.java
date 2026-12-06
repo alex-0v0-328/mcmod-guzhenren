@@ -30,6 +30,8 @@ import net.alex.guzhenren.gameplay.mind.GuRecipeKnowledgeData;
 import net.alex.guzhenren.gameplay.mind.KillingMoveData;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.item.gu.mortal.path.wood.LeafGrowth;
+import net.alex.guzhenren.item.gu.stack.GuSatiety;
+import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -175,6 +177,37 @@ class DataStreamCodecTest {
         assertRoundTrip(new GuRecipeKnowledgeData(List.of("guzhenren:moonlight_gu_1", "guzhenren:hope_gu_1")),
                 GuRecipeKnowledgeData::encode, GuRecipeKnowledgeData::decode);
         assertRoundTrip(new LeafGrowth(4, 12_345L), LeafGrowth::encode, LeafGrowth::decode);
+    }
+
+    @Test
+    @DisplayName("GuSatiety stream codec writes stock, day, uses of the day, overdraft and hungry days in order")
+    void guSatietyRoundTrip() {
+        GuSatiety expected = new GuSatiety(3, 1_234_567L, 7, 2, 1);
+        withBuffer(buffer -> {
+            GuSatiety.encode(buffer, expected);
+            assertEquals(expected.stock(), buffer.readVarInt());
+            assertEquals(expected.day(), buffer.readVarLong());
+            assertEquals(expected.usedToday(), buffer.readVarInt());
+            assertEquals(expected.overdraftLeft(), buffer.readVarInt());
+            assertEquals(expected.hungryDays(), buffer.readVarInt());
+            assertEquals(0, buffer.readableBytes());
+        });
+        assertRoundTrip(expected, GuSatiety::encode, GuSatiety::decode);
+        assertRoundTrip(new GuSatiety(2, GuSatiety.NO_DAY, 0, 5, 0), GuSatiety::encode, GuSatiety::decode);
+    }
+
+    @Test
+    @DisplayName("RefinedGuState stream codec carries the refined flag, the refine progress and the invested essence")
+    void refinedGuStateRoundTrip() {
+        RefinedGuState expected = new RefinedGuState(true, 800, 600);
+        withBuffer(buffer -> {
+            RefinedGuState.encode(buffer, expected);
+            assertEquals(expected.refined(), buffer.readBoolean());
+            assertEquals(expected.refineProgress(), buffer.readVarInt());
+            assertEquals(expected.investedEssence(), buffer.readVarInt());
+            assertEquals(0, buffer.readableBytes());
+        });
+        assertRoundTrip(RefinedGuState.WILD, RefinedGuState::encode, RefinedGuState::decode);
     }
 
     private static <T> void assertRoundTrip(T expected, BiConsumer<FriendlyByteBuf, T> encode,

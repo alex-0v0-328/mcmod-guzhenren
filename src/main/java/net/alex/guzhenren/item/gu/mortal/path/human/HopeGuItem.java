@@ -17,7 +17,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>直接继承 {@link MortalGuItem} 而非 {@code OneShotGuItem}：无需炼化、也不挂载通用行为；右键
  *       单击当场抽取资质[Aptitude]并消耗蛊虫，后续流程交由 {@link AwakeningRitualService} 接管（锁定玩家移动并在闪光达
  *       峰时完成开窍）；若周围存在威胁（{@link AwakeningRitualService#isInDanger}）则拒绝启动。</li>
- *   <li>资质每次点击当场掷出，不存在物品栈上；堆叠上限同其余凡蛊由 {@link MortalGuItem} 固定为 1。</li>
+ *   <li>资质每次点击当场掷出，不存在物品栈上；堆叠上限同其余凡蛊由 {@link MortalGuItem} 固定为 1；催动后冷却同一次性
+ *       蛊（{@link MortalGuItem#ONE_SHOT_COOLDOWN_TICKS}）。</li>
  * </ul>
  */
 
@@ -33,6 +34,9 @@ public class HopeGuItem extends MortalGuItem {
     }
 
     @Override
+    protected final boolean isOneShot() { return true; }
+
+    @Override
     protected final @Nullable Refusal checkUse(Player player, ItemStack stack) {
         if (ApertureService.isAwakened(player)) return new Refusal(FAILED_AWAKENED);
         if (AwakeningRitualService.isInRitual(player)) return new Refusal(FAILED_AWAKENING);
@@ -44,7 +48,7 @@ public class HopeGuItem extends MortalGuItem {
     protected final int useDurationTicks(Player player, ItemStack stack) { return 0; }
 
     @Override
-    protected int getCooldownTicks(ItemStack stack) { return REFINE_DONE_COOLDOWN_TICKS; }
+    protected int getCooldownTicks(ItemStack stack) { return ONE_SHOT_COOLDOWN_TICKS; }
 
     @Override
     protected final int performUse(ServerPlayer player, ItemStack stack) {

@@ -4,10 +4,10 @@ import java.util.Set;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.client.ModKeyMappings;
 import net.alex.guzhenren.client.cinematic.CultivationCamera;
+import net.alex.guzhenren.client.hud.AmplifyBoostHud;
 import net.alex.guzhenren.client.hud.AwakeningHud;
 import net.alex.guzhenren.client.hud.ChargeHud;
 import net.alex.guzhenren.client.hud.CinematicHud;
-import net.alex.guzhenren.client.hud.KillingMoveTooltipHud;
 import net.alex.guzhenren.client.hud.NourishHud;
 import net.alex.guzhenren.client.hud.PlaceTitleHud;
 import net.alex.guzhenren.client.hud.PlayerStatsHud;
@@ -40,7 +40,6 @@ import net.alex.guzhenren.item.gu.mortal.path.wood.NineLeafVitalityGrassItem;
 import net.alex.guzhenren.network.ModPayloads;
 import net.alex.guzhenren.network.payload.EarthSpiritPanelPayload;
 import net.alex.guzhenren.network.payload.ImpactShakePayload;
-import net.alex.guzhenren.network.payload.KillingMoveTooltipPayload;
 import net.alex.guzhenren.network.payload.PlaceTitlePayload;
 import net.alex.guzhenren.network.payload.SkinFlashPayload;
 import net.alex.guzhenren.network.payload.StoreStrengthNoticePayload;
@@ -92,7 +91,7 @@ import software.bernie.geckolib.renderer.GeoArmorRenderer;
  * <ul>
  *   <li>九叶生机草[Nine Leaf Vitality Grass]的物品模型属性依据客户端世界游戏时间推算当前叶数。</li>
  *   <li>客户端初始化时向 {@code ModPayloads} 注册 {@code SkinFlashPayload}、{@code ImpactShakePayload}、
- *       {@code KillingMoveTooltipPayload}、{@code StoreStrengthNoticePayload} 与 {@code PlaceTitlePayload} 的处理器，使
+ *       {@code StoreStrengthNoticePayload} 与 {@code PlaceTitlePayload} 的处理器，使
  *       {@code ModPayloads} 本身不直接依赖客户端类；书册阅读器（{@link BookletScreen}）同理注册给 {@code BookletItem}。
  *       </li>
  *   <li>温养[Nourish]运镜显示期间（{@link CultivationCamera#isShowing}）仅保留 {@link #CINEMATIC_LAYERS} 白名单图层：上
@@ -112,7 +111,7 @@ public final class ClientEvents {
     private static final ResourceLocation NOURISH = Guzhenren.id("nourish");
     private static final ResourceLocation SHIELD = Guzhenren.id("shield");
     private static final ResourceLocation SHIELD_GLOW = Guzhenren.id("shield_glow");
-    private static final ResourceLocation KILLING_MOVE_TOOLTIP = Guzhenren.id("killing_move_tooltip");
+    private static final ResourceLocation AMPLIFY_BOOST = Guzhenren.id("amplify_boost");
     private static final ResourceLocation RADIAL_MENU = Guzhenren.id("radial_menu");
     private static final ResourceLocation HOLD_SLIDER = Guzhenren.id("hold_slider");
     private static final ResourceLocation AWAKENING = Guzhenren.id("awakening");
@@ -127,11 +126,11 @@ public final class ClientEvents {
         event.registerBelowAll(CINEMATIC, CinematicHud.INSTANCE::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, SHIELD_GLOW, ShieldGlowHud.INSTANCE::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, PLAYER_STATS, (g, delta) -> PlayerStatsHud.INSTANCE.render(g));
-        event.registerAbove(VanillaGuiLayers.HOTBAR, KILLING_MOVE_TOOLTIP,
-                (g, delta) -> KillingMoveTooltipHud.INSTANCE.render(g));
         event.registerAbove(VanillaGuiLayers.AIR_LEVEL, CHARGE, (g, delta) -> ChargeHud.INSTANCE.render(g));
         event.registerAbove(VanillaGuiLayers.AIR_LEVEL, NOURISH, (g, delta) -> NourishHud.INSTANCE.render(g));
         event.registerAbove(VanillaGuiLayers.AIR_LEVEL, SHIELD, (g, delta) -> ShieldHud.INSTANCE.render(g));
+        event.registerAbove(VanillaGuiLayers.AIR_LEVEL, AMPLIFY_BOOST,
+                (g, delta) -> AmplifyBoostHud.INSTANCE.render(g));
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, RADIAL_MENU, (g, delta) -> RadialMenu.render(g));
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, HOLD_SLIDER, (g, delta) -> HoldSlider.render(g));
         event.registerAbove(VanillaGuiLayers.TITLE, PLACE_TITLE, PlaceTitleHud.INSTANCE::render);
@@ -161,7 +160,6 @@ public final class ClientEvents {
                     (ClampedItemPropertyFunction) (stack, level, entity, seed) -> getPickedStage(stack, level, entity));
             ModPayloads.handleOnClient(SkinFlashPayload.class, SkinFlashes::flash);
             ModPayloads.handleOnClient(ImpactShakePayload.class, ImpactShakes::onPayload);
-            ModPayloads.handleOnClient(KillingMoveTooltipPayload.class, KillingMoveTooltipHud.INSTANCE::show);
             ModPayloads.handleOnClient(StoreStrengthNoticePayload.class, StoreStrengthInput::onNotice);
             ModPayloads.handleOnClient(PlaceTitlePayload.class, PlaceTitleHud.INSTANCE::show);
             ModPayloads.handleOnClient(EarthSpiritPanelPayload.class, EarthSpiritScreen::onPanel);
@@ -255,7 +253,6 @@ public final class ClientEvents {
         StoreStrengthInput.reset();
         SkinFlashes.clear();
         ShieldGlowHud.INSTANCE.reset();
-        KillingMoveTooltipHud.INSTANCE.clear();
         RadialMenu.close();
         HoldSlider.close();
     }

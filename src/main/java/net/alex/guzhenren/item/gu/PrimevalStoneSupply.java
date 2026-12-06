@@ -25,9 +25,6 @@ import net.minecraft.world.item.ItemStack;
  *       大于 0 时计入随身元石，借此以真元门槛自然拦截未开窍凡人。</li>
  *   <li>⚠ 创造模式 {@link #draw} 恒取 0 块；按池余额定步长的炼化与灌注改读 {@link #getPoolAfterTopUp}（模拟补给后的
  *       池），使创造模式带石时的步长节奏与生存一致。</li>
- *   <li>⚠ 只有杀招[Killing Move]与功倍[Amplify Effect]驱动的校验与后援扣费走 {@link #canAffordOrCreative} 与
- *       {@link #payOrCreative}（创造付不起不拒、不扣池）；灌注、炼化与普通催动仍用 {@link #canAfford} 与
- *       {@link #pay}。</li>
  *   <li>⚠ 勿复制补给线逻辑，超池支付也勿先把元石倒入池（池静默截断超上限部分）：{@link #trySpend} 先扣空池，再烧刚好
  *       补齐差额的整数块元石，零头退回池。</li>
  * </ul>
@@ -100,16 +97,6 @@ public final class PrimevalStoneSupply {
         if (cost <= 0L) return true;
         topUp(player);
         return trySpend(player, cost);
-    }
-    //endregion
-
-    //region creative [创造模式免门槛]
-    public static boolean canAffordOrCreative(Player player, long cost) {
-        return player.getAbilities().instabuild || canAfford(player, cost);
-    }
-
-    public static boolean payOrCreative(ServerPlayer player, long cost) {
-        return pay(player, cost) || player.getAbilities().instabuild;
     }
     //endregion
 

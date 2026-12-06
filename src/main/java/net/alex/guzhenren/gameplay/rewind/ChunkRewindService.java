@@ -21,7 +21,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 区块地形回溯还原服务：将山如故[Mountain As Before Gu]与江如故[River As Before Gu]作用范围内的地面恢复为初始裸地形。
  * <ul>
- *   <li>{@link #rewindAround} 经 {@link ChunkOriginGenerator} 在后台重生成，完毕后回服务端主线程把本次催动作为一批交给
+ *   <li>{@link #rewindAround} 经 {@link ChunkOriginGenerator} 在后台按给定区块半径（平常 {@link #RESTORE_RADIUS}，功倍
+ *       [Amplify Effect]加持时更大）重生成，完毕后回服务端主线程把本次催动作为一批交给
  *       {@link ChunkRestoreQueue}，由 {@link #tickQueue} 每服务端 tick 按区段预算渐进还原。</li>
  *   <li>{@link #restore} 一次还原整区块，分摊队列逐区段调同一 {@link #restoreSection}：只写与裸地形不同的格。</li>
  *   <li>⚠ 性能：只有某个区段可能含 {@link ModBlockTags#MORTAL_AS_BEFORE_IMMUNE} 方块（原貌跳过结构起点、不含荡魂山）
@@ -45,13 +46,13 @@ public final class ChunkRewindService {
     private static final Jobs JOBS = new Jobs();
 
     //region generating [生成]
-    public static void rewindAround(@NotNull ServerLevel level, @NotNull ChunkPos center,
+    public static void rewindAround(@NotNull ServerLevel level, @NotNull ChunkPos center, int radius,
                                     @NotNull Collection<ChunkPos> targets) {
         if (targets.isEmpty()) return;
 
         MinecraftServer server = level.getServer();
         int started = beginGeneration();
-        ChunkOriginGenerator.generate(level, center, RESTORE_RADIUS).whenComplete((origins, error) ->
+        ChunkOriginGenerator.generate(level, center, radius).whenComplete((origins, error) ->
                 server.execute(() -> {
                     if (!endGeneration(started)) return;
                     if (error != null) {

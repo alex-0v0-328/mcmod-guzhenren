@@ -25,6 +25,7 @@ import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.SelfRelianceHeal;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
+import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyBoost;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -104,14 +105,21 @@ public final class ModPathEffectTypes {
             registerNamed("timed_skin", "skin", Skin.class, Skin.CODEC, true);
     public static final PathEffectType<Unit> MUGWORT_SHIELD =
             registerUnit("mugwort_shield", PathEffectCategory.BENEFICIAL, false, null);
-    public static final PathEffectType<Unit> VITALITY_LEAF =
-            registerUnit("vitality_leaf", PathEffectCategory.BENEFICIAL, false, () -> ModEffects.VITALITY_LEAF_GU);
+    public static final PathEffectType<Float> VITALITY_LEAF = register(new PathEffectType<>(
+            Guzhenren.id("vitality_leaf"), Codec.FLOAT.fieldOf("heal"), ByteBufCodecs.FLOAT.mapStream(buf -> buf),
+            PathEffectCategory.BENEFICIAL, false, () -> ModEffects.VITALITY_LEAF_GU,
+            effect -> Component.translatable("guzhenren.path_effect.vitality_leaf")));
     public static final PathEffectType<ResourceLocation> WATCH_RATE = register(PathEffectType.projecting(
             Guzhenren.id("watch_rate"), ResourceLocation.CODEC.fieldOf("form"), ResourceLocation.STREAM_CODEC.mapStream(
                     buf -> buf), PathEffectCategory.BENEFICIAL, false,
             effect -> new PathEffectType.Projection(BuiltInRegistries.MOB_EFFECT.getHolderOrThrow(
                     ResourceKey.create(Registries.MOB_EFFECT, effect.payload())), effect.layers() - 1),
             effect -> Component.translatable("guzhenren.path_effect.watch_rate", effect.layers())));
+    //endregion
+
+    //region Light Path [光道]
+    public static final PathEffectType<Unit> LITTLE_LIGHT =
+            registerUnit("little_light", PathEffectCategory.BENEFICIAL, false, () -> ModEffects.LITTLE_LIGHT_GU);
     //endregion
 
     //region Transformation Path [变化道]
@@ -127,6 +135,14 @@ public final class ModPathEffectTypes {
             PathEffectCategory.BENEFICIAL, true,
             effect -> new PathEffectType.Projection(ModEffects.LIQUOR_WORM, effect.payload()),
             effect -> Component.translatable("guzhenren.path_effect.liquor_distilling")));
+    //endregion
+
+    //region Rule Path [律道]
+    public static final PathEffectType<AmplifyBoost> AMPLIFY_BOOST = register(new PathEffectType<>(
+            Guzhenren.id("amplify_boost"), AmplifyBoost.CODEC, AmplifyBoost.STREAM_CODEC,
+            PathEffectCategory.BENEFICIAL, true, null,
+            effect -> Component.translatable("guzhenren.path_effect.amplify_boost",
+                    effect.payload().getTargetName(), effect.payload().factor(), effect.payload().usesLeft())));
     //endregion
 
     //region Aperture [空窍]

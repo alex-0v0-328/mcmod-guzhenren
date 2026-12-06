@@ -14,8 +14,6 @@ import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.item.gu.PrimevalStoneSupply;
 import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
-import net.alex.guzhenren.item.gu.stack.GuCondition;
-import net.alex.guzhenren.item.gu.tending.GuHealth;
 import net.alex.guzhenren.item.gu.tending.GuUpkeep;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.effect.ModEffects;
@@ -30,11 +28,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.channel;
 import static net.alex.guzhenren.gametest.GameTestGu.charge;
+import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
 import static net.alex.guzhenren.gametest.GameTestGu.elder;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.hunger;
+import static net.alex.guzhenren.gametest.GameTestGu.owed;
 import static net.alex.guzhenren.gametest.GameTestGu.refined;
+import static net.alex.guzhenren.gametest.GameTestGu.turnDay;
 import static net.alex.guzhenren.gametest.GameTestPlayers.STAND;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
@@ -43,12 +45,14 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 活玩家需照顾蛊[Tended Gu]的两种自动补给。
  * <ul>
- *   <li>补食：饱食[Hunger]有空位时催动前从背包吃，每次扣量（催动、灌注[Channel]一步、日钟；随身或在空窍[Aperture]里）后
- *       也吃；总吃满，食物不治伤；日切不扣只补，没有蛊会饿死。</li>
- *   <li>元石[Primeval Stone]：付费时主空窍可花真元[Essence]（精炼池计 1:2）低于一半补到 80%，余缺也烧元石；门槛计随身元石；散装先于元老蛊[Primeval Elder Gu]存量；只认已炼化的元老蛊，任意格可付，
- *       存储中的最后付；炼化逐步烧；无空窍时无用；创造模式不耗（炼蛊台供给格是手放的，照扣）。</li>
- *   <li>花豕蛊[Flower Boar Gu]为普通催动（一转，40 真元，存粮 2 天、每天 10 次，猪排每块 1 天）；白豕蛊[White Boar Gu]为灌注（每轮
- *       1,800 真元、8 饱食，满条 4 够半轮），经 {@code onUseTick} 逐步驱动，按蛊节奏一轮 8 步、每步 225、隔 2 tick。</li>
+ *   <li>补食只在三处：催动或灌注后天数类透支剩 1 次、道痕蚀刻类存粮落到停灌线（2 份）时从身上吃 1 份；道痕蚀刻类存粮不
+ *       够灌时先吃到够灌 1 份再灌；日切先扣再补满（随身或在空窍[Aperture]里）。催动前与日内心跳都不吃。</li>
+ *   <li>元石[Primeval Stone]：付费时主空窍可花真元[Essence]（精炼池计 1:2）低于一半补到 80%，余缺也烧元
+ *       石；门槛计随身元石；散装先于元老蛊[Primeval Elder Gu]存量；只认已炼化的元老蛊，任意格可付，存储中的最后
+ *       付；炼化逐步烧；无空窍时无用；创造模式不耗（炼蛊台供给格是手放的，照扣）。</li>
+ *   <li>花豕蛊[Flower Boar Gu]为天数类中频（一转，40 真元，存粮 2 天、每天 10 次、透支 3 次，猪排每块 1
+ *       份）；白豕蛊[White Boar Gu]为道痕蚀刻类（一转上限 4 份、每份 200 真元、一轮 8 份共 1,600、剩 2 份即
+ *       停），经 {@code onUseTick} 逐步驱动，按蛊节奏一轮 8 步、每步 200（1 份）、隔 2 tick。</li>
  *   <li>一转基数 80 的空窍容 80 真元，低于 40 起补、补到 64；二转容 800（白豕蛊炼化费）；元石每块 100，溢出作废。</li>
  * </ul>
  */
@@ -62,7 +66,7 @@ public final class GuSupplyGameTests {
 
     //region feeding [喂食]
     @GameTest(template = "empty9x9x9")
-    public static void aUseOnAnEmptyBarEatsFirstAndEatsBackToFullAfter(GameTestHelper helper) {
+    public static void aUseEatsOnlyOnceTheOverdraftIsDownToOne(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.ONE);
         ItemStack boar = hold(player, ModItems.FLOWER_BOAR_GU_1.get(), 0);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 20);
@@ -70,27 +74,15 @@ public final class GuSupplyGameTests {
         charge(helper, player, boar);
 
         assertTrue(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "the use did not land");
-        assertTrue(player.getMainHandItem() == boar, "a Gu with food in the bag died of exhaustion");
-        assertEquals(2, hunger(boar), "not fed back to full after the use");
-        assertEquals(20 - 2 - 1, pork.getCount(), "2 before the use and 1 after the day it opened");
-        helper.succeed();
-    }
+        assertEquals(1, owed(boar), "a use on an empty store did not take an overdraft");
+        assertEquals(20, pork.getCount(), "a use ate before or after while two overdrafts were left");
 
-    @GameTest(template = "empty9x9x9")
-    public static void anInjuredGuEatsOnlyToRefillItsBar(GameTestHelper helper) {
-        ServerPlayer player = holder(helper, Rank.ONE);
-        ItemStack boar = hold(player, ModItems.FLOWER_BOAR_GU_1.get(), 2);
-        GuHealth.set(boar, GuCondition.Stage.INJURED);
-        ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 10);
-
-        GuUpkeep.tickCarried(player, 0L);
-        assertEquals(10, pork.getCount(), "a full bar ate for its wound");
-
+        clearCooldown(player, boar);
         charge(helper, player, boar);
 
-        assertEquals(2, hunger(boar));
-        assertEquals(9, pork.getCount(), "only the day the use opened was eaten");
-        assertEquals(GuCondition.Stage.INJURED, GuHealth.getStage(boar), "food changed the wound");
+        assertEquals(0, owed(boar), "the meal after the use did not refill the overdraft");
+        assertEquals(0, hunger(boar), "the meal went to the store before the overdraft");
+        assertEquals(19, pork.getCount(), "the use that left one overdraft did not eat exactly one");
         helper.succeed();
     }
 
@@ -100,9 +92,13 @@ public final class GuSupplyGameTests {
         ItemStack boar = hold(player, ModItems.FLOWER_BOAR_GU_1.get(), 1);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 5);
 
-        GuUpkeep.tickCarried(player, 1L);
+        GuUpkeep.tickCarried(player, 0L, false);
+        assertEquals(1, hunger(boar), "a heartbeat inside the day fed it");
+        assertEquals(5, pork.getCount());
 
-        assertEquals(2, hunger(boar), "the day clock drained an unused day or left the bar short");
+        turnDay(player);
+
+        assertEquals(2, hunger(boar), "the day clock drained an unused day or left the store short");
         assertEquals(4, pork.getCount());
         helper.succeed();
     }
@@ -113,7 +109,7 @@ public final class GuSupplyGameTests {
         ItemStack stored = refined(ModItems.FLOWER_BOAR_GU_1.get(), 1);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 5);
 
-        GuUpkeep.tickInContainer(player, stored, 1L);
+        GuUpkeep.tickInContainer(player, stored, 1L, false);
 
         assertEquals(2, hunger(stored));
         assertEquals(4, pork.getCount());
@@ -121,73 +117,88 @@ public final class GuSupplyGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aCarriedChannelGuEatsToFullOnlyAtTheRollover(GameTestHelper helper) {
+    public static void aCarriedCarvingGuLosesAShareThenEatsToFullAtTheRollover(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.ONE);
         ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 1);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 25);
 
-        GuUpkeep.tickCarried(player, 0L);
+        GuUpkeep.tickCarried(player, 0L, false);
         assertEquals(1, hunger(boar), "a heartbeat inside the day fed it");
 
-        GuUpkeep.tickCarried(player, 1L);
+        turnDay(player);
 
-        assertTrue(player.getMainHandItem() == boar, "the channel Gu left the hand at the rollover");
+        assertTrue(player.getMainHandItem() == boar, "the carving Gu left the hand at the rollover");
         assertEquals(4, hunger(boar));
-        assertEquals(22, pork.getCount(), "the rollover ate other than the 3 points missing");
+        assertEquals(21, pork.getCount(), "the rollover did not take 1 share first and then eat the 4 missing");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aChannelGuInTheApertureEatsToFullAtTheRollover(GameTestHelper helper) {
+    public static void aCarvingGuInTheApertureLosesAShareThenEatsToFullAtTheRollover(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.ONE);
         PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY,
                 List.of(refined(ModItems.WHITE_BOAR_GU_1.get(), 1))));
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 25);
 
-        ApertureStorageTick.tickStored(player, 1L);
+        ApertureStorageTick.tickStores(player, 1L, false);
 
         List<ItemStack> after = ApertureStorageService.getItems(player, ApertureData.PRIMARY);
         assertTrue(!after.isEmpty() && after.getFirst().is(ModItems.WHITE_BOAR_GU_1.get()),
-                "the stored channel Gu left the aperture at the rollover");
+                "the stored carving Gu left the aperture at the rollover");
         assertEquals(4, hunger(after.getFirst()));
-        assertEquals(22, pork.getCount(), "the rollover ate other than the 3 points missing");
+        assertEquals(21, pork.getCount(), "the rollover did not take 1 share first and then eat the 4 missing");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aChannelStepEatsBackToFull(GameTestHelper helper) {
+    public static void aChannelStepAboveTheStopLineEatsNothing(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.FIVE);
         ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 4);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 10);
 
         boar.getItem().onUseTick(helper.getLevel(), player, boar, boar.getUseDuration(player));
 
-        assertEquals(225, TendedGuItem.getState(boar).investedEssence(), "a Gu-paced step pours an eighth of a round");
-        assertEquals(4, hunger(boar), "not fed back to full after the step");
-        assertEquals(9, pork.getCount(), "an eighth of a round bills the 1 point it has passed");
+        assertEquals(200, TendedGuItem.getState(boar).investedEssence(), "a Gu-paced step pours one share of 200");
+        assertEquals(3, hunger(boar), "the share poured was not billed");
+        assertEquals(10, pork.getCount(), "a step that left the store above the stop line ate");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aChannelOutOfFoodMidRoundStopsAndKeepsItsProgress(GameTestHelper helper) {
+    public static void aCarvingGuOnTheStopLineEatsUpToOneShareBeforePouring(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.FIVE);
-        ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 1);
-        boar.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        int start = player.getUseItemRemainingTicks();
+        ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 2);
+        ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 1);
 
-        for (int elapsed = 0; elapsed < 16 && player.isUsingItem(); elapsed++) {
-            boar.getItem().onUseTick(helper.getLevel(), player, boar, start - elapsed);
-        }
+        channel(helper, player, boar, 16);
 
-        assertFalse(player.isUsingItem(), "an empty bar with no food kept pouring");
-        assertEquals(225, TendedGuItem.getState(boar).investedEssence(), "the one point did not pour one step");
-        assertEquals(0, hunger(boar), "the bar was not spent");
-        assertFalse(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "half a step landed the round");
+        assertTrue(pork.isEmpty(), "the meal before the pour was not eaten");
+        assertEquals(200, TendedGuItem.getState(boar).investedEssence(), "the meal did not buy one share to pour");
+        assertEquals(2, hunger(boar), "the share poured did not bring the store back to the stop line");
+        assertFalse(player.isUsingItem(), "pouring went on at the stop line with no food left");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aGuPacedRoundTakesSixteenTicksAndTwoFullBars(GameTestHelper helper) {
+    public static void aChannelOutOfFoodStopsOnTheStopLineAndRefusesTheNextHold(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, Rank.FIVE);
+        ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 3);
+
+        channel(helper, player, boar, 16);
+
+        assertFalse(player.isUsingItem(), "a store on the stop line with no food kept pouring");
+        assertEquals(200, TendedGuItem.getState(boar).investedEssence(), "the one share above the line was not poured");
+        assertEquals(2, hunger(boar), "pouring went below the stop line of 2 shares");
+        assertFalse(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "one share of eight landed the round");
+
+        boar.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        assertFalse(player.isUsingItem(), "a hold on the stop line with no food was not refused");
+        assertEquals(200, TendedGuItem.getState(boar).investedEssence(), "the stopped round lost its progress");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aGuPacedRoundTakesSixteenTicksAndEightShares(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.FIVE);
         ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 4);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 20);
@@ -197,15 +208,15 @@ public final class GuSupplyGameTests {
             boar.getItem().onUseTick(helper.getLevel(), player, boar, start - elapsed);
         }
         assertFalse(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "the round landed before its last step");
-        assertEquals(1_575, TendedGuItem.getState(boar).investedEssence(), "seven steps pour seven eighths");
-        assertEquals(13, pork.getCount(), "seven eighths of a round bill 7 points");
+        assertEquals(1_400, TendedGuItem.getState(boar).investedEssence(), "seven steps pour seven shares");
+        assertEquals(14, pork.getCount(), "steps 2 to 7 each left the stop line and did not eat one share back");
 
         boar.getItem().onUseTick(helper.getLevel(), player, boar, start - 14);
 
         assertTrue(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "the eighth step did not land the round");
         assertEquals(0, TendedGuItem.getState(boar).investedEssence(), "the round did not reset");
-        assertEquals(4, hunger(boar), "not fed back to full after the round");
-        assertEquals(12, pork.getCount(), "a round billed other than 8 points");
+        assertEquals(3, hunger(boar), "the last step did not eat back to one share above the stop line");
+        assertEquals(13, pork.getCount(), "a round of 8 shares from a full store of 4 ate other than 7");
         helper.succeed();
     }
     //endregion

@@ -18,7 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 限时蛊施于身体的五种流派效果：ID、槽、原版效果投射、存档往返；活玩家见 {@code TimedEffectGameTests}。 */
+/**
+ * 限时蛊施于身体的流派效果（增益、玉皮、天蓬护盾、生机叶、更蛊、小光）：ID、槽、原版效果投射、存档往返；活玩家见
+ * {@code TimedEffectGameTests}。
+ */
 
 class TimedEffectTypesTest {
 
@@ -72,6 +75,36 @@ class TimedEffectTypesTest {
         PathEffect<ResourceLocation> stacked = watch.addLayer(watch.paths());
         assertEquals(2, stacked.layers());
         assertEquals(PathMarks.ofPoints(384L), stacked.getMarks(GuPath.TIME));
+    }
+
+    @Test
+    @DisplayName("the little light is its own type: registered, projected, not exclusive, one slot per source")
+    void littleLight() {
+        assertSame(ModPathEffectTypes.LITTLE_LIGHT, ModPathEffectTypes.get(ModPathEffectTypes.LITTLE_LIGHT.getId()));
+        assertTrue(ModPathEffectTypes.LITTLE_LIGHT.projects());
+        assertFalse(ModPathEffectTypes.LITTLE_LIGHT.isExclusive());
+        PathEffect<Unit> light = PathEffect.of(ModPathEffectTypes.LITTLE_LIGHT, EffectCarrier.BODY,
+                Guzhenren.id("little_light_gu_1"), Map.of(GuPath.LIGHT, PathMarks.ofPoints(12L)), 2_400L,
+                Unit.INSTANCE);
+        assertTrue(light.sharesSlot(light.withEndTick(7_200L)));
+        assertEquals(PathMarks.ofPoints(12L), light.withEndTick(7_200L).getMarks(GuPath.LIGHT));
+    }
+
+    @Test
+    @DisplayName("a vitality leaf and a little light keep their payload and end tick through the save")
+    void leafAndLightSaveRoundTrip() {
+        PathEffect<Float> leaf = PathEffect.of(ModPathEffectTypes.VITALITY_LEAF, EffectCarrier.BODY,
+                Guzhenren.id("vitality_leaf_gu_1"), Map.of(GuPath.WOOD, PathMarks.ofPoints(12L)), 640L, 3.0F);
+        PathEffect<Unit> light = PathEffect.of(ModPathEffectTypes.LITTLE_LIGHT, EffectCarrier.BODY,
+                Guzhenren.id("little_light_gu_1"), Map.of(GuPath.LIGHT, PathMarks.ofPoints(12L)), 2_400L,
+                Unit.INSTANCE);
+        PathEffectData data = new PathEffectData(List.of(leaf, light));
+
+        JsonElement saved = PathEffectData.CODEC.encodeStart(JsonOps.INSTANCE, data).result().orElseThrow();
+
+        PathEffectData loaded = PathEffectData.CODEC.parse(JsonOps.INSTANCE, saved).result().orElseThrow();
+        assertEquals(data, loaded);
+        assertEquals(3.0F, loaded.effects().getFirst().payload());
     }
 
     @Test

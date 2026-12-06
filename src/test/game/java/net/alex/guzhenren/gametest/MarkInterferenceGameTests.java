@@ -15,7 +15,6 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.GuBehavior;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedBuffBehavior;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
 import net.alex.guzhenren.item.gu.mortal.path.strength.BeastStrengthBehavior;
@@ -98,7 +97,7 @@ public final class MarkInterferenceGameTests {
     public static void aRunningBeastBuffRefusesHumanStrengthUntilItEnds(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                600L, Amplification.NONE);
+                600L);
 
         assertSame(StrengthPathBranch.BEAST_STRENGTH_PHANTOM,
                 PathStrengthService.getInterference(player, StrengthPathBranch.HUMAN_JUN_STRENGTH));

@@ -18,8 +18,9 @@ import org.jetbrains.annotations.NotNull;
  * <ul>
  *   <li>损毁惩罚固定将当前魂魄与各脑海池减半，造成当前生命值 {@link #LOST_HEALTH_FRACTION} 的伤害，并清空该本命蛊所绑定
  *       空窍的主修流派。</li>
- *   <li>{@link #onVitalGuLost} 响应 {@link VitalGuLostEvent}：若主人在线则立即扣除惩罚，离线则写入
- *       {@link PendingVitalPenalties} 存档队列。</li>
+ *   <li>{@link #onVitalGuLost} 响应 {@link VitalGuLostEvent}：主人在线且已过出生无敌则立即扣除惩罚；离线、或刚上线
+ *       刚重生仍在出生无敌内（上线首拍的日切饿死即在此时）则写入 {@link PendingVitalPenalties} 存档队列，免得 80% 伤害
+ *       被无敌吞掉。</li>
  *   <li>{@link #settleOfflineVitalLoss} 在玩家上线并度过原版 {@link #OFFLINE_VITAL_SETTLE_AFTER_TICKS} 刻出生无敌后，每
  *       次心跳至多结算一条待处理惩罚，使下一次 80% 伤害能跨过 10 刻受伤无敌帧。</li>
  * </ul>
@@ -36,7 +37,7 @@ public final class VitalLossService {
     public static void onVitalGuLost(@NotNull VitalGuLostEvent event) {
         MinecraftServer server = event.getServer();
         ServerPlayer owner = server.getPlayerList().getPlayer(event.getOwner());
-        if (owner != null) charge(owner, event.getStack());
+        if (owner != null && owner.tickCount > OFFLINE_VITAL_SETTLE_AFTER_TICKS) charge(owner, event.getStack());
         else PendingVitalPenalties.get(server).recordPenalty(event.getOwner(), event.getStack());
     }
 

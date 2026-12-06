@@ -90,6 +90,13 @@ public final class ModEffects {
             .icon(EffectIconSpec.item("strength_qi_gu_3")).register();
     //endregion
 
+    //region Light Path [光道]
+    public static final DeferredHolder<MobEffect, MarkerEffect> LITTLE_LIGHT_GU = EFFECTS.effect(
+            "little_light_gu", () -> new MarkerEffect(MobEffectCategory.BENEFICIAL, EFFECT_COLOR))
+            .lang("小光蛊效果", "自身发出强光，照亮四周。")
+            .icon(EffectIconSpec.item("little_light_gu_1")).register();
+    //endregion
+
     //region Strength Path [力道]
     //region Beast Strength Phantom Branch [兽力虚影流]
     public static final DeferredHolder<MobEffect, FlowerBoarGuEffect> FLOWER_BOAR_GU = EFFECTS.effect(

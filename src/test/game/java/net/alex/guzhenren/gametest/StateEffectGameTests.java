@@ -290,6 +290,7 @@ public final class StateEffectGameTests {
         PathEffectService.tick(player);
         assertTrue(player.hasEffect(ModEffects.CASUAL_GU), "milk cost more than a beat");
 
+        PathEffectService.removeType(player, ModPathEffectTypes.CASUAL_THOUGHT);
         List<PathEffectEndedEvent> ended = new ArrayList<>();
         GameTestWorld.whileListening(PathEffectEndedEvent.class, event -> {
             if (event.getPlayer() == player) ended.add(event);
@@ -326,6 +327,28 @@ public final class StateEffectGameTests {
         int header = rows.indexOf(new InfoModel.EffectCategoryHeader(PathEffectCategory.HARMFUL));
         assertTrue(header >= 0, () -> "no path debuff section: " + rows);
         assertEquals(new InfoModel.EffectCarrierRow(EffectCarrier.MIND), rows.get(header + 1));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aThoughtRecastTakesTheLaterEndAndNeverStacks(GameTestHelper helper) {
+        ServerPlayer player = survival(helper);
+        MortalGuItem gu = (MortalGuItem) ModItems.CASUAL_GU_2.get();
+        long now = player.level().getGameTime();
+
+        StateEffects.grantThought(player, gu, ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 400L);
+        StateEffects.grantThought(player, gu, ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 200L);
+
+        PathEffect<TimedBuff> casual = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.CASUAL_THOUGHT),
+                () -> "casual thoughts laid no effect");
+        assertEquals(now + 400L, casual.endTick(), "a shorter recast cut the running thought short");
+        assertEquals(1L, PathEffectService.getEffects(player).size());
+        assertEquals(PathMarks.ofPoints(48L), casual.getMarks(GuPath.WISDOM), "a recast stacked the points");
+
+        StateEffects.grantThought(player, gu, ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 600L);
+
+        assertEquals(now + 600L, PathEffectService.find(player, ModPathEffectTypes.CASUAL_THOUGHT).endTick());
+        assertEquals(PathMarks.ofPoints(48L), PathService.getMarks(player, GuPath.WISDOM));
         helper.succeed();
     }
 

@@ -37,8 +37,10 @@ import net.minecraft.server.level.ServerPlayer;
  * </ul>
  * <ol>
  *   <li>{@code BodyService.tickAging}（返回跨日天数，不扣寿元）与 {@code TimeFlow.getRate} 采样存入 {@link Beat}。</li>
- *   <li>{@code GuUpkeep.tickCarried}：按第 (1) 步的天数推进背包内蛊虫的日钟养护。</li>
- *   <li>{@code ApertureStorageTick.tickStored}：同上推进空窍存储与本命槽内蛊虫。</li>
+ *   <li>{@code ApertureStorageTick.tickVitals} 再 {@code GuUpkeep.tickCarried}：按第 (1) 步的天数先推进本命槽、再推进
+ *       背包内蛊虫的养护与日切（本命蛊优先进食，跨几天都只结算 1 天，可能饿死蛊）；上线后的第一拍（{@code tickCount} 不
+ *       超过一拍）记为离线结算，死讯用「离开期间」文案。</li>
+ *   <li>{@code ApertureStorageTick.tickStores}：同上推进空窍存储格内蛊虫，排在本命槽与随身之后进食。</li>
  *   <li>{@code ApertureStorageView.refresh}（仅开着存储或本命蛊界面时）：须在第 (3) 步之后，防旧视图写回覆盖刚完成的
  *       养护。</li>
  *   <li>{@code VitalLossService.settleOfflineVitalLoss}：紧跟第 (2)、(3) 步，魂魄与脑海减半先于第 (15)、(20) 步。</li>
@@ -76,8 +78,7 @@ public final class Heartbeat {
         if (player.tickCount % HEARTBEAT_TICKS != 0) return;
 
         Beat beat = new Beat(BodyService.tickAging(player), TimeFlow.getRate(player), player.getRandom());
-        GuUpkeep.tickCarried(player, beat.days());
-        ApertureStorageTick.tickStored(player, beat.days());
+        tickGu(player, beat.days(), player.tickCount <= HEARTBEAT_TICKS);
 
         if (player.containerMenu instanceof ApertureStorageView view) view.refresh();
         VitalLossService.settleOfflineVitalLoss(player);
@@ -100,6 +101,13 @@ public final class Heartbeat {
         AsBeforeGuItem.remember(player);
         AperturePressureService.tick(player);
         checkLethalState(player);
+    }
+
+    /** 第 (2)、(3) 步：本命槽、随身背包、空窍存储格依次推进蛊虫养护与日切，顺序即日切进食的先后。 */
+    public static void tickGu(ServerPlayer player, long days, boolean away) {
+        ApertureStorageTick.tickVitals(player, days, away);
+        GuUpkeep.tickCarried(player, days, away);
+        ApertureStorageTick.tickStores(player, days, away);
     }
 
     private static void checkLethalState(ServerPlayer player) {

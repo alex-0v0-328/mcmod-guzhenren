@@ -19,11 +19,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 天元宝莲[Heavenly Essence Treasure Lotus Gu]物品：被动产出元石[Primeval Stone]并回复真元的需照顾蛊[Tended Gu]。
  * <ul>
- *   <li>无饱食时钟：无需喂食、也不会饿死；野生状态下仍可长按炼化，炼化后右键催动固定返回
+ *   <li>不记饱食度：无需喂食、也不会饿死；野生状态下仍可长按炼化，炼化后右键催动固定返回
  *       {@code FAIL}（{@link #keepsRefusedClick} 为 {@code false}，不挥手且放行副手）。</li>
  *   <li>在每秒一次的 {@link #payOwnUpkeep} 被动心跳中，为持有者回复 5% 最大真元并产出 {@code stonesPerSecond} 块元石：
- *       依次尝试存入随身及空窍存储中已炼化的元老蛊[Primeval Elder Gu]、主背包、快捷栏与副手，仍放不下时向地面掉落；受伤照常产
- *       出，不修伤。</li>
+ *       依次尝试存入随身及空窍存储中已炼化的元老蛊[Primeval Elder Gu]、主背包、快捷栏与副手，仍放不下时向地面掉落。</li>
  * </ul>
  */
 
@@ -36,6 +35,9 @@ public class TreasureLotusGuItem extends TendedGuItem {
         super(guProperties);
         this.stonesPerSecond = stonesPerSecond;
     }
+
+    @Override
+    protected final boolean isPassive() { return true; }
 
     @Override
     protected boolean keepsRefusedClick() { return false; }

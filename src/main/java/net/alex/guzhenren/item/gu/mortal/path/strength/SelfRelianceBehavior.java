@@ -18,9 +18,9 @@ import org.jetbrains.annotations.NotNull;
  * 自力更生蛊[Self Reliance Gu]行为：实现 {@link AutoUseBehavior}，由 {@link AutoUse} 在玩家受伤时自动触发持续自愈（
  * {@link SelfRelianceHeal}）。
  * <ul>
- *   <li>当玩家生命值低于上限 75% 时自动开启，挂载持续 {@code durationSeconds}（一至三转分别为 15/20/25 秒，另加永久兽力
- *       时长加成）的流派效果 {@code ModPathEffectTypes.SELF_RELIANCE}（载荷记录蛊虫档位），窗口期内只要生命值低于 75%
- *       即持续脉冲回血至 75%。</li>
+ *   <li>当玩家生命值低于上限 75% 时自动开启，挂载持续时长取蛊虫注册链声明的基础时长（二至四转分别为 15/20/25 秒，另加
+ *       永久兽力时长加成，{@link AutoUse#getEndTick}）的流派效果 {@code ModPathEffectTypes.SELF_RELIANCE}（载荷记录蛊虫
+ *       档位），窗口期内只要生命值低于 75% 即持续脉冲回血至 75%。</li>
  *   <li>窗口期内由 {@link AutoUse#tick} 每 {@link #PULSE_TICKS} tick 调用一次 {@link #pulse}，每次回复
  *       {@code pulseHeal * curve * strength * maxHealth} 并截断至 75% 生命上限；衰减曲线 {@link #getCurve} 在生命值不高
  *       于 {@link #FULL_PULSE_BELOW}（40%）时取满值 1，从 40% 到 75% 线性衰减至 {@link #FLOOR}（0.25）。</li>
@@ -31,7 +31,7 @@ import org.jetbrains.annotations.NotNull;
  * </ul>
  */
 
-public record SelfRelianceBehavior(int grade, float pulseHeal, int durationSeconds) implements AutoUseBehavior {
+public record SelfRelianceBehavior(int grade, float pulseHeal) implements AutoUseBehavior {
 
     public static final int PULSE_TICKS = 5;
     public static final float FULL_PULSE_BELOW = 0.40F;
@@ -47,12 +47,9 @@ public record SelfRelianceBehavior(int grade, float pulseHeal, int durationSecon
     public boolean canStart(@NotNull ServerPlayer player) { return true; }
 
     @Override
-    public int getDurationSeconds() { return durationSeconds; }
-
-    @Override
     public void applyEffect(MortalGuItem gu, ServerPlayer player, ItemStack stack) {
         PathEffectService.apply(player, gu.createEffect(ModPathEffectTypes.SELF_RELIANCE,
-                AutoUse.getEndTick(player, this), new SelfRelianceHeal(grade)));
+                AutoUse.getEndTick(player, gu), new SelfRelianceHeal(grade)));
     }
 
     public static void pulse(@NotNull ServerPlayer player) {

@@ -12,7 +12,9 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
+import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
+import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
  * 流派效果与其投影的原版药水效果的类别一致：原版 HUD 按药水类别分增益与减益两排，类别不一致会让状态栏排位与 B 面板分组相
@@ -45,6 +47,15 @@ public final class PathEffectProjectionGameTests {
             assertEquals(getExpected(type.getCategory()), shown.value().getCategory(),
                     type.getId() + " shows a vanilla effect of another category");
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void littleLightShowsItsOwnIconAndTheAmplifyBoostShowsNone(GameTestHelper helper) {
+        assertTrue(ModPathEffectTypes.LITTLE_LIGHT.projects(), "the little light shows no icon");
+        assertEquals(ModEffects.LITTLE_LIGHT_GU, ModPathEffectTypes.LITTLE_LIGHT.getIcon());
+        assertFalse(ModPathEffectTypes.AMPLIFY_BOOST.projects(), "the amplify boost shows an icon");
+        assertEquals(ModEffects.VITALITY_LEAF_GU, ModPathEffectTypes.VITALITY_LEAF.getIcon());
         helper.succeed();
     }
 

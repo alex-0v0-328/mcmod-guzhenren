@@ -3,6 +3,7 @@ package net.alex.guzhenren;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import java.util.Set;
 import net.alex.guzhenren.gameplay.aperture.Aperture;
 import net.alex.guzhenren.gameplay.body.Anatomy;
 import net.alex.guzhenren.gameplay.body.Appendage;
@@ -16,6 +17,8 @@ import net.alex.guzhenren.gameplay.body.Organ;
 import net.alex.guzhenren.gameplay.body.Physique;
 import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.Tendon;
+import net.alex.guzhenren.item.gu.stack.GuSatiety;
+import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -73,6 +76,32 @@ class SaveCodecTest {
         JsonObject encoded = Aperture.CODEC.encodeStart(JsonOps.INSTANCE, decoded).getOrThrow().getAsJsonObject();
         assertFalse(encoded.has("extreme_physique"));
         assertFalse(encoded.has("zombie_opened"));
+    }
+
+    @Test
+    void guSatietyRoundTripsAndMissingFieldsReadAsAnUnopenedEmptyDay() {
+        GuSatiety satiety = new GuSatiety(3, 1_234_567L, 7, 2, 1);
+        JsonObject encoded = GuSatiety.CODEC.encodeStart(JsonOps.INSTANCE, satiety).getOrThrow().getAsJsonObject();
+        assertEquals(3, encoded.get("stock").getAsInt());
+        assertEquals(1_234_567L, encoded.get("day").getAsLong());
+        assertEquals(7, encoded.get("used_today").getAsInt());
+        assertEquals(2, encoded.get("overdraft_left").getAsInt());
+        assertEquals(1, encoded.get("hungry_days").getAsInt());
+        assertEquals(satiety, GuSatiety.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+
+        GuSatiety bare = GuSatiety.CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+        assertEquals(new GuSatiety(0, GuSatiety.NO_DAY, 0, 0, 0), bare);
+    }
+
+    @Test
+    void refinedGuStateKeepsOnlyTheRefiningFields() {
+        RefinedGuState state = new RefinedGuState(true, 800, 600);
+        JsonObject encoded = RefinedGuState.CODEC.encodeStart(JsonOps.INSTANCE, state).getOrThrow()
+                .getAsJsonObject();
+        assertEquals(Set.of("refined", "refine_progress", "invested_essence"), encoded.keySet(),
+                "satiety and the cooldown live in their own components");
+        assertEquals(state, RefinedGuState.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+        assertEquals(RefinedGuState.WILD, RefinedGuState.CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow());
     }
 
     private static final class SetHolder {

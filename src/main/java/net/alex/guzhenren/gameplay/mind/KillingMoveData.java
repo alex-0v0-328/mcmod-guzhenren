@@ -12,11 +12,12 @@ import org.jetbrains.annotations.NotNull;
  * <ul>
  *   <li>仅存储杀招字符串 ID（具体杀招表位于上层 {@code item} 包，{@code gameplay} 包不直接引用），紧凑构造器自动去重并
  *       排序；未开启 {@code keepInventory} 死亡时随继承附件一并清空。</li>
- *   <li>{@link #storeBacked} 记录配合蛊已炼化且存于空窍存储中的杀招 ID：因空窍存储不同步给客户端，由服务端
+ *   <li>{@link #storeBacked} 记录辅助蛊虫已炼化且存于空窍存储中的杀招 ID：因空窍存储不同步给客户端，由服务端
  *       {@code KillingMoveService.refreshStoreBacked} 重算后随本附件同步，客户端选择器再结合可见背包判断可用性；该列表
  *       仅同步不落盘，读档或重生后为空直至首次重算。</li>
- *   <li>{@link #active} 记录当前开启的持续型杀招 ID（未开启时为 {@link #NONE}，开启期间主蛊每次挥击均算一次杀招施展）：
- *       仅同步不落盘，重登或死亡克隆时自动关闭。</li>
+ *   <li>{@link #active} 记录当前开启的杀招 ID（未开启时为 {@link #NONE}）：开启期间核心蛊虫的主数值与每次催动真元按杀招
+ *       倍数计（{@code KillingMoveService.getValueFactor} 与 {@code getEssenceFactor}），客户端读同一份已同步的开关做
+ *       真元门槛；仅同步不落盘，重登或死亡克隆时自动关闭，非死亡克隆（离开末地）由 {@code PlayerDataService.onClone} 带回。</li>
  * </ul>
  */
 

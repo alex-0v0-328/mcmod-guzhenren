@@ -1,6 +1,5 @@
 package net.alex.guzhenren.effect.timed;
 
-import net.alex.guzhenren.core.Ticks;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 
@@ -13,8 +12,6 @@ import net.minecraft.world.effect.MobEffectCategory;
  */
 
 public final class StrengthQiGuEffect extends MobEffect {
-
-    public static final int DURATION_TICKS = 30 * Ticks.SECOND;
 
     public StrengthQiGuEffect(MobEffectCategory category, int color) {
         super(category, color);

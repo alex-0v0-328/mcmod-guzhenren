@@ -20,8 +20,10 @@ class SkinTest {
         assertEquals(0.0F, Skin.WHITE_JADE_SKIN.reduce(0.0F));
         assertEquals(0.0F, Skin.JADE_SKIN.reduce(-5.0F));
         assertEquals(9.0F, Skin.BRONZE_SKIN_1.reduce(10.0F));
-        assertEquals(5.0F, Skin.BRONZE_SKIN_4.reduce(10.0F));
-        assertEquals(4.0F, Skin.IRON_SKIN_4.reduce(10.0F));
+        assertEquals(1.0F, Skin.BRONZE_SKIN_4.reduce(10.0F));
+        assertEquals(11.0F, Skin.BRONZE_SKIN_4.reduce(20.0F));
+        assertEquals(0.0F, Skin.IRON_SKIN_4.reduce(10.0F));
+        assertEquals(8.0F, Skin.IRON_SKIN_4.reduce(20.0F));
     }
 
     @Test
@@ -39,9 +41,24 @@ class SkinTest {
         }
         assertEquals(1, Skin.BRONZE_SKIN_1.getDamageReduction());
         assertEquals(2, Skin.IRON_SKIN_1.getDamageReduction());
-        assertEquals(4, Skin.IRON_SKIN_3.getDamageReduction());
-        assertEquals(5, Skin.BRONZE_SKIN_4.getDamageReduction());
-        assertEquals(6, Skin.IRON_SKIN_4.getDamageReduction());
+        assertEquals(6, Skin.IRON_SKIN_3.getDamageReduction());
+        assertEquals(9, Skin.BRONZE_SKIN_4.getDamageReduction());
+        assertEquals(12, Skin.IRON_SKIN_4.getDamageReduction());
+    }
+
+    @Test
+    @DisplayName("the flat reductions follow the spec: iron 2/4/6/12, bronze 1/3/5/9, jade 2, white jade 4")
+    void reductionsFollowTheSpecTable() {
+        assertEquals(2, Skin.IRON_SKIN_1.getDamageReduction());
+        assertEquals(4, Skin.IRON_SKIN_2.getDamageReduction());
+        assertEquals(6, Skin.IRON_SKIN_3.getDamageReduction());
+        assertEquals(12, Skin.IRON_SKIN_4.getDamageReduction());
+        assertEquals(1, Skin.BRONZE_SKIN_1.getDamageReduction());
+        assertEquals(3, Skin.BRONZE_SKIN_2.getDamageReduction());
+        assertEquals(5, Skin.BRONZE_SKIN_3.getDamageReduction());
+        assertEquals(9, Skin.BRONZE_SKIN_4.getDamageReduction());
+        assertEquals(2, Skin.JADE_SKIN.getDamageReduction());
+        assertEquals(4, Skin.WHITE_JADE_SKIN.getDamageReduction());
     }
 
     @Test

@@ -9,6 +9,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -32,7 +35,9 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 山如故[Mountain As Before Gu]、江如故[River As Before Gu]背后的裸地：恢复只写异于原貌的方块并清除放置的箱子，荡魂山
  * 石、胆石连同下方连续支撑原样保留；装饰过滤留岩石重着色，去树、植物、雪、冰、湖、矿石；按种子重生成的区块复原改动地表。
- * 恢复改写整区块会抹掉相邻测试，故都在远离测试网格的区块上跑（{@link #farChunk}：测试以东 {@code slot} × 4096 格），测试期间强制加载、结束释放。
+ * 恢复改写整区块会抹掉相邻测试，故都在远离测试网格的区块上跑（{@link #farChunk}：测试以东 {@code slot} × 4096 格）。
+ * 并行跑的测试各占一个槽位、不得重复：本类占 1、2、4、5、12，山如故与江如故的用例占 3、10、11，队列用例占 6 至 9。
+ * 区块测试期间强制加载，测试结束（成功、失败或超时）时由监听器释放（{@link #holdChunks}）。
  * 原貌副本（{@link #copyOf}）逐格复制：原版 {@code PalettedContainer#copy} 与原区块共用调色板扩容回调，向副本写新方块
  * 会扩容到原区块。
  */
@@ -42,6 +47,10 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 public final class ChunkRewindGameTests {
 
     private static final int FAR_BLOCKS = 4096;
+    private static final int AMPLIFIED_RADIUS = 4;
+    private static final int AMPLIFIED_SLOT = 12;
+    /** 9×9 共 81 个区块在后台线程重新生成，测试服务器不限速跑 tick（600 tick 可能只过 2 秒），故放宽到 6,000 tick。 */
+    static final int AMPLIFIED_TIMEOUT_TICKS = 6_000;
 
     private ChunkRewindGameTests() {}
 
@@ -148,14 +157,14 @@ public final class ChunkRewindGameTests {
         level.setBlock(top, Blocks.GLASS.defaultBlockState(), ChunkRewindService.RESTORE_FLAGS);
         level.setBlock(top.above(), Blocks.STONE.defaultBlockState(), ChunkRewindService.RESTORE_FLAGS);
 
-        ChunkRewindService.rewindAround(level, chunk.getPos(), List.of(chunk.getPos()));
+        ChunkRewindService.rewindAround(level, chunk.getPos(), ChunkRewindService.RESTORE_RADIUS,
+                List.of(chunk.getPos()));
 
         helper.succeedWhen(() -> {
             helper.assertTrue(ChunkRewindService.getGenerating() == 0 && ChunkRewindService.getQueued() == 0,
                     "the rewind is still running");
             helper.assertTrue(level.getBlockState(top) == made, "the surface block is generated again");
             helper.assertTrue(level.getBlockState(top.above()).isAir(), "a placed block is gone");
-            release(helper, chunk.getPos());
         });
     }
 
@@ -170,22 +179,59 @@ public final class ChunkRewindGameTests {
         BlockPos placed = surface(corner, 8, 8);
         level.setBlock(placed, Blocks.STONE.defaultBlockState(), ChunkRewindService.RESTORE_FLAGS);
 
-        ChunkRewindService.rewindAround(level, center.getPos(), List.of(cornerPos));
+        ChunkRewindService.rewindAround(level, center.getPos(), radius, List.of(cornerPos));
 
         helper.succeedWhen(() -> {
             helper.assertTrue(ChunkRewindService.getGenerating() == 0 && ChunkRewindService.getQueued() == 0,
                     "the rewind is still running");
             helper.assertTrue(level.getBlockState(placed).isAir(), "the corner chunk two out is restored too");
-            release(helper, center.getPos());
+        });
+    }
+
+    @GameTest(template = "empty9x9x9", timeoutTicks = AMPLIFIED_TIMEOUT_TICKS)
+    public static void anAmplifiedRewindReachesTheCornerOfTheNineByNineSquare(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        LevelChunk center = farChunk(helper, AMPLIFIED_SLOT);
+        int radius = AMPLIFIED_RADIUS;
+        holdChunks(helper, center.getPos(), radius);
+        ChunkPos cornerPos = new ChunkPos(center.getPos().x + radius, center.getPos().z + radius);
+        LevelChunk corner = level.getChunk(cornerPos.x, cornerPos.z);
+        BlockPos placed = surface(corner, 8, 8);
+        level.setBlock(placed, Blocks.STONE.defaultBlockState(), ChunkRewindService.RESTORE_FLAGS);
+
+        ChunkRewindService.rewindAround(level, center.getPos(), radius, List.of(cornerPos));
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(ChunkRewindService.getGenerating() == 0 && ChunkRewindService.getQueued() == 0,
+                    "the rewind is still running");
+            helper.assertTrue(level.getBlockState(placed).isAir(), "the corner chunk four out is restored too");
         });
     }
 
     //region far chunks [远区块]
     static LevelChunk farChunk(GameTestHelper helper, int slot) {
         ChunkPos pos = new ChunkPos(helper.absolutePos(BlockPos.ZERO).offset(FAR_BLOCKS * slot, 0, 0));
+        holdChunks(helper, pos, ChunkRewindService.RESTORE_RADIUS);
+        return helper.getLevel().getChunk(pos.x, pos.z);
+    }
+
+    /** 强制加载 {@code pos} 周围 {@code radius} 圈区块，测试结束（成功、失败或超时）时释放。 */
+    static void holdChunks(GameTestHelper helper, ChunkPos pos, int radius) {
         ServerLevel level = helper.getLevel();
-        forceAround(level, pos, true);
-        return level.getChunk(pos.x, pos.z);
+        force(level, pos, radius, true);
+        helper.testInfo.addListener(new GameTestListener() {
+            @Override
+            public void testStructureLoaded(GameTestInfo info) {}
+
+            @Override
+            public void testPassed(GameTestInfo info, GameTestRunner runner) { force(level, pos, radius, false); }
+
+            @Override
+            public void testFailed(GameTestInfo info, GameTestRunner runner) { force(level, pos, radius, false); }
+
+            @Override
+            public void testAddedForRerun(GameTestInfo oldTest, GameTestInfo newTest, GameTestRunner runner) {}
+        });
     }
 
     static void release(GameTestHelper helper, ChunkPos pos) {
@@ -193,7 +239,10 @@ public final class ChunkRewindGameTests {
     }
 
     private static void forceAround(ServerLevel level, ChunkPos pos, boolean forced) {
-        int radius = ChunkRewindService.RESTORE_RADIUS;
+        force(level, pos, ChunkRewindService.RESTORE_RADIUS, forced);
+    }
+
+    private static void force(ServerLevel level, ChunkPos pos, int radius, boolean forced) {
         for (int x = pos.x - radius; x <= pos.x + radius; x++) {
             for (int z = pos.z - radius; z <= pos.z + radius; z++) level.setChunkForced(x, z, forced);
         }

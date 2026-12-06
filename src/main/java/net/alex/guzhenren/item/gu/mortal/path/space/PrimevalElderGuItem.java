@@ -33,8 +33,7 @@ import org.jetbrains.annotations.Nullable;
  *       何处，已炼化的元老蛊均作为 {@code PrimevalStoneSupply} 的第二顺位自动补给源（排在散装元石之后）。</li>
  *   <li>不可作本命蛊（{@link #canBeVital}，Alex 定）：补给线不取本命槽，存在槽里的元石自动补给用不上。</li>
  *   <li>实现 {@link StoneVault}：福地库藏页「装入」「倒出」经它在库藏与背包里已炼化的元老蛊之间搬元石。</li>
- *   <li>⚠ 元老蛊不声明饱食时钟、不进食，按设计绝不会饿死（仅炼化失败会毁掉它，切勿为其补加饱食条）；伤势同普通蛊，无
- *       恢复手段，库存元石不再用来修伤。</li>
+ *   <li>⚠ 元老蛊不记饱食度、不进食，按设计绝不会饿死（切勿为其声明饱食度）。</li>
  * </ul>
  */
 
@@ -145,7 +144,7 @@ public class PrimevalElderGuItem extends TendedGuItem implements StoneVault {
     }
 
     public boolean tryWithdraw(ServerPlayer player, ItemStack stack, int stacks) {
-        if (stacks <= 0 || !isRefined(stack) || player.getCooldowns().isOnCooldown(this)) return false;
+        if (stacks <= 0 || !isRefined(stack) || isCooling(player, stack)) return false;
         if (getStored(stack) <= 0) {
             ActionBar.refuse(player, FAILED_EMPTY);
             return false;

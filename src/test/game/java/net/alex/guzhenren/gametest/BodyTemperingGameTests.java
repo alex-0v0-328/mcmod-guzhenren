@@ -19,6 +19,7 @@ import net.alex.guzhenren.gameplay.body.Tendon;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.item.GuItem;
 import net.alex.guzhenren.item.gu.GuBehavior;
+import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.mortal.behavior.SkinBehavior;
 import net.alex.guzhenren.item.gu.mortal.behavior.TemperingBehavior;
@@ -50,7 +51,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
  * 活玩家的炼体：铜皮、铁皮永久生效，无计时无效果；门槛只放同家族更高转，其上拒玉皮；重生保留；钢筋、铁骨炼成即改承受、
- * 最大生命与击退抗性；灌注[Channel]一轮耗锭即永久炼成，创造模式无锭、饱食[Hunger]在下限亦可；{@code /gzr body} 按家族与
+ * 最大生命与击退抗性；灌注[Channel]一轮耗锭即永久炼成，创造模式无锭、存粮在停灌线亦可；{@code /gzr body} 按家族与
  * 转数列各部位，也写肢体与七窍伤势、附加部位。生效门槛为该蛊 {@code TemperingBehavior}，按右键方式直接询问。
  */
 
@@ -74,7 +75,7 @@ public final class BodyTemperingGameTests {
         assertEquals(0L, BodyService.getSkinTicksLeft(player));
         assertFalse(player.hasEffect(ModEffects.JADE_SKIN_GU));
         assertFalse(player.hasEffect(ModEffects.WHITE_JADE_GU));
-        assertEquals(7.0F, SkinService.reduceDamage(player, player.damageSources().generic(), 10.0F));
+        assertEquals(6.0F, SkinService.reduceDamage(player, player.damageSources().generic(), 10.0F));
         helper.succeed();
     }
 
@@ -83,7 +84,7 @@ public final class BodyTemperingGameTests {
         ServerPlayer player = survival(helper);
         MortalGuItem bronze1 = (MortalGuItem) ModItems.BRONZE_SKIN_GU_1.get();
         MortalGuItem bronze2 = (MortalGuItem) ModItems.BRONZE_SKIN_GU_2.get();
-        MortalGuItem bronze4 = (MortalGuItem) ModItems.BRONZE_SKIN_GU_4.get();
+        MortalGuItem bronze4 = (MortalGuItem) ModItems.ANCIENT_BRONZE_SKIN_GU_4.get();
         MortalGuItem iron3 = (MortalGuItem) ModItems.IRON_SKIN_GU_3.get();
         MortalGuItem jade = (MortalGuItem) ModItems.JADE_SKIN_GU_1.get();
 
@@ -164,11 +165,12 @@ public final class BodyTemperingGameTests {
     @GameTest(template = "empty9x9x9")
     public static void eachTemperingGuNamesItsGradeAndTheJadeOnesAloneTakeATime(GameTestHelper helper) {
         assertEquals(Skin.BRONZE_SKIN_3, moduleOf(ModItems.BRONZE_SKIN_GU_3.get(), SkinBehavior.class).getGrade());
-        assertEquals(Skin.BRONZE_SKIN_4, moduleOf(ModItems.BRONZE_SKIN_GU_4.get(), SkinBehavior.class).getGrade());
+        assertEquals(Skin.BRONZE_SKIN_4,
+                moduleOf(ModItems.ANCIENT_BRONZE_SKIN_GU_4.get(), SkinBehavior.class).getGrade());
         assertEquals(Skin.IRON_SKIN_1, moduleOf(ModItems.IRON_SKIN_GU_1.get(), SkinBehavior.class).getGrade());
-        assertEquals(Skin.IRON_SKIN_4, moduleOf(ModItems.IRON_SKIN_GU_4.get(), SkinBehavior.class).getGrade());
-        assertEquals(0, moduleOf(ModItems.IRON_SKIN_GU_2.get(), SkinBehavior.class).getDurationTicks());
-        assertEquals(60 * Ticks.SECOND, moduleOf(ModItems.JADE_SKIN_GU_1.get(), SkinBehavior.class).getDurationTicks());
+        assertEquals(Skin.IRON_SKIN_4, moduleOf(ModItems.ESSENCE_IRON_SKIN_GU_4.get(), SkinBehavior.class).getGrade());
+        assertEquals(0, durationOf(ModItems.IRON_SKIN_GU_2.get()));
+        assertEquals(60 * Ticks.SECOND, durationOf(ModItems.JADE_SKIN_GU_1.get()));
         assertEquals(Tendon.STEEL_TENDON_4, moduleOf(ModItems.STEEL_TENDON_GU_4.get(), TendonBehavior.class).getGrade());
         assertEquals(Bone.IRON_BONE_4, moduleOf(ModItems.IRON_BONE_GU_4.get(), BoneBehavior.class).getGrade());
         helper.succeed();
@@ -232,8 +234,9 @@ public final class BodyTemperingGameTests {
     public static void oneChanneledRoundOnCopperTempersABronzeSkinAndStops(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         GameTestGu.awakened(player, Rank.FIVE);
-        ItemStack gu = hold(player, ModItems.BRONZE_SKIN_GU_1.get(), 12);
+        ItemStack gu = hold(player, ModItems.BRONZE_SKIN_GU_1.get(), 4);
         player.getInventory().setItem(BAG_SLOT, new ItemStack(Items.COPPER_INGOT, 8));
+        assertEquals(4, hunger(gu), "a rank-one carving Gu holds 4 shares");
 
         gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         assertTrue(player.isUsingItem(), "the channel did not start");
@@ -243,7 +246,10 @@ public final class BodyTemperingGameTests {
 
         assertEquals(Skin.BRONZE_SKIN_1, BodyService.getSkin(player));
         assertFalse(player.isUsingItem(), "the channel went on past a tempered skin");
-        assertTrue(player.getInventory().getItem(BAG_SLOT).getCount() < 8, "the round ate no copper from the bag");
+        // 五转持有者按一转蛊的节奏灌注，一轮 8 步，每步注入 200 真元即 1 份：第 1 步存粮 4 落到 3，不进食；
+        // 其后 7 步每步都落到停灌线 2 份、随即吃回 1 块铜锭补到 3 份，末步同时完成一轮。8 - 7 = 1 块铜锭，存粮 3 份。
+        assertEquals(1, player.getInventory().getItem(BAG_SLOT).getCount(), "the round ate seven ingots");
+        assertEquals(3, hunger(gu), "the stock ends one share above the stop line");
         helper.succeed();
     }
 
@@ -262,17 +268,39 @@ public final class BodyTemperingGameTests {
         }
 
         assertEquals(Skin.BRONZE_SKIN_1, BodyService.getSkin(player));
-        assertEquals(0, hunger(gu), "creative should still show the bar drain");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aCreativeChannelStillDrainsTheBarToEmptyWithNoCopperToEat(GameTestHelper helper) {
+        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-tempering-gametest").creative(() -> true)
+                .onGround();
+        player.getAbilities().instabuild = true;
+        GameTestGu.awakened(player, Rank.FIVE);
+        ItemStack gu = hold(player, ModItems.BRONZE_SKIN_GU_1.get(), 4);
+        assertEquals(4, hunger(gu), "a rank-one carving Gu holds 4 shares");
+
+        gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        assertTrue(player.isUsingItem(), "creative was refused with a full bar and no copper");
+        for (int remaining = player.getUseItemRemainingTicks(); remaining >= 1 && player.isUsingItem(); remaining--) {
+            gu.onUseTick(helper.getLevel(), player, remaining);
+        }
+
+        assertEquals(Skin.BRONZE_SKIN_1, BodyService.getSkin(player));
+        assertEquals(0, hunger(gu), "creative still bills the shares of the round and empties the bar");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
     public static void thePermanentGuChannelOnIngotsAndTheJadeOnesStayInstant(GameTestHelper helper) {
-        for (var gu : List.of(ModItems.BRONZE_SKIN_GU_1, ModItems.BRONZE_SKIN_GU_4, ModItems.IRON_SKIN_GU_4,
-                ModItems.STEEL_TENDON_GU_3, ModItems.IRON_BONE_GU_4)) {
-            assertEquals(0L, ((TendedGuItem) gu.get()).getUseEssence(), () -> gu.getId() + " is not channeled");
+        for (var gu : List.of(ModItems.BRONZE_SKIN_GU_1, ModItems.ANCIENT_BRONZE_SKIN_GU_4,
+                ModItems.ESSENCE_IRON_SKIN_GU_4, ModItems.STEEL_TENDON_GU_3, ModItems.IRON_BONE_GU_4)) {
+            assertTrue(((TendedGuItem) gu.get()).getGuProperties().isChanneled(),
+                    () -> gu.getId() + " is not channeled");
         }
-        assertEquals(40L, ((TendedGuItem) ModItems.JADE_SKIN_GU_1.get()).getUseEssence());
+        GuProperties jade = ((TendedGuItem) ModItems.JADE_SKIN_GU_1.get()).getGuProperties();
+        assertFalse(jade.isChanneled(), "the jade skin Gu channels");
+        assertEquals(40L, jade.getEssenceCost());
         assertTrue(new ItemStack(Items.COPPER_INGOT).is(ModItemTags.BRONZE_SKIN_FEED));
         assertFalse(new ItemStack(Items.COPPER_BLOCK).is(ModItemTags.BRONZE_SKIN_FEED));
         assertTrue(new ItemStack(Items.IRON_INGOT).is(ModItemTags.IRON_SKIN_FEED));
@@ -286,6 +314,8 @@ public final class BodyTemperingGameTests {
     private static GuItem.Refusal payoutGate(MortalGuItem gu, Player player) {
         return moduleOf(gu, TemperingBehavior.class).checkEffect(gu, player, new ItemStack(gu));
     }
+
+    private static int durationOf(Item gu) { return ((MortalGuItem) gu).getGuProperties().getDurationTicks(); }
 
     private static <M extends GuBehavior> M moduleOf(Item gu, Class<M> type) {
         return Objects.requireNonNull(((MortalGuItem) gu).getBehavior(type));

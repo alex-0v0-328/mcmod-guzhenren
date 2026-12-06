@@ -55,8 +55,10 @@ public final class StateEffects {
                                     int amplifier, long durationTicks) {
         ResourceLocation source = gu.getEffectSource();
         PathEffectService.remove(player, other -> other.type() == type && !other.source().equals(source));
-        PathEffectService.apply(player, gu.createEffect(type, player.level().getGameTime() + durationTicks,
-                TimedBuff.of(effect, amplifier)));
+        long endTick = TimedEffects.getLaterEnd(PathEffectService.find(player, type, source),
+                player.level().getGameTime() + durationTicks);
+        PathEffectService.apply(player, gu.createEffect(type, endTick, TimedBuff.of(effect, amplifier)));
+        TimedEffects.markAmplified(player, type, gu);
     }
 
     public static void grantDistilling(@NotNull ServerPlayer player, @NotNull MortalGuItem gu, int tier,

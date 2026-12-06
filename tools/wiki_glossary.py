@@ -48,7 +48,8 @@ SECTIONS = (
         'guzhenren.enum.strength.human_strength.')),
     ('蛊', 'guzhenren', (
         'guzhenren.display.gu', 'guzhenren.display.gu_material',
-        'guzhenren.enum.gu.gu_type.', 'guzhenren.killing_move.killing_move_mortal_little_light_amplify')),
+        'guzhenren.enum.gu.function.', 'guzhenren.enum.gu.target.', 'guzhenren.enum.gu.frequency.',
+        'guzhenren.enum.gu.use.', 'guzhenren.killing_move.mortal_killing_move_little_light_amplify')),
     ('蛊虫与蛊材', 'guzhenren', ('item.guzhenren.', 'block.guzhenren.')),
     ('效果', 'guzhenren', ('effect.guzhenren.', 'guzhenren.path_effect.')),
     ('界面', 'guzhenren', (

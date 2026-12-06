@@ -26,7 +26,8 @@ public interface AutoUseBehavior extends GuBehavior {
 
     boolean canStart(@NotNull ServerPlayer player);
 
-    int getDurationSeconds();
+    @Override
+    default boolean isAutomatic() { return true; }
 
     @Override
     default @Nullable Refusal checkEffect(MortalGuItem gu, Player player, ItemStack stack) {

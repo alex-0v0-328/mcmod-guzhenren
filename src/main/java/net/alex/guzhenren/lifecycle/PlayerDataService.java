@@ -89,6 +89,10 @@ public final class PlayerDataService {
             PlayerData data = PlayerData.get(to);
             data.setDimensionReturn(DimensionReturnData.DEFAULT);
             data.setKillingMoves(data.getKillingMoves().withActive(KillingMoveData.NONE));
+        } else {
+            PlayerData data = PlayerData.get(to);
+            data.setKillingMoves(data.getKillingMoves()
+                    .withActive(PlayerData.get(from).getKillingMoves().active()));
         }
         if (to instanceof ServerPlayer server) {
             refreshBody(server);

@@ -163,13 +163,40 @@ public final class JadeSkinGameTests {
 
     @GameTest(template = "empty9x9x9")
     public static void theTwoGuWearTheirOwnSkinForTheirOwnTime(GameTestHelper helper) {
-        SkinBehavior jade = skinOf((MortalGuItem) ModItems.JADE_SKIN_GU_1.get());
-        SkinBehavior white = skinOf((MortalGuItem) ModItems.WHITE_JADE_GU_2.get());
+        MortalGuItem jade = (MortalGuItem) ModItems.JADE_SKIN_GU_1.get();
+        MortalGuItem white = (MortalGuItem) ModItems.WHITE_JADE_GU_2.get();
 
-        assertEquals(Skin.JADE_SKIN, jade.getGrade());
-        assertEquals(60 * Ticks.SECOND, jade.getDurationTicks());
-        assertEquals(Skin.WHITE_JADE_SKIN, white.getGrade());
-        assertEquals(90 * Ticks.SECOND, white.getDurationTicks());
+        assertEquals(Skin.JADE_SKIN, skinOf(jade).getGrade());
+        assertEquals(60 * Ticks.SECOND, jade.getGuProperties().getDurationTicks());
+        assertEquals(Skin.WHITE_JADE_SKIN, skinOf(white).getGrade());
+        assertEquals(90 * Ticks.SECOND, white.getGuProperties().getDurationTicks());
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aWhiteJadeGuWearsItsRegistryTimeAndTakesItAsItsCooldown(GameTestHelper helper) {
+        ServerPlayer player = survival(helper);
+        GameTestGu.awakened(player, Rank.TWO);
+        ItemStack stack = hold(player, ModItems.WHITE_JADE_GU_2.get());
+
+        click(helper, player, stack);
+
+        assertEquals(Skin.WHITE_JADE_SKIN, BodyService.getSkin(player));
+        assertEquals(90L * Ticks.SECOND, BodyService.getSkinTicksLeft(player));
+        assertEquals(90 * Ticks.SECOND, GameTestGu.cooldownLeft(player, stack));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void anAmplifiedJadeSkinGuMultipliesItsTime(GameTestHelper helper) {
+        ServerPlayer player = survival(helper);
+        GameTestGu.awakened(player, Rank.THREE);
+        ItemStack stack = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
+                ModItems.JADE_SKIN_GU_1.get());
+
+        click(helper, player, stack);
+
+        assertEquals(3L * 60L * Ticks.SECOND, BodyService.getSkinTicksLeft(player));
         helper.succeed();
     }
 

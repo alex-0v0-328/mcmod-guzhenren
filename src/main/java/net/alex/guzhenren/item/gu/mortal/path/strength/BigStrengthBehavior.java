@@ -1,14 +1,13 @@
 package net.alex.guzhenren.item.gu.mortal.path.strength;
 
-import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.strength.AttackDamageService;
 import net.alex.guzhenren.gameplay.path.strength.BigStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.GuBehavior;
+import net.alex.guzhenren.item.gu.GuCast;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,14 +17,11 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 大力蛊[Big Strength Gu]行为：为玩家赋予不限力道分支的限时大力状态（{@link BigStrength}）；状态未结束时拒绝重复催
- * 动，支持功倍蛊[Amplify Effect Gu]倍增持续时长，持有兽种的时长加成（{@code PathStrengthService.getDurationBonus}，
+ * 动，持续时长取蛊虫注册链声明的基础时长并支持功倍蛊[Amplify Effect Gu]倍增，持有兽种的时长加成（{@code PathStrengthService.getDurationBonus}，
  * 青牛 10 秒）乘后再加，生效后立即调用 {@link AttackDamageService#refresh} 刷新攻击力。
  */
 
-public record BigStrengthBehavior(int effectSeconds) implements GuBehavior {
-
-    @Override
-    public boolean canBeAmplified() { return true; }
+public record BigStrengthBehavior() implements GuBehavior {
 
     @Override
     public @Nullable Refusal checkEffect(MortalGuItem gu, Player player, ItemStack stack) {
@@ -34,12 +30,12 @@ public record BigStrengthBehavior(int effectSeconds) implements GuBehavior {
 
     @Override
     public void applyEffect(MortalGuItem gu, ServerPlayer player, ItemStack stack) {
-        Amplification amplification = Amplification.bill(player, gu);
-        long endTick = player.level().getGameTime() + (long) effectSeconds * Ticks.SECOND * amplification.factor()
+        long endTick = player.level().getGameTime()
+                + GuCast.scaleDuration(player, gu, gu.getGuProperties().getDurationTicks())
                 + PathStrengthService.getDurationBonus(player);
         PathEffectService.apply(player, gu.createEffect(ModPathEffectTypes.BIG_STRENGTH, endTick,
                 BigStrength.State.INSTANCE));
-        TimedEffects.markAmplified(player, ModPathEffectTypes.BIG_STRENGTH, gu.getEffectSource(), amplification);
+        TimedEffects.markAmplified(player, ModPathEffectTypes.BIG_STRENGTH, gu);
         AttackDamageService.refresh(player);
     }
 }

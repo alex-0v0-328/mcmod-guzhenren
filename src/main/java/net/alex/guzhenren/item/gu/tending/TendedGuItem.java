@@ -1,21 +1,20 @@
 package net.alex.guzhenren.item.gu.tending;
 
-import java.util.List;
 import net.alex.guzhenren.core.ActionBar;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.display.ModDisplayText;
+import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.gameplay.clock.TimeFlow;
 import net.alex.guzhenren.item.gu.GuBehavior;
+import net.alex.guzhenren.item.gu.GuCast;
 import net.alex.guzhenren.item.gu.GuCooldowns;
 import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.PrimevalStoneSupply;
-import net.alex.guzhenren.item.gu.stack.GuCondition;
-import net.alex.guzhenren.item.gu.stack.GuDailyUses;
+import net.alex.guzhenren.item.gu.stack.GuSatiety;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
-import net.alex.guzhenren.item.gu.stack.VitalGuState;
+import net.alex.guzhenren.item.gu.stack.SatietySpec;
 import net.alex.guzhenren.registry.item.ModDataComponents;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,66 +22,65 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 需照顾蛊[Tended Gu]基类：经炼化、日常进食与照料维护的凡蛊[Mortal Gu]生命周期宿主。
+ * 需照顾蛊[Tended Gu]基类：经炼化、按蛊虫饱食度养用的凡蛊[Mortal Gu]生命周期宿主。
  * <ul>
- *   <li>{@code Item.Properties} 由本宿主统一设定、不交由注册处决定：野生、炼化、进食与催动状态共用一份物品栈数据组件，
- *       堆叠上限固定为 1。</li>
- *   <li>行为模块 {@link GuBehavior} 响应 {@code checkEffect}、{@code applyEffect} 与各类放宽限制，具备独立生命周期的特
- *       殊蛊通过子类覆写扩展。</li>
- *   <li>本类负责蓄力阶梯、灌注[Channel]与催动扣费；饱食[Hunger]与进食归 {@link GuHunger}，伤势归 {@link GuHealth}（催
- *       动、后援与小光蛊灯灭经 {@link #endUse} 收尾：强行即力竭，否则经 {@link #wearUse} 计次；灌注满一轮直接计次），长
- *       冷却时间戳归 {@link GuCooldowns}，跨日维持归 {@link GuUpkeep}，灌注定额归 {@link GuChanneling}，长冷却门控归
- *       {@link GuRefineCooldown}。</li>
- *   <li>⚠ 已炼化的蛊只经 {@link #feed} 自动取食，且只在催动前与每次扣饱食后：主动催动（{@link #drive}）、后援扣费
- *       （{@link #billAsPartner}）、杀招[Killing Move]启动（{@link #takeUse}）、灌注每步、跨日心跳（{@link GuUpkeep}，
- *       含随身与空窍内的蛊）与小光蛊[Little Light Gu]开启，其余场景不进食。</li>
- *   <li>⚠ 创造模式下灌注不看饱食：饱食条仍会降至 0 用于界面展示，但蛊虫照常灌注。</li>
- *   <li>⚠ 进食后仍付不起饱食（{@code GuHunger.isShortOfUse}，含增幅倍数）即强行催动[Forced Use]：{@code payAndApply}
- *       生效后经 {@link #endUse} 力竭死亡，物品栈已由 {@link GuDeaths} 移除，{@code drive} 照常返回 0。</li>
- *   <li>现任本命蛊[Vital Gu]（{@code VitalGuState.isLiveVital}）付不起只拒不强行：{@code drive} 返回 {@code REFUSED}，
- *       {@code spend} 据此跳过冷却。</li>
- *   <li>{@link #billAsPartner} 是功倍蛊[Amplify Effect Gu]后援的唯一扣费入口（杀招辅蛊只在启动时经 {@link #takeUse}
- *       记 1 次）：先进食，现任本命蛊付不起饱食即拒且不扣真元，否则扣真元、饱食记 1 次催动并在扣后进食。</li>
- *   <li>⚠ 所有真元支出均经 {@code PrimevalStoneSupply.pay} 结算；每步灌注先进食以抬高饱食折算上限，再经
- *       {@code topUpFor} 补至至少 {@code GuChanneling.ESSENCE_FLOOR} 后定量。</li>
+ *   <li>{@code Item.Properties} 由本宿主统一设定、不交由注册处决定：野生、炼化、饱食与冷却状态共用一份物品栈数据组件，
+ *       堆叠上限固定为 1。行为模块 {@link GuBehavior} 响应 {@code checkEffect}、{@code applyEffect}，具备独立生命周期
+ *       的特殊蛊通过子类覆写钩子扩展。</li>
+ *   <li>物品栈状态只有三份组件：炼化状态 {@link RefinedGuState}、蛊虫饱食度 {@link GuSatiety}（{@link #refineAtBirth}
+ *       写满，规格取 {@code GuProperties#getSatiety}，不记饱食度的蛊没有）与唯一冷却到期刻 {@code COOLDOWN_UNTIL}
+ *       （{@link GuCooldowns}，原版物品冷却只是镜像）。</li>
+ *   <li>催动门槛依次为真元（{@link GuCast#getEssenceCost}，含杀招倍数）、冷却、每日刷新类耗尽（提示力竭、不扣费）、行为
+ *       {@code checkEffect}；按住与原地催动、自动催动、轻点都在生效前重判同一串门槛。{@link #drive} 依次扣真元、记 1 次
+ *       饱食度、生效，再收尾：饿死即经 {@link GuDeaths} 移除物品栈（效果已生效），否则想吃时从身上吃 1 份，再按
+ *       {@link GuSatiety#getNotice} 发提示（每扣 1 次透支必有 1 条）；冷却与 {@code GuUsedEvent} 随后由 {@link #spend}
+ *       写入与发布。</li>
+ *   <li>⚠ 自动进食只在三处（{@link GuMeals}）：催动、灌注或 {@link #takeUse} 后想吃时吃 1 份；道痕蚀刻类每步灌注前存
+ *       粮不够灌时先吃到够灌 1 份；日切时补满。其余催动前不进食。
+ *       创造模式照常记饱食度但不死、照常催动，灌注不看饱食。</li>
+ *   <li>道痕蚀刻类按份灌注：本轮投入每跨过一份扣 1 份存粮，存粮剩到停灌线先吃到够灌 1 份，吃不到即停并提示；满一轮生效并清零
+ *       投入，饿死时未完的一轮随物品栈作废。灌注本身即本类的 {@code onUseTick}，{@link GuChanneling} 只做纯数值定量。</li>
+ *   <li>日切由 {@link GuUpkeep} 调 {@link #turnDay}：先扣、再喂（吃食的补满，每日刷新类直接回满）、后判死，离线期间饿死
+ *       用「离开期间」文案；只发饥饿、撑不过明天、末次透支三种提示。没赶上日切的每日刷新类（箱子里过夜）由
+ *       {@link #refreshStale} 每秒写回满值。</li>
+ *   <li>{@link #takeUse} 不耗真元记 1 次饱食度（杀招辅助蛊虫），每日刷新类耗尽或未炼化时为 false，返回 true 后可能已饿死
+ *       （调用方用 {@code stack.isEmpty()} 判断）。</li>
  *   <li>{@link #isRefining} 与 {@link #isChanneling} 读取实体正在使用的物品栈，使服务端与可见范围内的客户端都能判断玩家
  *       是否正在按住炼化或灌注，供 Epic Fight 桥接切换对应动作姿态。</li>
- *   <li>⚠ {@link #canBeVital} 拦住催动即消失的照顾后消耗型蛊成为本命蛊；元老蛊[Primeval Elder Gu]与强行点亮中的小光
- *       蛊同样经它拒入本命槽。</li>
- *   <li>蛊的死亡（力竭、炼废、伤重）一律经 {@link GuDeaths}：死因豁免、公告、{@link VitalGuLostEvent} 与移除物品栈都在
- *       那里；拒绝门（{@link #stopsShortUse}、{@link #billAsPartner}、{@link #takeUse}）留在本类。</li>
- *   <li>本文件有意超过 300 行：除上述规则外余下为原版 {@code Item} 覆写与行为钩子；灌注本身即本类的 {@code onUseTick}，
- *       直接驱动进食、付费与效果，而 {@code GuChanneling} 仅做纯数值定量且不持有物品逻辑。</li>
+ *   <li>{@link #canBeVital} 拦住不该进本命槽的蛊（如元老蛊[Primeval Elder Gu]）；本命蛊同样会饿死。</li>
+ *   <li>本文件有意超过 300 行：门槛、催动收尾、灌注、日切与显示都围绕同一份饱食度组件，拆开反而要把组件读写散到多处。</li>
  * </ul>
  */
 
 public class TendedGuItem extends MortalGuItem {
 
+    public static final int REFINE_COOLDOWN_TICKS = Ticks.HALF_SECOND;
     private static final String TOOLTIP_REFINE = "guzhenren.item.gu.refine_progress";
-    private static final String TOOLTIP_INVESTED = "guzhenren.item.gu.invested";
-    private static final String TOOLTIP_INJURED = "guzhenren.item.gu.condition.injured";
-    private static final String TOOLTIP_DYING = "guzhenren.item.gu.condition.dying";
+    private static final String TOOLTIP_DAYS = "guzhenren.item.gu.satiety.days";
+    private static final String TOOLTIP_SHARES = "guzhenren.item.gu.satiety.shares";
+    private static final String TOOLTIP_DAILY = "guzhenren.item.gu.satiety.daily";
+    private static final String MSG_HUNGRY = "guzhenren.item.gu.satiety.hungry";
+    private static final String MSG_TIRED = "guzhenren.item.gu.satiety.tired";
+    private static final String MSG_LAST_OVERDRAFT = "guzhenren.item.gu.satiety.last_overdraft";
+    private static final String MSG_ONE_SHARE_LEFT = "guzhenren.item.gu.satiety.one_share_left";
+    private static final String MSG_TOO_WEAK = "guzhenren.item.gu.satiety.too_weak";
+    public static final String FAILED_EXHAUSTED = "guzhenren.item.gu.satiety.exhausted";
+    private static final String FAILED_COOLDOWN = "guzhenren.item.failed.gu_cooldown";
     private static final String CAPTION_CHANNELING = "guzhenren.hud.using";
-    private static final String FAILED_VITAL_NO_FORCED_USE = "guzhenren.item.failed.vital_no_forced_use";
-    private static final String TOOLTIP_RATION = "guzhenren.item.gu.ration";
-    private static final String TOOLTIP_OVERDRAFT = "guzhenren.item.gu.ration_overdraft";
-    private static final String TOOLTIP_DAILY = "guzhenren.item.gu.daily_uses";
-    protected static final int REFUSED = -1;
-    protected final GuHunger hunger;
+    private static final float BAR_STEPS = 13.0F;
+    private static final float BAR_HUE_FULL = 1.0F / 3.0F;
+    private static final float BAR_HUE_EMPTY = 1.0F / 6.0F;
+    private static final float BAR_HUE_OVERDRAFT = 0.0F;
     private final GuChanneling channeling;
-    private final GuRefineCooldown refineCooldown;
 
     public TendedGuItem(GuProperties guProperties, GuBehavior... behaviors) {
         super(new Properties(), guProperties, behaviors);
-        this.hunger = guProperties.getHunger();
-        this.channeling = new GuChanneling(guProperties, hunger);
-        this.refineCooldown = new GuRefineCooldown(guProperties);
+        this.channeling = new GuChanneling(guProperties);
     }
 
     //region what the behaviors answer [行为应答]
@@ -98,28 +96,31 @@ public class TendedGuItem extends MortalGuItem {
         return stack.getOrDefault(ModDataComponents.REFINED_GU_STATE, RefinedGuState.WILD);
     }
 
-    void store(ItemStack stack, RefinedGuState state) {
+    private void store(ItemStack stack, RefinedGuState state) {
         stack.set(ModDataComponents.REFINED_GU_STATE, new RefinedGuState(state.refined(),
                 Math.min(state.refineProgress(), getRefineCost()),
-                Math.min(state.investedEssence(), guProperties.getEssenceCost()),
-                state.hunger()));
+                Math.min(state.investedEssence(), guProperties.getEssenceCost())));
     }
 
     public boolean isRefined(ItemStack stack) { return getState(stack).refined(); }
 
-    public GuHunger getHunger() { return hunger; }
-    //endregion
+    /** 读 {@code GU_SATIETY}；未炼化或不记饱食度的蛊为 null，已炼化却缺组件的按满值读。 */
+    public static @Nullable GuSatiety getSatiety(ItemStack stack) {
+        if (!(stack.getItem() instanceof TendedGuItem gu) || !gu.isRefined(stack)) return null;
 
-    //region Gu wounds [蛊虫伤势]
-    /** 一次催动结算后为伤势计次（无饱食条的蛊不计）；伤重而亡时为 true，物品栈已由 {@link GuDeaths} 移除。 */
-    protected final boolean wearUse(ServerPlayer player, ItemStack stack) {
-        return !(hunger instanceof GuHunger.NoClock) && GuHealth.wearUse(player, stack);
+        SatietySpec spec = gu.guProperties.getSatiety();
+        return spec.isTracked() ? stack.getOrDefault(ModDataComponents.GU_SATIETY, GuSatiety.full(spec)) : null;
     }
+
+    private static void setSatiety(ItemStack stack, GuSatiety satiety) {
+        stack.set(ModDataComponents.GU_SATIETY, satiety);
+    }
+
+    /** 饱食度记账用的「今天」：取持有者日钟已结算到的日序号，换日后、心跳日切前的催动仍记在昨天。 */
+    private static long today(ServerPlayer player) { return BodyService.getSettledDay(player); }
     //endregion
 
     //region refining [炼化]
-    public static final int POST_REFINE_COOLDOWN_TICKS = Ticks.SECOND;
-
     private void refineStep(ServerPlayer player, ItemStack stack, int invest) {
         RefinedGuState s = getState(stack);
         int next = s.refineProgress() + invest;
@@ -131,12 +132,15 @@ public class TendedGuItem extends MortalGuItem {
     }
 
     public void refineAtBirth(ServerPlayer player, ItemStack stack) {
-        store(stack, new RefinedGuState(true, getRefineCost(), 0, 0));
-        hunger.bind(player, stack);
-        stack.set(ModDataComponents.REFINED_AT,
-                GuCooldowns.createCooldownStamp(player, POST_REFINE_COOLDOWN_TICKS));
-        GuCooldowns.applyPostRefineCooldown(player.getCooldowns(), this,
-                TimeFlow.shortenWait(player, POST_REFINE_COOLDOWN_TICKS));
+        store(stack, new RefinedGuState(true, getRefineCost(), 0));
+        SatietySpec spec = guProperties.getSatiety();
+        if (spec.isTracked()) {
+            setSatiety(stack, GuSatiety.full(spec));
+        } else {
+            stack.remove(ModDataComponents.GU_SATIETY);
+        }
+        stack.set(ModDataComponents.COOLDOWN_UNTIL, GuCooldowns.createUntil(player, REFINE_COOLDOWN_TICKS));
+        GuCooldowns.mirror(player.getCooldowns(), this, TimeFlow.shortenWait(player, REFINE_COOLDOWN_TICKS));
     }
     //endregion
 
@@ -153,18 +157,7 @@ public class TendedGuItem extends MortalGuItem {
             refineTick(player, stack, elapsed);
             return;
         }
-        if (!guProperties.isChanneled()) return;
-
-        feed(player, stack);
-        PrimevalStoneSupply.topUpFor(player, GuChanneling.ESSENCE_FLOOR);
-        int take = channeling.stepAmount(player, stack, elapsed, isGuPaced(player));
-        if (take <= 0 || !PrimevalStoneSupply.pay(player, take)) {
-            if (channeling.getEssenceCoveredByHunger(player, stack) <= 0) ActionBar.refuse(player, Refusal.GU_HUNGRY);
-            player.stopUsingItem();
-            return;
-        }
-        channeling.pour(this, player, stack, take);
-        if (!stack.isEmpty()) feed(player, stack);
+        if (guProperties.isChanneled()) channelStep(player, stack, elapsed);
     }
 
     private void refineTick(ServerPlayer player, ItemStack stack, int elapsed) {
@@ -179,6 +172,59 @@ public class TendedGuItem extends MortalGuItem {
         if (isRefined(stack)) player.stopUsingItem();
     }
 
+    private void channelStep(ServerPlayer player, ItemStack stack, int elapsed) {
+        if (!canPourOrEat(player, stack)) {
+            ActionBar.refuse(player, MSG_TOO_WEAK, stack.getHoverName());
+            player.stopUsingItem();
+            return;
+        }
+        PrimevalStoneSupply.topUpFor(player, GuChanneling.ESSENCE_FLOOR);
+        int take = channeling.stepAmount(player, stack, elapsed, isGuPaced(player));
+        if (take <= 0 || !PrimevalStoneSupply.pay(player, take)) {
+            player.stopUsingItem();
+            return;
+        }
+        pour(player, stack, take);
+    }
+
+    /** 存粮已落到停灌线或更低时先从身上吃到够灌 1 份；仍灌不了为 false。创造模式不看饱食。 */
+    private boolean canPourOrEat(ServerPlayer player, ItemStack stack) {
+        if (canPour(player, stack)) return true;
+
+        GuSatiety satiety = getSatiety(stack);
+        int stopAt = guProperties.getSatiety().stopAt();
+        GuMeals.eat(this, player, stack, satiety == null ? 1 : Math.max(1, stopAt + 1 - satiety.stock()));
+        return canPour(player, stack);
+    }
+
+    private boolean canPour(Player player, ItemStack stack) {
+        GuSatiety satiety = getSatiety(stack);
+        return player.getAbilities().instabuild || satiety == null
+                || satiety.getPourableShares(guProperties.getSatiety()) > 0;
+    }
+
+    private void pour(ServerPlayer player, ItemStack stack, int amount) {
+        int pouredBefore = getState(stack).investedEssence();
+        int pouredAfter = pouredBefore + amount;
+        GuSatiety before = getSatiety(stack);
+        int crossed = GuChanneling.getSharesCrossed(guProperties.getSatiety().essencePerShare(), pouredBefore,
+                pouredAfter);
+        boolean billed = before != null && crossed > 0;
+        if (billed) setSatiety(stack, before.drain(crossed));
+        store(stack, getState(stack).withInvested(pouredAfter));
+
+        boolean round = pouredAfter >= guProperties.getEssenceCost();
+        if (round) {
+            applyEffect(player, stack);
+            store(stack, getState(stack).withInvested(0));
+        }
+        if (billed && settleUse(player, stack, before)) {
+            player.stopUsingItem();
+            return;
+        }
+        if ((round && checkEffect(player, stack) != null) || !canPour(player, stack)) player.stopUsingItem();
+    }
+
     public static boolean isRefining(Player player) {
         return player.isUsingItem() && player.getUseItem().getItem() instanceof TendedGuItem gu
                 && !gu.isRefined(player.getUseItem());
@@ -190,23 +236,61 @@ public class TendedGuItem extends MortalGuItem {
     }
 
     private boolean isGuPaced(Player player) { return getRankGap(player) > 0; }
-
-    void applyEffectWithCooldown(ServerPlayer player, ItemStack stack) {
-        applyEffect(player, stack);
-        if (guProperties.getEffectCooldownTicks() > 0) {
-            stack.set(ModDataComponents.USED_AT,
-                    GuCooldowns.createCooldownStamp(player, guProperties.getEffectCooldownTicks()));
-        }
-    }
     //endregion
 
-    //region the long cooldown [长冷却]
+    //region the gates [门槛]
     @Override
-    protected void spend(ServerPlayer player, ItemStack stack, int count) {
-        if (count == REFUSED) return;
+    protected int getCooldownTicks(ItemStack stack) { return guProperties.getCooldownTicks(); }
 
-        super.spend(player, stack, count);
-        refineCooldown.put(this, player, stack);
+    private @Nullable Refusal checkReady(Player player, ItemStack stack) {
+        Refusal cooling = checkCooldown(player, stack);
+        if (cooling != null) return cooling;
+
+        Refusal weary = checkSatiety(player, stack);
+        return weary != null ? weary : checkOwnUse(player, stack);
+    }
+
+    /** 原地动作的静默冷却门：原版冷却在走，或物品栈时间戳未到期（顺手补回重登后丢掉的镜像）。 */
+    protected final boolean isCooling(Player player, ItemStack stack) {
+        return player.getCooldowns().isOnCooldown(this) || checkCooldown(player, stack) != null;
+    }
+
+    private @Nullable Refusal checkCooldown(Player player, ItemStack stack) {
+        int window = Math.max(guProperties.getCooldownTicks(), REFINE_COOLDOWN_TICKS);
+        int left = GuCooldowns.getCooldownLeft(player, stack.get(ModDataComponents.COOLDOWN_UNTIL), window);
+        if (left <= 0) return null;
+
+        if (player instanceof ServerPlayer server) GuCooldowns.mirror(server.getCooldowns(), this, left);
+        return new Refusal(FAILED_COOLDOWN,
+                Component.literal(String.valueOf(ModDisplayText.getCountdownSeconds(left))));
+    }
+
+    /** 道痕蚀刻类存粮在停灌线上且身上没粮时拒；每日刷新类次数与透支都用尽时拒（客户端只认存值）。创造模式不拒。 */
+    private @Nullable Refusal checkSatiety(Player player, ItemStack stack) {
+        GuSatiety satiety = getSatiety(stack);
+        if (satiety == null || player.getAbilities().instabuild) return null;
+
+        SatietySpec spec = guProperties.getSatiety();
+        if (spec.kind() == SatietySpec.Kind.CARVING) {
+            boolean weak = satiety.getPourableShares(spec) <= 0 && !GuMeals.carriesFood(this, player);
+            return weak ? new Refusal(MSG_TOO_WEAK, stack.getHoverName()) : null;
+        }
+        if (spec.starves()) return null;
+
+        boolean spent = player instanceof ServerPlayer server ? !satiety.canSpend(spec, today(server))
+                : satiety.getUsesLeft(spec) <= 0 && satiety.overdraftLeft() <= 0;
+        return spent ? new Refusal(FAILED_EXHAUSTED, stack.getHoverName()) : null;
+    }
+
+    /** 催动前的真元门槛基数：道痕蚀刻类为单步下限，其余为单次价；覆写为 0 即免费催动。 */
+    protected long useThreshold(ItemStack stack) {
+        return guProperties.isChanneled() ? GuChanneling.ESSENCE_FLOOR : guProperties.getEssenceCost();
+    }
+
+    /** 门槛兼实付价：道痕蚀刻类与免费催动取 {@link #useThreshold}，其余经 {@link GuCast#getEssenceCost} 乘杀招倍数。 */
+    private long getUseCost(Player player, ItemStack stack) {
+        long threshold = useThreshold(stack);
+        return guProperties.isChanneled() || threshold <= 0L ? threshold : GuCast.getEssenceCost(player, this);
     }
     //endregion
 
@@ -220,23 +304,8 @@ public class TendedGuItem extends MortalGuItem {
             return checkEssenceGate(player, Math.min(GuChanneling.ESSENCE_FLOOR, getRefineCost()),
                     Refusal.ESSENCE);
         }
-        Refusal poor = checkEssenceGate(player, useThreshold(stack), Refusal.ESSENCE);
-        if (poor != null) return poor;
-
-        if (guProperties.isChanneled() && channeling.getEssenceCoveredByHunger(player, stack) <= 0
-                && !hunger.carriesFood(this, player)) {
-            return new Refusal(Refusal.GU_HUNGRY);
-        }
-        return checkCooldownThenOwnUse(player, stack);
-    }
-
-    private @Nullable Refusal checkCooldownThenOwnUse(Player player, ItemStack stack) {
-        Refusal cooling = refineCooldown.check(this, player, stack);
-        return cooling != null ? cooling : checkOwnUse(player, stack);
-    }
-
-    protected long useThreshold(ItemStack stack) {
-        return guProperties.isChanneled() ? GuChanneling.ESSENCE_FLOOR : guProperties.getEssenceCost();
+        Refusal poor = checkEssenceGate(player, getUseCost(player, stack), Refusal.ESSENCE);
+        return poor != null ? poor : checkReady(player, stack);
     }
 
     protected @Nullable Refusal checkOwnUse(Player player, ItemStack stack) { return checkEffect(player, stack); }
@@ -258,96 +327,50 @@ public class TendedGuItem extends MortalGuItem {
 
     protected int useChargeTicks(Player player, ItemStack stack) { return useChargeByGap(player); }
 
+    /** 门槛已过的一次催动：扣真元、记 1 次饱食度、生效、收尾；返回扣栈数，饿死时物品栈已移除。 */
     protected int drive(ServerPlayer player, ItemStack stack) {
-        feed(player, stack);
-        if (stopsShortUse(player, stack)) return REFUSED;
-        int owedBefore = hunger.getOverdraft(stack);
-        if (!endUse(player, stack, payAndApply(player, stack))) feedAndWarn(player, stack, owedBefore);
+        PrimevalStoneSupply.pay(player, getUseCost(player, stack));
+        GuSatiety before = getSatiety(stack);
+        if (before != null) setSatiety(stack, before.spend(guProperties.getSatiety(), today(player)));
+        applyEffect(player, stack);
+        if (before != null) settleUse(player, stack, before);
         return 0;
     }
 
-    /** 饱食[Hunger]不足的催动在此停下时为 true：只有现任本命蛊直接拒，其余强行。 */
-    protected final boolean stopsShortUse(ServerPlayer player, ItemStack stack) {
-        return stopsShortUse(player, stack, getHungerCostMultiplier(player, stack));
-    }
-
-    private boolean stopsShortUse(ServerPlayer player, ItemStack stack, int multiplier) {
-        if (!refusesForcedUse(player, stack, multiplier)) return false;
-
-        ActionBar.refuse(player, FAILED_VITAL_NO_FORCED_USE);
-        return true;
-    }
-
-    private boolean refusesForcedUse(ServerPlayer player, ItemStack stack, int multiplier) {
-        return VitalGuState.isVital(stack) && isShortOfUse(player, stack, multiplier)
-                && VitalGuState.isLiveVital(stack, player.server);
-    }
-
-    protected final boolean isShortOfUse(ServerPlayer player, ItemStack stack) {
-        return isShortOfUse(player, stack, getHungerCostMultiplier(player, stack));
-    }
-
-    private boolean isShortOfUse(ServerPlayer player, ItemStack stack, int multiplier) {
-        return !player.getAbilities().instabuild && hunger.isShortOfUse(player, stack, multiplier);
-    }
-
-    protected final boolean payAndApply(ServerPlayer player, ItemStack stack) {
-        PrimevalStoneSupply.pay(player, guProperties.getEssenceCost());
-        boolean forced = hunger.spendUse(player, stack, getHungerCostMultiplier(player, stack));
-        applyEffectWithCooldown(player, stack);
-        return forced;
-    }
-
-    protected final boolean endUse(ServerPlayer player, ItemStack stack, boolean forced) {
-        if (forced && GuDeaths.exhaust(player, stack)) return true;
-        return wearUse(player, stack);
-    }
-
-    /** 为他蛊效果付一次后援催动，自身无效果；现任本命蛊付不起饱食[Hunger]、或真元[Essence]池与元石[Primeval Stone]都不足时为 false。 */
-    public final boolean billAsPartner(ServerPlayer player, ItemStack stack) {
-        feed(player, stack);
-        if (stopsShortUse(player, stack, 1)) return false;
-        if (!PrimevalStoneSupply.payOrCreative(player, guProperties.getEssenceCost())) return false;
-
-        int owedBefore = hunger.getOverdraft(stack);
-        if (!endUse(player, stack, hunger.spendUse(player, stack, 1))) feedAndWarn(player, stack, owedBefore);
-        return true;
+    @Override
+    protected void spend(ServerPlayer player, ItemStack stack, int count) {
+        int ticks = getCooldownTicks(stack);
+        if (ticks > 0 && !stack.isEmpty()) {
+            stack.set(ModDataComponents.COOLDOWN_UNTIL, GuCooldowns.createUntil(player, ticks));
+        }
+        super.spend(player, stack, count);
     }
 
     @Override
     protected final @Nullable Refusal checkTapUse(Player player, ItemStack stack) {
-        Refusal cooling = refineCooldown.check(this, player, stack);
-        return cooling != null ? cooling : checkOwnTapUse(player, stack);
+        Refusal cooling = checkCooldown(player, stack);
+        if (cooling != null) return cooling;
+
+        Refusal weary = checkSatiety(player, stack);
+        return weary != null ? weary : checkOwnTapUse(player, stack);
     }
 
     protected @Nullable Refusal checkOwnTapUse(Player player, ItemStack stack) { return null; }
-
-    protected boolean canUseDuringEffectCooldown() {
-        return getModules().stream().anyMatch(GuBehavior::canUseDuringEffectCooldown);
-    }
-
-    protected int getHungerCostMultiplier(Player player, ItemStack stack) {
-        int multiplier = 1;
-        for (GuBehavior behavior : getModules()) {
-            multiplier = Math.max(multiplier, behavior.getHungerCostMultiplier(this, player, stack));
-        }
-        return multiplier;
-    }
 
     public final boolean tryAutoUse(ServerPlayer player, ItemStack stack) {
         if (!isRefined(stack) || guProperties.isChanneled() || player.getCooldowns().isOnCooldown(this)) return false;
         if (checkInPlaceUse(player, stack) != null) return false;
 
-        feed(player, stack);
-        if (isShortOfUse(player, stack)) return false;
         spend(player, stack, performOwnUse(player, stack));
         return true;
     }
 
     @Override
     protected @Nullable Refusal checkInPlaceUse(Player player, ItemStack stack) {
-        Refusal poor = checkInPlaceEssenceGate(player, useThreshold(stack));
-        return poor != null ? poor : checkCooldownThenOwnUse(player, stack);
+        if (!isRefined(stack)) return new Refusal(Refusal.CANNOT_USE);
+
+        Refusal poor = checkInPlaceEssenceGate(player, getUseCost(player, stack));
+        return poor != null ? poor : checkReady(player, stack);
     }
 
     @Override
@@ -355,28 +378,81 @@ public class TendedGuItem extends MortalGuItem {
         return isRefined(stack) && !guProperties.isChanneled() ? performOwnUse(player, stack) : 0;
     }
 
-    protected void feed(ServerPlayer player, ItemStack stack) { hunger.feed(this, player, stack); }
-
-    /** 扣量后立即进食，再按饱食条的提示规则警告（{@code owedBefore} 为扣量前的透支次数）。 */
-    protected final void feedAndWarn(ServerPlayer player, ItemStack stack, int owedBefore) {
-        feed(player, stack);
-        if (!isRefined(stack)) return;
-
-        String warning = hunger.warning(stack, owedBefore);
-        if (warning != null) announce(player, stack, warning);
-    }
-
-    /** 为不算催动的开销（杀招[Killing Move]启动）记一次使用的饱食[Hunger]，不耗真元，前后进食并提示透支；付不起（创造模式除外）时为 false。 */
+    /** 不耗真元记 1 次饱食度（杀招辅助蛊虫）；每日刷新类耗尽或未炼化时为 false，返回 true 后可能已饿死。 */
     public final boolean takeUse(ServerPlayer player, ItemStack stack) {
-        feed(player, stack);
-        if (isShortOfUse(player, stack, 1)) return false;
+        if (!isRefined(stack)) return false;
 
-        int owedBefore = hunger.getOverdraft(stack);
-        hunger.spendUse(player, stack, 1);
-        feedAndWarn(player, stack, owedBefore);
+        GuSatiety before = getSatiety(stack);
+        if (before == null) return true;
+
+        SatietySpec spec = guProperties.getSatiety();
+        long today = today(player);
+        boolean exhausted = !spec.starves() && !before.canSpend(spec, today);
+        if (exhausted && !player.getAbilities().instabuild) return false;
+
+        setSatiety(stack, before.spend(spec, today));
+        settleUse(player, stack, before);
         return true;
     }
+    //endregion
 
+    //region satiety [饱食度]
+    /** 记过饱食度后的收尾：饿死则物品栈已移除并返回 true；否则想吃时从身上吃 1 份，再发提示。 */
+    private boolean settleUse(ServerPlayer player, ItemStack stack, GuSatiety before) {
+        SatietySpec spec = guProperties.getSatiety();
+        GuSatiety spent = getSatiety(stack);
+        if (spent == null) return false;
+        if (spent.isStarved(spec) && GuDeaths.starve(player, stack)) return true;
+
+        if (spent.wantsMeal(spec)) GuMeals.eat(this, player, stack, 1);
+        GuSatiety fed = getSatiety(stack);
+        if (fed != null) announceNotice(player, stack, GuSatiety.getNotice(spec, before, spent, fed));
+        return false;
+    }
+
+    /** 日切：先扣（每日刷新类回满）、再喂（吃食的从身上补满）、后判死；离线期间饿死用「离开期间」文案。 */
+    void turnDay(ServerPlayer player, ItemStack stack, boolean away) {
+        GuSatiety before = getSatiety(stack);
+        if (before == null) return;
+
+        SatietySpec spec = guProperties.getSatiety();
+        GuSatiety turned = before.turnDay(spec);
+        setSatiety(stack, turned);
+        GuMeals.eat(this, player, stack, Integer.MAX_VALUE);
+
+        GuSatiety fed = getSatiety(stack);
+        if (fed == null) return;
+        if (fed.isStarved(spec) && GuDeaths.starve(player, stack, away)) return;
+
+        GuSatiety.Notice notice = GuSatiety.getNotice(spec, before, turned, fed);
+        if (notice != GuSatiety.Notice.TIRED && notice != GuSatiety.Notice.TOO_WEAK) {
+            announceNotice(player, stack, notice);
+        }
+    }
+
+    /** 每秒心跳：每日刷新类没赶上日切的份（如在箱子里过夜）写回满值。 */
+    void refreshStale(ServerPlayer player, ItemStack stack) {
+        SatietySpec spec = guProperties.getSatiety();
+        if (spec.kind() != SatietySpec.Kind.DAILY) return;
+
+        GuSatiety satiety = getSatiety(stack);
+        if (satiety == null) return;
+        GuSatiety fresh = satiety.refreshedOn(spec, today(player));
+        if (fresh != satiety) setSatiety(stack, fresh);
+    }
+
+    private static void announceNotice(ServerPlayer player, ItemStack stack, @Nullable GuSatiety.Notice notice) {
+        if (notice == null) return;
+
+        announce(player, stack, switch (notice) {
+            case HUNGRY -> MSG_HUNGRY;
+            case TIRED -> MSG_TIRED;
+            case LAST_OVERDRAFT -> MSG_LAST_OVERDRAFT;
+            case EXHAUSTED -> FAILED_EXHAUSTED;
+            case ONE_SHARE_LEFT -> MSG_ONE_SHARE_LEFT;
+            case TOO_WEAK -> MSG_TOO_WEAK;
+        });
+    }
     //endregion
 
     //region display [显示]
@@ -402,63 +478,64 @@ public class TendedGuItem extends MortalGuItem {
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context,
-                                @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        GuCondition condition = GuHealth.get(stack);
-        if (condition == null) return;
-
-        boolean dying = condition.stage() == GuCondition.Stage.DYING;
-        tooltip.add(Component.translatable(dying ? TOOLTIP_DYING : TOOLTIP_INJURED, condition.usesLeft())
-                .withStyle(dying ? ChatFormatting.DARK_RED : ChatFormatting.RED));
-    }
-
-    @Override
     protected @Nullable MutableComponent formatProgressLine(ItemStack stack) {
         if (!isRefined(stack)) {
             return Component.translatable(TOOLTIP_REFINE, getState(stack).refineProgress(), getRefineCost());
         }
-        return switch (hunger) {
-            case GuHunger.HungerBar ignored -> Component.translatable(TOOLTIP_INVESTED,
-                    getState(stack).investedEssence(), guProperties.getEssenceCost());
-            case GuHunger.DayBar bar -> formatRationLine(bar, stack);
-            case GuHunger.DailyBar bar -> formatDailyLine(bar, stack);
-            case GuHunger.NoClock ignored -> null;
+        GuSatiety satiety = getSatiety(stack);
+        if (satiety == null) return null;
+
+        SatietySpec spec = guProperties.getSatiety();
+        return switch (spec.kind()) {
+            case DAYS -> Component.translatable(TOOLTIP_DAYS, satiety.stock(), satiety.getUsesLeft(spec),
+                    satiety.overdraftLeft());
+            case CARVING -> Component.translatable(TOOLTIP_SHARES, satiety.stock());
+            case DAILY -> Component.translatable(TOOLTIP_DAILY, satiety.getUsesLeft(spec), satiety.overdraftLeft());
+            case NONE -> null;
         };
-    }
-
-    private static MutableComponent formatRationLine(GuHunger.DayBar bar, ItemStack stack) {
-        MutableComponent line = Component.translatable(TOOLTIP_RATION, bar.getDays(stack), bar.getUsedToday(stack),
-                bar.perDay());
-        return withOverdraft(line, bar.getOverdraft(stack), bar.maxOverdraft());
-    }
-
-    private static MutableComponent formatDailyLine(GuHunger.DailyBar bar, ItemStack stack) {
-        GuDailyUses uses = GuHunger.DailyBar.getUses(stack);
-        int cap = uses.day() == GuDailyUses.NO_DAY ? bar.perDay() : uses.cap();
-        MutableComponent line = Component.translatable(TOOLTIP_DAILY, cap - bar.getLeft(stack), cap);
-        return withOverdraft(line, uses.overdraft(), bar.maxOverdraft());
-    }
-
-    private static MutableComponent withOverdraft(MutableComponent line, int owed, int maxOverdraft) {
-        return owed > 0 ? line.append(Component.translatable(TOOLTIP_OVERDRAFT, owed, maxOverdraft)) : line;
     }
 
     @Override
     public boolean isBarVisible(@NotNull ItemStack stack) {
-        return isRefined(stack) ? hunger.isBarVisible(stack) : getState(stack).refineProgress() > 0;
+        if (!isRefined(stack)) return getState(stack).refineProgress() > 0;
+
+        GuSatiety satiety = getSatiety(stack);
+        if (satiety == null) return false;
+        SatietySpec spec = guProperties.getSatiety();
+        return satiety.isOverdraftOnly(spec) || getSatietyFraction(satiety, spec) < 1.0F;
     }
 
     @Override
-    public int getBarWidth(@NotNull ItemStack stack) { return Math.round(getBarFraction(stack) * 13.0F); }
+    public int getBarWidth(@NotNull ItemStack stack) { return Math.round(getBarFraction(stack) * BAR_STEPS); }
 
     @Override
     public int getBarColor(@NotNull ItemStack stack) {
-        return Mth.hsvToRgb(getBarFraction(stack) / 3.0F, 1.0F, 1.0F);
+        GuSatiety satiety = getSatiety(stack);
+        if (satiety != null && satiety.isOverdraftOnly(guProperties.getSatiety())) {
+            return Mth.hsvToRgb(BAR_HUE_OVERDRAFT, 1.0F, 1.0F);
+        }
+        return Mth.hsvToRgb(Mth.lerp(getBarFraction(stack), BAR_HUE_EMPTY, BAR_HUE_FULL), 1.0F, 1.0F);
     }
 
+    /** 仅余透支时画透支余量，否则画饱食占比；未炼化画炼化进度。 */
     private float getBarFraction(ItemStack stack) {
-        return isRefined(stack) ? hunger.getBarFraction(stack) : refineFraction(stack);
+        if (!isRefined(stack)) return refineFraction(stack);
+
+        GuSatiety satiety = getSatiety(stack);
+        if (satiety == null) return 0.0F;
+        SatietySpec spec = guProperties.getSatiety();
+        if (!satiety.isOverdraftOnly(spec)) return getSatietyFraction(satiety, spec);
+        return spec.overdraft() <= 0 ? 0.0F : satiety.overdraftLeft() / (float) spec.overdraft();
+    }
+
+    /** 计次的按剩余次数比满次数（今天开着的份算当天余次），道痕蚀刻类按存粮比上限。 */
+    private static float getSatietyFraction(GuSatiety satiety, SatietySpec spec) {
+        if (!spec.countsUses()) return spec.cap() <= 0 ? 0.0F : Math.min(1.0F, satiety.stock() / (float) spec.cap());
+
+        long full = (long) spec.cap() * spec.usesPerShare();
+        long today = satiety.day() == GuSatiety.NO_DAY ? 0L : satiety.getUsesLeft(spec);
+        long left = (long) satiety.stock() * spec.usesPerShare() + today;
+        return full <= 0L ? 0.0F : Math.min(1.0F, left / (float) full);
     }
 
     private float refineFraction(ItemStack stack) {

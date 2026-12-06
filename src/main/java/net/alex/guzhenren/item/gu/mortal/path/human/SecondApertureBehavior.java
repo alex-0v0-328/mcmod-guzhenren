@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 第二空窍蛊[Second Aperture Gu]行为：开启或升级第二空窍的唯一途径（{@link ApertureService#openSecond}）。
  * <ul>
- *   <li>挂载于一次性蛊（{@link net.alex.guzhenren.item.gu.OneShotGuItem}），炼化与催动均瞬发且不耗真元，无持久状
+ *   <li>挂载于一次性蛊（{@link net.alex.guzhenren.item.gu.OneShotGuItem}），拿到就能用：不炼化、不耗真元，无持久状
  *       态，共注册一至五转五档；{@link #checkEffect} 仅拒绝玩家已有转数不低于本蛊的第二空窍：高转第二空窍蛊可覆盖升级低
  *       转第二空窍（重置为初阶、甲等 8/10 资质、温养进度归零，但保留已绑定流派）。</li>
  *   <li>其余情况一律放行：无论是否有主空窍、主空窍转数高低（低于主空窍转数的第二空窍蛊同样可用）或是否处于僵尸化状态均

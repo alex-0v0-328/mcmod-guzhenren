@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
 import static net.alex.guzhenren.gametest.GameTestGu.elder;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
@@ -30,7 +31,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 元老蛊[Primeval Elder Gu]两种意图测试。点按免费存入身上全部元石[Primeval Stone]，无蓄力故无蓄力条；滑块按组（每组
  * 64）取出，只进背包，受空位限制，不掉落，不动改名元石堆；创造模式点按不看元石直接填满；旁观者与副手够不到；野生的仍长按
- * 蓄力炼化。
+ * 蓄力炼化。每次存取都写 20 刻冷却到期刻，同一测试体内连续操作前先清掉到期刻与原版镜像
+ * （{@code GameTestGu.clearCooldown}）；原版冷却镜像丢了（如重登）时，物品栈上的到期刻仍拦住取出并把镜像补回。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -54,7 +56,7 @@ public final class PrimevalElderGuGameTests {
         assertEquals(0, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()));
 
         assertEquals(0, elder.getUseDuration(player), "a refined one has no charge, so no charge bar");
-        player.getCooldowns().removeCooldown(elder.getItem());
+        clearCooldown(player, elder);
         player.getInventory().setItem(BAG_SLOT, stones(30));
         elder.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         assertFalse(player.isUsingItem(), "a vanilla click never starts a charge");
@@ -73,7 +75,7 @@ public final class PrimevalElderGuGameTests {
         ClientIntents.primevalElder(player, PrimevalElderAction.DEPOSIT, 0);
         assertEquals(1_000L, PrimevalElderGuItem.getStored(elder), "an empty-handed creative tap fills the store");
 
-        player.getCooldowns().removeCooldown(elder.getItem());
+        clearCooldown(player, elder);
         ((PrimevalElderGuItem) elder.getItem()).drawStones(elder, 900);
         player.getInventory().setItem(BAG_SLOT, stones(30));
         ClientIntents.primevalElder(player, PrimevalElderAction.DEPOSIT, 0);
@@ -97,6 +99,30 @@ public final class PrimevalElderGuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
+    public static void theStackTimestampStillBlocksAPickAfterTheVanillaMirrorIsLost(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, "gzr-elder-lost-mirror");
+        ItemStack elder = elder(500);
+        player.setItemInHand(InteractionHand.MAIN_HAND, elder);
+
+        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
+        assertEquals(436L, PrimevalElderGuItem.getStored(elder), "the first pick came out");
+        assertTrue(player.getCooldowns().isOnCooldown(elder.getItem()), "a pick starts the vanilla cooldown");
+
+        player.getCooldowns().removeCooldown(elder.getItem());
+        assertFalse(player.getCooldowns().isOnCooldown(elder.getItem()), "the mirror is gone, as after a relog");
+        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
+        assertEquals(436L, PrimevalElderGuItem.getStored(elder), "the stack's own timestamp still holds the pick back");
+        assertEquals(64, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()), "and no stone came out");
+        assertTrue(player.getCooldowns().isOnCooldown(elder.getItem()), "the refused pick put the mirror back");
+
+        clearCooldown(player, elder);
+        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
+        assertEquals(372L, PrimevalElderGuItem.getStored(elder), "with the cooldown cleared the next pick comes out");
+        assertEquals(128, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
     public static void aPickStopsAtTheBagRoomAndDropsNothing(GameTestHelper helper) {
         ServerPlayer player = holder(helper, "gzr-elder-room");
         ItemStack elder = elder(500);
@@ -114,7 +140,7 @@ public final class PrimevalElderGuGameTests {
         assertEquals(64, player.getInventory().getItem(BAG_SLOT).getCount(), "the partial stack filled first");
         assertEquals(0, PrimevalElderGuItem.getBagRoom(player), "the bag is now full");
 
-        player.getCooldowns().removeCooldown(elder.getItem());
+        clearCooldown(player, elder);
         ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
         assertEquals(348L, PrimevalElderGuItem.getStored(elder), "a full bag takes nothing");
         assertEquals(0, PrimevalElderGuItem.getWithdrawableStacks(player, elder));

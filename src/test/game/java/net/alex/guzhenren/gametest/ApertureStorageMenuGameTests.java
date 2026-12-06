@@ -13,7 +13,6 @@ import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.lifecycle.Heartbeat;
-import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.alex.guzhenren.vault.ApertureStorageMenu;
 import net.alex.guzhenren.vault.ApertureStorageTick;
@@ -158,14 +157,11 @@ public final class ApertureStorageMenuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void vitalSlotTakesNoElderGuAndNoForcedLitLight(GameTestHelper helper) {
+    public static void vitalSlotTakesNoElderGu(GameTestHelper helper) {
         Slot slot = openVital(awakenedMortal(helper)).getSlot(VitalGuMenu.VITAL_SLOT);
-        ItemStack forced = GameTestGu.refined(ModItems.LITTLE_LIGHT_GU_1.get(), 2);
-        forced.set(ModDataComponents.LITTLE_LIGHT_FORCED, true);
 
         helper.assertFalse(slot.mayPlace(GameTestGu.refined(ModItems.PRIMEVAL_ELDER_GU_1.get(), 3)),
                 "the vital slot took a Primeval Elder Gu");
-        helper.assertFalse(slot.mayPlace(forced), "the vital slot took a forced-lit Little Light Gu");
         helper.assertTrue(slot.mayPlace(GameTestGu.refined(ModItems.LITTLE_LIGHT_GU_1.get(), 2)),
                 "the vital slot refused a plain Little Light Gu");
         helper.succeed();
@@ -288,7 +284,7 @@ public final class ApertureStorageMenuGameTests {
         stored.add(GameTestGu.refined(ModItems.PRIMEVAL_ELDER_GU_1.get(), 3));
         PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY, stored));
 
-        ApertureStorageTick.tickStored(player, 1L);
+        ApertureStorageTick.tickStores(player, 1L, false);
 
         List<ItemStack> after = ApertureStorageService.getItems(player, ApertureData.PRIMARY);
         helper.assertValueEqual(GameTestGu.hunger(after.get(0)), WORM_FULL, "the worm's feeding was lost");
@@ -311,7 +307,7 @@ public final class ApertureStorageMenuGameTests {
         long token = ApertureStorageService.getVitalToken(player, kind);
         GuPath path = ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath();
 
-        ApertureStorageTick.tickStored(player, 1L);
+        ApertureStorageTick.tickVitals(player, 1L, false);
 
         ItemStack after = ApertureStorageService.getVital(player, ApertureData.PRIMARY);
         helper.assertValueEqual(GameTestGu.hunger(after), WORM_FULL, "the vital worm was not fed back to full");
@@ -332,7 +328,7 @@ public final class ApertureStorageMenuGameTests {
         ItemStack pork = new ItemStack(Items.PORKCHOP, 5);
         player.getInventory().setItem(9, pork);
 
-        ApertureStorageTick.tickStored(player, 1L);
+        ApertureStorageTick.tickStores(player, 1L, false);
 
         ItemStack after = ApertureStorageService.getItems(player, ApertureData.PRIMARY).getFirst();
         helper.assertTrue(ItemStack.matches(wild, after), "a wild stored gu was changed by the rollover");

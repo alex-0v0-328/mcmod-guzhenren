@@ -22,6 +22,7 @@ public final class ModEffectsGameTests {
         assertAll(
                 () -> assertEquals(0xFFFFFF, ModEffects.VITALITY_LEAF_GU.get().getColor()),
                 () -> assertEquals(0xFFFFFF, ModEffects.LIQUOR_WORM.get().getColor()),
+                () -> assertEquals(0xFFFFFF, ModEffects.LITTLE_LIGHT_GU.get().getColor()),
                 () -> assertEquals(0xFFFFFF, ModEffects.FLOWER_BOAR_GU.get().getColor()),
                 () -> assertEquals(0xFFFFFF, ModEffects.ALL_OUT_EFFORT_GU.get().getColor()),
                 () -> assertEquals(0xFFFFFF, ModEffects.BRUTE_FORCE_LONGHORN_BEETLE_GU.get().getColor()),

@@ -47,6 +47,15 @@ class ModCommandTest {
     }
 
     @Test
+    void theHeldGuBranchIsGone() throws Exception {
+        CommandDispatcher<CommandSourceStack> dispatcher = dispatcher();
+
+        var root = dispatcher.getRoot().getChild("guzhenren");
+        assertNull(root.getChild("gu"), "wounds and the held-Gu writes left with the Gu framework overhaul");
+        assertEquals(7, root.getChildren().size(), "seven branches, all on player attachments");
+    }
+
+    @Test
     void marksWriteWholeMarksThenPointsOnTheBody() {
         var path = PathCommand.buildNode().build().getChild("marks").getChild("path");
         assertEquals(List.of("set", "add", "sub", "points"), getChildNames(path));

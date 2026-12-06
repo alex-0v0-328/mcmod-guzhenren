@@ -1,0 +1,9 @@
+{
+	"match": {
+		"type": "minecraft:player",
+		"effects": {
+			"guzhenren:little_light_gu": {}
+		}
+	},
+	"luminance": 15
+}

@@ -17,8 +17,9 @@ import java.util.stream.LongStream;
  *       冒号后为空的字段行收下其后各行，直到下一标签。</li>
  *   <li>“流派”列即去掉末尾“道”的道[Path]字段，同转置属性表；“CD”即“冷却”；斜杠列（如“真元
  *       炼化/使用”）按 {@code " / "} 把值拆进所列字段，整格单个 N/A 时全为 N/A，整格都是字段行时不拆。</li>
- *   <li>无“转”列时，以转数开头的名称（如“一转玉皮蛊”）同时给出两字段；无“类型”列时由点明类型的标题（“防御类”至“无类
- *       型”）给出，因玩家表按类型分组，类型列只会重复标题；无“类”后缀的标题把类型留给该节事实行。</li>
+ *   <li>无“转”列时，以转数开头的名称（如“一转玉皮蛊”）同时给出两字段；无“功能”列时由功能标题（“攻伐”至“纯增益”，
+ *       见 {@link #FUNCTION_HEADINGS}）给出，因玩家表按功能标签分节，功能列只会重复标题；单族专用节的标题不是功能，其表
+ *       自带“功能”列；标题行带元数据时功能取自元数据里以“ · ”隔开的词，没有就是“纯增益”。</li>
  * </ul>
  */
 
@@ -26,10 +27,19 @@ final class WikiTable {
 
     private static final String GU_PATH = "(冰雪|变化|[天律宇宙人金木水火土雷云气音光暗月毒力梦炼智信偷运杀血魂奴食阵画])道";
 
+    /** 玩家表的功能分节名，与功能标签的简体中文名一一对应（只含通用功能与空窍、念头，不含单族专用的五种）。 */
+    static final List<String> FUNCTION_HEADINGS = List.of(
+            "攻伐", "防御", "治疗", "移动", "改地形", "资源", "存放", "变身", "照明", "功倍", "空窍", "念头");
+
+    /** 不带功能标签的纯增益蛊所在节的名字，也是它们在“功能”字段里的取值。 */
+    static final String PURE_BUFF = "纯增益";
+
+    /** 单族专用功能的简体中文名；这些蛊不分节，由表里的“功能”列给出。 */
+    static final List<String> SINGLE_FAMILY_FUNCTIONS = List.of("寿蛊", "舍利蛊", "希望蛊", "第二空窍蛊", "胆识蛊");
+
     private static final java.util.Set<String> GU_FIELDS = java.util.Set.of(
-            "蛊虫", "转", "道", "类型", "饱食类别", "炼化真元", "使用真元", "真元 / 轮", "满条份数", "每轮份数",
-            "维持天数", "每日最多次数", "最多透支次数", "食物",
-            "冷却", "冷却中再催", "扣饱食时机", "堆叠", "用后", "拒绝");
+            "蛊虫", "转", "道", "功能", "饱食类别", "炼化真元", "使用真元", "真元 / 轮", "满条份数", "每轮份数",
+            "维持天数", "每日最多次数", "最多透支次数", "食物", "冷却", "堆叠", "拒绝");
 
     private static final Map<String, String> GU_COLUMNS = Map.of("流派", "道", "CD", "冷却");
 
@@ -37,8 +47,8 @@ final class WikiTable {
             "真元<br>炼化/使用", List.of("炼化真元", "使用真元"));
 
     private static final Pattern RANKED_GU = Pattern.compile("([一二三四五])转(.+)");
-    private static final Pattern GU_TYPE_HEADING = Pattern.compile(
-            "#+ (?:(道痕蚀刻|防御|攻击|移动|调查|隐匿|治疗|存储|修炼|增幅)类|无类型)");
+    private static final Pattern GU_FUNCTION_HEADING = Pattern.compile(
+            "#+ (" + String.join("|", FUNCTION_HEADINGS) + "|" + PURE_BUFF + ")");
 
     private final String source;
     private final String text;
@@ -166,11 +176,11 @@ final class WikiTable {
             fields.addAll(slash);
             values.addAll(parts);
         }
-        if (!fields.contains("类型")) {
-            Matcher type = GU_TYPE_HEADING.matcher(row.section());
-            if (type.matches()) {
-                fields.add("类型");
-                values.add(type.group(1) == null ? "无" : type.group(1));
+        if (!fields.contains("功能")) {
+            Matcher function = GU_FUNCTION_HEADING.matcher(row.section());
+            if (function.matches()) {
+                fields.add("功能");
+                values.add(function.group(1));
             }
         }
         if (new HashSet<>(fields).size() != fields.size()) {
@@ -318,8 +328,9 @@ final class WikiTable {
         List<String> paths = Pattern.compile(GU_PATH)
                 .matcher(metadata).results().map(match -> match.group(1)).distinct().toList();
         if (paths.size() == 1) facts.put("道", paths.getFirst());
-        Matcher type = Pattern.compile("(道痕蚀刻|防御|攻击|移动|调查|隐匿|治疗|存储|修炼|增幅)类").matcher(metadata);
-        facts.put("类型", type.find() ? type.group(1) : "无");
+        facts.put("功能", Arrays.stream(metadata.split(" · ")).map(String::strip)
+                .filter(token -> FUNCTION_HEADINGS.contains(token) || SINGLE_FAMILY_FUNCTIONS.contains(token))
+                .findFirst().orElse(PURE_BUFF));
         if (metadata.contains("一次性") || parent.equals("## 一次性蛊虫")) facts.put("饱食类别", "一次性蛊");
         else if (parent.equals("## 道痕蚀刻类蛊虫")) facts.put("饱食类别", "道痕蚀刻类");
         return facts;

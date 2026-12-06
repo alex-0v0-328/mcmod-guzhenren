@@ -1,13 +1,12 @@
 package net.alex.guzhenren.item.gu.mortal.path.strength;
 
-import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.path.strength.AttackDamageService;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.GuBehavior;
+import net.alex.guzhenren.item.gu.GuCast;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,20 +23,18 @@ import org.jetbrains.annotations.Nullable;
  *       力一拳都读它，蓄力一拳蓄满本就必暴击。每次出几种兽影由苦力蛊决定。</li>
  *   <li>未入任何力道分支（既无永久兽力或人力，也无生效中的限时兽力）的玩家在蓄力起手前即被拒绝
  *       （{@code all_out_needs_branch}）；效果持续期间再次催动亦拒绝。</li>
- *   <li>生效时按蛊虫档位授予限时增益流派效果（力量服务与连招轮经 {@code TimedBuffs} 读真值，标记效果仅投影图标），并调用 {@link AttackDamageService#refresh} 重算攻击力，保证
- *       攻击力始终由单一公式派生；功倍蛊[Amplify Effect Gu]先倍增基础时长，之后再加上玩家所持永久兽力的时长加成
- *       （{@link PathStrengthService#getDurationBonus}，如青牛加 10 秒）。</li>
+ *   <li>生效时按蛊虫档位授予限时增益流派效果（力量服务与连招轮经 {@code TimedBuffs} 读真值，标记效果仅投影图标），并调
+ *       用 {@link AttackDamageService#refresh} 重算攻击力，保证攻击力始终由单一公式派生；功倍蛊[Amplify Effect Gu]先倍增
+ *       注册链声明的基础时长，之后再加上玩家所持永久兽力的时长加成（{@link PathStrengthService#getDurationBonus}，如青牛
+ *       加 10 秒）。</li>
  *   <li>⚠ 该药水效果仅作状态标记，绝不直接挂载原版 {@code AttributeModifier}，以免与 {@link AttackDamageService} 产生
  *       双重属性来源。</li>
  * </ul>
  */
 
-public record AllOutEffortBehavior(int effectSeconds) implements GuBehavior {
+public record AllOutEffortBehavior() implements GuBehavior {
 
     private static final String FAILED_NO_BRANCH = "guzhenren.item.failed.all_out_needs_branch";
-
-    @Override
-    public boolean canBeAmplified() { return true; }
 
     @Override
     public @Nullable Refusal checkEffect(MortalGuItem gu, Player player, ItemStack stack) {
@@ -49,9 +46,9 @@ public record AllOutEffortBehavior(int effectSeconds) implements GuBehavior {
 
     @Override
     public void applyEffect(MortalGuItem gu, ServerPlayer player, ItemStack stack) {
-        Amplification amplification = Amplification.bill(player, gu);
-        int ticks = effectSeconds * Ticks.SECOND * amplification.factor() + PathStrengthService.getDurationBonus(player);
-        TimedEffects.grantBuff(player, gu, ModEffects.ALL_OUT_EFFORT_GU, gu.getTier(), ticks, amplification);
+        int ticks = GuCast.scaleDuration(player, gu, gu.getGuProperties().getDurationTicks())
+                + PathStrengthService.getDurationBonus(player);
+        TimedEffects.grantBuff(player, gu, ModEffects.ALL_OUT_EFFORT_GU, gu.getTier(), ticks);
         AttackDamageService.refresh(player);
     }
 }

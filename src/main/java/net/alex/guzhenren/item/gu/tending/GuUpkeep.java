@@ -7,10 +7,13 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 每秒心跳对已炼化需照顾蛊[Tended Gu]的维持遍历工具。
  * <ul>
- *   <li>遍历覆盖三类存储位置（随身背包经 {@link #tickCarried} 由 {@code Heartbeat.beat} 直调，各空窍存储格与本命槽经
- *       {@link #tickInContainer} 由 {@code ApertureStorageTick} 调用）：每只蛊先支付维持开销，跨日心跳（
- *       {@code days > 0}）再结算日切（天数条清过期当天次数，每日次数条清过罚期的透支并开新一天）并从背包补食。</li>
- *   <li>饱食[Hunger]条闲置不掉，没有哪只蛊会在养护中饿死（Alex 定），所以本类不移除物品栈。</li>
+ *   <li>会饥饿的作用域只有三处：随身背包经 {@link #tickCarried} 由 {@code Heartbeat.beat} 直调，各本命槽与空窍存储格经
+ *       {@link #tickInContainer} 由 {@code ApertureStorageTick} 调用；箱子与福地库藏里的蛊不饿。心跳先结算本命槽，再随身，
+ *       最后存储格，故日切时本命蛊优先进食。</li>
+ *   <li>每只蛊每秒先付维持开销；跨日的那一拍（{@code days > 0}）再按 {@code TendedGuItem.turnDay} 结算一天：无论跨了几天
+ *       （长离线、{@code /time add}）都只结算 1 天。其余各拍只把没赶上日切的每日刷新类写回满值
+ *       （{@code TendedGuItem.refreshStale}）。</li>
+ *   <li>⚠ 日切可能饿死蛊并移除物品栈；{@code away} 为真时（上线后的第一拍）死讯用「离开期间」文案。</li>
  * </ul>
  */
 
@@ -18,20 +21,23 @@ public final class GuUpkeep {
 
     private GuUpkeep() {}
 
-    public static void tickCarried(ServerPlayer player, long days) {
+    public static void tickCarried(ServerPlayer player, long days, boolean away) {
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            tickInContainer(player, inventory.getItem(slot), days);
+            tickInContainer(player, inventory.getItem(slot), days, away);
         }
     }
 
-    public static void tickInContainer(ServerPlayer player, ItemStack stack, long days) {
+    public static void tickInContainer(ServerPlayer player, ItemStack stack, long days, boolean away) {
         if (!(stack.getItem() instanceof TendedGuItem gu) || !gu.isRefined(stack)) return;
 
         gu.payOwnUpkeep(player, stack);
-        if (days <= 0L) return;
+        if (stack.isEmpty()) return;
 
-        gu.hunger.tickDay(player, stack, days);
-        gu.feed(player, stack);
+        if (days > 0L) {
+            gu.turnDay(player, stack, away);
+        } else {
+            gu.refreshStale(player, stack);
+        }
     }
 }

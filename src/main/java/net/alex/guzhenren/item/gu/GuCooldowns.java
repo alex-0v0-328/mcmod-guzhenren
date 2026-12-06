@@ -8,14 +8,17 @@ import net.minecraft.world.item.ItemCooldowns;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 需照顾蛊[Tended Gu]（{@code TendedGuItem}）的物品栈长冷却时间戳工具：原版物品冷却仅用于绘制扇形转圈动画，物品栈上
- * 的主世界游戏时间戳才是跨重登与跨容器的冷却真值；读取剩余冷却时取玩家所在世界的游戏时间，维度与主世界共用同一计时，客户端亦然。
+ * 需照顾蛊[Tended Gu]（{@code TendedGuItem}）唯一物品冷却的时间戳工具：物品栈上的 {@code COOLDOWN_UNTIL} 存主世界游戏刻
+ * 的到期时刻，是跨重登与跨容器的冷却真值；原版物品冷却只是它的镜像，用来挡点击并绘制扇形转圈。读取剩余冷却时取玩家所在
+ * 世界的游戏时间，维度与主世界共用同一计时，客户端亦然。
  * <ul>
- *   <li>⚠ {@link #createCooldownStamp} 在写入时间戳时直接将玩家当前时间流速（{@link TimeFlow}）缩短的等待差额往回扣
- *       减，避免在读取剩余冷却时二次缩放导致已结束或进行中的冷却因流速变化而跳变。</li>
- *   <li>⚠ 减速时间流速会使写入的时间戳超前于当前主世界游戏时间：{@link #stampCooldownLeft} 允许在最慢流速
- *       （{@link TimeFlow#MIN_RATE}）拉长的最大窗口范围内识别超前时间戳；若超前量越过该上限，则判定为跨存档迁移的异世界
- *       时间戳并直接视为无冷却。</li>
+ *   <li>⚠ {@link #createUntil} 写入时直接按玩家当前时间流速（{@link TimeFlow#shortenWait}）缩短等待，读取时不再二次缩
+ *       放，避免进行中的冷却因流速变化而跳变。</li>
+ *   <li>⚠ {@link #untilLeft} 只认最慢流速（{@link TimeFlow#MIN_RATE}）拉长后的窗口内的到期时刻；超前量越过该上限即判为
+ *       跨存档迁移带来的异世界时间戳，直接视为无冷却。</li>
+ *   <li>{@link #mirror} 只在原版冷却空着时补写镜像，原版冷却在走时一律不覆盖。</li>
+ *   <li>⚠ 时间戳按物品栈存，原版冷却按物品种类挡且重登即清：同种的另一只蛊在线时一并被挡；登录时不补镜像，重登后在
+ *       上一只被拒点或被自动催动复查、重新补写镜像之前，另一只不受它的冷却约束。</li>
  * </ul>
  */
 
@@ -23,23 +26,22 @@ public final class GuCooldowns {
 
     private GuCooldowns() {}
 
-    public static long createCooldownStamp(ServerPlayer player, int window) {
-        long gameTime = player.server.overworld().getGameTime();
-        return gameTime - (window - TimeFlow.shortenWait(player, window));
+    public static long createUntil(ServerPlayer player, int ticks) {
+        return player.server.overworld().getGameTime() + TimeFlow.shortenWait(player, ticks);
     }
 
-    public static int stampCooldownLeft(long now, @Nullable Long stamp, int window) {
-        if (stamp == null || window <= 0) return 0;
+    public static int untilLeft(long now, @Nullable Long until, int window) {
+        if (until == null || window <= 0) return 0;
 
-        long left = window - (now - stamp);
+        long left = until - now;
         return left <= 0L || left > TimeFlow.shortenWait(TimeFlow.MIN_RATE, window) ? 0 : (int) left;
     }
 
-    public static int getCooldownLeft(Player player, @Nullable Long stamp, int window) {
-        return stampCooldownLeft(player.level().getGameTime(), stamp, window);
+    public static int getCooldownLeft(Player player, @Nullable Long until, int window) {
+        return untilLeft(player.level().getGameTime(), until, window);
     }
 
-    public static void applyPostRefineCooldown(ItemCooldowns cooldowns, Item item, int wanted) {
-        if (!cooldowns.isOnCooldown(item)) cooldowns.addCooldown(item, wanted);
+    public static void mirror(ItemCooldowns cooldowns, Item item, int left) {
+        if (left > 0 && !cooldowns.isOnCooldown(item)) cooldowns.addCooldown(item, left);
     }
 }

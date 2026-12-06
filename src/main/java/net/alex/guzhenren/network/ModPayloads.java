@@ -10,7 +10,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.immortalaperture.BlissfulLands;
-import net.alex.guzhenren.network.payload.AmplifyDrivePayload;
+import net.alex.guzhenren.network.payload.AmplifyPickPayload;
 import net.alex.guzhenren.network.payload.ApertureNourishPayload;
 import net.alex.guzhenren.network.payload.DashPayload;
 import net.alex.guzhenren.network.payload.EarthSpiritActionPayload;
@@ -21,7 +21,6 @@ import net.alex.guzhenren.network.payload.EarthSpiritPanelPayload;
 import net.alex.guzhenren.network.payload.ImpactApertureWallPayload;
 import net.alex.guzhenren.network.payload.ImpactShakePayload;
 import net.alex.guzhenren.network.payload.KillingMovePayload;
-import net.alex.guzhenren.network.payload.KillingMoveTooltipPayload;
 import net.alex.guzhenren.network.payload.OpenApertureStoragePayload;
 import net.alex.guzhenren.network.payload.OpenVitalGuPayload;
 import net.alex.guzhenren.network.payload.OpenRefinementPayload;
@@ -64,7 +63,7 @@ public final class ModPayloads {
 
     private ModPayloads() {}
 
-    private static final String VERSION = "13";
+    private static final String VERSION = "14";
     private static final Map<Class<?>, Consumer<?>> CLIENT_HANDLERS = new HashMap<>();
     private static final Set<Class<?>> TO_CLIENT = new HashSet<>();
     private static final Set<Class<?>> UNHANDLED = ConcurrentHashMap.newKeySet();
@@ -96,8 +95,8 @@ public final class ModPayloads {
                 (intent, player) -> ClientIntents.toggleSecondStage(player));
         toServer(registrar, PlungePayload.TYPE, PlungePayload.STREAM_CODEC,
                 (intent, player) -> ClientIntents.plunge(player));
-        toServer(registrar, AmplifyDrivePayload.TYPE, AmplifyDrivePayload.STREAM_CODEC,
-                (intent, player) -> ClientIntents.amplifyDrive(player, intent.slot()));
+        toServer(registrar, AmplifyPickPayload.TYPE, AmplifyPickPayload.STREAM_CODEC,
+                (intent, player) -> ClientIntents.amplifyPick(player, intent.slot()));
         toServer(registrar, KillingMovePayload.TYPE, KillingMovePayload.STREAM_CODEC,
                 (intent, player) -> ClientIntents.killingMove(player, intent.move(), intent.target()));
         toServer(registrar, QiWavePayload.TYPE, QiWavePayload.STREAM_CODEC,
@@ -115,8 +114,6 @@ public final class ModPayloads {
     private static void registerToClient(PayloadRegistrar registrar) {
         toClient(registrar, SkinFlashPayload.class, SkinFlashPayload.TYPE, SkinFlashPayload.STREAM_CODEC);
         toClient(registrar, ImpactShakePayload.class, ImpactShakePayload.TYPE, ImpactShakePayload.STREAM_CODEC);
-        toClient(registrar, KillingMoveTooltipPayload.class, KillingMoveTooltipPayload.TYPE,
-                KillingMoveTooltipPayload.STREAM_CODEC);
         toClient(registrar, StoreStrengthNoticePayload.class, StoreStrengthNoticePayload.TYPE,
                 StoreStrengthNoticePayload.STREAM_CODEC);
         toClient(registrar, PlaceTitlePayload.class, PlaceTitlePayload.TYPE, PlaceTitlePayload.STREAM_CODEC);

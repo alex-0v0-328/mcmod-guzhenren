@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  *       四种熊寄宿熊力蛊[Bear Strength Gu]，野猪等概率寄宿白豕蛊[White Boar Gu]或黑豕蛊[Black Boar Gu]，其余野兽不寄
  *       宿。</li>
  *   <li>寄宿野兽死亡前 5 秒内受过玩家攻击（原版 {@code isRecentlyHit}）且世界开启 {@code doMobLoot} 时，按
- *       {@link #DROP_CHANCE} 概率掉落未炼化的野生寄宿蛊，一律无伤（正常）。</li>
+ *       {@link #DROP_CHANCE} 概率掉落未炼化的野生寄宿蛊。</li>
  *   <li>⚠ 本类必须放在物品层而非实体层：物品包已单向依赖实体包，若实体包反向引用具体蛊虫注册项会导致包依赖成环并破坏
  *       {@code ArchitectureTest}。</li>
  * </ul>

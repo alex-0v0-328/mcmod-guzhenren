@@ -43,15 +43,17 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>真实登录：连接先经 NeoForge {@code NetworkRegistry.configureMockConnection} 配成全频道兼容（原版
  *       {@code makeMockServerPlayerInLevel()} 不配，登录中途被 Epic Fight 数据包检查拒绝），再走
- *       {@code PlayerList.placeNewPlayer}，读档与登入事件同真实服务器；出站包全吞，无客户端。该方法所在类标为内部 API，
- *       但方法本身是 NeoForge 专为游戏测试留的入口（{@code @VisibleForTesting}），别无公开替代，故照用。</li>
+ *       {@code PlayerList.placeNewPlayer}，读档与登入事件同真实服务器；出站包全吞，无客户端（{@link Mock#outbox}
+ *       可留底）。该方法所在类标为内部 API，但方法本身是 NeoForge 专为游戏测试留的入口
+ *       （{@code @VisibleForTesting}），别无公开替代，故照用。</li>
  *   <li>测试通过或失败即经 {@code PlayerList.remove} 登出（登出事件、存档），重生后的替身同样登出，测试不必自己移除。
  *       {@link #relog}、{@link #rejoinAfterCrash}、{@link #respawn} 走真实的登出再登入、崩溃后重登与重生路径。</li>
  *   <li>档案 UUID 由测试名、档案名与本测试内序号定出，每轮覆写同一批存档；新建玩家登入前先删该 UUID 上一轮的存档、
  *       进度与统计，免得读回旧状态。</li>
  *   <li>{@link #ground} 以石铺满 9x9 场景 y=0 层；{@link #place} 把玩家钉在场景相对位置，静止无重力。</li>
  *   <li>{@link Mock#creative}、{@link Mock#spectator} 每次重读，可事后换模式；{@link Mock#inbox} 收系统消息，否则丢弃；
- *       {@link Mock#unconnected} 无连接、不入世界。</li>
+ *       {@link Mock#outbox} 记出站包，否则丢弃；{@link Mock#unconnected} 无连接、不入世界，首次读带同步的附件（如
+ *       {@code BODY}，催动记账取已结算日时会读）即空指针，要催动就用有连接的。</li>
  *   <li>{@link Mock#pastSpawnInvulnerability} 跳过登录 60 tick 无敌，因无网络连接在等待攻击时驱动 tick。</li>
  *   <li>{@link #withPvp} 在一次同步调用内开关服务器 PvP（GameTest 服务器默认关，玩家互伤与友伤测试须先开）。</li>
  *   <li>⚠ 同批测试并排运行，模拟玩家在本测试期间仍会渗入相邻结构，6 格内野生蛊会逃；目标时序断言先疑此抖动。</li>
@@ -85,9 +87,9 @@ final class GameTestPlayers {
                 && content.getKey().equals(key)).toList();
     }
 
-    /** 收件箱是否收到蛊力竭而死的消息。 */
-    static boolean exhausted(List<Component> inbox) {
-        return !messages(inbox, "guzhenren.item.gu.forced_dead").isEmpty();
+    /** 收件箱是否收到蛊在线饿死的消息；离线结算的「离开期间」文案另经 {@link #messages} 查。 */
+    static boolean starved(List<Component> inbox) {
+        return !messages(inbox, "guzhenren.item.gu.satiety.starved").isEmpty();
     }
 
     /**
@@ -175,6 +177,7 @@ final class GameTestPlayers {
         private BooleanSupplier creative = () -> false;
         private BooleanSupplier spectator = () -> false;
         private @Nullable List<Component> inbox;
+        private @Nullable List<Object> outbox;
         private boolean connect = true;
         private boolean pastSpawnInvulnerability;
         private @Nullable CompoundTag save;
@@ -192,6 +195,15 @@ final class GameTestPlayers {
 
         Mock spectator(BooleanSupplier spectator) {
             this.spectator = spectator;
+            return this;
+        }
+
+        /**
+         * 把发往该玩家的出站包按发送顺序记进 {@code outbox}（记完照旧吞掉）。元素是未编码的 {@code Packet} 对象，成对
+         * 发送的包以 {@code ClientboundBundlePacket} 包着；登录批次也在其内，因为连接在玩家入世界之前就已挂上记录。
+         */
+        Mock outbox(@Nullable List<Object> outbox) {
+            this.outbox = outbox;
             return this;
         }
 
@@ -231,7 +243,7 @@ final class GameTestPlayers {
             if (connect) {
                 MinecraftServer server = helper.getLevel().getServer();
                 Connection connection = new Connection(PacketFlow.SERVERBOUND);
-                new EmbeddedChannel(connection, new DropOutbound());
+                new EmbeddedChannel(connection, new DropOutbound(outbox));
                 //noinspection UnstableApiUsage
                 NetworkRegistry.configureMockConnection(connection);
                 server.getPlayerList().placeNewPlayer(connection, player, cookie);
@@ -273,11 +285,15 @@ final class GameTestPlayers {
         }
     }
 
-    /** 吞掉连接的全部出站包，模拟玩家没有客户端可收。 */
+    /** 吞掉连接的全部出站包，模拟玩家没有客户端可收；给了 {@code outbox} 就先记一笔。 */
     private static final class DropOutbound extends ChannelOutboundHandlerAdapter {
+        private final @Nullable List<Object> outbox;
+
+        private DropOutbound(@Nullable List<Object> outbox) { this.outbox = outbox; }
 
         @Override
         public void write(ChannelHandlerContext context, Object message, ChannelPromise promise) {
+            if (outbox != null) outbox.add(message);
             ReferenceCountUtil.release(message);
             promise.setSuccess();
         }

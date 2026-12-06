@@ -56,11 +56,12 @@ public final class CarvingEffectGameTests {
         long[] points = { 12L, 48L, 192L, 768L };
 
         for (int rank = 1; rank <= 4; rank++) {
-            String bronze = "bronze_skin_gu_" + rank;
+            String bronze = rank == 4 ? "ancient_bronze_skin_gu_4" : "bronze_skin_gu_" + rank;
+            String iron = rank == 4 ? "essence_iron_skin_gu_4" : "iron_skin_gu_" + rank;
             BodyService.wearSkin(player, Skin.valueOf("BRONZE_SKIN_" + rank), 0);
             assertBody(player, ModPathEffectTypes.BODY_SKIN, bronze, points[rank - 1]);
             BodyService.wearSkin(player, Skin.valueOf("IRON_SKIN_" + rank), 0);
-            assertBody(player, ModPathEffectTypes.BODY_SKIN, "iron_skin_gu_" + rank, points[rank - 1]);
+            assertBody(player, ModPathEffectTypes.BODY_SKIN, iron, points[rank - 1]);
             BodyService.shedSkin(player);
         }
         BodyService.temperTendon(player, Tendon.STEEL_TENDON_3);
@@ -118,7 +119,7 @@ public final class CarvingEffectGameTests {
         command(player, "gzr body skin set bronze_skin 2");
         assertBody(player, ModPathEffectTypes.BODY_SKIN, "bronze_skin_gu_2", 48L);
         command(player, "gzr body skin set iron_skin 4");
-        assertBody(player, ModPathEffectTypes.BODY_SKIN, "iron_skin_gu_4", 768L);
+        assertBody(player, ModPathEffectTypes.BODY_SKIN, "essence_iron_skin_gu_4", 768L);
         command(player, "gzr body skin set native");
         assertNull(PathEffectService.find(player, ModPathEffectTypes.BODY_SKIN));
         assertTrue(PathEffectService.getEffects(player).isEmpty());

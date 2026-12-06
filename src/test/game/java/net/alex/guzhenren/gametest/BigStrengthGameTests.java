@@ -46,7 +46,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>五转裸身（承受力 72）：无力量者也可催动，总点数 +32，承受力不变；增幅不过准入，人力 200 斤与熊 40 之上照
  *       样催动，点数全额发挥。</li>
  *   <li>四转身体（承受力 60）持熊 40 + 大力 32 超出 12 点，空手命中按过载反噬扣血。</li>
- *   <li>状态在身再催动被拒不扣费；状态结束点数同撤；持青牛时时长 30 → 40 秒。</li>
+ *   <li>状态在身再催动被拒不扣费；状态结束点数同撤；持青牛时时长 45 → 55 秒。</li>
  * </ul>
  */
 
@@ -155,7 +155,7 @@ public final class BigStrengthGameTests {
         click(helper, player, hold(player, ModItems.BIG_STRENGTH_GU_2.get(), GU_HUNGER));
         PathEffect<BigStrength.State> effect = assertNotNull(
                 PathEffectService.find(player, ModPathEffectTypes.BIG_STRENGTH), () -> "the Gu laid no big strength");
-        assertEquals((long) (30 + 10) * Ticks.SECOND, effect.getTicksLeft(player.level().getGameTime()),
+        assertEquals((long) (45 + 10) * Ticks.SECOND, effect.getTicksLeft(player.level().getGameTime()),
                 "the green bull did not add its 10 seconds");
         helper.succeed();
     }

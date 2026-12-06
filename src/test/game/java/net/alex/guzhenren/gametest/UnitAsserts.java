@@ -76,6 +76,10 @@ public final class UnitAsserts {
         assertTrue(actual == null, () -> "expected null, was " + actual);
     }
 
+    public static void assertNull(Object actual, String message) {
+        assertTrue(actual == null, () -> message + ": expected null, was " + actual);
+    }
+
     public static <T> T assertNotNull(T actual, Supplier<String> message) {
         assertTrue(actual != null, message);
         return actual;

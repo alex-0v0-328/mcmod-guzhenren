@@ -43,7 +43,8 @@ public final class TraditionalGlyphs {
             + " 况況 滚滾 缩縮 针針"
             + " 当當"
             + " 盘盤 旧舊 设設 异異 处處"
-            + " 粮糧";
+            + " 粮糧"
+            + " 惫憊 撑撐 频頻";
     private static final String PHRASES = "一只一隻 耗尽耗盡 将尽將盡 战斗戰鬥 冲刷沖刷 横冲橫衝 轮回輪迴 回复回復 准大準大 "
             + "准宗準宗 准无準無 喂食餵食 炼制煉製 舍利舍利 游僵遊殭 漏斗漏斗 防御防禦 周围周圍 随后隨後 范围範圍 冲击衝擊 用尽用盡 放回放回 "
             + "躯干軀幹 冲刺衝刺 发出發出 游戏遊戲 获得獲得 分钟分鐘 低于低於 回到回到 回血回血 前后前後 时间后時間後 目标后目標後 "
@@ -53,7 +54,7 @@ public final class TraditionalGlyphs {
             + " 制服制服 松烟松煙 几头幾頭 只管只管 只补只補 只蛊隻蠱 捕获捕獲 丑时丑時"
             + " 规划規劃 雾里霧裡 这里這裡 收获收穫"
             + " 回中心回中心 改回改回 并用並用 只养只養 不喂不餵 饲料喂飼料餵 大于大於 牧场里牧場裡"
-            + " 这只這隻 蛊里蠱裡 倒回倒回 压制壓制";
+            + " 这只這隻 蛊里蠱裡 倒回倒回 压制壓制 四周四周";
     private static final String UNCHANGED = "一丁七三上下不世丙中丸主乃之乙九也了二互五亡交人仙以任位何作你使俗信修倍值停"
             + "偷催元先光入全八六共具再冥冰凡出刃初利到刷力功加包化北十千升半卓卸厚及取受口"
             + "古可名君味命品四因圈土在地基境墨壁外多大天太央失奴如妙子存宇宗宙定害家容小尚展山峰州已"
@@ -79,7 +80,8 @@ public final class TraditionalGlyphs {
             + "平牲畜逆"
             + "近套拖框"
             + "拓俯指址它肥列搬倒"
-            + "透今始";
+            + "透今始"
+            + "伐助弱核源疲亮";
     private static final Map<String, String> TOKENS = buildTokens();
     private static final int LONGEST = TOKENS.keySet().stream().mapToInt(String::length).max().orElse(1);
 

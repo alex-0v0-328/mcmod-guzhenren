@@ -18,6 +18,9 @@ import net.minecraft.world.effect.MobEffectCategory;
  *       （{@code StoreStrength.isMobile}）与全力以赴档位（{@code StrengthService.getAllOutTier}）都经
  *       {@code TimedBuffs} 读真值；{@code BIG_STRENGTH_GU}（大力蛊[Big Strength Gu]）与 {@code LIQUOR_WORM}
  *       （酒虫[Liquor Worm]）只投影 {@code BIG_STRENGTH} 与 {@code LIQUOR_DISTILLING} 流派效果的图标和计时。</li>
+ *   <li>{@code LITTLE_LIGHT_GU}（小光蛊[Little Light Gu]）只投影 {@code LITTLE_LIGHT} 流派效果的图标和计时；玩家自身的发
+ *       光源由 LambDynamicLights 的实体光源配置按该效果匹配玩家，不经本类；该效果由 {@code TrackedEffectEvents} 补发给追踪
+ *       者，多人可见。</li>
  *   <li>⚠ 禁止把玩法规则挂在标记效果的到期事件上：{@link MobEffect} 不提供到期回调且 {@code /effect clear} 会静默清掉图
  *       标，任何逻辑真值都必须直接读取对应领域状态。</li>
  *   <li>⚠ 禁止为标记效果添加原版 {@code AttributeModifier}：攻击加成统一走 {@code AttackDamageService.getBonus} 的单一

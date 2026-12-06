@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
+import static net.alex.guzhenren.gametest.GameTestGu.cooldownLeft;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
@@ -28,9 +29,9 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 活玩家的天蓬蛊[Heavenly Mugwort Gu]：催动一次升 180 点护盾 30 秒并附效果，计 2,560 真元[Essence]、3 饱食[Hunger]；挡
- * 住的攻击不伤血；破盾一击放过余量，护甲只减余量，并结束效果；整击吸收仍触发无敌帧，帧内只扣超出已受伤害的部分，故岩浆
- * 每帧窗口扣一次而非每 tick；牛奶清不掉；到期护盾清除。
+ * 活玩家的天蓬蛊[Heavenly Mugwort Gu]：催动一次升 180 点护盾 120 秒并附效果，付 2,560 真元[Essence]、记 1 次催动饱食
+ * 度，物品冷却即 120 秒；挡住的攻击不伤血；破盾一击放过余量，护甲只减余量，并结束效果；整击吸收仍触发无敌帧，帧内只
+ * 扣超出已受伤害的部分，故岩浆每帧窗口扣一次而非每 tick；牛奶清不掉；到期护盾清除。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -50,12 +51,13 @@ public final class HeavenlyMugwortGuGameTests {
                 () -> "no shield raised");
         assertEquals(180.0D, shield.points());
         assertEquals(180.0D, shield.max());
-        assertEquals(30L * Ticks.SECOND, ShieldService.getTicksLeft(player, ShieldType.HEAVENLY_MUGWORT));
+        assertEquals(120L * Ticks.SECOND, ShieldService.getTicksLeft(player, ShieldType.HEAVENLY_MUGWORT));
         MobEffectInstance effect = assertNotNull(player.getEffect(ModEffects.HEAVENLY_MUGWORT_GU),
                 () -> "shield effect missing");
-        assertEquals(30 * Ticks.SECOND, effect.getDuration());
+        assertEquals(120 * Ticks.SECOND, effect.getDuration());
         assertEquals(essence - 2_560L, ApertureEssenceService.getSpendable(player));
         assertEquals(1, used(gu));
+        assertEquals(120 * Ticks.SECOND, cooldownLeft(player, gu), "the item cooldown is not the base time");
         helper.succeed();
     }
 

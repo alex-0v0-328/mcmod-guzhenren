@@ -20,12 +20,14 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
-import net.alex.guzhenren.effect.timed.BruteForceLonghornBeetleGuEffect;
-import net.alex.guzhenren.effect.timed.FlowerBoarGuEffect;
+import net.alex.guzhenren.item.gu.killingmove.KillingMove;
 import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
 import net.alex.guzhenren.item.gu.mortal.path.strength.HumanStrengthBehavior;
-import net.alex.guzhenren.item.gu.tending.ConsumedGuItem;
-import net.alex.guzhenren.item.gu.tending.GuHunger;
+import net.alex.guzhenren.item.gu.stack.SatietySpec;
+import net.alex.guzhenren.item.gu.tag.GuForm;
+import net.alex.guzhenren.item.gu.tag.GuFrequency;
+import net.alex.guzhenren.item.gu.tag.GuFunction;
+import net.alex.guzhenren.item.gu.tag.GuUse;
 import net.alex.guzhenren.item.gu.tending.TendedGuAccess;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.item.material.GuMaterialItem;
@@ -44,16 +46,20 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 玩家 wiki 设定库物品表与已启动物品注册的对照测试。
  * <ul>
- *   <li>每个注册物品恰属一个已记录分组；每只蛊的转数、道[Path]、类型、真元[Essence]消耗、饱食、进食单位，
- *       及冷却与效果时长；仅当 GameTest 服务端收到 {@code -PwikiDir} 时校验，否则直接通过；{@link #run} 把解析器的
+ *   <li>每个注册物品恰属一个已记录分组；每只蛊的转数、道[Path]、功能标签、真元[Essence]消耗、饱食度规格、时长与冷却；
+ *       仅当 GameTest 服务端收到 {@code -PwikiDir} 时校验，否则直接通过；{@link #run} 把解析器的
  *       {@link AssertionError} 转为 GameTest 失败。</li>
- *   <li>蛊系列由相邻分转表与共享字段组成，先拼接再校验；{@link Table#fits} 按字段把系列归入饱食类别，
- *       因页面只靠数值体现类别；覆盖检查拒绝缺失或重复的蛊/转条目；汇总计数与技术时钟另有页面；
- *       单份食物回复量（恒为 1 点）与如故蛊透支罚期是全页规则，所有蛊同值。</li>
- *   <li>单元格按页面原文比较：{@link #lines} 按 {@code <br>} 拆行，去掉行首的 {@code 标签：}；{@link #cooldownCell} 为
- *       N/A，否则取效果与物品冷却较长者。</li>
- *   <li>冷却中可再催、用后消失是效果行，页面只在成立时写，由 {@link #effectFlag} 读；{@link #typeCell}
- *       按序列中文类型名，全同只写一个，无则写“无”；{@link #pathCell} 为道名去掉末尾“道”。</li>
+ *   <li>玩家大表按功能标签分节（攻伐至念头十二节，外加不带功能标签的「纯增益」与带“功能”列的「单族专用」），每节内按饱食度
+ *       类别分表：{@link Table} 的列名即分组必须读到的字段，{@link Table#fits} 按字段把系列归入饱食度类别（一次性蛊、
+ *       道痕蚀刻类、高中低频天数类、每日刷新类、无饱食度），因页面只靠数值体现类别；覆盖检查拒绝缺失或重复的蛊/转条目，
+ *       机制页的“功能”列须与大表一致；汇总计数与技术时钟另有页面，单件蛊粮补 1 份是全页规则，所有蛊同值。</li>
+ *   <li>单元格按页面原文比较：{@link #lines} 按 {@code <br>} 拆行，去掉行首的 {@code 标签：}；{@link #timeCell}
+ *       写时长与冷却，0 为 N/A；一次性蛊的冷却是固定的 {@link MortalGuItem#ONE_SHOT_COOLDOWN_TICKS}；
+ *       {@link #functionNames} 为功能标签的中文名，无功能标签写“纯增益”；{@link #pathCell} 为道名去掉末尾“道”。</li>
+ *   <li>天数类三档的透支规则（可透支次数与每饿满几天扣 1 次）、每日刷新类的次数与透支写在喂养表的类别行里，由
+ *       {@link #checkRanksCostsSatiety} 逐档核对。</li>
+ *   <li>功倍蛊的留存表（高频目标的次数与留存秒数）由 {@link #checkAmplifyRetention} 按蛊上的公式逐格核对；杀招的核心蛊虫
+ *       名单与两个倍数由 {@link #checkKillingMove} 对照标签查询与杀招定义。</li>
  * </ul>
  */
 
@@ -66,10 +72,11 @@ public final class WikiItemsGameTests {
     private static final String MECHANISM_SUFFIX = "道蛊虫.md";
     private static final String TIME_PAGE = "开发向-guzhenren/玩家资料维护.md";
     private static final String TOTAL_PAGE = "玩家向/1.0.0/蛊真人Mod-总表.md";
+    private static final String RULE_PAGE = "玩家向/1.0.0/蛊虫机制/律道蛊虫.md";
+    private static final String NOT_AVAILABLE = "N/A";
+    private static final List<String> RETENTION_HEADERS = List.of(
+            "高频目标的 K 与留存秒数", "二转功倍", "三转功倍", "四转功倍", "五转功倍");
     private static final List<String> BRANCH_ROWS = List.of("一次性蛊", "道痕蚀刻类", "催动类");
-    private static final String RECAST = "冷却中可再催，饱食 ×2";
-    private static final String NO_RECAST = "不可再催";
-    private static final String GONE = "用后消失";
     private static final List<Group> GROUPS = groups();
     private static Map<String, WikiTable.Row> mechanisms = Map.of();
     private static final Map<String, String> ZH_CN = loadZhCn();
@@ -82,13 +89,23 @@ public final class WikiItemsGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void guRanksCostsHungerAndRepairUnitsMatchRegistrations(GameTestHelper helper) {
-        run(helper, WikiItemsGameTests::checkRanksCostsHungerAndRepair);
+    public static void guRanksCostsSatietyAndFunctionsMatchRegistrations(GameTestHelper helper) {
+        run(helper, WikiItemsGameTests::checkRanksCostsSatiety);
     }
 
     @GameTest(template = "empty9x9x9")
     public static void cooldownAndSelectedDurationsMatchCode(GameTestHelper helper) {
         run(helper, WikiItemsGameTests::checkCooldownsAndDurations);
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void amplifyRetentionTableMatchesTheFormula(GameTestHelper helper) {
+        run(helper, WikiItemsGameTests::checkAmplifyRetention);
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void killingMoveCoreAndCostsMatchCode(GameTestHelper helper) {
+        run(helper, WikiItemsGameTests::checkKillingMove);
     }
 
     private static void run(GameTestHelper helper, WikiCheck check) {
@@ -111,8 +128,7 @@ public final class WikiItemsGameTests {
         WikiTable.requireCoverage(GROUPS.stream().flatMap(g -> g.ids().stream()).toList(), registered);
         WikiTable page = page(wiki, ITEMS_PAGE);
         List<String> expectedEntries = GROUPS.stream().filter(g -> g.table() != Table.MATERIAL)
-                .flatMap(g -> java.util.stream.IntStream.range(0, g.ids().size())
-                        .mapToObj(i -> entryKey(g, i))).toList();
+                .flatMap(g -> IntStream.range(0, g.ids().size()).mapToObj(i -> entryKey(g, i))).toList();
         List<String> documentedEntries = page.guRows().stream()
                 .map(r -> documentedKey(r.cell("蛊虫"), r.cell("转"))).toList();
         WikiTable.requireCoverage(documentedEntries, expectedEntries);
@@ -120,7 +136,7 @@ public final class WikiItemsGameTests {
         WikiTable.requireCoverage(List.copyOf(effects.keySet()), expectedEntries);
         for (WikiTable.Row row : page.guRows()) {
             WikiTable.Row effect = effects.get(documentedKey(row.cell("蛊虫"), row.cell("转")));
-            assertEquals(row.cell("类型"), effect.cell("类型"), effect.location() + " type");
+            assertEquals(row.cell("功能"), effect.cell("功能"), effect.location() + " function");
             String file = Path.of(effect.location().substring(0, effect.location().lastIndexOf(':')))
                     .getFileName().toString();
             assertEquals(row.cell("道") + MECHANISM_SUFFIX, file, effect.location() + " path page");
@@ -143,25 +159,25 @@ public final class WikiItemsGameTests {
         List<MortalGuItem> items = guItems();
         long tended = items.stream().filter(TendedGuItem.class::isInstance).count();
         long channeled = items.stream().filter(g -> g.guProperties.isChanneled()).count();
-        long consumed = items.stream().filter(ConsumedGuItem.class::isInstance).count();
-        List<Long> branches = List.of(gu - tended, channeled, tended - channeled);
+        long once = items.stream().filter(g -> g.getTags().getUse() == GuUse.ONCE).count();
+        assertEquals(gu - tended, once, "the one-shot Gu are exactly the Gu that are not tended");
+        List<Long> branches = List.of(once, channeled, tended - channeled);
         for (int i = 0; i < BRANCH_ROWS.size(); i++) {
             total.row("分支", BRANCH_ROWS.get(i)).expect("数量", List.of(branches.get(i)));
         }
         total.expectMatch("需照顾蛊 = 道痕蚀刻类 \\+ 催动类：(\\d+) 只", List.of(tended));
-        total.expectMatch("成功使用后消失：(\\d+) 只", List.of(consumed));
+        total.expectMatch("用后消失：(\\d+) 只", List.of(once));
         for (Table table : Table.values()) {
             if (table.title != null) total.row("饱食类别", table.title).expect("数量", List.of(count(table)));
         }
     }
 
-    private static void checkRanksCostsHungerAndRepair(Path wiki) throws IOException {
+    private static void checkRanksCostsSatiety(Path wiki) throws IOException {
         Map<String, MortalGuItem> registered = ModItems.ITEMS.getEntries().stream()
                 .filter(h -> h.get() instanceof MortalGuItem)
                 .collect(Collectors.toMap(h -> h.getId().getPath(), h -> (MortalGuItem) h.get()));
         WikiTable page = page(wiki, ITEMS_PAGE);
         mechanisms = mechanisms(wiki);
-        List<String> channelTypes = new ArrayList<>();
         for (Group group : GROUPS) {
             Table table = group.table();
             if (table == Table.MATERIAL) continue;
@@ -173,26 +189,29 @@ public final class WikiItemsGameTests {
             WikiTable.Row row = groupRow(page, group);
             row.expect("转", values(items, g -> g.getRank().ordinal()));
             assertEquals(pathCell(items), row.cell("道"), row.location() + " path");
-            if (table == Table.CHANNEL) channelTypes.add(typeCell(items));
-            else assertEquals(typeCell(items), row.cell("类型"), row.location() + " type");
-            if (table == Table.ONE_SHOT) {
-                assertTrue(items.stream().noneMatch(TendedGuItem.class::isInstance), row.location());
-                assertEquals(List.of(0L), values(items, MortalGuItem::getRefineCost), row.location() + " refine cost");
+            assertEquals(functionNames(items), Arrays.asList(row.cell("功能").split("<br>")),
+                    row.location() + " function");
+            if (table == Table.ONCE) {
+                checkOneShot(items, row);
                 continue;
             }
             assertTrue(items.stream().allMatch(TendedGuItem.class::isInstance), row.location());
-            assertTrue(items.stream().allMatch(g -> g.guProperties.isChanneled() == (table == Table.CHANNEL)), row.location());
+            assertTrue(items.stream().allMatch(g -> g.getTags().getUse() == GuUse.CONTINUOUS), row.location());
+            assertTrue(items.stream().allMatch(g -> g.guProperties.isChanneled() == (table == Table.CARVING)),
+                    row.location());
             List<TendedGuItem> tended = items.stream().map(TendedGuItem.class::cast).toList();
-            List<GuHunger> hungers = items.stream().map(g -> g.guProperties.getHunger()).toList();
-            assertTrue(IntStream.range(0, items.size()).allMatch(i -> table.fits(tended.get(i), hungers.get(i))),
-                    row.location() + " does not fit " + table);
+            assertTrue(tended.stream().allMatch(table::fits), row.location() + " does not fit " + table);
             row.expect("炼化真元", values(items, MortalGuItem::getRefineCost));
             row.expect("使用真元", values(items, WikiItemsGameTests::useEssence));
+            List<SatietySpec> specs = tended.stream().map(g -> g.getGuProperties().getSatiety()).toList();
             switch (table) {
-                case CHANNEL -> {
-                    List<GuHunger.HungerBar> bars = hungers.stream().map(GuHunger.HungerBar.class::cast).toList();
-                    row.expect("每轮份数", collapse(bars.stream().map(b -> (long) b.perRound()).toList()));
-                    row.expect("满条份数", collapse(bars.stream().map(b -> (long) b.max()).toList()));
+                case CARVING -> {
+                    assertTrue(items.stream().allMatch(g -> g.getTags().getForm() == GuForm.MARKS), row.location());
+                    row.expect("每轮份数", collapse(specs.stream().map(s -> (long) s.sharesPerRound()).toList()));
+                    row.expect("满条份数", collapse(specs.stream().map(s -> (long) s.cap()).toList()));
+                    WikiTable.Row rule = page.row("饱食类别", table.title);
+                    String stop = "剩 " + specs.getFirst().stopAt() + " 份即停灌";
+                    assertTrue(rule.cell("耗尽之后").contains(stop), rule.location() + " missing " + stop);
                     HumanStrengthBehavior human = items.getFirst().getBehavior(HumanStrengthBehavior.class);
                     if (human != null) {
                         String cap = "最高叠加 " + human.kind().getMaxLayers() + " 层";
@@ -202,39 +221,48 @@ public final class WikiItemsGameTests {
                     }
                 }
                 case HIGH, MID, LOW -> {
-                    List<GuHunger.DayBar> bars = hungers.stream().map(GuHunger.DayBar.class::cast).toList();
-                    row.expect("维持天数", collapse(bars.stream().map(b -> (long) b.max()).toList()));
-                    row.expect("每日最多次数", collapse(bars.stream().map(b -> (long) b.perDay()).toList()));
-                    row.expect("最多透支次数", collapse(bars.stream().map(b -> (long) b.maxOverdraft()).toList()));
-                    assertEquals(collapse(tended.stream().map(WikiItemsGameTests::recastCell).toList()),
-                            lines(row.cell("冷却中再催")), row.location() + " recast");
+                    row.expect("维持天数", collapse(specs.stream().map(s -> (long) s.cap()).toList()));
+                    row.expect("每日最多次数", collapse(specs.stream().map(s -> (long) s.usesPerShare()).toList()));
+                    row.expect("最多透支次数", collapse(specs.stream().map(s -> (long) s.overdraft()).toList()));
+                    SatietySpec spec = specs.getFirst();
+                    WikiTable.Row rule = page.row("饱食类别", table.title);
+                    requireRuleText(rule, "日常变化", "当天可用 " + spec.usesPerShare() + " 次");
+                    requireRuleText(rule, "耗尽之后", "可透支 " + spec.overdraft() + " 次");
+                    requireRuleText(rule, "耗尽之后", "每饿满 " + spec.hungryDaysPerOverdraft() + " 天扣 1 次透支");
                 }
                 case DAILY -> {
-                    List<GuHunger.DailyBar> bars = hungers.stream().map(GuHunger.DailyBar.class::cast).toList();
-                    row.expect("每日最多次数", collapse(bars.stream().map(b -> (long) b.perDay()).toList()));
-                    row.expect("最多透支次数", collapse(bars.stream().map(b -> (long) b.maxOverdraft()).toList()));
-                    List<String> penalty = collapse(bars.stream()
-                            .map(b -> String.format("之后 %d 天各少 1 次", b.penaltyDays())).toList());
-                    assertEquals(1, penalty.size(), row.location() + " overdraft penalties differ " + penalty);
+                    row.expect("每日最多次数", collapse(specs.stream().map(s -> (long) s.usesPerShare()).toList()));
+                    row.expect("最多透支次数", collapse(specs.stream().map(s -> (long) s.overdraft()).toList()));
+                    SatietySpec spec = specs.getFirst();
                     WikiTable.Row rule = page.row("饱食类别", table.title);
-                    assertTrue(rule.cell("不够一次或耗尽").contains(penalty.getFirst()),
-                            rule.location() + " overdraft penalty");
+                    requireRuleText(rule, "日常变化", "每天换日回满");
+                    requireRuleText(rule, "日常变化", "当天可用 " + spec.usesPerShare() + " 次");
+                    requireRuleText(rule, "耗尽之后", "可透支 " + spec.overdraft() + " 次");
                 }
-                case NO_CLOCK -> assertEquals(collapse(items.stream()
-                                .map(g -> g instanceof ConsumedGuItem ? "消失" : "保留").toList()),
-                        lines(row.cell("用后")), row.location() + " after use");
+                case PLAIN -> assertTrue(specs.stream().noneMatch(SatietySpec::isTracked), row.location());
                 default -> throw new AssertionError("Unchecked table " + table);
             }
         }
-        page.expectMatch("每份食物固定回 \\*\\*(\\d+)\\*\\* 点", List.of(1L));
+        page.expectMatch("一件蛊粮固定补 \\*\\*(\\d+)\\*\\* 份蛊虫饱食度", List.of(1L));
         List<Long> stacks = values(List.copyOf(registered.values()), g -> new ItemStack(g).getMaxStackSize());
         assertEquals(List.of(1L), stacks, "Gu stack limits");
         page.expectMatch("所有蛊虫堆叠上限 (\\d+)", stacks);
-        // The channeled table drops the type column because every one shares it, named once above the table.
-        assertEquals(1L, channelTypes.stream().distinct().count(), ITEMS_PAGE + " channeled types " + channelTypes);
-        String line = "灌注的蛊都属：" + channelTypes.getFirst() + "类";
+        // Every Gu poured by the round is a carving Gu; the page names the category once above the channeling rules.
+        String line = "灌注的蛊都属：" + Table.CARVING.title;
         assertTrue(Files.readString(wiki.resolve(ITEMS_PAGE)).lines().anyMatch(line::equals),
                 ITEMS_PAGE + " missing line " + line);
+    }
+
+    private static void checkOneShot(List<MortalGuItem> items, WikiTable.Row row) {
+        assertTrue(items.stream().noneMatch(TendedGuItem.class::isInstance), row.location());
+        assertTrue(items.stream().allMatch(g -> g.getTags().getUse() == GuUse.ONCE), row.location());
+        assertTrue(items.stream().noneMatch(g -> g.guProperties.getSatiety().isTracked()), row.location());
+        assertEquals(List.of(0L), values(items, MortalGuItem::getRefineCost), row.location() + " refine cost");
+        assertEquals(List.of(0L), values(items, g -> g.guProperties.getEssenceCost()), row.location() + " use cost");
+    }
+
+    private static void requireRuleText(WikiTable.Row rule, String column, String text) {
+        assertTrue(rule.cell(column).contains(text), rule.location() + " [" + column + "] lacks " + text);
     }
 
     private static String entryKey(Group group, int index) {
@@ -259,33 +287,16 @@ public final class WikiItemsGameTests {
             return found.getFirst();
         }).toList();
         List<String> headers = new ArrayList<>(group.table().headers);
-        List<String> cells = headers.stream().map(field -> switch (field) {
-            case "蛊", "蛊虫" -> group.label();
-            case "效果", "一轮结果" -> "见本节";
-            case "冷却中再催" -> effectFlag(selected, RECAST, RECAST, NO_RECAST);
-            case "用后" -> effectFlag(selected, GONE, "消失", "保留");
-            default -> String.join("<br>", collapse(selected.stream().map(r -> r.cell(field)).toList()));
-        }).toList();
+        List<String> cells = headers.stream().map(field -> field.equals("蛊虫") ? group.label()
+                : String.join("<br>", collapse(selected.stream().map(r -> r.cell(field)).toList()))).toList();
         WikiTable.Row first = selected.getFirst();
         return new WikiTable.Row(first.location(), first.headerLocation(), first.section(), headers, cells);
     }
 
-    private static String effectFlag(List<WikiTable.Row> rows, String line, String present, String absent) {
-        return String.join("<br>", collapse(rows.stream()
-                .map(r -> Arrays.asList(mechanisms.get(documentedKey(r.cell("蛊虫"), r.cell("转")))
-                        .cell("效果").split("<br>")).contains(line) ? present : absent).toList()));
-    }
-
-    // A drive pays the properties' cost, which is also its essence gate. Little Light's switch replaces the drive and gates
-    // at 0, so it pays nothing; the amplifier also gates at 0 but is never used alone, and billAsPartner pays the properties' cost.
+    // A drive pays the properties' cost, which is also its essence gate; a carving Gu pays by the round.
     private static long useEssence(MortalGuItem gu) {
-        if (gu.guProperties.isChanneled() || gu instanceof AmplifyEffectGuItem) return gu.guProperties.getEssenceCost();
+        if (gu.guProperties.isChanneled()) return gu.guProperties.getEssenceCost();
         return TendedGuAccess.useThreshold((TendedGuItem) gu, new ItemStack(gu));
-    }
-
-    private static String recastCell(TendedGuItem gu) {
-        if (gu.guProperties.getEffectCooldownTicks() == 0 && gu.guProperties.getItemCooldownTicks() == 0) return NO_RECAST;
-        return TendedGuAccess.canUseDuringEffectCooldown(gu) ? RECAST : NO_RECAST;
     }
 
     private static List<String> lines(String cell) {
@@ -296,10 +307,16 @@ public final class WikiItemsGameTests {
         WikiTable page = page(wiki, ITEMS_PAGE);
         mechanisms = mechanisms(wiki);
         for (Group group : GROUPS) {
-            if (!group.table().headers.contains("冷却")) continue;
+            if (group.table() == Table.MATERIAL) continue;
             WikiTable.Row row = groupRow(page, group);
-            assertEquals(collapse(group.ids().stream().map(id -> cooldownCell(gu(id))).toList()),
-                    lines(row.cell("冷却")), row.location() + " cooldown");
+            if (group.table().headers.contains("冷却")) {
+                assertEquals(collapse(group.ids().stream().map(id -> timeCell(cooldownTicks(gu(id)))).toList()),
+                        lines(row.cell("冷却")), row.location() + " cooldown");
+            }
+            if (group.table().headers.contains("时长")) {
+                assertEquals(collapse(group.ids().stream().map(id -> timeCell(durationTicks(gu(id)))).toList()),
+                        lines(row.cell("时长")), row.location() + " duration");
+            }
         }
         WikiTable time = page(wiki, TIME_PAGE);
         time.expectMatch("`HALF_SECOND (\\d+) · SECOND (\\d+) · HALF_MINUTE (\\d+)"
@@ -308,8 +325,50 @@ public final class WikiItemsGameTests {
                         (long) Ticks.MINUTE, (long) Ticks.DAY, (long) Ticks.HALF_DAY));
         time.row("什么", "花豕 / 蛮力天牛").expectValue("duration seconds",
                 time.row("什么", "花豕 / 蛮力天牛").cell("时长").split("；")[0].replace("s", ""),
-                List.of((long) FlowerBoarGuEffect.DURATION_TICKS / Ticks.SECOND,
-                        (long) BruteForceLonghornBeetleGuEffect.DURATION_TICKS / Ticks.SECOND));
+                List.of((long) durationTicks(gu("flower_boar_gu_1")) / Ticks.SECOND,
+                        (long) durationTicks(gu("brute_force_longhorn_beetle_gu_1")) / Ticks.SECOND));
+    }
+
+    // Every high-frequency target keeps K uses and K seconds, 10 + 5 × (amplifier rank − target rank); a target above
+    // the amplifier's rank cannot be picked and its cell is N/A.
+    private static void checkAmplifyRetention(Path wiki) throws IOException {
+        WikiTable page = page(wiki, RULE_PAGE);
+        List<MortalGuItem> targets = guItems().stream()
+                .filter(g -> g.getTags().getFrequency() == GuFrequency.HIGH).toList();
+        List<String> labels = targets.stream().map(g -> zhName(g.getDescriptionId())).toList();
+        page.requireExactRows(RETENTION_HEADERS, labels);
+        for (int i = 0; i < targets.size(); i++) {
+            MortalGuItem target = targets.get(i);
+            WikiTable.Row row = page.row(RETENTION_HEADERS, labels.get(i));
+            for (int rank = 2; rank <= 5; rank++) {
+                AmplifyEffectGuItem amplifier = (AmplifyEffectGuItem) gu("amplify_effect_gu_" + rank);
+                String cell = row.cell("二三四五".charAt(rank - 2) + "转功倍");
+                if (target.getRank().ordinal() > rank) {
+                    assertEquals(NOT_AVAILABLE, cell, row.location() + " beyond the amplifier's rank");
+                    continue;
+                }
+                assertEquals(String.valueOf(amplifier.getUses(target)), cell, row.location() + " uses");
+                assertEquals(String.valueOf(amplifier.getRetentionSeconds(target)), cell,
+                        row.location() + " retention seconds");
+            }
+        }
+    }
+
+    // The page names the core Gu and the two prices the book shows; the core set is whatever the tag query matches.
+    private static void checkKillingMove(Path wiki) throws IOException {
+        KillingMove move = KillingMove.LITTLE_LIGHT_AMPLIFY;
+        WikiTable page = page(wiki, ITEMS_PAGE);
+        List<MortalGuItem> cores = guItems().stream().filter(move::isCore).toList();
+        String names = cores.stream().map(g -> zhName(g.getDescriptionId()))
+                .map(name -> name.substring(name.indexOf('转') + 1)).collect(Collectors.joining("、"));
+        String sentence = "（现为" + names + "）";
+        assertTrue(Files.readString(wiki.resolve(ITEMS_PAGE)).contains(sentence), ITEMS_PAGE + " missing " + sentence);
+        page.expectMatch("核心蛊虫的主数值 ×(\\d+)", List.of((long) move.getValueFactor()));
+        page.expectMatch("核心蛊虫的真元 ×(\\d+)（月光 (\\d+)，月芒 (\\d+)）", List.of((long) move.getEssenceFactor(),
+                (long) move.getEssenceFactor() * gu("moonlight_gu_1").getGuProperties().getEssenceCost(),
+                (long) move.getEssenceFactor() * gu("moonglow_gu_2").getGuProperties().getEssenceCost()));
+        page.expectMatch("五转功倍蛊配月光蛊得 ×(\\d+)",
+                List.of((long) move.getValueFactor() * ((AmplifyEffectGuItem) gu("amplify_effect_gu_5")).getFactor()));
     }
 
     private static Map<String, WikiTable.Row> mechanisms(Path wiki) throws IOException {
@@ -331,24 +390,31 @@ public final class WikiItemsGameTests {
         return WikiTable.parse(path.toString(), Files.readString(path));
     }
 
-    private static String cooldownCell(MortalGuItem gu) {
-        int effect = gu.guProperties.getEffectCooldownTicks();
-        int item = gu.guProperties.getItemCooldownTicks();
-        if (effect == 0 && item == 0) return "N/A";
-        return seconds(Math.max(effect, item)) + " 秒";
+    // 每只蛊只有一个物品冷却，读宿主自己的钩子，与点击时施加的一致。
+    private static int cooldownTicks(MortalGuItem gu) { return GuHostHooks.getCooldownTicks(gu); }
+
+    private static int durationTicks(MortalGuItem gu) { return gu.guProperties.getDurationTicks(); }
+
+    /** 0 写 N/A；整游戏日写游戏日，不足两分钟的整分钟与零头写秒（如月刃类蛊的 2 tick 冷却写 0.1 秒），其余整分钟写分钟。 */
+    private static String timeCell(int ticks) {
+        if (ticks == 0) return "N/A";
+        if (ticks % Ticks.DAY == 0) return ticks / Ticks.DAY + " 游戏日";
+        if (ticks >= 2 * Ticks.MINUTE && ticks % Ticks.MINUTE == 0) return ticks / Ticks.MINUTE + " 分钟";
+        return seconds(ticks) + " 秒";
     }
 
-    /** 整秒写整数，否则保留小数（如月刃类蛊的 2 tick 冷却）。 */
+    /** 整秒写整数，否则保留小数。 */
     private static String seconds(int ticks) {
         if (ticks % Ticks.SECOND == 0) return String.valueOf(ticks / Ticks.SECOND);
         return new java.math.BigDecimal(ticks).divide(new java.math.BigDecimal(Ticks.SECOND),
                 java.math.MathContext.DECIMAL64).stripTrailingZeros().toPlainString();
     }
 
-    private static String typeCell(List<MortalGuItem> items) {
-        List<String> names = items.stream().map(g -> g.guProperties.getType())
-                .map(type -> type == null ? "无" : zhName(type.getTranslationKey())).toList();
-        return String.join(" / ", names.stream().distinct().count() == 1 ? names.subList(0, 1) : names);
+    private static List<String> functionNames(List<MortalGuItem> items) {
+        return collapse(items.stream().map(g -> {
+            GuFunction function = g.getTags().getFunction();
+            return function == null ? WikiTable.PURE_BUFF : zhName(function.getTranslationKey());
+        }).toList());
     }
 
     private static String pathCell(List<MortalGuItem> items) {
@@ -387,7 +453,7 @@ public final class WikiItemsGameTests {
         return collapse(items.stream().mapToLong(getter).boxed().toList());
     }
 
-    // A multi-rank cell writes one value when every rank shares it, else one line per rank, like typeCell.
+    // A multi-rank cell writes one value when every rank shares it, else one line per rank.
     private static <T> List<T> collapse(List<T> values) {
         return values.stream().distinct().count() == 1 ? List.of(values.getFirst()) : List.copyOf(values);
     }
@@ -406,31 +472,37 @@ public final class WikiItemsGameTests {
 
     private static List<Group> groups() {
         return List.of(
-                group(Table.ONE_SHOT, "希望蛊", "hope_gu"),
-                group(Table.ONE_SHOT, "生机叶蛊", "vitality_leaf_gu_1"),
-                group(Table.ONE_SHOT, "寿蛊<br>十年寿蛊<br>百年寿蛊<br>千年寿蛊",
+                group(Table.ONCE, "希望蛊", "hope_gu"),
+                group(Table.ONCE, "生机叶蛊", "vitality_leaf_gu_1"),
+                group(Table.ONCE, "寿蛊<br>十年寿蛊<br>百年寿蛊<br>千年寿蛊",
                         "lifespan_gu tens_lifespan_gu hundreds_lifespan_gu thousands_lifespan_gu"),
-                group(Table.ONE_SHOT, "青铜舍利蛊<br>赤铁舍利蛊<br>白银舍利蛊<br>黄金舍利蛊<br>紫晶舍利蛊",
+                group(Table.ONCE, "青铜舍利蛊<br>赤铁舍利蛊<br>白银舍利蛊<br>黄金舍利蛊<br>紫晶舍利蛊",
                         "copper_relics_gu steel_relics_gu silver_relics_gu gold_relics_gu crystal_relics_gu"),
-                group(Table.ONE_SHOT, "胆识蛊", "guts_gu_1"),
-                group(Table.ONE_SHOT, "第二空窍蛊", ladder("second_aperture_gu_", 1, 5)),
-                group(Table.CHANNEL, "白豕蛊", "white_boar_gu_1"),
-                group(Table.CHANNEL, "黑豕蛊", "black_boar_gu_1"),
-                group(Table.CHANNEL, "熊力蛊", "bear_strength_gu_1"),
-                group(Table.CHANNEL, "虎力蛊", "tiger_strength_gu_2"),
-                group(Table.CHANNEL, "石龟负力蛊", "stone_turtle_strength_gu_3"),
-                group(Table.CHANNEL, "驰马骏力蛊", "galloping_horse_strength_gu_3"),
-                group(Table.CHANNEL, "青牛劳力蛊", "green_bull_labor_gu_3"),
-                group(Table.CHANNEL, "棕熊本力蛊", "brown_bear_innate_strength_gu_3"),
-                group(Table.CHANNEL, "斤力蛊", "jin_strength_gu_1"),
-                group(Table.CHANNEL, "十斤力蛊", "tens_jin_strength_gu_2"),
-                group(Table.CHANNEL, "钧力蛊", "jun_strength_gu_3"),
-                group(Table.CHANNEL, "十钧力蛊", "tens_jun_strength_gu_4"),
-                group(Table.CHANNEL, "百钧之力蛊", "hundreds_jun_strength_gu_5"),
-                group(Table.CHANNEL, "铜皮蛊", ladder("bronze_skin_gu_", 1, 4)),
-                group(Table.CHANNEL, "铁皮蛊", ladder("iron_skin_gu_", 1, 4)),
-                group(Table.CHANNEL, "钢筋蛊", ladder("steel_tendon_gu_", 3, 4)),
-                group(Table.CHANNEL, "铁骨蛊", ladder("iron_bone_gu_", 3, 4)),
+                group(Table.ONCE, "胆识蛊", "guts_gu_1"),
+                group(Table.ONCE, "第二空窍蛊", ladder("second_aperture_gu_", 1, 5)),
+                group(Table.ONCE, "石窍蛊", ladder("stone_aperture_gu_", 3, 5)),
+                group(Table.ONCE, "随意蛊", ladder("casual_gu_", 1, 2)),
+                group(Table.ONCE, "恶念蛊", ladder("malicious_thought_gu_", 2, 5)),
+                group(Table.ONCE, "两更蛊<br>三更蛊", "second_watch_gu_4 third_watch_gu_5"),
+                group(Table.CARVING, "白豕蛊", "white_boar_gu_1"),
+                group(Table.CARVING, "黑豕蛊", "black_boar_gu_1"),
+                group(Table.CARVING, "熊力蛊", "bear_strength_gu_1"),
+                group(Table.CARVING, "虎力蛊", "tiger_strength_gu_2"),
+                group(Table.CARVING, "石龟负力蛊", "stone_turtle_strength_gu_3"),
+                group(Table.CARVING, "驰马骏力蛊", "galloping_horse_strength_gu_3"),
+                group(Table.CARVING, "青牛劳力蛊", "green_bull_labor_gu_3"),
+                group(Table.CARVING, "棕熊本力蛊", "brown_bear_innate_strength_gu_3"),
+                group(Table.CARVING, "斤力蛊", "jin_strength_gu_1"),
+                group(Table.CARVING, "十斤力蛊", "tens_jin_strength_gu_2"),
+                group(Table.CARVING, "钧力蛊", "jun_strength_gu_3"),
+                group(Table.CARVING, "十钧力蛊", "tens_jun_strength_gu_4"),
+                group(Table.CARVING, "百钧之力蛊", "hundreds_jun_strength_gu_5"),
+                group(Table.CARVING, "铜皮蛊", ladder("bronze_skin_gu_", 1, 3)),
+                group(Table.CARVING, "古铜皮蛊", "ancient_bronze_skin_gu_4"),
+                group(Table.CARVING, "铁皮蛊", ladder("iron_skin_gu_", 1, 3)),
+                group(Table.CARVING, "精铁皮蛊", "essence_iron_skin_gu_4"),
+                group(Table.CARVING, "钢筋蛊", ladder("steel_tendon_gu_", 3, 4)),
+                group(Table.CARVING, "铁骨蛊", ladder("iron_bone_gu_", 3, 4)),
                 group(Table.MID, "花豕", "flower_boar_gu_1"),
                 group(Table.MID, "蛮力天牛", "brute_force_longhorn_beetle_gu_1"),
                 group(Table.MID, "横冲<br>直撞", "horizontal_crash_gu_3 vertical_crash_gu_3"),
@@ -454,17 +526,13 @@ public final class WikiItemsGameTests {
                 group(Table.LOW, "游僵蛊<br>毛僵蛊<br>跳僵蛊", "roaming_zombie_gu_2 hairy_zombie_gu_3 hopping_zombie_gu_4"),
                 group(Table.LOW, "天魔尸蛊<br>梦魇尸蛊<br>修罗尸蛊<br>地魁尸蛊<br>病瘟尸蛊<br>血鬼尸蛊", "heavenly_demon_zombie_gu_5 "
                         + "nightmare_zombie_gu_5 asura_zombie_gu_5 earth_chief_zombie_gu_5 plague_zombie_gu_5 blood_wight_gu_5"),
-                group(Table.NO_CLOCK, "恶念蛊", ladder("malicious_thought_gu_", 2, 5)),
-                group(Table.NO_CLOCK, "随意蛊", ladder("casual_gu_", 1, 2)),
                 group(Table.DAILY, "人如故", "man_as_before_gu_5"),
                 group(Table.DAILY, "山如故", "mountain_as_before_gu_5"),
                 group(Table.DAILY, "江如故", "river_as_before_gu_5"),
-                group(Table.NO_CLOCK, "元老蛊", ladder("primeval_elder_gu_", 1, 5)),
-                group(Table.NO_CLOCK, "天元宝莲<br>天元宝君莲<br>天元宝王莲", "heavenly_essence_treasure_lotus_gu_3 "
+                group(Table.PLAIN, "元老蛊", ladder("primeval_elder_gu_", 1, 5)),
+                group(Table.PLAIN, "天元宝莲<br>天元宝君莲<br>天元宝王莲", "heavenly_essence_treasure_lotus_gu_3 "
                         + "heavenly_essence_treasure_monarch_lotus_gu_4 heavenly_essence_treasure_king_lotus_gu_5"),
-                group(Table.NO_CLOCK, "九叶生机草", "nine_leaf_vitality_grass_3"),
-                group(Table.NO_CLOCK, "两更蛊<br>三更蛊", "second_watch_gu_4 third_watch_gu_5"),
-                group(Table.NO_CLOCK, "石窍蛊", ladder("stone_aperture_gu_", 3, 5)),
+                group(Table.PLAIN, "九叶生机草", "nine_leaf_vitality_grass_3"),
                 group(Table.MATERIAL, "元石", "primeval_stone"),
                 group(Table.MATERIAL, "酒", "liquor sour_liquor sweet_liquor bitter_liquor spicy_liquor"),
                 group(Table.MATERIAL, "人窍", ladder("human_aperture_", 1, 5)),
@@ -476,7 +544,7 @@ public final class WikiItemsGameTests {
                 group(Table.MATERIAL, "耕地", "black_soil_farmland"),
                 group(Table.MATERIAL, "元泉", "spirit_spring"),
                 group(Table.MATERIAL, "纯水", "pure_water_bucket"),
-                group(Table.MATERIAL, "杀招", "killing_move_mortal_little_light_amplify"),
+                group(Table.MATERIAL, "杀招", "mortal_killing_move_little_light_amplify"),
                 group(Table.MATERIAL, "书册", "gu_atlas_hope " + ladder("human_ancestor_legend_", 1, 38)),
                 group(Table.MATERIAL, "蛊方", "gu_recipe"),
                 group(Table.MATERIAL, "进度图标", "advancement_icon"),
@@ -484,19 +552,18 @@ public final class WikiItemsGameTests {
                         "school_uniform_chestplate school_uniform_leggings school_uniform_boots duanda dachang"));
     }
 
-    /** 一张 wiki 表：饱食类别标题词（没有则为 {@code null}）及其确切列名。 */
+    /** 一张 wiki 表：饱食度类别标题词（没有则为 {@code null}）及其确切列名。 */
     private enum Table {
-        ONE_SHOT(null, "蛊", "转", "道", "类型", "效果"),
-        CHANNEL("道痕蚀刻类", "蛊", "转", "道", "炼化真元", "使用真元", "满条份数", "每轮份数", "食物", "一轮结果"),
-        HIGH("高频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
-                "食物", "冷却", "冷却中再催", "效果"),
-        MID("中频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
-                "食物", "冷却", "冷却中再催", "效果"),
-        LOW("低频档", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
-                "食物", "冷却", "冷却中再催", "效果"),
-        DAILY("每日次数条", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "每日最多次数", "最多透支次数", "冷却",
-                "效果"),
-        NO_CLOCK("无饱食条", "蛊虫", "转", "道", "类型", "炼化真元", "使用真元", "冷却", "用后", "效果"),
+        ONCE(null, "蛊虫", "转", "道", "功能", "时长", "冷却"),
+        CARVING("道痕蚀刻类", "蛊虫", "转", "道", "功能", "炼化真元", "使用真元", "满条份数", "每轮份数", "冷却"),
+        HIGH("高频天数类", "蛊虫", "转", "道", "功能", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
+                "时长", "冷却"),
+        MID("中频天数类", "蛊虫", "转", "道", "功能", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
+                "时长", "冷却"),
+        LOW("低频天数类", "蛊虫", "转", "道", "功能", "炼化真元", "使用真元", "维持天数", "每日最多次数", "最多透支次数",
+                "时长", "冷却"),
+        DAILY("每日刷新类", "蛊虫", "转", "道", "功能", "炼化真元", "使用真元", "每日最多次数", "最多透支次数", "冷却"),
+        PLAIN("无饱食度", "蛊虫", "转", "道", "功能", "炼化真元", "使用真元", "冷却"),
         MATERIAL(null, "分组", "数量", "内容");
 
         private final String title;
@@ -507,23 +574,31 @@ public final class WikiItemsGameTests {
             this.headers = List.of(headers);
         }
 
-        // The tiers as ModItems builds them: days r(r+3)/2, then 40 uses and 5 overdraft (high), 10 and 3 (mid) or
-        // 5 and 2 (low); a channel bar holds half a round, 2r + 2 points.
-        boolean fits(TendedGuItem gu, GuHunger hunger) {
+        // The categories as ModItems builds them: a days Gu holds r(r+3)/2 days, then 40 uses and 5 overdraft that
+        // run out 1 day apart (high), 10 and 3 per 2 days (mid) or 5 and 2 per 3 days (low); a carving Gu holds half
+        // a round, 2r + 2 shares, pours 200 × 8^(r−1) essence a share and stops at 2 shares; a daily Gu has 1 share,
+        // 5 uses and 2 overdraft with no frequency.
+        boolean fits(TendedGuItem gu) {
             int r = gu.getRank().ordinal();
+            SatietySpec spec = gu.getGuProperties().getSatiety();
+            GuFrequency frequency = gu.getTags().getFrequency();
             return switch (this) {
-                case CHANNEL -> hunger instanceof GuHunger.HungerBar b && b.max() == 2 * r + 2
-                        && b.perRound() == 2 * b.max();
-                case HIGH -> hunger instanceof GuHunger.DayBar b && b.max() == r * (r + 3) / 2 && b.perDay() == 40
-                        && b.maxOverdraft() == 5;
-                case MID -> hunger instanceof GuHunger.DayBar b && b.max() == r * (r + 3) / 2 && b.perDay() == 10
-                        && b.maxOverdraft() == 3;
-                case LOW -> hunger instanceof GuHunger.DayBar b && b.max() == r * (r + 3) / 2 && b.perDay() == 5
-                        && b.maxOverdraft() == 2;
-                case DAILY -> hunger instanceof GuHunger.DailyBar;
-                case NO_CLOCK -> hunger instanceof GuHunger.NoClock;
-                case ONE_SHOT, MATERIAL -> false;
+                case CARVING -> spec.kind() == SatietySpec.Kind.CARVING && spec.cap() == 2 * r + 2
+                        && spec.sharesPerRound() == 2 * spec.cap() && spec.stopAt() == 2
+                        && spec.essencePerShare() == 200 << (3 * (r - 1)) && frequency == null;
+                case HIGH -> days(spec, r, 40, 5, 1) && frequency == GuFrequency.HIGH;
+                case MID -> days(spec, r, 10, 3, 2) && frequency == GuFrequency.MID;
+                case LOW -> days(spec, r, 5, 2, 3) && frequency == GuFrequency.LOW;
+                case DAILY -> spec.kind() == SatietySpec.Kind.DAILY && spec.cap() == 1 && spec.usesPerShare() == 5
+                        && spec.overdraft() == 2 && frequency == null;
+                case PLAIN -> spec.kind() == SatietySpec.Kind.NONE && frequency == null;
+                case ONCE, MATERIAL -> false;
             };
+        }
+
+        private static boolean days(SatietySpec spec, int r, int uses, int overdraft, int hungryDays) {
+            return spec.kind() == SatietySpec.Kind.DAYS && spec.cap() == r * (r + 3) / 2 && spec.usesPerShare() == uses
+                    && spec.overdraft() == overdraft && spec.hungryDaysPerOverdraft() == hungryDays;
         }
     }
 

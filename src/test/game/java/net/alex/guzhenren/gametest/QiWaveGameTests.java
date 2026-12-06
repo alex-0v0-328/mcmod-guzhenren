@@ -3,11 +3,11 @@ package net.alex.guzhenren.gametest;
 import java.util.ArrayList;
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
-import net.alex.guzhenren.effect.timed.StrengthQiGuEffect;
 import net.alex.guzhenren.entity.projectile.BeastChargeEntity;
 import net.alex.guzhenren.entity.projectile.ProjectileHits;
 import net.alex.guzhenren.entity.projectile.QiBurst;
 import net.alex.guzhenren.entity.projectile.QiWaveEntity;
+import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.strength.AreaDamage;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
@@ -18,7 +18,6 @@ import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
 import net.alex.guzhenren.item.gu.mortal.path.qi.QiWaveService;
 import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
@@ -61,7 +60,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 力气蛊[Strength Qi Gu]及其远程攻击测试，不含客户端瞄准（Epic Fight 锁定）。
  * <ul>
- *   <li>力气蛊施加增益 {@link StrengthQiGuEffect#DURATION_TICKS} 并投射图标；增益中主手空时向前方 6 格目标出远程攻击，爆开为
+ *   <li>力气蛊施加 60 秒增益并投射图标；增益中主手空时向前方 6 格目标出远程攻击，爆开为
  *       {@code guzhenren:qi_wave} 伤害，归出拳者；单独花豕蛊[Flower Boar Gu]仍掷气波。</li>
  *   <li>上报（{@link QiWaveService#request}）与起招（{@link QiWaveService#onStrike}）在
  *       {@link QiWaveService#JOIN_TICKS} 内配对才出一发，哪方先到都行，各自落单或隔太久不出；
@@ -131,11 +130,11 @@ public final class QiWaveGameTests {
     private QiWaveGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void theGuLaysItsBuffForThirtySecondsAndProjectsItsIcon(GameTestHelper helper) {
+    public static void theGuLaysItsBuffForSixtySecondsAndProjectsItsIcon(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, STAND);
 
         assertTrue(TimedEffects.hasBuff(player, ModEffects.STRENGTH_QI_GU), "no buff was laid");
-        assertEquals(StrengthQiGuEffect.DURATION_TICKS,
+        assertEquals(60 * Ticks.SECOND,
                 TimedEffects.getBuffTicksLeft(player, ModEffects.STRENGTH_QI_GU));
         assertTrue(player.hasEffect(ModEffects.STRENGTH_QI_GU), "the icon was not projected");
         helper.succeed();
@@ -379,7 +378,7 @@ public final class QiWaveGameTests {
     public static void aFlowerBoarAloneThrowsAnOrb(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, STAND);
         TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                600L, Amplification.NONE);
+                600L);
         Villager villager = target(helper, AHEAD);
 
         assertInstance(shoot(player, villager), QiWaveEntity.class);

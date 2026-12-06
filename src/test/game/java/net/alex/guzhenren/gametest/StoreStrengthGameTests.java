@@ -23,7 +23,6 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
 import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
 import net.alex.guzhenren.item.gu.mortal.path.strength.ChargedPunch;
@@ -166,7 +165,7 @@ public final class StoreStrengthGameTests {
         assertNotNull(refusal(item, player, gu), () -> "no refusal without a branch");
 
         TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                EFFECT_TICKS, Amplification.NONE);
+                EFFECT_TICKS);
         assertTrue(refusal(item, player, gu) == null, "a running timed beast is a branch, yet the Gu refused");
         useGu(helper, player);
         int total = StrengthService.getStrengthPoints(player);

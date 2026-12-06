@@ -1,12 +1,11 @@
 package net.alex.guzhenren.item.gu.mortal.path.rule;
 
 import java.util.List;
-import net.alex.guzhenren.core.ActionBar;
+import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.PrimevalStoneSupply;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplifier;
+import net.alex.guzhenren.item.gu.tag.GuAmplify;
+import net.alex.guzhenren.item.gu.tag.GuFrequency;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -16,80 +15,103 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * 功倍蛊[Amplify Effect Gu]物品：二至五转需照顾蛊[Tended Gu]，不可单独催动生效，专用于倍增另一只凡蛊的效果。
+ * 功倍蛊[Amplify Effect Gu]物品：二至五转需照顾蛊[Tended Gu]，主手按住经客户端扇形轮盘选定快捷栏里的一只目标蛊，催动后
+ * 给玩家挂「功倍 ×N 余 K 次」修饰（{@link AmplifyBoost}），只对该目标蛊生效。
  * <ul>
- *   <li>两条结算路径：握于副手时随主手蛊催动结算；握于主手时经客户端扇形轮盘选快捷栏目标，由 {@link #driveFromHotbar}
- *       原地驱动；{@link #canAmplify} 是客户端轮盘与服务端两条路径共用的唯一资格判定。</li>
- *   <li>本类实现框架接口 {@link Amplifier}：{@link Amplification#bill} 在目标蛊生效时对驱动中或副手握持的功倍蛊经
- *       {@link #tryBill} 当场扣费并返回 {@link Amplification}（未增幅为 {@link Amplification#NONE}）；行为须声明
- *       {@code canBeAmplified} 并在结算时调用 {@link Amplification#bill} 才按倍率延长持续时长。</li>
- *   <li>炼化后客户端把主手右键拦截为扇形轮盘，服务端收到直接催动包一律以「需长按选择增幅目标」拒绝
- *       （{@link #useThreshold} 设为 0 以免被真元门槛抢先拦截）；{@link #hasOffhandUse} 返回 {@code false}，保证主手蛊
- *       被拒时保留其自身的拒绝提示。</li>
- *   <li>⚠ 两条路径对付不起的处理不同：副手路径经 {@link #tryBill} 只让功倍蛊静默跳过、不拒主手蛊；主手轮盘路径先用
- *       {@code PrimevalStoneSupply.canAffordOrCreative} 校验两只蛊的真元总和再驱动。</li>
- *   <li>{@link #driveFromHotbar} 经 {@link Amplification#drive} 设置服务端单次调用栈内的线程上下文，不跨调用或跨玩家
- *       留存。</li>
+ *   <li>{@link #canAmplify} 是客户端轮盘与服务端共用的唯一资格判定：目标须已炼化或为一次性蛊、可被功倍、转数不高于本
+ *       蛊；带 {@code amplify_radius} 的目标只有五转功倍蛊可覆盖。服务端不合格即以「作用目标错误」拒绝，不扣费。</li>
+ *   <li>{@link #castOn} 走正常宿主流程（{@code tryUseInPlace}）付费一次（真元与 1 次饱食度），生效时经
+ *       {@link AmplifyBoosts#grant} 挂修饰；倍数 {@link #getFactor} 为本蛊转数序号，留存
+ *       {@link #getRetentionSeconds}（任何目标都是 {@code 10 + 5 × 转数差} 秒），次数 {@link #getUses}（目标为高频时
+ *       与留存秒数同值，其余为 1）。冷却由注册链声明。</li>
+ *   <li>⚠ 目标只经 {@link #castOn} 设的服务端单次调用栈上下文 {@code picked} 传进 {@link #checkEffect} 与
+ *       {@link #applyEffect}，由 {@code try/finally} 严格包裹，不跨调用或跨玩家留存；没有上下文的直接右键一律以「需长按
+ *       选择增幅目标」拒绝。</li>
+ *   <li>{@link #hasOffhandUse} 为 {@code false}：副手不催动，点击静默交还原版，不顶替主手蛊的拒绝提示。</li>
  * </ul>
  */
 
-public final class AmplifyEffectGuItem extends TendedGuItem implements Amplifier {
+public final class AmplifyEffectGuItem extends TendedGuItem {
 
     private static final String FAILED_NEEDS_HOLD = "guzhenren.item.failed.amplify_needs_hold";
-    private static final String TOOLTIP_AMPLIFIES = "guzhenren.item.gu.amplifies";
+    private static final String TOOLTIP_FACTOR = "guzhenren.item.gu.amplify_factor";
+    private static final int BASE_RETENTION_SECONDS = 10;
+    private static final int RETENTION_SECONDS_PER_RANK = 5;
+    private static final int OTHER_USES = 1;
+    private static @Nullable Picked picked;
+
+    private record Picked(ServerPlayer player, ItemStack target) {}
 
     public AmplifyEffectGuItem(GuProperties guProperties) {
         super(guProperties);
     }
 
-    @Override
-    public int getMultiplier() { return getRank().ordinal(); }
+    public int getFactor() { return getRank().ordinal(); }
 
-    public boolean canAmplify(ItemStack amplifier, ItemStack target) {
-        return isRefined(amplifier) && target.getItem() instanceof MortalGuItem driven && driven.canBeAmplified()
-                && driven.getRank().ordinal() <= getRank().ordinal()
-                && (!(driven instanceof TendedGuItem tended) || tended.isRefined(target));
+    /** 修饰留存秒数：任何目标都是 {@code 10 + 5 × (本蛊转数 − 目标转数)}。 */
+    public int getRetentionSeconds(MortalGuItem target) {
+        return BASE_RETENTION_SECONDS
+                + RETENTION_SECONDS_PER_RANK * (getRank().ordinal() - target.getRank().ordinal());
     }
 
-    public static void driveFromHotbar(ServerPlayer player, int slot) {
+    /** 修饰次数：目标为高频时与留存秒数同值，其余（含一次性蛊）为 1。 */
+    public int getUses(MortalGuItem target) {
+        return target.getTags().getFrequency() == GuFrequency.HIGH ? getRetentionSeconds(target) : OTHER_USES;
+    }
+
+    //region the target [目标]
+    public boolean canAmplify(ItemStack target) {
+        if (!(target.getItem() instanceof MortalGuItem driven) || !driven.canBeAmplified()) return false;
+        if (driven instanceof TendedGuItem tended && !tended.isRefined(target)) return false;
+        if (driven.getRank().ordinal() > getRank().ordinal()) return false;
+        return driven.getTags().getAmplify() != GuAmplify.RADIUS || getRank() == Rank.FIVE;
+    }
+
+    private @Nullable Refusal checkTarget(ItemStack target) {
+        return canAmplify(target) ? null : new Refusal(Refusal.WRONG_TARGET);
+    }
+
+    public static void castOn(ServerPlayer player, int slot) {
         if (!Inventory.isHotbarSlot(slot) || slot == player.getInventory().selected) return;
 
         ItemStack stack = player.getMainHandItem();
-        ItemStack target = player.getInventory().getItem(slot);
-        if (!(stack.getItem() instanceof AmplifyEffectGuItem amplifier) || !amplifier.canAmplify(stack, target)) return;
+        if (!(stack.getItem() instanceof AmplifyEffectGuItem amplifier) || !amplifier.isRefined(stack)) return;
 
-        MortalGuItem driven = (MortalGuItem) target.getItem();
-        if (!PrimevalStoneSupply.canAffordOrCreative(player, amplifier.getUseEssence() + driven.getUseEssence())) {
-            ActionBar.refuse(player, Refusal.ESSENCE);
-            return;
+        picked = new Picked(player, player.getInventory().getItem(slot));
+        try {
+            amplifier.tryUseInPlace(player, stack);
+        } finally {
+            picked = null;
         }
-        Amplification.drive(player, stack, () -> driven.tryUseInPlace(player, target));
+    }
+    //endregion
+
+    //region what the behaviors answer [行为应答]
+    @Override
+    protected @Nullable Refusal checkEffect(Player player, ItemStack stack) {
+        Picked current = picked;
+        if (current == null || current.player() != player) return new Refusal(FAILED_NEEDS_HOLD);
+        return checkTarget(current.target());
     }
 
     @Override
-    public boolean tryBill(ServerPlayer player, ItemStack stack, MortalGuItem driven) {
-        if (!isRefined(stack) || driven.getRank().ordinal() > getRank().ordinal()) return false;
-        return billAsPartner(player, stack);
+    protected void applyEffect(ServerPlayer player, ItemStack stack) {
+        Picked current = picked;
+        if (current == null || current.player() != player) return;
+        if (current.target().getItem() instanceof MortalGuItem target) AmplifyBoosts.grant(player, this, target);
     }
-
-    @Override
-    protected Refusal checkEffect(Player player, ItemStack stack) { return new Refusal(FAILED_NEEDS_HOLD); }
-
-    @Override
-    protected void applyEffect(ServerPlayer player, ItemStack stack) {}
-
-    @Override
-    protected long useThreshold(ItemStack stack) { return 0L; }
 
     @Override
     protected boolean hasOffhandUse() { return false; }
+    //endregion
 
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context,
                                 @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable(TOOLTIP_AMPLIFIES, getMultiplier()).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(TOOLTIP_FACTOR, getFactor()).withStyle(ChatFormatting.GRAY));
     }
 }

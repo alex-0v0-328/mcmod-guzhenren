@@ -15,7 +15,6 @@ import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthCrit;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
 import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
@@ -322,7 +321,7 @@ public final class ComboRoundGameTests {
         ServerPlayer beast = mortal(helper);
         PathStrengthService.grant(beast, BeastStrength.BEAR);
         TimedEffects.grantBuff(beast, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                EFFECT_TICKS, Amplification.NONE);
+                EFFECT_TICKS);
         int total = StrengthService.getStrengthPoints(beast);
         assertTrue(total > BEAR_POINTS, "the timed boar added no points");
 

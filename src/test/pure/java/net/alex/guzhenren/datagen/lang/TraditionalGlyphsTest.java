@@ -37,6 +37,18 @@ class TraditionalGlyphsTest {
     }
 
     @Test
+    @DisplayName("the glyphs of the tag line and the satiety notices convert: 频惫撑 are mapped, 伐助弱核源疲 stay")
+    void tagLineAndSatietyWordsConvert() {
+        assertEquals("攻伐 · 單體 · 高頻", TraditionalGlyphs.convert("攻伐 · 单体 · 高频"));
+        assertEquals("撐不過明天", TraditionalGlyphs.convert("撑不过明天"));
+        assertEquals("今日已經疲憊", TraditionalGlyphs.convert("今日已经疲惫"));
+        assertEquals("虛弱無法繼續使用", TraditionalGlyphs.convert("虚弱无法继续使用"));
+        assertEquals("資源 輔助蠱蟲", TraditionalGlyphs.convert("资源 辅助蛊虫"));
+        assertEquals("核心蠱蟲：月道攻伐類蠱蟲", TraditionalGlyphs.convert("核心蛊虫：月道攻伐类蛊虫"));
+        assertEquals("餓死了", TraditionalGlyphs.convert("饿死了"));
+    }
+
+    @Test
     @DisplayName("a glyph with several Traditional forms converts only inside a phrase")
     void ambiguousGlyphNeedsPhrase() {
         assertThrows(IllegalArgumentException.class, () -> TraditionalGlyphs.convert("冲"));

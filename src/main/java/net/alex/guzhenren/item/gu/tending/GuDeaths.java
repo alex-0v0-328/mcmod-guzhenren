@@ -7,43 +7,28 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 需照顾蛊[Tended Gu]的三种死因：力竭 {@link #exhaust}、炼废 {@link #ruin}、伤重 {@link #dieOfWounds}；蛊不会饿死。
+ * 需照顾蛊[Tended Gu]的唯一死因：饿死 {@link #starve}。
  * <ul>
- *   <li>本类是全部死因的唯一汇流点，也是 {@link VitalGuLostEvent} 的唯一发布方；新增死因必须经由此处统一收口。</li>
- *   <li>死因豁免只在此判定：创造模式全免；现任本命蛊[Vital Gu]（{@code VitalGuState.isLiveVital}，旧标记不算）免炼废与
- *       伤重；力竭不看本命，本命蛊付不起饱食在扣费前就被拒。豁免时返回 false，什么也不做。</li>
- *   <li>⚠ 未豁免时依次公告、为本命蛊发布事件（监听方要读完整物品栈）、最后扣减物品栈，返回 true；调用方不再移除。</li>
+ *   <li>本类是蛊死亡的唯一汇流点，也是 {@link VitalGuLostEvent} 的唯一发布方；新增死因必须经由此处统一收口。</li>
+ *   <li>豁免只有创造模式：持有者为创造模式时返回 false，什么也不做；本命蛊[Vital Gu]同样会饿死。</li>
+ *   <li>⚠ 未豁免时依次公告（离线结算用「离开期间」文案）、为本命蛊发布事件（监听方要读完整物品栈）、最后扣减物品栈，返回
+ *       true；调用方不再移除，已生效的效果与已写道痕不受影响。</li>
  * </ul>
  */
 
 public final class GuDeaths {
 
-    private static final String MSG_FORCED_DEAD = "guzhenren.item.gu.forced_dead";
-    private static final String MSG_REFINE_DEAD = "guzhenren.item.gu.refine_dead";
-    private static final String MSG_WOUND_DEAD = "guzhenren.item.gu.wound_dead";
+    private static final String MSG_STARVED = "guzhenren.item.gu.satiety.starved";
+    private static final String MSG_STARVED_OFFLINE = "guzhenren.item.gu.satiety.starved_offline";
 
     private GuDeaths() {}
 
-    public static boolean exhaust(ServerPlayer holder, ItemStack stack) {
-        return die(holder, stack, MSG_FORCED_DEAD, false);
-    }
+    public static boolean starve(ServerPlayer holder, ItemStack stack) { return starve(holder, stack, false); }
 
-    public static boolean ruin(ServerPlayer holder, ItemStack stack) {
-        return die(holder, stack, MSG_REFINE_DEAD, true);
-    }
+    public static boolean starve(ServerPlayer holder, ItemStack stack, boolean away) {
+        if (holder.getAbilities().instabuild || stack.isEmpty()) return false;
 
-    public static boolean dieOfWounds(ServerPlayer holder, ItemStack stack) {
-        return die(holder, stack, MSG_WOUND_DEAD, true);
-    }
-
-    private static boolean spares(ServerPlayer holder, ItemStack stack, boolean sparesVital) {
-        return holder.getAbilities().instabuild || (sparesVital && VitalGuState.isLiveVital(stack, holder.server));
-    }
-
-    private static boolean die(ServerPlayer holder, ItemStack stack, String key, boolean sparesVital) {
-        if (spares(holder, stack, sparesVital)) return false;
-
-        TendedGuItem.announce(holder, stack, key);
+        TendedGuItem.announce(holder, stack, away ? MSG_STARVED_OFFLINE : MSG_STARVED);
         UUID uuid = VitalGuState.getOwner(stack);
         if (uuid != null) ModEvents.post(new VitalGuLostEvent(holder.server, uuid, stack));
         stack.shrink(1);

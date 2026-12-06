@@ -6,7 +6,6 @@ import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.registry.item.ModDataComponents;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -22,8 +21,8 @@ import org.jetbrains.annotations.Nullable;
  *       入独立的第二空窍之前时，原有绑定依然有效；{@link #bind} 存入下标对应的空窍种类，{@link #getBoundIndex} 再按持有
  *       者当前空窍列表映射回索引。</li>
  *   <li>每个空窍至多认领一只本命蛊：{@link #bind} 会写入新的随机令牌，只有与空窍存储所记令牌一致的物品才被视为当前有效
- *       本命蛊（{@link #isCurrentVital}），旧蛊失效：免伤死、免炼废、只拒不强行等豁免统一经 {@link #isLiveVital} 判定，
- *       主人在线且令牌不符即就地解绑为普通蛊，主人离线无从核对则按标记算。</li>
+ *       本命蛊（{@link #isCurrentVital}），旧蛊失效；本命蛊没有任何死因豁免，饿死照常发布本命丢失事件，反噬与否由监听方
+ *       按 {@link #isCurrentVital} 核对。</li>
  *   <li>主人非保留物品栏死亡时由 {@link #diesWithOwner} 裁定：现任本命蛊随主人消亡（由调用方移除），主人自己的旧本命标
  *       记就地清除为普通蛊；须在存储令牌随死亡重置之前调用。</li>
  * </ul>
@@ -63,17 +62,6 @@ public final class VitalGuState {
         long token = getToken(stack);
         return token != 0L && isVitalOf(stack, owner)
                 && token == ApertureStorageService.getVitalToken(owner, getBoundAperture(stack));
-    }
-
-    public static boolean isLiveVital(ItemStack stack, MinecraftServer server) {
-        UUID owner = getOwner(stack);
-        if (owner == null) return false;
-
-        ServerPlayer online = server.getPlayerList().getPlayer(owner);
-        if (online == null || isCurrentVital(stack, online)) return true;
-
-        unbind(stack);
-        return false;
     }
 
     public static void bind(ItemStack stack, ServerPlayer player, int index) {

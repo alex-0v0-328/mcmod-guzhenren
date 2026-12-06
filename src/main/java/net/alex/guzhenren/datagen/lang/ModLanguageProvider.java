@@ -34,7 +34,10 @@ import net.alex.guzhenren.gameplay.path.strength.BeastStrengthFamily;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.gameplay.soul.SoulTier;
-import net.alex.guzhenren.item.gu.GuType;
+import net.alex.guzhenren.item.gu.tag.GuFrequency;
+import net.alex.guzhenren.item.gu.tag.GuFunction;
+import net.alex.guzhenren.item.gu.tag.GuTarget;
+import net.alex.guzhenren.item.gu.tag.GuUse;
 import net.alex.guzhenren.registry.block.ModBlocks;
 import net.alex.guzhenren.registry.builder.EffectRegistrar;
 import net.alex.guzhenren.registry.builder.ItemRegistrar;
@@ -123,8 +126,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.display.aperture_1",                  "第一空窍");
         add("guzhenren.display.aperture_2",                  "第二空窍");
         add("guzhenren.display.physique",                    "[%s]");
-        add("guzhenren.display.gu_type",                     "%s");
-        add("guzhenren.display.gu_type_branch",              "%s · %s");
         add("guzhenren.display.lifespan",                    "%s [%s岁]");
         add("guzhenren.display.base_fraction",               "%s成%s");
         add("guzhenren.display.base_round",                  "%s成");
@@ -168,6 +169,8 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.path_effect.timed_skin",              "限时皮 [%s]");
         add("guzhenren.path_effect.mugwort_shield",          "天蓬护盾");
         add("guzhenren.path_effect.vitality_leaf",           "生机叶");
+        add("guzhenren.path_effect.little_light",            "小光");
+        add("guzhenren.path_effect.amplify_boost",           "功倍 [%s] ×%s 余 %s 次");
         add("guzhenren.path_effect.watch_rate",              "更蛊 ×%s层");
         add("guzhenren.path_effect.zombie",                  "僵尸");
         add("guzhenren.path_effect.temporary_zombie",        "临时僵尸化");
@@ -227,6 +230,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.hud.nourishing",                      "温养 %s%%");
         add("guzhenren.hud.nourish_starving",                "真元将尽 %s%%");
         add("guzhenren.hud.shield",                          "%s %s / %s");
+        add("guzhenren.hud.amplify_boost",                   "功倍 ×%s 余 %s 次");
         add("guzhenren.hud.aperture_pressure",               "空窍压力 %s%%");
         add("guzhenren.hud.aperture_pressure_cooldown",      "空窍压力 %s%% [%s]");
     }
@@ -249,7 +253,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.command.failed.mark_interference",         "%s：力道道痕互斥");
         add("guzhenren.command.failed.aperture_index",            "%s 无此空窍");
         add("guzhenren.command.failed.base_extreme",              "%s 未开窍或为十绝体");
-        add("guzhenren.command.failed.no_tended_gu",              "%s 主手不是需照顾蛊");
 
         add("guzhenren.command.travel.entered",                   "已将 %s 送入%s");
         add("guzhenren.command.travel.exited",                    "已将 %s 送出锚定维度");
@@ -394,8 +397,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.item.failed.gu_cooldown",                     "冷却中 %s 秒");
         add("guzhenren.item.failed.all_out_needs_branch",            "需搭配蛊虫使用");
         add("guzhenren.item.failed.tempering_taken",                 "已是%s");
-        add(Refusals.GU_HUNGRY,                                      "蛊虫饥饿");
-        add("guzhenren.item.failed.vital_no_forced_use",             "本命蛊无法强行催动");
         add("guzhenren.item.failed.amplify_needs_hold",              "需要长按选择增幅目标");
         add("guzhenren.item.failed.amplify_no_target",               "快捷栏无可增幅目标");
         add("guzhenren.item.failed.no_leaves",                       "暂无生机叶");
@@ -403,23 +404,26 @@ public class ModLanguageProvider extends LanguageProvider {
         add(Refusals.WRONG_TARGET,                                   "作用目标错误");
         add("guzhenren.item.failed.as_before_no_grief",              "本世界关闭了地形改动 - mobGriefing");
         add("guzhenren.item.failed.outside_soulsunder",               "须在荡魂山中催动");
-        add("guzhenren.item.gu.invested",                            "已投入 %s/%s");
         add("guzhenren.item.gu.refine_progress",                     "炼化 %s/%s");
-        add("guzhenren.item.gu.ration",                              "饱食 %s 天 · 今日 %s/%s");
-        add("guzhenren.item.gu.ration_overdraft",                    " · 透支 %s/%s");
-        add("guzhenren.item.gu.daily_uses",                          "今日 %s/%s");
+        add("guzhenren.item.gu.satiety.days",                        "饱食 剩 %s 天 · 今日剩 %s 次 · 透支剩 %s 次（到 0 蛊死）");
+        add("guzhenren.item.gu.satiety.shares",                      "饱食 剩 %s 份");
+        add("guzhenren.item.gu.satiety.daily",                       "今日剩 %s 次 · 透支剩 %s 次");
+        add("guzhenren.item.gu.satiety.hungry",                      "%s 已经十分饥饿");
+        add("guzhenren.item.gu.satiety.tired",                       "%s 今日已经疲惫");
+        add("guzhenren.item.gu.satiety.last_overdraft",              "%s 下一次透支就会死亡");
+        add("guzhenren.item.gu.satiety.one_share_left",              "%s 撑不过明天");
+        add("guzhenren.item.gu.satiety.too_weak",                    "%s 虚弱无法继续使用");
+        add("guzhenren.item.gu.satiety.starved",                     "%s 饿死了");
+        add("guzhenren.item.gu.satiety.starved_offline",             "离开期间，%s饿死了");
+        add("guzhenren.item.gu.satiety.exhausted",                   "%s 力竭今日需要恢复");
         add("guzhenren.item.gu.stored_stones",                       "存石 %s/%s");
         add("guzhenren.item.gu.leaves",                              "生机叶 %s/%s");
         add("guzhenren.item.gu.next_leaf",                           "下一片需 %s 秒");
-        add("guzhenren.item.gu.amplifies",                           "副手：本转及以下部分蛊效果 ×%s");
-        add("guzhenren.item.gu.little_light_bright",                 "强光中");
+        add("guzhenren.item.gu.amplify_factor",                      "主手长按选择本转及以下的蛊：效果 ×%s");
         add("guzhenren.item.gu.killing_move_hint",                   "长按右键选杀招");
-        add("guzhenren.killing_move.killing_move_mortal_little_light_amplify", "小光蛊增幅");
+        add("guzhenren.killing_move.mortal_killing_move_little_light_amplify", "小光蛊增幅");
         add("guzhenren.item.killing_move.learned",                   "习得杀招：%s");
         add("guzhenren.item.failed.killing_move_known",              "已习得杀招：%s");
-        add("guzhenren.item.killing_move.mains",                     "主蛊：%s");
-        add("guzhenren.item.killing_move.partner",                   "配合蛊：%s");
-        add("guzhenren.item.killing_move.blade_factor",              "月刃伤害 ×%s");
         add("guzhenren.item.killing_move.known",                     "已学会");
         add("tooltip.guzhenren.uniform_color",                       "颜色：%s");
         add("guzhenren.uniform_color.white",                         "素麻米白");
@@ -439,23 +443,18 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.uniform_color.magenta",                       "绛紫藕褐");
         add("guzhenren.uniform_color.pink",                          "褪色藕荷");
         add("guzhenren.killing_move.started",                        "杀招：%s");
+        add("guzhenren.killing_move.core",                           "核心蛊虫：月道攻伐类蛊虫");
+        add("guzhenren.killing_move.support",                        "辅助蛊虫：%s");
+        add("guzhenren.killing_move.missing_support",                "缺少杀招辅助蛊虫：%s");
+        add("guzhenren.killing_move.damage",                         "伤害 ×%s");
+        add("guzhenren.killing_move.essence",                        "真元消耗 ×2");
         add("guzhenren.killing_move.stopped",                        "杀招关闭：%s");
         add("item.guzhenren.gu_recipe.named",                        "蛊方 • %s");
         add("guzhenren.item.gu_recipe.learned",                      "习得蛊方：%s");
         add("guzhenren.item.gu_recipe.known",                        "已学会");
         add("guzhenren.item.failed.gu_recipe_missing",               "没有这张蛊方");
         add("guzhenren.killing_move.stop",                           "关闭%s");
-        add("guzhenren.item.failed.killing_move_partner_missing",    "缺少杀招关键蛊虫：%s");
         add("guzhenren.item.gu.lifespan_gained",                     "寿元 +%s 年");
-        add("guzhenren.item.gu.overdrawing",                         "%s断粮，开始透支");
-        add("guzhenren.item.gu.overdrawing_today",                   "%s今日次数用尽，开始透支");
-        add("guzhenren.item.gu.overdrawn",                           "%s透支已满，再催即力竭");
-        add("guzhenren.item.gu.forced_dead",                         "%s强行催动而亡");
-        add("guzhenren.item.gu.refine_dead",                         "%s炼制中死亡");
-        add("guzhenren.item.gu.wound_dead",                          "%s伤重而亡");
-        add("guzhenren.item.gu.injured",                             "%s受伤了");
-        add("guzhenren.item.gu.dying",                               "%s伤势恶化，濒死");
-        add("guzhenren.item.gu.mended",                              "%s借你的气血，伤势好转");
         add("guzhenren.item.gu.dissolved_outside_soulsunder",         "胆识蛊离开荡魂山，消散了");
         add("guzhenren.place.kind.secret_realm",                      "天地秘境");
         add("guzhenren.place.soulsunder_mountain",                    "荡魂山");
@@ -729,8 +728,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.blissful_land.tip.map_act_harvest",            "收获：收下选中各田 %s 株成熟作物并补种；补种先用收获的种子");
         add("guzhenren.blissful_land.tip.map_act_clear",              "清除：清除作物，或拆除耕地");
         add("guzhenren.blissful_land.tip.map_act_remove",             "拆除田：作物全收进库藏（含未熟），耕地、水、土径换成泥土，选中的规划田也取消；点两次确认");
-        add("guzhenren.item.gu.condition.injured",                   "受伤：剩 %s 次");
-        add("guzhenren.item.gu.condition.dying",                     "濒死：剩 %s 次");
         add("guzhenren.item.gu.vital_lost",                          "本命蛊%s死亡");
     }
     //endregion
@@ -844,7 +841,10 @@ public class ModLanguageProvider extends LanguageProvider {
         addBeastStrengthFamily();
         addStrengthPathBranch();
         addHumanStrength();
-        addGuType();
+        addGuFunction();
+        addGuTarget();
+        addGuFrequency();
+        addGuUse();
         addSkin();
         addShield();
         addTendon();
@@ -856,21 +856,43 @@ public class ModLanguageProvider extends LanguageProvider {
         addInjury();
     }
 
-    private void addGuType() {
-        add(GuType.DEFENSIVE,        "防御");
-        add(GuType.RETALIATION,      "反击");
-        add(GuType.OFFENSIVE,        "攻击");
-        add(GuType.MOVEMENT,         "移动");
-        add(GuType.STEED,            "坐骑");
-        add(GuType.FLYING,           "飞行");
-        add(GuType.INVESTIGATION,    "调查");
-        add(GuType.IDENTITY,         "识别");
-        add(GuType.CONCEALMENT,      "隐匿");
-        add(GuType.HEALING,          "治疗");
-        add(GuType.STORAGE,          "存储");
-        add(GuType.CULTIVATION,      "修炼");
-        add(GuType.AMPLIFICATION,    "增幅");
-        add(GuType.PATH_MARK_CARVING, "道痕蚀刻");
+    private void addGuFunction() {
+        add(GuFunction.ATTACK,          "攻伐");
+        add(GuFunction.DEFENSE,         "防御");
+        add(GuFunction.HEAL,            "治疗");
+        add(GuFunction.MOVEMENT,        "移动");
+        add(GuFunction.WORLD_CHANGE,    "改地形");
+        add(GuFunction.RESOURCE,        "资源");
+        add(GuFunction.STORAGE,         "存放");
+        add(GuFunction.TRANSFORM,       "变身");
+        add(GuFunction.LIGHT,           "照明");
+        add(GuFunction.AMPLIFY,         "功倍");
+        add(GuFunction.APERTURE,        "空窍");
+        add(GuFunction.MIND,            "念头");
+        add(GuFunction.LIFESPAN,        "寿蛊");
+        add(GuFunction.RELICS,          "舍利蛊");
+        add(GuFunction.HOPE,            "希望蛊");
+        add(GuFunction.SECOND_APERTURE, "第二空窍蛊");
+        add(GuFunction.GUTS,            "胆识蛊");
+    }
+
+    private void addGuTarget() {
+        add(GuTarget.SELF,    "自身");
+        add(GuTarget.SINGLE,  "单体");
+        add(GuTarget.AREA,    "范围");
+        add(GuTarget.TERRAIN, "地形");
+        add(GuTarget.GU,      "蛊虫");
+    }
+
+    private void addGuFrequency() {
+        add(GuFrequency.HIGH, "高频");
+        add(GuFrequency.MID,  "中频");
+        add(GuFrequency.LOW,  "低频");
+    }
+
+    private void addGuUse() {
+        add(GuUse.CONTINUOUS, "持续催动");
+        add(GuUse.ONCE,       "一次性");
     }
 
     private void addSkin() {
@@ -880,11 +902,11 @@ public class ModLanguageProvider extends LanguageProvider {
         add(Skin.BRONZE_SKIN_1,   "一转铜皮");
         add(Skin.BRONZE_SKIN_2,   "二转铜皮");
         add(Skin.BRONZE_SKIN_3,   "三转铜皮");
-        add(Skin.BRONZE_SKIN_4,   "四转铜皮");
+        add(Skin.BRONZE_SKIN_4,   "古铜皮");
         add(Skin.IRON_SKIN_1,     "一转铁皮");
         add(Skin.IRON_SKIN_2,     "二转铁皮");
         add(Skin.IRON_SKIN_3,     "三转铁皮");
-        add(Skin.IRON_SKIN_4,     "四转铁皮");
+        add(Skin.IRON_SKIN_4,     "精铁皮");
     }
 
     private void addShield() {

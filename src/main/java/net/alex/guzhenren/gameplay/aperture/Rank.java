@@ -11,8 +11,7 @@ import net.minecraft.util.StringRepresentable;
  * <ul>
  *   <li>封闭词汇枚举，兄弟模组不得新增；{@link #NONE} 不可由指令或业务直接设置，{@link #shift} 夹取在 {@link #ONE} 至
  *       {@link #FIVE} 之间。</li>
- *   <li>⚠ {@link #getMaxHealth} 仅代表玩家在该转的最大生命值；需照顾蛊[Tended Gu]的生命上限取自
- *       {@code GuProperties}（{@code 4 * rank + 4}），切勿混入此表。</li>
+ *   <li>⚠ {@link #getMaxHealth} 仅代表玩家在该转的最大生命值，由 {@code MaxHealthService} 套用。</li>
  *   <li>⚠ {@link #NONE} 的语言键刻意映射为空字符串，因为「凡人」称号唯一归属 {@link Title}；{@link #SIX} 至
  *       {@link #NINE} 属于远期仙蛊阶段占位，数值刻意留 {@code 0}，切勿自行补值。</li>
  * </ul>

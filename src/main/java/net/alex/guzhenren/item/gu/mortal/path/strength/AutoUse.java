@@ -9,10 +9,9 @@ import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.PathEffectType;
 import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
-import net.alex.guzhenren.core.Ticks;
+import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -24,9 +23,11 @@ import org.jetbrains.annotations.Nullable;
  * 挂载 {@link AutoUseBehavior} 的力道凡蛊（自力更生蛊[Self Reliance Gu]、苦力蛊[Hardship Strength Gu]）的服务端自动催动
  * 调度器。
  * <ul>
- *   <li>{@link #tryStart} 在玩家心跳中调用，经 {@link TendedGuItem#tryAutoUse} 开启并扣费；{@link #tick} 只移除玩家
- *       死亡/濒死或已不再持有同源已炼化蛊虫的状态，正常到期由流派效果自身过期处理。</li>
- *   <li>⚠ 自力更生与苦力状态均为持久化流派效果，重登后原样保留，登录首 tick 复查持有条件而不重新扣费。</li>
+ *   <li>{@link #tryStart} 在玩家心跳中调用，经 {@link TendedGuItem#tryAutoUse} 开启并扣费，到期时刻取蛊虫注册链声明的
+ *       时长另加永久兽力时长加成（{@link #getEndTick}）；{@link #tick} 只移除玩家死亡/濒死时的状态，其余时候驱动自力
+ *       更生的回血脉冲（{@link SelfRelianceBehavior#pulse}），正常到期由流派效果自身过期处理。</li>
+ *   <li>⚠ 状态一经开启就与蛊虫脱钩：蛊虫饿死、被拿走或丢弃后状态照常生效到期满，与其余限时增益一致。</li>
+ *   <li>⚠ 自力更生与苦力状态均为持久化流派效果，重登后原样保留，不重新扣费。</li>
  *   <li>⚠ 手持右键门槛（{@link AutoUseBehavior#checkEffect}）仅放行来自本类的自动开启调用：可变静态字段
  *       {@code starting} 作为服务端单次 {@link #start} 调用栈内的线程上下文，由 {@code try/finally} 严格包裹，使
  *       {@link #isStarting} 仅在该瞬间对当前玩家返回 {@code true}。</li>
@@ -53,8 +54,8 @@ public final class AutoUse {
         return !player.isDeadOrDying() && HardshipStrength.isHurt(player.getHealth(), player.getMaxHealth());
     }
 
-    public static long getEndTick(@NotNull ServerPlayer player, @NotNull AutoUseBehavior behavior) {
-        return player.level().getGameTime() + (long) behavior.getDurationSeconds() * Ticks.SECOND
+    public static long getEndTick(@NotNull ServerPlayer player, @NotNull MortalGuItem gu) {
+        return player.level().getGameTime() + gu.getGuProperties().getDurationTicks()
                 + PathStrengthService.getDurationBonus(player);
     }
 
@@ -111,10 +112,6 @@ public final class AutoUse {
             for (PathEffect<?> state : running) PathEffectService.removeType(player, state.type());
             return;
         }
-        List<Held> held = findHeld(player);
-        for (PathEffect<?> state : running) {
-            if (!holds(held, state.source())) PathEffectService.removeType(player, state.type());
-        }
         SelfRelianceBehavior.pulse(player);
     }
 
@@ -129,12 +126,6 @@ public final class AutoUse {
         return running == null ? List.of() : running;
     }
 
-    private static boolean holds(List<Held> held, ResourceLocation source) {
-        for (Held copy : held) {
-            if (copy.gu().getEffectSource().equals(source)) return true;
-        }
-        return false;
-    }
     //endregion
 
     //region Scan [扫描]

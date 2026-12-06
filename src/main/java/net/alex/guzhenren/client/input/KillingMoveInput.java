@@ -40,18 +40,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *   <li>主手持有已炼化的月刃蛊（{@link MoonBladeDrive#asBladeGu}）按右键时，无论玩家是否已学会杀招[Killing Move]，
  *       均拦截原版物品使用并改为按住 {@link RadialMenu}；待发送的 {@link KillingMovePayload} 由
  *       {@link KillingMoveGesture} 决策并交服务端重查。</li>
- *   <li>轻点（在 {@code RadialMenu.OPEN_DELAY_TICKS} 弹出前松开）立即不蓄力出刃（施放普通月刃或已开启的杀招）；长按
- *       弹出轮盘后为每个可用杀招展示一个扇区（{@link KillingMoveService#listUsable}：已学且背包或空窍存储中存在已炼
- *       化配合蛊），显示招式名称（开启中标为「停止」加招名）及配合蛊图标，选中即切换开关状态，松开在内圈或禁用扇区则
- *       不发包；无可用杀招时不弹出也不发包；主蛊处于原版冷却时扇区禁用（服务端同步拦截）；野生月刃蛊保留原版点击以按
- *       住炼化；松开使用键或切换主手使蛊离手都会结束按住，仅前者发送请求。按住过程追踪快捷栏位与物品类型而非物品栈
- *       实例（服务端每秒的饱食心跳会重新同步物品栈）；旁观者与身处宝黄天[Treasure Yellow Heaven]时把点击交还原版，与服
- *       务端一样拒绝。</li>
+ *   <li>轻点（在 {@code RadialMenu.OPEN_DELAY_TICKS} 弹出前松开）立即不蓄力催动主手蛊（杀招开启时倍数由服务端催动流程自带）；
+ *       长按弹出轮盘后为每个可用杀招展示一个扇区（{@link KillingMoveService#listUsable}：主手蛊是核心蛊虫、已学且背包或
+ *       空窍存储中存在已炼化辅助蛊虫），显示招式名称（开启中标为「停止」加招名）及辅助蛊虫图标，选中即切换开关状态，松
+ *       开在内圈或禁用扇区则不发包；无可用杀招时不弹出也不发包；主手蛊处于原版冷却时客户端置灰扇区（服务端切换杀招开关不查冷却）；野生月刃
+ *       蛊保留原版点击以按住炼化；松开使用键或切换主手使蛊离手都会结束按住，仅前者发送请求。按住过程追踪快捷栏位与物品
+ *       类型而非物品栈实例（服务端每秒的饱食心跳会重新同步物品栈）；旁观者与身处宝黄天[Treasure Yellow Heaven]时把点击
+ *       交还原版，与服务端一样拒绝。</li>
  *   <li>发包时附带锁定目标 ID（{@link #aimedTarget}）：优先取 {@link EpicFightClientIntegration#getLockOnTarget}，否则
  *       选取准星下 {@link MoonBladeDrive#AIM_RANGE} 格内的活体（碰撞箱放宽 {@link #AIM_SLACK} 并遇方块截断），
  *       均无目标则发 {@link MoonBladeDrive#NO_TARGET}；服务端会在月刃转向追踪前再次校验。</li>
- *   <li>同时负责补充需要玩家上下文的物品提示行（物品自身 {@code appendHoverText} 拿不到玩家）：为已学会杀招的已炼化主
- *       蛊追加长按提示，并为已读过的杀招书追加「已学习」行。</li>
+ *   <li>同时负责补充需要玩家上下文的物品提示行（物品自身 {@code appendHoverText} 拿不到玩家）：为已学会杀招的已炼化核心
+ *       蛊虫追加长按提示，并为已读过的杀招书追加「已学习」行。</li>
  * </ul>
  */
 
@@ -126,7 +126,7 @@ public final class KillingMoveInput {
             return;
         }
         TendedGuItem gu = MoonBladeDrive.asBladeGu(stack);
-        if (gu != null && KillingMoveService.knowsAnyLedBy(player, gu)) {
+        if (gu != null && KillingMoveService.knowsAnyCore(player, gu)) {
             event.getToolTip().add(Component.translatable(TOOLTIP_HINT).withStyle(ChatFormatting.GRAY));
         }
     }
@@ -157,11 +157,11 @@ public final class KillingMoveInput {
             boolean mainReady = !player.getCooldowns().isOnCooldown(gu);
             List<RadialMenu.Entry> entries = new ArrayList<>();
             for (KillingMove move : moves) {
-                ItemStack partner = new ItemStack(move.getPartner());
+                ItemStack support = new ItemStack(move.getSupport());
                 Component name = Component.translatable(move.getTranslationKey());
                 Component label = KillingMoveService.isActive(player, move)
                         ? Component.translatable(LABEL_STOP, name) : name;
-                entries.add(new RadialMenu.Entry(partner, label, mainReady));
+                entries.add(new RadialMenu.Entry(support, label, mainReady));
             }
             return entries;
         }

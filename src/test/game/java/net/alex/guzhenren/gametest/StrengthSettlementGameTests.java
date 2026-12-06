@@ -31,7 +31,6 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.GuBehavior;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
 import net.alex.guzhenren.item.gu.mortal.path.strength.AllOutEffortBehavior;
 import net.alex.guzhenren.item.gu.mortal.path.strength.BeastStrengthBehavior;
@@ -246,7 +245,7 @@ public final class StrengthSettlementGameTests {
         assertSame(StrengthPathBranch.NORMAL, PathStrengthService.getHeldBranch(player));
 
         TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                EFFECT_TICKS, Amplification.NONE);
+                EFFECT_TICKS);
         assertSame(StrengthPathBranch.BEAST_STRENGTH_PHANTOM, PathStrengthService.getHeldBranch(player));
         assertEquals(0, StrengthService.getPermanentPoints(player), "the timed boar counted as permanent");
         assertNull(check(player, ModItems.ALL_OUT_EFFORT_GU_3.get(), AllOutEffortBehavior.class));
@@ -319,7 +318,7 @@ public final class StrengthSettlementGameTests {
         assertFalse(StrengthService.canAdmit(player, BeastStrength.BEAR), "rank one admitted a bear");
 
         TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                EFFECT_TICKS, Amplification.NONE);
+                EFFECT_TICKS);
         assertTrue(StrengthService.canAdmit(player, BeastStrength.WHITE_BOAR), "a timed boar took a permanent seat");
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
         assertFalse(StrengthService.canAdmit(player, BeastStrength.BLACK_BOAR), "a full rank one admitted a second boar");
@@ -574,7 +573,7 @@ public final class StrengthSettlementGameTests {
         ApertureService.setRank(player, Rank.FOUR);
         PathStrengthService.grant(player, BeastStrength.BEAR);
         TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                EFFECT_TICKS, Amplification.NONE);
+                EFFECT_TICKS);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
             assertEquals(60, StrengthService.getCapacity(player), "the boar moved the capacity");
@@ -697,7 +696,7 @@ public final class StrengthSettlementGameTests {
 
         float max = player.getMaxHealth();
         float recoil = 12.0F / 168.0F * max * BodyOverload.RECOIL_RATIO;
-        assertEquals(6, Skin.IRON_SKIN_4.getDamageReduction());
+        assertEquals(12, Skin.IRON_SKIN_4.getDamageReduction());
         assertTrue(recoil < Skin.IRON_SKIN_4.getDamageReduction(), "the recoil is no smaller than the skin's cut");
         player.setHealth(max);
         player.hurt(player.damageSources().generic(), 5.0F);
@@ -820,7 +819,7 @@ public final class StrengthSettlementGameTests {
         assertTrue(bodyRows(player).contains(new InfoModel.CapacityRow(40, 60, 0)), () -> "" + bodyRows(player));
 
         TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                EFFECT_TICKS, Amplification.NONE);
+                EFFECT_TICKS);
         assertTrue(bodyRows(player).contains(new InfoModel.CapacityRow(64, 60, 4)), () -> "" + bodyRows(player));
 
         GameTestBuffs.allOut(player, 0, EFFECT_TICKS);

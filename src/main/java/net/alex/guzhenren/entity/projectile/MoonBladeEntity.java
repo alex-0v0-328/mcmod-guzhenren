@@ -34,8 +34,8 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 /**
- * 月刃弹射物：月光蛊[Moonlight Gu]、月芒蛊[Moonglow Gu]与血月蛊[Blood Moon Gu]射出的月牙气刃（{@link Variant} 区分浅蓝月
- * 光刃、蓝色月芒刃与附带流血与血雾粒子的血月刃）。
+ * 月刃弹射物：月光蛊[Moonlight Gu]、月芒蛊[Moonglow Gu]与血月蛊[Blood Moon Gu]射出的月牙气刃（{@link Variant} 区分浅蓝
+ * 月光刃、蓝色月芒刃与附带流血与血雾粒子的血月刃）。
  * <ul>
  *   <li>{@link #shoot(ServerPlayer, Variant, float, LivingEntity)} 在射手眼部下方 {@value #SPAWN_DROP} 格处生成月刃（使
  *       射手看到刃面而非刃边）：未传入可命中目标时沿视线直飞，不受重力与阻力影响，速度为 {@link #SPEED} 格/tick，存活

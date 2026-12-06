@@ -4,10 +4,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.gameplay.path.GuPath;
+import net.alex.guzhenren.item.gu.tag.GuAmplify;
+import net.alex.guzhenren.item.gu.tag.GuForm;
+import net.alex.guzhenren.item.gu.tag.GuFrequency;
+import net.alex.guzhenren.item.gu.tag.GuFunction;
+import net.alex.guzhenren.item.gu.tag.GuTag;
+import net.alex.guzhenren.item.gu.tag.GuTags;
+import net.alex.guzhenren.item.gu.tag.GuTarget;
+import net.alex.guzhenren.item.gu.tag.GuUse;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +25,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * {@link ModItemTags} 喂食声明的登记：类加载不触碰 {@code Items}（成员 {@code Supplier} 从不调用）；成员是否逐字节写回
- * 原标签 JSON 由 {@code runData} 证明。
+ * 原标签 JSON 由 {@code runData} 证明；蛊虫自身的流派、功能、对象等标签由 {@code GuTags} 推导生成，两路成员都由
+ * {@code ModItemTagsProvider} 一个提供者并入同一份标签构建器、每个标签文件只写一次；名字不与任何喂食标签重合，蛊虫成员
+ * 才不会混进喂食标签。
  */
 
 class ModItemTagsTest {
@@ -54,5 +66,19 @@ class ModItemTagsTest {
                 .findFirst().orElseThrow();
         assertTrue(steel.items().isEmpty());
         assertEquals(ModItemTags.INGOTS_STEEL, steel.tags().getFirst().get());
+    }
+
+    @Test
+    @DisplayName("no feed tag shares a name with a Gu column tag, so no tag file mixes feeds with Gu")
+    void feedTagsNeverClashWithGuColumnTags() {
+        Set<String> guTags = new HashSet<>();
+        for (GuPath path : GuPath.values()) guTags.add(GuTags.getPathTagName(path));
+        for (GuTag[] column : new GuTag[][]{GuFunction.values(), GuTarget.values(), GuAmplify.values(),
+                GuForm.values(), GuUse.values(), GuFrequency.values()}) {
+            for (GuTag tag : column) guTags.add(tag.getTagName());
+        }
+        for (ModItemTags.Feed feed : FEEDS) {
+            assertFalse(guTags.contains(feed.tag().location().getPath()), feed.tag().location()::toString);
+        }
     }
 }

@@ -38,8 +38,8 @@ import org.jetbrains.annotations.Nullable;
  *       需照顾蛊[Tended Gu]）吞下拒绝，副手物品不被使用或放置。</li>
  *   <li>{@link #tryUseInPlace} 不经手、不蓄力原地催动（轮盘选取、元老蛊[Primeval Elder Gu] 轻点）：原版冷却静默挡下，
  *       {@code checkInPlaceUse} 在动作栏拒绝，{@code performInPlaceUse} 生效，返回是否生效。</li>
- *   <li>拒绝只为境界不符、无法使用、效果未结束、自动生效、蛊虫饥饿、目标错误、背包已满、真元[Essence] 不足、
- *       尚未开窍[Awakening] 时，处处用 {@link Refusals} 的共用键（Alex 定；{@link Refusal} 转引同名常量供物品层写）；
+ *   <li>拒绝只为境界不符、无法使用、效果未结束、自动生效、目标错误、背包已满、真元[Essence] 不足、尚未开窍
+ *       [Awakening] 时，处处用 {@link Refusals} 的共用键（Alex 定；{@link Refusal} 转引同名常量供物品层写）；
  *       指引操作或给数值才用蛊自己的键。</li>
  * </ul>
  */
@@ -72,7 +72,6 @@ public abstract class GuItem extends Item {
         public static final String CANNOT_USE = Refusals.CANNOT_USE;
         public static final String EFFECT_ACTIVE = Refusals.EFFECT_ACTIVE;
         public static final String AUTO_EFFECT = Refusals.AUTO_EFFECT;
-        public static final String GU_HUNGRY = Refusals.GU_HUNGRY;
         public static final String WRONG_TARGET = Refusals.WRONG_TARGET;
         public static final String BAG_FULL = Refusals.BAG_FULL;
         public static final String ESSENCE = Refusals.ESSENCE;
@@ -208,7 +207,8 @@ public abstract class GuItem extends Item {
     protected int getCooldownTicks(ItemStack stack) { return COOLDOWN_TICKS; }
 
     protected void spend(ServerPlayer player, ItemStack stack, int count) {
-        player.getCooldowns().addCooldown(this, TimeFlow.shortenWait(player, getCooldownTicks(stack)));
+        int ticks = TimeFlow.shortenWait(player, getCooldownTicks(stack));
+        if (ticks > 0) player.getCooldowns().addCooldown(this, ticks);
         if (count > 0 && !player.getAbilities().instabuild) stack.shrink(count);
     }
 }

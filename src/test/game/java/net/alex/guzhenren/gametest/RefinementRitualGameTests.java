@@ -8,8 +8,10 @@ import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.gameplay.path.GuPath;
+import net.alex.guzhenren.gameplay.path.PathService;
 import net.alex.guzhenren.gameplay.soul.SoulService;
 import net.alex.guzhenren.item.GuItem;
+import net.alex.guzhenren.item.gu.stack.GuSatiety;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.refinement.RefinementRitualProbe;
@@ -28,8 +30,14 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 炼蛊仪式结算测试：直接驱动仪式逐刻走完，覆盖成功扣认领量并交付、产物生来已炼化、唯一凡蛊继承本命、失败时材料损一半
- * 而凡蛊保留、缺元石当场失败、魂魄不足折算扣上限。失败一律用缺元石触发，免掷骰；玩家为生存模式。
+ * 炼蛊仪式结算测试：直接驱动仪式逐刻走完，玩家为生存模式。
+ * <ul>
+ *   <li>成功扣认领量并交付；需照顾蛊产物生来已炼化、饱食度写满，并带 10 刻炼化保护冷却。</li>
+ *   <li>唯一凡蛊产物继承被吃的本命，被消耗的一次性蛊产物不继承。</li>
+ *   <li>失败时非蛊材料每格损一半（向上取整），作材料的凡蛊原样留下、不受伤（缺元石与掷骰失败同此）；缺元石在窗口末当场
+ *       失败；魂魄不足按 10:1 折算扣上限。</li>
+ *   <li>⚠ 掷骰失败用基础成功率 0 触发：新玩家炼道造诣为无、加成 0，成功率 0 必败，免随机抖动。</li>
+ * </ul>
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -66,6 +74,9 @@ public final class RefinementRitualGameTests {
 
         ItemStack made = ritual.output.getItem(0);
         assertTrue(((TendedGuItem) made.getItem()).isRefined(made), "the product was delivered unrefined");
+        assertEquals(GuSatiety.full(GameTestGu.spec(made)), GameTestGu.satiety(made), "the product was not born full");
+        assertEquals(TendedGuItem.REFINE_COOLDOWN_TICKS, GameTestGu.cooldownLeft(player, made),
+                "the product did not rest for the refine protection of ten ticks");
         helper.succeed();
     }
 
@@ -142,18 +153,31 @@ public final class RefinementRitualGameTests {
     public static void failedRitualKeepsTheMortalGu(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         RefinementRitualProbe ritual = new RefinementRitualProbe();
-        ritual.input.setItem(0, new ItemStack(ModItems.SOUR_LIQUOR.get(), 2));
-        ritual.input.setItem(CORE_SLOT, GameTestGu.refined(ModItems.WHITE_BOAR_GU_1.get(), 3));
-        GuRecipe recipe = new GuRecipe(
-                List.of(GuIngredient.of(ModItems.SOUR_LIQUOR.get(), 2), GuIngredient.of(ModItems.WHITE_BOAR_GU_1.get(), 1)),
-                List.of(List.of(0), List.of(CORE_SLOT)), List.of(new ItemStack(ModItems.LIQUOR_WORM_1.get())),
-                0L, 0L, List.of(1), 100);
-        assertTrue(ritual.start(recipe), "the recipe did not claim the grid");
+        ItemStack gu = guMaterial(ritual);
+        assertTrue(ritual.start(guMaterialRecipe(1, 100)), "the recipe did not claim the grid");
 
         ritual.runToEnd(player);
 
         assertEquals(1, ritual.input.getItem(0).getCount(), "the material did not lose half");
-        assertTrue(ritual.input.getItem(CORE_SLOT).is(ModItems.WHITE_BOAR_GU_1.get()), "the failed ritual took the Gu");
+        assertTrue(ItemStack.matches(gu, ritual.input.getItem(CORE_SLOT)), "the failed ritual took or harmed the Gu");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aLostRollLeavesTheMortalGuUnharmed(GameTestHelper helper) {
+        ServerPlayer player = holder(helper);
+        assertEquals(0, PathService.getAttainment(player, GuPath.REFINEMENT).getRefinementBonus(),
+                "a new player has a refinement bonus, the roll is not a sure loss");
+        RefinementRitualProbe ritual = new RefinementRitualProbe();
+        ItemStack gu = guMaterial(ritual);
+        assertTrue(ritual.start(guMaterialRecipe(0, 0)), "the recipe did not claim the grid");
+
+        ritual.runToEnd(player);
+
+        assertFalse(ritual.isRunning(), "the ritual never settled");
+        assertTrue(ritual.output.getItem(0).isEmpty(), "a ritual at 0% success delivered a product");
+        assertEquals(1, ritual.input.getItem(0).getCount(), "the lost roll did not spoil half the material");
+        assertTrue(ItemStack.matches(gu, ritual.input.getItem(CORE_SLOT)), "the lost roll took or harmed the Gu");
         helper.succeed();
     }
 
@@ -208,6 +232,20 @@ public final class RefinementRitualGameTests {
     private static GuRecipe liquorRecipe(int count, int stones) {
         return new GuRecipe(List.of(GuIngredient.of(ModItems.SOUR_LIQUOR.get(), count)), List.of(List.of(0)),
                 List.of(new ItemStack(ModItems.LIQUOR_WORM_1.get())), 0L, 0L, List.of(stones), 100);
+    }
+
+    /** 网格放 2 份酸酒与核心格 1 只存粮 3 份的已炼化白豕蛊，返回该蛊结算前的副本。 */
+    private static ItemStack guMaterial(RefinementRitualProbe ritual) {
+        ItemStack gu = GameTestGu.refined(ModItems.WHITE_BOAR_GU_1.get(), 3);
+        ritual.input.setItem(0, new ItemStack(ModItems.SOUR_LIQUOR.get(), 2));
+        ritual.input.setItem(CORE_SLOT, gu);
+        return gu.copy();
+    }
+
+    private static GuRecipe guMaterialRecipe(int stones, int baseSuccess) {
+        return new GuRecipe(List.of(GuIngredient.of(ModItems.SOUR_LIQUOR.get(), 2),
+                GuIngredient.of(ModItems.WHITE_BOAR_GU_1.get(), 1)), List.of(List.of(0), List.of(CORE_SLOT)),
+                List.of(new ItemStack(ModItems.LIQUOR_WORM_1.get())), 0L, 0L, List.of(stones), baseSuccess);
     }
 
     private static GuRecipe guRecipe(Item eaten, Item made) {

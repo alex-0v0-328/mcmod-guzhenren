@@ -1,13 +1,12 @@
 package net.alex.guzhenren.item.gu.mortal.path.strength;
 
-import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrength;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.GuBehavior;
+import net.alex.guzhenren.item.gu.GuCast;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.Amplification;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,15 +19,12 @@ import org.jetbrains.annotations.Nullable;
  * 蓄力蛊[Store Strength Gu]与惯力蛊[Habitual Strength Gu]行为：赋予玩家限时增益 {@code effect}，持续期间空手可按键蓄力
  * 并释放蓄力一拳（{@link StoreStrength}，其中惯力蛊增益允许在蓄力期间移动）；自身同种增益尚未结束时拒绝重复催动，未入任
  * 何力道分支（既无永久兽力或人力，也无生效中的限时兽力）的玩家在蓄力起手前即被拒绝（与全力以赴蛊[All-Out Effort Gu]共
- * 用 {@code all_out_needs_branch} 提示键），支持功倍蛊[Amplify Effect Gu]倍增持续时长。
+ * 用 {@code all_out_needs_branch} 提示键），持续时长取蛊虫注册链声明的基础时长，支持功倍蛊[Amplify Effect Gu]倍增。
  */
 
-public record StoreStrengthBehavior(Holder<MobEffect> effect, int effectSeconds) implements GuBehavior {
+public record StoreStrengthBehavior(Holder<MobEffect> effect) implements GuBehavior {
 
     private static final String FAILED_NO_BRANCH = "guzhenren.item.failed.all_out_needs_branch";
-
-    @Override
-    public boolean canBeAmplified() { return true; }
 
     @Override
     public @Nullable Refusal checkEffect(MortalGuItem gu, Player player, ItemStack stack) {
@@ -40,8 +36,7 @@ public record StoreStrengthBehavior(Holder<MobEffect> effect, int effectSeconds)
 
     @Override
     public void applyEffect(MortalGuItem gu, ServerPlayer player, ItemStack stack) {
-        Amplification amplification = Amplification.bill(player, gu);
-        int ticks = effectSeconds * Ticks.SECOND * amplification.factor();
-        TimedEffects.grantBuff(player, gu, effect, gu.getTier(), ticks, amplification);
+        int ticks = GuCast.scaleDuration(player, gu, gu.getGuProperties().getDurationTicks());
+        TimedEffects.grantBuff(player, gu, effect, gu.getTier(), ticks);
     }
 }
