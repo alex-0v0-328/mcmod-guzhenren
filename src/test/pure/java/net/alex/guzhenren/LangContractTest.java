@@ -35,8 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@link #HAND_WRITTEN_TRADITIONAL} 的键自有繁体措辞（换词非换字），只须异于 zh_cn。
  * <ul>
  *   <li>蛊虫框架大改造新增的键须在语言表里并逐字等于规格文案：提示框标签行的功能、对象、频率、用法四列名，饱食度提示与
- *       倒计，杀招[Killing Move]文案，功倍[Amplify Effect]HUD；改名物品（两只四转皮蛊、杀招书）的名称键换成新 ID；
- *       被拆的旧键（类型、力竭、强行催动、伤势、旧杀招文案）不得残留。</li>
+ *       倒计，功倍[Amplify Effect]HUD；改名物品（两只四转皮蛊）的名称键换成新 ID；被拆的旧键（类型、力竭、强行催动、
+ *       伤势）不得残留，杀招[Killing Move]已从代码删除，任何含 {@code killing_move} 的键都不得残留。</li>
  * </ul>
  */
 
@@ -143,8 +143,8 @@ class LangContractTest {
     }
 
     @Test
-    @DisplayName("the satiety notices, countdown lines, Killing Move words and Amplify HUD read as the spec words them")
-    void satietyAndKillingMoveWordsAreWritten() {
+    @DisplayName("the satiety notices, countdown lines and Amplify HUD read as the spec words them")
+    void satietyAndAmplifyWordsAreWritten() {
         JsonObject zh = load("zh_cn");
         Map<String, String> expected = Map.ofEntries(
                 Map.entry("guzhenren.item.gu.satiety.days", "饱食 剩 %s 天 · 今日剩 %s 次 · 透支剩 %s 次（到 0 蛊死）"),
@@ -159,13 +159,6 @@ class LangContractTest {
                 Map.entry("guzhenren.item.gu.satiety.starved_offline", "离开期间，%s饿死了"),
                 Map.entry("guzhenren.item.gu.satiety.exhausted", "%s 力竭今日需要恢复"),
                 Map.entry("guzhenren.hud.amplify_boost", "功倍 ×%s 余 %s 次"),
-                Map.entry("guzhenren.killing_move.core", "核心蛊虫：月道攻伐类蛊虫"),
-                Map.entry("guzhenren.killing_move.support", "辅助蛊虫：%s"),
-                Map.entry("guzhenren.killing_move.missing_support", "缺少杀招辅助蛊虫：%s"),
-                Map.entry("guzhenren.killing_move.damage", "伤害 ×%s"),
-                Map.entry("guzhenren.killing_move.essence", "真元消耗 ×2"),
-                Map.entry("guzhenren.killing_move.mortal_killing_move_little_light_amplify", "小光蛊增幅"),
-                Map.entry("item.guzhenren.mortal_killing_move_little_light_amplify", "凡道杀招：小光蛊增幅"),
                 Map.entry("item.guzhenren.essence_iron_skin_gu_4", "四转精铁皮蛊"),
                 Map.entry("item.guzhenren.ancient_bronze_skin_gu_4", "四转古铜皮蛊"),
                 Map.entry("guzhenren.enum.body.skin.iron_skin_4", "精铁皮"),
@@ -186,17 +179,13 @@ class LangContractTest {
                 "guzhenren.item.failed.vital_no_forced_use", "guzhenren.item.gu.injured", "guzhenren.item.gu.dying",
                 "guzhenren.item.gu.mended", "guzhenren.item.gu.invested", "guzhenren.command.failed.no_tended_gu",
                 "guzhenren.item.gu.amplifies", "guzhenren.item.gu.little_light_bright",
-                "guzhenren.killing_move.killing_move_mortal_little_light_amplify",
-                "guzhenren.item.killing_move.mains", "guzhenren.item.killing_move.partner",
-                "guzhenren.item.killing_move.blade_factor", "guzhenren.item.failed.killing_move_partner_missing",
-                "item.guzhenren.iron_skin_gu_4", "item.guzhenren.bronze_skin_gu_4",
-                "item.guzhenren.killing_move_mortal_little_light_amplify");
+                "item.guzhenren.iron_skin_gu_4", "item.guzhenren.bronze_skin_gu_4");
         for (String language : List.of("zh_cn", "zh_tw", "en_us", "zh_hk")) {
             JsonObject lang = load(language);
             for (String key : lang.keySet()) {
                 assertFalse(removed.contains(key), () -> language + " still carries the removed key " + key);
                 boolean oldGroup = key.startsWith("guzhenren.enum.gu.gu_type.")
-                        || key.startsWith("guzhenren.item.gu.condition.");
+                        || key.startsWith("guzhenren.item.gu.condition.") || key.contains("killing_move");
                 assertFalse(oldGroup, () -> language + " still carries the removed key " + key);
             }
         }

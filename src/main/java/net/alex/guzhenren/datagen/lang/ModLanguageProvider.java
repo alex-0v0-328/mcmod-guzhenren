@@ -370,7 +370,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add("itemGroup.guzhenren.mortal_gu",                         "凡蛊");
         add("itemGroup.guzhenren.gu_material",                       "蛊材");
         add("itemGroup.guzhenren.strength_mortal_gu",                "力道蛊虫");
-        add("itemGroup.guzhenren.books",                             "蛊方、杀招与图册");
+        add("itemGroup.guzhenren.books",                             "蛊方与图册");
         add("itemGroup.guzhenren.clothing",                          "服饰");
 
         add("guzhenren.item.failed.awakened",                        "你已开窍");
@@ -420,11 +420,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.item.gu.leaves",                              "生机叶 %s/%s");
         add("guzhenren.item.gu.next_leaf",                           "下一片需 %s 秒");
         add("guzhenren.item.gu.amplify_factor",                      "主手长按选择本转及以下的蛊：效果 ×%s");
-        add("guzhenren.item.gu.killing_move_hint",                   "长按右键选杀招");
-        add("guzhenren.killing_move.mortal_killing_move_little_light_amplify", "小光蛊增幅");
-        add("guzhenren.item.killing_move.learned",                   "习得杀招：%s");
-        add("guzhenren.item.failed.killing_move_known",              "已习得杀招：%s");
-        add("guzhenren.item.killing_move.known",                     "已学会");
         add("tooltip.guzhenren.uniform_color",                       "颜色：%s");
         add("guzhenren.uniform_color.white",                         "素麻米白");
         add("guzhenren.uniform_color.light_gray",                    "苍石浅灰");
@@ -442,18 +437,10 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.uniform_color.purple",                        "沉稳墨紫");
         add("guzhenren.uniform_color.magenta",                       "绛紫藕褐");
         add("guzhenren.uniform_color.pink",                          "褪色藕荷");
-        add("guzhenren.killing_move.started",                        "杀招：%s");
-        add("guzhenren.killing_move.core",                           "核心蛊虫：月道攻伐类蛊虫");
-        add("guzhenren.killing_move.support",                        "辅助蛊虫：%s");
-        add("guzhenren.killing_move.missing_support",                "缺少杀招辅助蛊虫：%s");
-        add("guzhenren.killing_move.damage",                         "伤害 ×%s");
-        add("guzhenren.killing_move.essence",                        "真元消耗 ×2");
-        add("guzhenren.killing_move.stopped",                        "杀招关闭：%s");
         add("item.guzhenren.gu_recipe.named",                        "蛊方 • %s");
         add("guzhenren.item.gu_recipe.learned",                      "习得蛊方：%s");
         add("guzhenren.item.gu_recipe.known",                        "已学会");
         add("guzhenren.item.failed.gu_recipe_missing",               "没有这张蛊方");
-        add("guzhenren.killing_move.stop",                           "关闭%s");
         add("guzhenren.item.gu.lifespan_gained",                     "寿元 +%s 年");
         add("guzhenren.item.gu.dissolved_outside_soulsunder",         "胆识蛊离开荡魂山，消散了");
         add("guzhenren.place.kind.secret_realm",                      "天地秘境");

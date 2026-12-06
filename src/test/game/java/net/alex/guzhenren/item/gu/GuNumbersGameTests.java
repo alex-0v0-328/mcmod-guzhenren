@@ -18,9 +18,7 @@ import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -75,8 +73,8 @@ public final class GuNumbersGameTests {
     }
 
     /** 单次催动真元，读生产出口 {@code GuCast#getEssenceCost}；道痕蚀刻类按轮付，单次价为 0。 */
-    private static long useEssence(Player player, DeferredItem<Item> gu) {
-        return GuCast.getEssenceCost(player, (MortalGuItem) gu.get());
+    private static long useEssence(DeferredItem<Item> gu) {
+        return GuCast.getEssenceCost((MortalGuItem) gu.get());
     }
 
     private static long grow(long rankOne, MortalGuItem gu) {
@@ -230,7 +228,6 @@ public final class GuNumbersGameTests {
     //region essence [真元]
     @GameTest(template = "empty9x9x9")
     public static void useAndRefineEssenceGrowEightfoldPerRank(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         Set<Item> dailyRefresh = new HashSet<>(List.of(ModItems.MAN_AS_BEFORE_GU_5.get(),
                 ModItems.MOUNTAIN_AS_BEFORE_GU_5.get(), ModItems.RIVER_AS_BEFORE_GU_5.get()));
         for (MortalGuItem gu : allGu()) {
@@ -248,23 +245,22 @@ public final class GuNumbersGameTests {
             } else {
                 use = 0L;
             }
-            assertEquals(use, GuCast.getEssenceCost(player, gu), id + " use");
+            assertEquals(use, GuCast.getEssenceCost(gu), id + " use");
         }
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
     public static void theSpecsRankOneAndFiveEssenceAreExact(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        assertEquals(10, useEssence(player, ModItems.MOONLIGHT_GU_1));
-        assertEquals(80, useEssence(player, ModItems.MOONGLOW_GU_2));
-        assertEquals(640, useEssence(player, ModItems.BLOOD_MOON_GU_3));
-        assertEquals(40, useEssence(player, ModItems.LITTLE_LIGHT_GU_1));
-        assertEquals(2_560, useEssence(player, ModItems.ALL_OUT_EFFORT_GU_3));
-        assertEquals(20_480, useEssence(player, ModItems.CHARGING_CRASH_GU_4));
-        assertEquals(163_840, useEssence(player, ModItems.ALL_OUT_EFFORT_GU_5));
-        assertEquals(163_840, useEssence(player, ModItems.HEAVENLY_DEMON_ZOMBIE_GU_5));
-        assertEquals(163_840, useEssence(player, ModItems.MAN_AS_BEFORE_GU_5));
+        assertEquals(10, useEssence(ModItems.MOONLIGHT_GU_1));
+        assertEquals(80, useEssence(ModItems.MOONGLOW_GU_2));
+        assertEquals(640, useEssence(ModItems.BLOOD_MOON_GU_3));
+        assertEquals(40, useEssence(ModItems.LITTLE_LIGHT_GU_1));
+        assertEquals(2_560, useEssence(ModItems.ALL_OUT_EFFORT_GU_3));
+        assertEquals(20_480, useEssence(ModItems.CHARGING_CRASH_GU_4));
+        assertEquals(163_840, useEssence(ModItems.ALL_OUT_EFFORT_GU_5));
+        assertEquals(163_840, useEssence(ModItems.HEAVENLY_DEMON_ZOMBIE_GU_5));
+        assertEquals(163_840, useEssence(ModItems.MAN_AS_BEFORE_GU_5));
         assertEquals(800, ((MortalGuItem) ModItems.FLOWER_BOAR_GU_1.get()).getRefineCost());
         assertEquals(6_400, ((MortalGuItem) ModItems.BIG_STRENGTH_GU_2.get()).getRefineCost());
         assertEquals(51_200, ((MortalGuItem) ModItems.ALL_OUT_EFFORT_GU_3.get()).getRefineCost());

@@ -37,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>覆盖三个容器菜单（空窍存储、本命蛊、炼蛊）、辅修流派设置、三种修炼动作、冲刺、二段飞行开关、坠击、功倍蛊
  *       [Amplify Effect Gu]轮盘选取、元老蛊[Primeval Elder Gu]存取、力气蛊[Strength Qi Gu]气波、蓄力蛊[Store Strength
- *       Gu]蓄力以及刃类蛊催动与杀招开关切换（均转交 {@code MoonBladeDrive}），以及地灵经营面板的全部操作（转交
+ *       Gu]蓄力以及月刃蛊轻点（转交 {@code MoonBladeDrive}），以及地灵经营面板的全部操作（转交
  *       {@code EarthSpiritPanel#handle} 复判主人与参数）。</li>
  *   <li>除二段飞行开关与坠击（由 {@code PlungeService#canStart} 自行判定）外，玩家位于宝黄天[Treasure Yellow Heaven]时
  *       一律通过 {@link #isOutsideTyh} 拒绝其余操作；修炼、出招与催动另经 {@link #canAct} 拒绝旁观者与已死亡的玩家
@@ -123,11 +123,9 @@ public final class ClientIntents {
         }
     }
 
-    /** 朝客户端的锁定目标催动主手的刃类蛊；无目标传 {@code NO_TARGET}。 */
-    public static void killingMove(@NotNull ServerPlayer player, @NotNull String move, int target) {
-        if (!canAct(player)) return;
-
-        MoonBladeDrive.drive(player, move, target);
+    /** 朝客户端的锁定目标催动主手的月刃蛊；无目标传 {@code NO_TARGET}。 */
+    public static void moonBlade(@NotNull ServerPlayer player, int target) {
+        if (canAct(player)) MoonBladeDrive.drive(player, target);
     }
 
     /** 力气蛊[Strength Qi Gu]的出拳，化作气波打向客户端选定的目标。 */

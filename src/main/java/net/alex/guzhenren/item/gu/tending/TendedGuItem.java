@@ -36,13 +36,13 @@ import org.jetbrains.annotations.Nullable;
  *   <li>物品栈状态只有三份组件：炼化状态 {@link RefinedGuState}、蛊虫饱食度 {@link GuSatiety}（{@link #refineAtBirth}
  *       写满，规格取 {@code GuProperties#getSatiety}，不记饱食度的蛊没有）与唯一冷却到期刻 {@code COOLDOWN_UNTIL}
  *       （{@link GuCooldowns}，原版物品冷却只是镜像）。</li>
- *   <li>催动门槛依次为真元（{@link GuCast#getEssenceCost}，含杀招倍数）、冷却、每日刷新类耗尽（提示力竭、不扣费）、行为
+ *   <li>催动门槛依次为真元（{@link GuCast#getEssenceCost}）、冷却、每日刷新类耗尽（提示力竭、不扣费）、行为
  *       {@code checkEffect}；按住与原地催动、自动催动、轻点都在生效前重判同一串门槛。{@link #drive} 依次扣真元、记 1 次
  *       饱食度、生效，再收尾：饿死即经 {@link GuDeaths} 移除物品栈（效果已生效），否则想吃时从身上吃 1 份，再按
  *       {@link GuSatiety#getNotice} 发提示（每扣 1 次透支必有 1 条）；冷却与 {@code GuUsedEvent} 随后由 {@link #spend}
  *       写入与发布。</li>
- *   <li>⚠ 自动进食只在三处（{@link GuMeals}）：催动、灌注或 {@link #takeUse} 后想吃时吃 1 份；道痕蚀刻类每步灌注前存
- *       粮不够灌时先吃到够灌 1 份；日切时补满。其余催动前不进食。
+ *   <li>⚠ 自动进食只在三处（{@link GuMeals}）：催动或灌注后想吃时吃 1 份；道痕蚀刻类每步灌注前存粮不够灌时先吃到
+ *       够灌 1 份；日切时补满。其余催动前不进食。
  *       创造模式照常记饱食度但不死、照常催动，灌注不看饱食。</li>
  *   <li>道痕蚀刻类按份灌注：本轮投入每跨过一份扣 1 份存粮，存粮剩到停灌线先吃到够灌 1 份，吃不到即停并提示；满一轮生效并清零
  *       投入，饿死时未完的一轮随物品栈作废。灌注本身即本类的 {@code onUseTick}，{@link GuChanneling} 只做纯数值定量。</li>
@@ -52,8 +52,6 @@ import org.jetbrains.annotations.Nullable;
  *   <li>提示框、物品条与客户端催动门槛读 {@link #getShownSatiety}：每日刷新类按本机玩家日钟已结算到的日序号（随肉体数据
  *       同步，经 {@link #showOnClient} 在客户端加载阶段注入一次）先照满值读，箱子与福地库藏里没赶上日切的蛊不必另加同
  *       步；专用服务端不注入，读存值。这个取数回调是本类唯一的可变静态字段。</li>
- *   <li>{@link #takeUse} 不耗真元记 1 次饱食度（杀招辅助蛊虫），每日刷新类耗尽或未炼化时为 false，返回 true 后可能已饿死
- *       （调用方用 {@code stack.isEmpty()} 判断）。</li>
  *   <li>{@link #isRefining} 与 {@link #isChanneling} 读取实体正在使用的物品栈，使服务端与可见范围内的客户端都能判断玩家
  *       是否正在按住炼化或灌注，供 Epic Fight 桥接切换对应动作姿态。</li>
  *   <li>{@link #canBeVital} 拦住不该进本命槽的蛊（如元老蛊[Primeval Elder Gu]）；本命蛊同样会饿死。</li>
@@ -310,10 +308,10 @@ public class TendedGuItem extends MortalGuItem {
         return guProperties.isChanneled() ? GuChanneling.ESSENCE_FLOOR : guProperties.getEssenceCost();
     }
 
-    /** 门槛兼实付价：道痕蚀刻类与免费催动取 {@link #useThreshold}，其余经 {@link GuCast#getEssenceCost} 乘杀招倍数。 */
-    private long getUseCost(Player player, ItemStack stack) {
+    /** 门槛兼实付价：道痕蚀刻类与免费催动取 {@link #useThreshold}，其余取 {@link GuCast#getEssenceCost}。 */
+    private long getUseCost(ItemStack stack) {
         long threshold = useThreshold(stack);
-        return guProperties.isChanneled() || threshold <= 0L ? threshold : GuCast.getEssenceCost(player, this);
+        return guProperties.isChanneled() || threshold <= 0L ? threshold : GuCast.getEssenceCost(this);
     }
     //endregion
 
@@ -327,7 +325,7 @@ public class TendedGuItem extends MortalGuItem {
             return checkEssenceGate(player, Math.min(GuChanneling.ESSENCE_FLOOR, getRefineCost()),
                     Refusal.ESSENCE);
         }
-        Refusal poor = checkEssenceGate(player, getUseCost(player, stack), Refusal.ESSENCE);
+        Refusal poor = checkEssenceGate(player, getUseCost(stack), Refusal.ESSENCE);
         return poor != null ? poor : checkReady(player, stack);
     }
 
@@ -352,7 +350,7 @@ public class TendedGuItem extends MortalGuItem {
 
     /** 门槛已过的一次催动：扣真元、记 1 次饱食度、生效、收尾；返回扣栈数，饿死时物品栈已移除。 */
     protected int drive(ServerPlayer player, ItemStack stack) {
-        PrimevalStoneSupply.pay(player, getUseCost(player, stack));
+        PrimevalStoneSupply.pay(player, getUseCost(stack));
         GuSatiety before = getSatiety(stack);
         if (before != null) setSatiety(stack, before.spend(guProperties.getSatiety(), today(player)));
         applyEffect(player, stack);
@@ -392,30 +390,13 @@ public class TendedGuItem extends MortalGuItem {
     protected @Nullable Refusal checkInPlaceUse(Player player, ItemStack stack) {
         if (!isRefined(stack)) return new Refusal(Refusal.CANNOT_USE);
 
-        Refusal poor = checkInPlaceEssenceGate(player, getUseCost(player, stack));
+        Refusal poor = checkInPlaceEssenceGate(player, getUseCost(stack));
         return poor != null ? poor : checkReady(player, stack);
     }
 
     @Override
     protected int performInPlaceUse(ServerPlayer player, ItemStack stack) {
         return isRefined(stack) && !guProperties.isChanneled() ? performOwnUse(player, stack) : 0;
-    }
-
-    /** 不耗真元记 1 次饱食度（杀招辅助蛊虫）；每日刷新类耗尽或未炼化时为 false，返回 true 后可能已饿死。 */
-    public final boolean takeUse(ServerPlayer player, ItemStack stack) {
-        if (!isRefined(stack)) return false;
-
-        GuSatiety before = getSatiety(stack);
-        if (before == null) return true;
-
-        SatietySpec spec = guProperties.getSatiety();
-        long today = today(player);
-        boolean exhausted = !spec.starves() && !before.canSpend(spec, today);
-        if (exhausted && !player.getAbilities().instabuild) return false;
-
-        setSatiety(stack, before.spend(spec, today));
-        settleUse(player, stack, before);
-        return true;
     }
     //endregion
 

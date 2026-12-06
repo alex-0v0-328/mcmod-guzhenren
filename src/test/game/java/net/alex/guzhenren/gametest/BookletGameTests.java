@@ -7,7 +7,6 @@ import net.alex.guzhenren.item.BookletItem;
 import net.alex.guzhenren.item.Chronicle;
 import net.alex.guzhenren.item.GuItem;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.killingmove.KillingMoveBookItem;
 import net.alex.guzhenren.refinement.GuRecipeItem;
 import net.alex.guzhenren.registry.item.ModCreativeTabs;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -100,14 +99,13 @@ public final class BookletGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void bookTabListsRecipesThenMovesThenBooklets(GameTestHelper helper) {
+    public static void bookTabListsRecipesThenBooklets(GameTestHelper helper) {
         Item booklet = ModItems.GU_ATLAS_HOPE.get();
         CreativeModeTab tab = ModCreativeTabs.BOOKS.get();
         assertSame(ModItems.GU_RECIPE.get(), tab.getIconItem().getItem());
         List<Item> shelf = getShown(helper, tab);
         assertTrue(shelf.contains(booklet), "Gu Atlas: Hope missing from the book tab");
-        assertTrue(shelf.contains(ModItems.MORTAL_KILLING_MOVE_LITTLE_LIGHT_AMPLIFY.get()), "no killing move on the book tab");
-        List<Class<?>> rounds = List.of(GuRecipeItem.class, KillingMoveBookItem.class, BookletItem.class);
+        List<Class<?>> rounds = List.of(GuRecipeItem.class, BookletItem.class);
         int last = 0;
         for (Item item : shelf) {
             int round = -1;

@@ -12,7 +12,6 @@ import net.alex.guzhenren.gameplay.body.ShieldWindow;
 import net.alex.guzhenren.gameplay.dimension.DimensionReturnData;
 import net.alex.guzhenren.gameplay.dimension.TossStashData;
 import net.alex.guzhenren.gameplay.mind.GuRecipeKnowledgeData;
-import net.alex.guzhenren.gameplay.mind.KillingMoveData;
 import net.alex.guzhenren.gameplay.mind.MindData;
 import net.alex.guzhenren.gameplay.path.PathData;
 import net.alex.guzhenren.gameplay.path.PathEffectData;
@@ -74,8 +73,6 @@ public final class PlayerData {
 
     public MindData getMind() { return owner.getData(ModAttachments.MIND); }
 
-    public KillingMoveData getKillingMoves() { return owner.getData(ModAttachments.KILLING_MOVE); }
-
     public GuRecipeKnowledgeData getGuRecipeKnowledge() { return owner.getData(ModAttachments.GU_RECIPE_KNOWLEDGE); }
 
     public DimensionReturnData getDimensionReturn() { return owner.getData(ModAttachments.DIMENSION_RETURN); }
@@ -122,10 +119,6 @@ public final class PlayerData {
 
 
     public boolean setMind(@NotNull MindData value) { return set(ModAttachments.MIND, value); }
-
-    public boolean setKillingMoves(@NotNull KillingMoveData value) {
-        return set(ModAttachments.KILLING_MOVE, value);
-    }
 
     public boolean setGuRecipeKnowledge(@NotNull GuRecipeKnowledgeData value) {
         return set(ModAttachments.GU_RECIPE_KNOWLEDGE, value);

@@ -33,8 +33,6 @@ import net.alex.guzhenren.item.gu.GuBehavior;
 import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.item.gu.OneShotGuItem;
-import net.alex.guzhenren.item.gu.killingmove.KillingMove;
-import net.alex.guzhenren.item.gu.killingmove.KillingMoveBookItem;
 import net.alex.guzhenren.item.gu.mortal.behavior.SkinBehavior;
 import net.alex.guzhenren.item.gu.mortal.behavior.TimedBuffBehavior;
 import net.alex.guzhenren.item.gu.mortal.path.earth.PetrifyBehavior;
@@ -874,13 +872,6 @@ public final class ModItems {
     private static TendedGuItem createFifthRankZombieGu() {
         return createZombieGu(Rank.FIVE, 8 * Ticks.MINUTE);
     }
-    //endregion
-
-    //region Killing move books [杀招书]
-    public static final DeferredItem<Item> MORTAL_KILLING_MOVE_LITTLE_LIGHT_AMPLIFY = REGISTRAR.item(
-            "mortal_killing_move_little_light_amplify",
-            () -> new KillingMoveBookItem(new Item.Properties(), KillingMove.LITTLE_LIGHT_AMPLIFY))
-            .lang("凡道杀招：小光蛊增幅").register();
     //endregion
 
     //region Gu materials [蛊材]

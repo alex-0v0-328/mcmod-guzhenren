@@ -39,6 +39,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.registries.DeferredItem;
 import org.jetbrains.annotations.Nullable;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
+import static net.alex.guzhenren.gametest.GameTestGu.clickAgain;
 import static net.alex.guzhenren.gametest.GameTestGu.cooldownLeft;
 import static net.alex.guzhenren.gametest.GameTestGu.owed;
 import static net.alex.guzhenren.gametest.GameTestGu.satiety;
@@ -173,26 +174,27 @@ public final class AsBeforeGuGameTests {
         List<Component> inbox = new ArrayList<>();
         ServerPlayer player = holder(helper, inbox);
         ItemStack gu = refined(player, ModItems.MAN_AS_BEFORE_GU_5);
-        TendedGuItem item = (TendedGuItem) gu.getItem();
+        remember(helper, player);
         assertEquals(PER_DAY, spec(gu).usesPerShare(), "the day is not five uses");
         assertEquals(OVERDRAFT, spec(gu).overdraft(), "the overdraft is not two uses");
 
-        for (int i = 0; i < PER_DAY; i++) assertTrue(item.takeUse(player, gu), "a paid use was refused");
+        for (int i = 0; i < PER_DAY; i++) clickAgain(helper, player, gu);
         assertEquals(0, left(gu), "five uses empty the day");
         assertEquals(PER_DAY, used(gu), "the day did not count five uses");
         assertEquals(0, owed(gu), "a paid use ate an overdraft");
         assertTrue(messages(inbox, TIRED).isEmpty(), "the tired notice came before the overdraft");
 
-        assertTrue(item.takeUse(player, gu), "the first overdraft was refused");
+        clickAgain(helper, player, gu);
         assertEquals(1, owed(gu), "the first overdraft was not counted");
         assertEquals(1, messages(inbox, TIRED).size(), "the first overdraft did not tire the Gu");
         assertTrue(messages(inbox, EXHAUSTED).isEmpty(), "the Gu was exhausted with an overdraft left");
-        assertTrue(item.takeUse(player, gu), "the second overdraft was refused");
+        clickAgain(helper, player, gu);
         assertEquals(OVERDRAFT, owed(gu), "the second overdraft was not counted");
         assertEquals(1, messages(inbox, TIRED).size(), "only the first overdraft tires the Gu");
         assertEquals(1, messages(inbox, EXHAUSTED).size(), "the last overdraft did not exhaust the Gu");
 
-        assertFalse(item.takeUse(player, gu), "a third overdraft was taken");
+        clickAgain(helper, player, gu);
+        assertEquals(PER_DAY, used(gu), "a third overdraft was counted as a use");
         assertEquals(OVERDRAFT, owed(gu), "a refused use ate an overdraft");
         assertFalse(gu.isEmpty(), "an exhausted daily Gu starved");
         assertFalse(starved(inbox), "an exhausted daily Gu sent a starved message");
@@ -222,14 +224,14 @@ public final class AsBeforeGuGameTests {
     public static void anUnusedOrPartlyUsedDayIsFullAgainTheNextDay(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = refined(player, ModItems.MAN_AS_BEFORE_GU_5);
-        TendedGuItem item = (TendedGuItem) gu.getItem();
+        remember(helper, player);
 
         turnDay(player);
         assertEquals(PER_DAY, left(gu), "an unused day shrank");
         assertEquals(0, owed(gu), "an unused day owed an overdraft");
 
-        for (int i = 0; i < 3; i++) assertTrue(item.takeUse(player, gu), "a paid use was refused");
-        assertEquals(PER_DAY - 3, left(gu));
+        for (int i = 0; i < 3; i++) clickAgain(helper, player, gu);
+        assertEquals(PER_DAY - 3, left(gu), "three uses did not take three");
         turnDay(player);
 
         assertEquals(PER_DAY, left(gu), "a partly used day did not refresh");
@@ -242,16 +244,20 @@ public final class AsBeforeGuGameTests {
         List<Component> inbox = new ArrayList<>();
         ServerPlayer player = holder(helper, inbox);
         ItemStack gu = setSatiety(refined(player, ModItems.MAN_AS_BEFORE_GU_5), 0, PER_DAY, 1);
-        TendedGuItem item = (TendedGuItem) gu.getItem();
+        remember(helper, player);
         assertEquals(1, owed(gu), "the setup owed no overdraft");
 
         turnDay(player);
 
         assertEquals(0, owed(gu), "the day turn did not refill the overdraft");
         assertEquals(PER_DAY, left(gu), "an overdrawn day did not bring the five uses back");
-        for (int i = 0; i < PER_DAY; i++) assertTrue(item.takeUse(player, gu), "a refreshed use was refused");
-        for (int i = 0; i < OVERDRAFT; i++) assertTrue(item.takeUse(player, gu), "a refreshed overdraft was refused");
-        assertFalse(item.takeUse(player, gu), "a use past the refreshed day was allowed");
+        for (int i = 0; i < PER_DAY; i++) clickAgain(helper, player, gu);
+        assertEquals(PER_DAY, used(gu), "a refreshed use was refused");
+        for (int i = 0; i < OVERDRAFT; i++) clickAgain(helper, player, gu);
+        assertEquals(OVERDRAFT, owed(gu), "a refreshed overdraft was refused");
+        clickAgain(helper, player, gu);
+        assertEquals(PER_DAY, used(gu), "a use past the refreshed day was counted");
+        assertEquals(OVERDRAFT, owed(gu), "a use past the refreshed day ate an overdraft");
         assertFalse(gu.isEmpty(), "an overdrawn daily Gu starved");
         assertFalse(starved(inbox), "an overdrawn daily Gu sent a starved message");
         helper.succeed();

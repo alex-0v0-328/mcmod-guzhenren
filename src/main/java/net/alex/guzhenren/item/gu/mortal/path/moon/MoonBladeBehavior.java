@@ -13,8 +13,8 @@ import net.minecraft.world.item.ItemStack;
  * <ul>
  *   <li>沿视线发射一枚对应变体的 {@link MoonBladeEntity}；若当前正由 {@link MoonBladeDrive} 驱动且带有复验通过的锁
  *       定目标，则改沿弧线追踪该目标。</li>
- *   <li>直接伤害经 {@link GuCast#scaleValue} 计入功倍[Amplify]与杀招[Killing Move]倍数（血月蛊的流血不在其内）；月刃为
- *       瞬发攻击，不设额外生效门槛，也不挂载持续流派效果。</li>
+ *   <li>直接伤害经 {@link GuCast#scaleValue} 计入功倍[Amplify]倍数（血月蛊的流血不在其内）；月刃为瞬发攻击，不设额外
+ *       生效门槛，也不挂载持续流派效果。</li>
  * </ul>
  */
 

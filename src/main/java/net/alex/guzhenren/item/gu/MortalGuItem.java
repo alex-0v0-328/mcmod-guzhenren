@@ -44,8 +44,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>⚠ 构造器在注册期调 {@link GuProperties#validate}，再逐条调 {@link GuBehavior#validate}，配置错误启动即点名
  *       报错；功倍[Amplify Effect]标签为增时长而形态不是增益时也当场抛异常；{@link #checkModules} 按注册顺序返回首个
  *       拒绝原因，{@link #applyModules} 依次执行全部行为。</li>
- *   <li>单次真元价只由 {@link GuCast#getEssenceCost} 给出（含杀招倍数）；{@link #getEffectSource} 固定为本蛊物品注册
- *       ID，是其全部流派效果的来源。</li>
+ *   <li>单次真元价只由 {@link GuCast#getEssenceCost} 给出；{@link #getEffectSource} 固定为本蛊物品注册 ID，是其全部流派
+ *       效果的来源。</li>
  *   <li>⚠ {@link #hasUse} 恒为 {@code true}。</li>
  *   <li>⚠ 真元门槛 {@link #checkEssenceGate} 经 {@link PrimevalStoneSupply#canAfford} 计入随身元石[Primeval Stone]
  *       （客户端只计背包与副手，服务端终判），扣费统一走 {@link PrimevalStoneSupply#pay}；原地催动（功倍轮盘催动功倍

@@ -5,7 +5,9 @@ import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.network.payload.ApertureNourishAction;
 import net.alex.guzhenren.network.payload.ApertureNourishPayload;
+import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
 import net.alex.guzhenren.network.payload.ImpactShakePayload;
+import net.alex.guzhenren.network.payload.MoonBladePayload;
 import net.alex.guzhenren.network.payload.SetSecondaryPathPayload;
 import net.alex.guzhenren.network.payload.SkinFlashPayload;
 import org.junit.jupiter.api.DisplayName;
@@ -68,5 +70,18 @@ class PayloadDecodeTest {
             ImpactShakePayload.STREAM_CODEC.encode(buffer, valid);
             assertEquals(valid, ImpactShakePayload.STREAM_CODEC.decode(buffer));
         });
+    }
+
+    @Test
+    @DisplayName("the moon blade tap carries a locked target id or no target and reads back the same")
+    void moonBladeTapRoundTrip() {
+        for (int target : new int[] {42, MoonBladeDrive.NO_TARGET}) {
+            withBuffer(buffer -> {
+                MoonBladePayload valid = new MoonBladePayload(target);
+                MoonBladePayload.STREAM_CODEC.encode(buffer, valid);
+                assertEquals(valid, MoonBladePayload.STREAM_CODEC.decode(buffer));
+                assertEquals(0, buffer.readableBytes());
+            });
+        }
     }
 }

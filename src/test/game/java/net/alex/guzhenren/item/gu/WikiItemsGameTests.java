@@ -20,7 +20,6 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
-import net.alex.guzhenren.item.gu.killingmove.KillingMove;
 import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
 import net.alex.guzhenren.item.gu.mortal.path.strength.HumanStrengthBehavior;
 import net.alex.guzhenren.item.gu.stack.SatietySpec;
@@ -58,8 +57,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *       {@link #functionNames} 为功能标签的中文名，无功能标签写“纯增益”；{@link #pathCell} 为道名去掉末尾“道”。</li>
  *   <li>天数类三档的透支规则（可透支次数与每饿满几天扣 1 次）、每日刷新类的次数与透支写在喂养表的类别行里，由
  *       {@link #checkRanksCostsSatiety} 逐档核对。</li>
- *   <li>功倍蛊的留存表（高频目标的次数与留存秒数）由 {@link #checkAmplifyRetention} 按蛊上的公式逐格核对；杀招的核心蛊虫
- *       名单与两个倍数由 {@link #checkKillingMove} 对照标签查询与杀招定义。</li>
+ *   <li>功倍蛊的留存表（高频目标的次数与留存秒数）由 {@link #checkAmplifyRetention} 按蛊上的公式逐格核对。</li>
  * </ul>
  */
 
@@ -101,11 +99,6 @@ public final class WikiItemsGameTests {
     @GameTest(template = "empty9x9x9")
     public static void amplifyRetentionTableMatchesTheFormula(GameTestHelper helper) {
         run(helper, WikiItemsGameTests::checkAmplifyRetention);
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void killingMoveCoreAndCostsMatchCode(GameTestHelper helper) {
-        run(helper, WikiItemsGameTests::checkKillingMove);
     }
 
     private static void run(GameTestHelper helper, WikiCheck check) {
@@ -154,7 +147,7 @@ public final class WikiItemsGameTests {
         total.row("注册", "全部物品").expect("数量", List.of((long) registered.size()));
         total.row("注册", "蛊虫").expect("数量", List.of(gu));
         total.row("注册", "蛊材").expect("数量", List.of(material));
-        total.row("注册", "其他（钢锭、钢块、蛊植种子、黑土耕地、元泉流体方块、纯水桶、杀招书、书册、蛊方、进度图标、服饰）")
+        total.row("注册", "其他（钢锭、钢块、蛊植种子、黑土耕地、元泉流体方块、纯水桶、书册、蛊方、进度图标、服饰）")
                 .expect("数量", List.of(registered.size() - gu - material));
         List<MortalGuItem> items = guItems();
         long tended = items.stream().filter(TendedGuItem.class::isInstance).count();
@@ -354,23 +347,6 @@ public final class WikiItemsGameTests {
         }
     }
 
-    // The page names the core Gu and the two prices the book shows; the core set is whatever the tag query matches.
-    private static void checkKillingMove(Path wiki) throws IOException {
-        KillingMove move = KillingMove.LITTLE_LIGHT_AMPLIFY;
-        WikiTable page = page(wiki, ITEMS_PAGE);
-        List<MortalGuItem> cores = guItems().stream().filter(move::isCore).toList();
-        String names = cores.stream().map(g -> zhName(g.getDescriptionId()))
-                .map(name -> name.substring(name.indexOf('转') + 1)).collect(Collectors.joining("、"));
-        String sentence = "（现为" + names + "）";
-        assertTrue(Files.readString(wiki.resolve(ITEMS_PAGE)).contains(sentence), ITEMS_PAGE + " missing " + sentence);
-        page.expectMatch("核心蛊虫的主数值 ×(\\d+)", List.of((long) move.getValueFactor()));
-        page.expectMatch("核心蛊虫的真元 ×(\\d+)（月光 (\\d+)，月芒 (\\d+)）", List.of((long) move.getEssenceFactor(),
-                (long) move.getEssenceFactor() * gu("moonlight_gu_1").getGuProperties().getEssenceCost(),
-                (long) move.getEssenceFactor() * gu("moonglow_gu_2").getGuProperties().getEssenceCost()));
-        page.expectMatch("五转功倍蛊配月光蛊得 ×(\\d+)",
-                List.of((long) move.getValueFactor() * ((AmplifyEffectGuItem) gu("amplify_effect_gu_5")).getFactor()));
-    }
-
     private static Map<String, WikiTable.Row> mechanisms(Path wiki) throws IOException {
         Map<String, WikiTable.Row> rows = new java.util.LinkedHashMap<>();
         try (var files = Files.list(wiki.resolve(MECHANISM_DIR))) {
@@ -544,7 +520,6 @@ public final class WikiItemsGameTests {
                 group(Table.MATERIAL, "耕地", "black_soil_farmland"),
                 group(Table.MATERIAL, "元泉", "spirit_spring"),
                 group(Table.MATERIAL, "纯水", "pure_water_bucket"),
-                group(Table.MATERIAL, "杀招", "mortal_killing_move_little_light_amplify"),
                 group(Table.MATERIAL, "书册", "gu_atlas_hope " + ladder("human_ancestor_legend_", 1, 38)),
                 group(Table.MATERIAL, "蛊方", "gu_recipe"),
                 group(Table.MATERIAL, "进度图标", "advancement_icon"),

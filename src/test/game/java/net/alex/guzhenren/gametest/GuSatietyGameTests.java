@@ -30,6 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.channel;
 import static net.alex.guzhenren.gametest.GameTestGu.charge;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
+import static net.alex.guzhenren.gametest.GameTestGu.clickAgain;
 import static net.alex.guzhenren.gametest.GameTestGu.cooldownLeft;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.hunger;
@@ -81,17 +82,16 @@ public final class GuSatietyGameTests {
         List<Component> inbox = new ArrayList<>();
         ServerPlayer player = connected(helper, inbox);
         ItemStack moon = inSlot(player, 0, ModItems.MOONLIGHT_GU_1.get(), 0);
-        TendedGuItem gu = (TendedGuItem) moon.getItem();
 
-        for (int i = 0; i < 4; i++) assertTrue(gu.takeUse(player, moon), "an overdraft use was refused");
+        for (int i = 0; i < 4; i++) clickAgain(helper, player, moon);
 
         assertEquals(3, messages(inbox, HUNGRY).size(), "each of the first three overdrafts did not speak");
         assertEquals(1, messages(inbox, LAST_OVERDRAFT).size(), "the fourth overdraft did not warn of death");
         assertEquals(1, satiety(moon).overdraftLeft(), "five overdrafts less four");
         assertFalse(starved(inbox), "the Gu starved with one overdraft left");
 
-        assertTrue(gu.takeUse(player, moon), "the last overdraft was refused");
-        assertTrue(moon.isEmpty(), "the Gu outlived its last overdraft");
+        clickAgain(helper, player, moon);
+        assertTrue(moon.isEmpty(), "the last overdraft was refused or the Gu outlived it");
         assertTrue(starved(inbox), "no starved message");
         helper.succeed();
     }
@@ -274,8 +274,8 @@ public final class GuSatietyGameTests {
         int red = Mth.hsvToRgb(0.0F, 1.0F, 1.0F);
         assertFalse(gu.isBarVisible(boar), "a full store showed a bar");
 
-        assertTrue(gu.takeUse(player, boar), "a use was refused");
-        assertTrue(gu.isBarVisible(boar), "a used Gu hid its bar");
+        click(helper, player, boar);
+        assertTrue(gu.isBarVisible(boar), "a use was refused or the used Gu hid its bar");
         assertEquals(Math.round(19 / 20.0F * 13), gu.getBarWidth(boar), "one use of twenty did not take a twentieth");
         assertFalse(gu.getBarColor(boar) == red, "a bar with uses left was red");
 

@@ -1,11 +1,13 @@
 package net.alex.guzhenren.gametest;
 
+import io.netty.buffer.Unpooled;
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.effect.BleedingEffect;
 import net.alex.guzhenren.entity.projectile.MoonBladeEntity;
 import net.alex.guzhenren.entity.projectile.ProjectileHits;
+import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.item.gu.GuProperties;
@@ -21,6 +23,7 @@ import net.alex.guzhenren.item.gu.tag.GuTags;
 import net.alex.guzhenren.item.gu.tag.GuTarget;
 import net.alex.guzhenren.item.gu.tag.GuUse;
 import net.alex.guzhenren.network.ClientIntents;
+import net.alex.guzhenren.network.payload.MoonBladePayload;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
@@ -28,6 +31,7 @@ import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -37,13 +41,16 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.EffectCures;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
+import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
@@ -63,8 +70,10 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>命中规则（{@link ProjectileHits}，气波共用）：月刃打射手自己的宠物；两道月刃相继打碎盔甲架；穿过旁观者打到身后的
  *       目标；射手不被选作锁定目标，刚发射离手时也不挨打；伤到射手自己的伤害减半、伤到别人的不减半。</li>
  *   <li>功倍[Amplify Effect]修饰乘月刃的直接伤害、不乘血月刃的流血（流血仍是 1 级、{@link MoonBladeEntity#BLEEDING_TICKS}）；
- *       三只月刃蛊按规格声明标签（攻伐、单体、主数值、瞬发、高频）、单次真元 10 / 80 / 640、冷却 2 刻与饱食度规格；杀招
- *       [Killing Move]倍数见 {@code KillingMoveGameTests}。</li>
+ *       三只月刃蛊按规格声明标签（攻伐、单体、主数值、瞬发、高频）、单次真元 10 / 80 / 640、冷却 2 刻与饱食度规格。</li>
+ *   <li>右键轻点经 {@link MoonBladePayload} 编解码后交 {@code ClientIntents.moonBlade}：一发月刃、扣 10 真元、记 1 次饱食
+ *       度并进冷却；带复验通过的目标弯飞命中视线外目标，目标在身后被服务端拒绝或不带目标都直飞；真元差 1 点即拒、不扣不
+ *       记不冷却，补足即射；零真元生存玩家被拒；创造模式不看真元也不扣；野生月刃蛊什么也不发。</li>
  *   <li>目标为射手南方 3 格的无意识村民；射手朝南（yaw 0），经真实 {@link MoonBladeBehavior} 发射；月刃每 tick 飞 1.5
  *       格，数 tick 内命中，检查前先等 {@link #FLIGHT_TICKS}。</li>
  * </ul>
@@ -81,6 +90,7 @@ public final class MoonBladeGameTests {
     private static final int FLIGHT_TICKS = 8;
     private static final float TARGET_HEALTH = 200.0F;
     private static final double EPSILON = 1.0E-6D;
+    private static final long MOONLIGHT_ESSENCE = 10L;
 
     private MoonBladeGameTests() {}
 
@@ -105,7 +115,7 @@ public final class MoonBladeGameTests {
         Villager villager = target(helper);
         GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(), ModItems.BLOOD_MOON_GU_3.get());
 
-        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
+        tap(player, MoonBladeDrive.NO_TARGET);
 
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertEquals(3 * 54.0F, TARGET_HEALTH - villager.getHealth(), 0.0001);
@@ -125,13 +135,163 @@ public final class MoonBladeGameTests {
         Villager villager = target(helper);
         hold(player, ModItems.MOONLIGHT_GU_1.get());
 
-        ClientIntents.killingMove(player, MoonBladeDrive.PLAIN, MoonBladeDrive.NO_TARGET);
+        tap(player, MoonBladeDrive.NO_TARGET);
 
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertEquals(6.0, TARGET_HEALTH - villager.getHealth(), 0.0001);
             helper.succeed();
         });
     }
+
+    //region the tap [轻点]
+    @GameTest(template = "empty9x9x9")
+    public static void aTapFiresOneBladeBillsTheEssenceCountsAUseAndCools(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        Villager villager = target(helper);
+        ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get());
+        long essence = ApertureEssenceService.getSpendable(player);
+
+        tap(player, MoonBladeDrive.NO_TARGET);
+
+        assertEquals(1, blades(helper, player).size(), "a tap did not fire exactly one blade");
+        assertEquals(essence - MOONLIGHT_ESSENCE, ApertureEssenceService.getSpendable(player));
+        assertEquals(1, used(moonlight), "a tap did not count one use");
+        assertTrue(player.getCooldowns().isOnCooldown(moonlight.getItem()), "a tap took no cooldown");
+        helper.runAfterDelay(FLIGHT_TICKS, () -> {
+            assertEquals(6.0, TARGET_HEALTH - villager.getHealth(), 0.0001);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aTapWithALockedTargetCurvesOntoItOffTheLine(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        Villager villager = target(helper, OFF_LINE_TARGET);
+        hold(player, ModItems.MOONLIGHT_GU_1.get());
+
+        tap(player, villager.getId());
+
+        MoonBladeEntity blade = blades(helper, player).getFirst();
+        assertTrue(blade.isLocked(), "a target that passed the server check was not locked");
+        assertNotNull(blade.getArc(), () -> "a locked tap flies no arc");
+        helper.runAfterDelay(FLIGHT_TICKS, () -> {
+            assertEquals(6.0, TARGET_HEALTH - villager.getHealth(), 0.0001);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aTapWhoseTargetFailsTheServerCheckFliesStraight(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        Villager behind = target(helper, new BlockPos(4, 1, 1));
+        Villager offLine = target(helper, OFF_LINE_TARGET);
+        hold(player, ModItems.MOONLIGHT_GU_1.get());
+
+        tap(player, behind.getId());
+
+        MoonBladeEntity blade = blades(helper, player).getFirst();
+        assertFalse(blade.isLocked(), "a target behind the caster was locked");
+        assertNull(blade.getArc());
+        helper.runAfterDelay(FLIGHT_TICKS, () -> {
+            assertEquals(TARGET_HEALTH, behind.getHealth(), 0.0);
+            assertEquals(TARGET_HEALTH, offLine.getHealth(), 0.0);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aTapWithoutATargetFliesStraightPastOneOffTheLine(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        Villager villager = target(helper, OFF_LINE_TARGET);
+        hold(player, ModItems.MOONLIGHT_GU_1.get());
+
+        tap(player, MoonBladeDrive.NO_TARGET);
+
+        MoonBladeEntity blade = blades(helper, player).getFirst();
+        assertFalse(blade.isLocked(), "a tap without a target was locked");
+        assertNull(blade.getArc());
+        helper.runAfterDelay(FLIGHT_TICKS, () -> {
+            assertEquals(TARGET_HEALTH, villager.getHealth(), 0.0);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aTapShortOfTheEssenceRefusesAndBillsNothingThenFiresWhenTopped(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get());
+        ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player) - (MOONLIGHT_ESSENCE - 1L));
+
+        tap(player, MoonBladeDrive.NO_TARGET);
+
+        assertTrue(blades(helper, player).isEmpty(), "a refused tap shot a blade");
+        assertEquals(MOONLIGHT_ESSENCE - 1L, ApertureEssenceService.getSpendable(player), "a refused tap took essence");
+        assertEquals(0, used(moonlight), "a refused tap counted a use");
+        assertFalse(player.getCooldowns().isOnCooldown(moonlight.getItem()), "a refused tap took a cooldown");
+
+        ApertureEssenceService.add(player, 1L);
+        tap(player, MoonBladeDrive.NO_TARGET);
+
+        assertEquals(1, blades(helper, player).size());
+        assertEquals(0L, ApertureEssenceService.getSpendable(player));
+        assertEquals(1, used(moonlight));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aSurvivalTapOnAnEmptyPoolRefuses(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get());
+        ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player));
+
+        tap(player, MoonBladeDrive.NO_TARGET);
+
+        assertTrue(blades(helper, player).isEmpty());
+        assertEquals(0L, ApertureEssenceService.getSpendable(player));
+        assertEquals(0, used(moonlight));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aCreativeTapNeedsNoEssenceAndTakesNone(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        player.getAbilities().instabuild = true;
+        Villager villager = target(helper);
+        ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get());
+        ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player));
+
+        tap(player, MoonBladeDrive.NO_TARGET);
+
+        assertEquals(1, blades(helper, player).size());
+        assertEquals(0L, ApertureEssenceService.getSpendable(player), "a creative tap took essence");
+
+        helper.runAfterDelay(FLIGHT_TICKS, () -> {
+            assertEquals(6.0, TARGET_HEALTH - villager.getHealth(), 0.0001);
+            villager.invulnerableTime = 0;
+            clearCooldown(player, moonlight);
+            ApertureEssenceService.add(player, 5L);
+            tap(player, MoonBladeDrive.NO_TARGET);
+
+            assertEquals(1, blades(helper, player).size());
+            assertEquals(5L, ApertureEssenceService.getSpendable(player), "a tap short of the cost took the pool");
+            helper.succeedWhen(() -> assertEquals(12.0, TARGET_HEALTH - villager.getHealth(), 0.0001));
+        });
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aTapWithAWildMoonlightGuLandsNothing(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.MOONLIGHT_GU_1.get()));
+        long essence = ApertureEssenceService.getSpendable(player);
+
+        tap(player, MoonBladeDrive.NO_TARGET);
+
+        assertTrue(blades(helper, player).isEmpty());
+        assertEquals(essence, ApertureEssenceService.getSpendable(player));
+        assertNull(MoonBladeDrive.asBladeGu(player.getMainHandItem()), "a wild Moonlight Gu was taken");
+        helper.succeed();
+    }
+    //endregion
 
     @GameTest(template = "empty9x9x9")
     public static void theMoonBladeGusDeclareTheSpecTagsCostsAndSatiety(GameTestHelper helper) {
@@ -443,6 +603,17 @@ public final class MoonBladeGameTests {
             assertTrue(blades(helper, player).isEmpty(), "the blade ends on the hit");
             helper.succeed();
         });
+    }
+
+    /** 右键轻点：载荷照网络编解码一遍，再交给 {@code ModPayloads} 登记的同一个服务端入口。 */
+    private static void tap(ServerPlayer player, int target) {
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            MoonBladePayload.STREAM_CODEC.encode(buffer, new MoonBladePayload(target));
+            ClientIntents.moonBlade(player, MoonBladePayload.STREAM_CODEC.decode(buffer).target());
+        } finally {
+            buffer.release();
+        }
     }
 
     private static List<MoonBladeEntity> blades(GameTestHelper helper, ServerPlayer player) {

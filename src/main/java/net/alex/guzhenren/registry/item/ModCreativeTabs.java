@@ -10,7 +10,6 @@ import net.alex.guzhenren.item.BookletItem;
 import net.alex.guzhenren.item.armor.ClothingItem;
 import net.alex.guzhenren.item.armor.UniformColor;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.killingmove.KillingMoveBookItem;
 import net.alex.guzhenren.item.material.GuMaterialItem;
 import net.alex.guzhenren.refinement.GuRecipeItem;
 import net.alex.guzhenren.registry.builder.ItemRegistrar;
@@ -29,13 +28,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * 本模组创造模式物品栏注册表，按物品类型、所属流派或在 {@link ItemRegistrar} 中显式声明的 {@code tab} 规则分配物品。
  * <ul>
- *   <li>栏位顺序依次为蛊材、凡蛊（排除独立建栏的力道凡蛊，木道凡蛊归此页）、力道蛊虫、书（蛊方、杀招[Killing Move]
- *       书、图册与史书合一页）、服饰；蛊材排在 {@code OTHER_MOD_TABS} 列出的整合包模组页签之后，使第二页上排为四个外部
+ *   <li>栏位顺序依次为蛊材、凡蛊（排除独立建栏的力道凡蛊，木道凡蛊归此页）、力道蛊虫、书（蛊方、图册与史书合一页）、
+ *       服饰；蛊材排在 {@code OTHER_MOD_TABS} 列出的整合包模组页签之后，使第二页上排为四个外部
  *       页签加蛊材、下排为本模组其余四页；未安装的模组 ID 被 NeoForge 排序忽略。</li>
  *   <li>服饰页可染色件按 {@link DyeColor} 原版顺序每色列一件（共 16 件，默认色不写组件，见 {@link UniformColor}），
  *       不可染色件列一件。</li>
- *   <li>谓词按传入顺序分轮列出：书页先列蛊方（按客户端配方表每张列一本），再列杀招书，最后列书册（图册在前、史书按节在
- *       后，即注册顺序）；同一轮内按注册顺序，显式声明 {@code tab} 的物品只在第一轮列出。</li>
+ *   <li>谓词按传入顺序分轮列出：书页先列蛊方（按客户端配方表每张列一本），再列书册（图册在前、史书按节在后，即注册
+ *       顺序）；同一轮内按注册顺序，显式声明 {@code tab} 的物品只在第一轮列出。</li>
  *   <li>通过注册链 {@code tab} 参数声明的物品（如元泉[Spirit Spring] {@code BlockItem}、纯水桶、钢锭、钢块、蛊植种子
  *       与黑土耕地）直接归入指定栏位并覆盖按类默认规则。</li>
  *   <li>⚠ 既不符合任意栏位谓词又未显式指定 {@code tab} 的物品会静默跳过而不进入任何创造栏（进度图标物品即有意如此）。
@@ -67,7 +66,7 @@ public final class ModCreativeTabs {
             item -> belongsInPathTab(item, STRENGTH));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> BOOKS = register(
             "books", () -> ModItems.GU_RECIPE.get(), new ResourceLocation[] { Guzhenren.id("strength_mortal_gu") },
-            GuRecipeItem.class::isInstance, KillingMoveBookItem.class::isInstance, BookletItem.class::isInstance);
+            GuRecipeItem.class::isInstance, BookletItem.class::isInstance);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CLOTHING = register(
             "clothing", () -> ModItems.DUANDA.get(), Guzhenren.id("books"), ClothingItem.class::isInstance);
 

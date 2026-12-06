@@ -27,7 +27,6 @@ import net.alex.guzhenren.gameplay.body.Race;
 import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.Tendon;
 import net.alex.guzhenren.gameplay.mind.GuRecipeKnowledgeData;
-import net.alex.guzhenren.gameplay.mind.KillingMoveData;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.item.gu.mortal.path.wood.LeafGrowth;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
@@ -166,14 +165,12 @@ class DataStreamCodecTest {
     }
 
     @Test
-    @DisplayName("ApertureData, KillingMoveData, GuRecipeKnowledgeData and LeafGrowth stream codecs roundtrip")
+    @DisplayName("ApertureData, GuRecipeKnowledgeData and LeafGrowth stream codecs roundtrip")
     void smallRecordsRoundTrip() {
         Aperture first = new Aperture(Rank.TWO, Stage.MIDDLE, 61, 900L, GuPath.STRENGTH, GuPath.WOOD, 12L, 30,
                 4_000L, 55, false, false, false);
         Aperture second = Aperture.createSecond(Rank.ONE);
         assertRoundTrip(new ApertureData(List.of(first, second)), ApertureData::encode, ApertureData::decode);
-        assertRoundTrip(new KillingMoveData(List.of("little_light", "moon_curtain"), List.of("moon_curtain"),
-                "little_light"), KillingMoveData::encode, KillingMoveData::decode);
         assertRoundTrip(new GuRecipeKnowledgeData(List.of("guzhenren:moonlight_gu_1", "guzhenren:hope_gu_1")),
                 GuRecipeKnowledgeData::encode, GuRecipeKnowledgeData::decode);
         assertRoundTrip(new LeafGrowth(4, 12_345L), LeafGrowth::encode, LeafGrowth::decode);

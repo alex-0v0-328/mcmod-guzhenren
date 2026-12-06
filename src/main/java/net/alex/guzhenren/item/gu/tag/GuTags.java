@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>注册链是唯一真源：功能、对象、功倍三列手写于 {@code GuProperties}，其余四列推导；数据生成按 {@link #getTagKeys}
  *       写出的物品标签文件只给外部模组与配方读。</li>
  *   <li>{@link #getMask} 把七列压进一个 {@code long}：流派占低 6 位存序号加一，其余每个取值独占一位（起始位见各
- *       {@code *_SHIFT}）；{@link GuTagQuery} 据此一次位与判定任意标签组合，不分配对象。</li>
+ *       {@code *_SHIFT}）；{@link #has} 据此一次位与判定单个标签，不分配对象。</li>
  *   <li>{@link #formatLine} 是提示框的「功能 · 对象 · 频率」行：只含 {@code func_*} 的蛊不显示整行，纯增益蛊从对象起，
  *       一次性蛊在频率位显示「一次性」，没有频率的蛊省略频率段。</li>
  * </ul>

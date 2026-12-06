@@ -35,8 +35,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *       {@link #hunger}、{@link #used}、{@link #owed} 分别读存粮、今日已用次数与已用透支次数。</li>
  *   <li>{@link #spent} 造出再催一次就出事的蛊：天数类只剩最后 1 次透支（当次生效后饿死），每日刷新类今日次数与透支都
  *       用尽（被拒「力竭今日需要恢复」），道痕蚀刻类存粮落在停灌线（身上无粮即拒）。</li>
- *   <li>{@link #click} 容忍被拒，也能驱动瞬发与被拒的蛊；{@link #charge} 为严格版，用于须开始蓄力的蛊，被拒即失败；
- *       {@link #channel} 起手后逐刻驱动灌注或炼化。</li>
+ *   <li>{@link #click} 容忍被拒，也能驱动瞬发与被拒的蛊；{@link #clickAgain} 先补满真元、清掉冷却再点，按次推进饱食度
+ *       记账；{@link #charge} 为严格版，用于须开始蓄力的蛊，被拒即失败；{@link #channel} 起手后逐刻驱动灌注或炼化。</li>
  *   <li>{@link #turnDay} 直调生产的 {@code Heartbeat.tickGu}，按心跳顺序（本命槽、随身、空窍存储格）结算一次日切，不动
  *       世界时间；{@link #clearCooldown} 同时清掉冷却到期刻 {@code COOLDOWN_UNTIL} 与原版冷却镜像。</li>
  *   <li>⚠ {@link #today} 取主世界实时日序号（{@code dayTime / Ticks.DAY}），生产记账用的是持有者日钟已结算到的那一
@@ -206,6 +206,12 @@ final class GameTestGu {
         stack.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         if (player.isUsingItem()) stack.finishUsingItem(helper.getLevel(), player);
         player.stopUsingItem();
+    }
+
+    /** 补满真元、清掉冷却后同 {@link #click} 再点一次：连点只被饱食度挡下，不被真元或冷却挡下。 */
+    static void clickAgain(GameTestHelper helper, ServerPlayer player, ItemStack stack) {
+        ApertureEssenceService.refill(player);
+        click(helper, player, clearCooldown(player, stack));
     }
 
     static void charge(GameTestHelper helper, ServerPlayer player, ItemStack gu) {

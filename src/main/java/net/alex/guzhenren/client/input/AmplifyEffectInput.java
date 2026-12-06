@@ -44,7 +44,7 @@ public final class AmplifyEffectInput {
     @SubscribeEvent
     public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
         if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND) return;
-        if (RadialMenu.isHolding() || HoldSlider.isHolding()) return;
+        if (RadialMenu.isHolding() || HoldSlider.isHolding() || MoonBladeInput.isHolding()) return;
 
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || player.isSpectator() || TreasureYellowHeavenGuard.isInside(player)) return;

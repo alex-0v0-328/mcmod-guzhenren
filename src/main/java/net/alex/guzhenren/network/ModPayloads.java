@@ -20,7 +20,7 @@ import net.alex.guzhenren.network.payload.EarthSpiritMapViewPayload;
 import net.alex.guzhenren.network.payload.EarthSpiritPanelPayload;
 import net.alex.guzhenren.network.payload.ImpactApertureWallPayload;
 import net.alex.guzhenren.network.payload.ImpactShakePayload;
-import net.alex.guzhenren.network.payload.KillingMovePayload;
+import net.alex.guzhenren.network.payload.MoonBladePayload;
 import net.alex.guzhenren.network.payload.OpenApertureStoragePayload;
 import net.alex.guzhenren.network.payload.OpenVitalGuPayload;
 import net.alex.guzhenren.network.payload.OpenRefinementPayload;
@@ -63,7 +63,7 @@ public final class ModPayloads {
 
     private ModPayloads() {}
 
-    private static final String VERSION = "14";
+    private static final String VERSION = "15";
     private static final Map<Class<?>, Consumer<?>> CLIENT_HANDLERS = new HashMap<>();
     private static final Set<Class<?>> TO_CLIENT = new HashSet<>();
     private static final Set<Class<?>> UNHANDLED = ConcurrentHashMap.newKeySet();
@@ -97,8 +97,8 @@ public final class ModPayloads {
                 (intent, player) -> ClientIntents.plunge(player));
         toServer(registrar, AmplifyPickPayload.TYPE, AmplifyPickPayload.STREAM_CODEC,
                 (intent, player) -> ClientIntents.amplifyPick(player, intent.slot()));
-        toServer(registrar, KillingMovePayload.TYPE, KillingMovePayload.STREAM_CODEC,
-                (intent, player) -> ClientIntents.killingMove(player, intent.move(), intent.target()));
+        toServer(registrar, MoonBladePayload.TYPE, MoonBladePayload.STREAM_CODEC,
+                (intent, player) -> ClientIntents.moonBlade(player, intent.target()));
         toServer(registrar, QiWavePayload.TYPE, QiWavePayload.STREAM_CODEC,
                 (intent, player) -> ClientIntents.qiWave(player, intent.target()));
         toServer(registrar, StoreStrengthPayload.TYPE, StoreStrengthPayload.STREAM_CODEC,

@@ -537,15 +537,15 @@ public final class AmplifyEffectGuGameTests {
     public static void theEssenceExitReadsTheSingleUsePriceAndNothingForACarvingGu(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
 
-        assertEquals(10L, GuCast.getEssenceCost(player, (MortalGuItem) ModItems.MOONLIGHT_GU_1.get()));
-        assertEquals(80L, GuCast.getEssenceCost(player, (MortalGuItem) ModItems.MOONGLOW_GU_2.get()));
-        assertEquals(640L, GuCast.getEssenceCost(player, (MortalGuItem) ModItems.BLOOD_MOON_GU_3.get()));
-        assertEquals(40L, GuCast.getEssenceCost(player, (MortalGuItem) ModItems.LITTLE_LIGHT_GU_1.get()));
-        assertEquals(0L, GuCast.getEssenceCost(player, (MortalGuItem) ModItems.BRONZE_SKIN_GU_1.get()),
+        assertEquals(10L, GuCast.getEssenceCost((MortalGuItem) ModItems.MOONLIGHT_GU_1.get()));
+        assertEquals(80L, GuCast.getEssenceCost((MortalGuItem) ModItems.MOONGLOW_GU_2.get()));
+        assertEquals(640L, GuCast.getEssenceCost((MortalGuItem) ModItems.BLOOD_MOON_GU_3.get()));
+        assertEquals(40L, GuCast.getEssenceCost((MortalGuItem) ModItems.LITTLE_LIGHT_GU_1.get()));
+        assertEquals(0L, GuCast.getEssenceCost((MortalGuItem) ModItems.BRONZE_SKIN_GU_1.get()),
                 "a carving Gu pays by the round");
         assertNotNull(lend(player, ModItems.AMPLIFY_EFFECT_GU_5.get(), ModItems.MOONLIGHT_GU_1.get()),
                 () -> "no boost");
-        assertEquals(10L, GuCast.getEssenceCost(player, (MortalGuItem) ModItems.MOONLIGHT_GU_1.get()),
+        assertEquals(10L, GuCast.getEssenceCost((MortalGuItem) ModItems.MOONLIGHT_GU_1.get()),
                 "a boost changed the price");
         helper.succeed();
     }

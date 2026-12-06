@@ -13,7 +13,6 @@ import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.gameplay.dimension.DimensionReturnData;
 import net.alex.guzhenren.gameplay.dimension.TossStashData;
 import net.alex.guzhenren.gameplay.immortalaperture.BlissfulLands;
-import net.alex.guzhenren.gameplay.mind.KillingMoveData;
 import net.alex.guzhenren.gameplay.mind.MindData;
 import net.alex.guzhenren.gameplay.mind.MindService;
 import net.alex.guzhenren.gameplay.path.strength.AttackDamageService;
@@ -34,7 +33,7 @@ import org.jetbrains.annotations.NotNull;
  * <ul>
  *   <li>NeoForge 克隆体默认继承 {@link PlayerData} 全部附件，因此由本类唯一裁定死亡代价：非 {@code keepInventory} 死亡
  *       时在尸体处掉落各空窍对应转数的人窍[Human Aperture]（{@link #dropHumanApertures}）并执行 {@link #resetAll} 全量
- *       重置，{@code keepInventory} 死亡仅清空维度返回点与当前激活杀招[Killing Move]。</li>
+ *       重置，{@code keepInventory} 死亡仅清空维度返回点。</li>
  *   <li>本命蛊随主人身死（非 {@code keepInventory}）：本命槽随存储重置清空，死亡掉落（{@link #onDeathDrops}）、末影箱
  *       与宝黄天暂存（{@link #buryVitalGu}）里的现任本命蛊一并移除；⚠ 二者都须读死者仍完好的令牌，后者必须先于
  *       {@link #resetAll}。</li>
@@ -86,13 +85,7 @@ public final class PlayerDataService {
             if (from instanceof ServerPlayer owner) buryVitalGu(owner, to);
             resetAll(to);
         } else if (wasDeath) {
-            PlayerData data = PlayerData.get(to);
-            data.setDimensionReturn(DimensionReturnData.DEFAULT);
-            data.setKillingMoves(data.getKillingMoves().withActive(KillingMoveData.NONE));
-        } else {
-            PlayerData data = PlayerData.get(to);
-            data.setKillingMoves(data.getKillingMoves()
-                    .withActive(PlayerData.get(from).getKillingMoves().active()));
+            PlayerData.get(to).setDimensionReturn(DimensionReturnData.DEFAULT);
         }
         if (to instanceof ServerPlayer server) {
             refreshBody(server);
