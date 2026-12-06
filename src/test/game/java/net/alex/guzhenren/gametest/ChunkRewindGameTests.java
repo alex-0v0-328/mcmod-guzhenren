@@ -49,8 +49,12 @@ public final class ChunkRewindGameTests {
     private static final int FAR_BLOCKS = 4096;
     private static final int AMPLIFIED_RADIUS = 4;
     private static final int AMPLIFIED_SLOT = 12;
-    /** 9×9 共 81 个区块在后台线程重新生成，测试服务器不限速跑 tick（600 tick 可能只过 2 秒），故放宽到 6,000 tick。 */
-    static final int AMPLIFIED_TIMEOUT_TICKS = 6_000;
+    /**
+     * 等还原的用例都等全局计数归零（{@code getGenerating}、{@code getQueued}）：并行跑的 9×9 用例有 81 个区块在后台线程
+     * 重新生成，还原队列先进先出，5×5 的用例也排在它后面；测试服务器不限速跑 tick（600 tick 可能只过 2 秒），故一律
+     * 放宽到 6,000 tick。
+     */
+    static final int REWIND_TIMEOUT_TICKS = 6_000;
 
     private ChunkRewindGameTests() {}
 
@@ -148,7 +152,7 @@ public final class ChunkRewindGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = 600)
+    @GameTest(template = "empty9x9x9", timeoutTicks = REWIND_TIMEOUT_TICKS)
     public static void rewindPutsTheGeneratedSurfaceBack(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         LevelChunk chunk = farChunk(helper, 2);
@@ -168,7 +172,7 @@ public final class ChunkRewindGameTests {
         });
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = 600)
+    @GameTest(template = "empty9x9x9", timeoutTicks = REWIND_TIMEOUT_TICKS)
     public static void rewindReachesTheCornerOfTheFiveByFiveSquare(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         LevelChunk center = farChunk(helper, 4);
@@ -188,7 +192,7 @@ public final class ChunkRewindGameTests {
         });
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = AMPLIFIED_TIMEOUT_TICKS)
+    @GameTest(template = "empty9x9x9", timeoutTicks = REWIND_TIMEOUT_TICKS)
     public static void anAmplifiedRewindReachesTheCornerOfTheNineByNineSquare(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         LevelChunk center = farChunk(helper, AMPLIFIED_SLOT);

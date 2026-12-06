@@ -412,9 +412,8 @@ public final class TimedEffectGameTests {
         assertTrue(watch.isEmpty(), "a one-shot Gu outlived its use");
         Item item = ModItems.SECOND_WATCH_GU_4.get();
         assertTrue(player.getCooldowns().isOnCooldown(item), "no one-shot cooldown");
-        // 冷却在生效之后写入，刚挂上的更漏效果已把这 10 刻按自身流速缩短
-        int cooldown = TimeFlow.shortenWait(player, MortalGuItem.ONE_SHOT_COOLDOWN_TICKS);
-        assertTrue(cooldown < MortalGuItem.ONE_SHOT_COOLDOWN_TICKS, "the watch rate left its own cooldown alone");
+        // 冷却在生效之后写入，刚挂上的两更（×2）已把一次性蛊的 10 刻缩成 5 刻
+        int cooldown = 5;
         for (int tick = 1; tick < cooldown; tick++) {
             player.getCooldowns().tick();
             assertTrue(player.getCooldowns().isOnCooldown(item), "the one-shot cooldown ended before its last tick");

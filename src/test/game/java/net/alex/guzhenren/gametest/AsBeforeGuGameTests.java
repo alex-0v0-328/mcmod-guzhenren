@@ -379,7 +379,7 @@ public final class AsBeforeGuGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = 600)
+    @GameTest(template = "empty9x9x9", timeoutTicks = ChunkRewindGameTests.REWIND_TIMEOUT_TICKS)
     public static void mountainGuPutsTheLandBackAsGenerated(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = refined(player, ModItems.MOUNTAIN_AS_BEFORE_GU_5);
@@ -399,7 +399,7 @@ public final class AsBeforeGuGameTests {
         });
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = ChunkRewindGameTests.AMPLIFIED_TIMEOUT_TICKS)
+    @GameTest(template = "empty9x9x9", timeoutTicks = ChunkRewindGameTests.REWIND_TIMEOUT_TICKS)
     public static void anAmplifiedMountainGuRestoresTheCornerFourChunksOut(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_5.get(),
@@ -422,7 +422,7 @@ public final class AsBeforeGuGameTests {
         });
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = 600)
+    @GameTest(template = "empty9x9x9", timeoutTicks = ChunkRewindGameTests.REWIND_TIMEOUT_TICKS)
     public static void anUnboostedMountainGuLeavesTheChunksPastTwoOut(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = refined(player, ModItems.MOUNTAIN_AS_BEFORE_GU_5);
