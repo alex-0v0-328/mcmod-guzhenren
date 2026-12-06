@@ -1,5 +1,6 @@
 package net.alex.guzhenren.item.gu.tending;
 
+import java.util.function.LongSupplier;
 import net.alex.guzhenren.core.ActionBar;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.display.ModDisplayText;
@@ -48,6 +49,9 @@ import org.jetbrains.annotations.Nullable;
  *   <li>日切由 {@link GuUpkeep} 调 {@link #turnDay}：先扣、再喂（吃食的补满，每日刷新类直接回满）、后判死，离线期间饿死
  *       用「离开期间」文案；只发饥饿、撑不过明天、末次透支三种提示。没赶上日切的每日刷新类（箱子里过夜）由
  *       {@link #refreshStale} 每秒写回满值。</li>
+ *   <li>提示框、物品条与客户端催动门槛读 {@link #getShownSatiety}：每日刷新类按本机玩家日钟已结算到的日序号（随肉体数据
+ *       同步，经 {@link #showOnClient} 在客户端加载阶段注入一次）先照满值读，箱子与福地库藏里没赶上日切的蛊不必另加同
+ *       步；专用服务端不注入，读存值。这个取数回调是本类唯一的可变静态字段。</li>
  *   <li>{@link #takeUse} 不耗真元记 1 次饱食度（杀招辅助蛊虫），每日刷新类耗尽或未炼化时为 false，返回 true 后可能已饿死
  *       （调用方用 {@code stack.isEmpty()} 判断）。</li>
  *   <li>{@link #isRefining} 与 {@link #isChanneling} 读取实体正在使用的物品栈，使服务端与可见范围内的客户端都能判断玩家
@@ -76,6 +80,7 @@ public class TendedGuItem extends MortalGuItem {
     private static final float BAR_HUE_FULL = 1.0F / 3.0F;
     private static final float BAR_HUE_EMPTY = 1.0F / 6.0F;
     private static final float BAR_HUE_OVERDRAFT = 0.0F;
+    private static LongSupplier shownDay = () -> GuSatiety.NO_DAY;
     private final GuChanneling channeling;
 
     public TendedGuItem(GuProperties guProperties, GuBehavior... behaviors) {
@@ -114,6 +119,14 @@ public class TendedGuItem extends MortalGuItem {
 
     private static void setSatiety(ItemStack stack, GuSatiety satiety) {
         stack.set(ModDataComponents.GU_SATIETY, satiety);
+    }
+
+    public static void showOnClient(@NotNull LongSupplier day) { shownDay = day; }
+
+    /** 显示用的饱食度：每日刷新类开着的份早于本机玩家已结算到的日序号时照满值读，其余同 {@link #getSatiety}。 */
+    private @Nullable GuSatiety getShownSatiety(ItemStack stack) {
+        GuSatiety satiety = getSatiety(stack);
+        return satiety == null ? null : satiety.refreshedOn(guProperties.getSatiety(), shownDay.getAsLong());
     }
 
     /** 饱食度记账用的「今天」：取持有者日钟已结算到的日序号，换日后、心跳日切前的催动仍记在昨天。 */
@@ -265,7 +278,7 @@ public class TendedGuItem extends MortalGuItem {
                 Component.literal(String.valueOf(ModDisplayText.getCountdownSeconds(left))));
     }
 
-    /** 道痕蚀刻类存粮在停灌线上且身上没粮时拒；每日刷新类次数与透支都用尽时拒（客户端只认存值）。创造模式不拒。 */
+    /** 道痕蚀刻类存粮在停灌线上且身上没粮时拒；每日刷新类次数与透支都用尽时拒（客户端读显示值）。创造模式不拒。 */
     private @Nullable Refusal checkSatiety(Player player, ItemStack stack) {
         GuSatiety satiety = getSatiety(stack);
         if (satiety == null || player.getAbilities().instabuild) return null;
@@ -278,8 +291,13 @@ public class TendedGuItem extends MortalGuItem {
         if (spec.starves()) return null;
 
         boolean spent = player instanceof ServerPlayer server ? !satiety.canSpend(spec, today(server))
-                : satiety.getUsesLeft(spec) <= 0 && satiety.overdraftLeft() <= 0;
+                : isShownSpent(stack);
         return spent ? new Refusal(FAILED_EXHAUSTED, stack.getHoverName()) : null;
+    }
+
+    private boolean isShownSpent(ItemStack stack) {
+        GuSatiety shown = getShownSatiety(stack);
+        return shown != null && shown.getUsesLeft(guProperties.getSatiety()) <= 0 && shown.overdraftLeft() <= 0;
     }
 
     /** 催动前的真元门槛基数：道痕蚀刻类为单步下限，其余为单次价；覆写为 0 即免费催动。 */
@@ -482,7 +500,7 @@ public class TendedGuItem extends MortalGuItem {
         if (!isRefined(stack)) {
             return Component.translatable(TOOLTIP_REFINE, getState(stack).refineProgress(), getRefineCost());
         }
-        GuSatiety satiety = getSatiety(stack);
+        GuSatiety satiety = getShownSatiety(stack);
         if (satiety == null) return null;
 
         SatietySpec spec = guProperties.getSatiety();
@@ -499,7 +517,7 @@ public class TendedGuItem extends MortalGuItem {
     public boolean isBarVisible(@NotNull ItemStack stack) {
         if (!isRefined(stack)) return getState(stack).refineProgress() > 0;
 
-        GuSatiety satiety = getSatiety(stack);
+        GuSatiety satiety = getShownSatiety(stack);
         if (satiety == null) return false;
         SatietySpec spec = guProperties.getSatiety();
         return satiety.isOverdraftOnly(spec) || getSatietyFraction(satiety, spec) < 1.0F;
@@ -510,7 +528,7 @@ public class TendedGuItem extends MortalGuItem {
 
     @Override
     public int getBarColor(@NotNull ItemStack stack) {
-        GuSatiety satiety = getSatiety(stack);
+        GuSatiety satiety = getShownSatiety(stack);
         if (satiety != null && satiety.isOverdraftOnly(guProperties.getSatiety())) {
             return Mth.hsvToRgb(BAR_HUE_OVERDRAFT, 1.0F, 1.0F);
         }
@@ -521,7 +539,7 @@ public class TendedGuItem extends MortalGuItem {
     private float getBarFraction(ItemStack stack) {
         if (!isRefined(stack)) return refineFraction(stack);
 
-        GuSatiety satiety = getSatiety(stack);
+        GuSatiety satiety = getShownSatiety(stack);
         if (satiety == null) return 0.0F;
         SatietySpec spec = guProperties.getSatiety();
         if (!satiety.isOverdraftOnly(spec)) return getSatietyFraction(satiety, spec);

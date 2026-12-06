@@ -22,11 +22,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -59,7 +61,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *       支 2 次（第一次提示「今日已经疲惫」，第二次提示「力竭今日需要恢复」），次数与透支都用尽即拒绝催动（不扣费、
  *       不记次、不饿死）。</li>
  *   <li>换日回满：每日刷新类过一个日切就是满 5 次加 2 次透支，不管前一天用了几次、透支了几次；没赶上日切的（放在箱子里
- *       过夜），取出后第一次催动、或随身时的下一拍心跳，都按满值读、写回。</li>
+ *       过夜），取出后第一次催动、或随身时的下一拍心跳，都按满值读、写回；提示框与物品条拿到本机玩家已结算到的日序号
+ *       后照满值显示，不改存值。</li>
  *   <li>三种如故蛊的物品冷却都是 20 刻（1 秒）。</li>
  *   <li>江如故[River As Before Gu]陆上拒绝；山如故[Mountain As Before Gu]在 {@code mobGriefing} 关闭时拒绝，否则把远处
  *       区块复原为生成原貌；半径平时 {@link ChunkRewindService#RESTORE_RADIUS}（2），带 {@code amplify_radius} 的目标只
@@ -85,6 +88,7 @@ public final class AsBeforeGuGameTests {
     private static final String CLOCK_BATCH = "as_before_clock";
     private static final String TIRED = "guzhenren.item.gu.satiety.tired";
     private static final String EXHAUSTED = "guzhenren.item.gu.satiety.exhausted";
+    private static final String DAILY_LINE = "guzhenren.item.gu.satiety.daily";
 
     private AsBeforeGuGameTests() {}
 
@@ -273,6 +277,35 @@ public final class AsBeforeGuGameTests {
             assertEquals(OVERDRAFT, booked.overdraftLeft(), "the stale day's overdraft was kept");
             assertEquals(PER_DAY - 1, left(gu), "the new day did not have four uses left");
         } finally {
+            overworld.setDayTime(before);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9", batch = CLOCK_BATCH)
+    public static void aChestNightGuShowsFullOnceTheClientKnowsTheNewDay(GameTestHelper helper) {
+        ServerPlayer player = holder(helper);
+        ServerLevel overworld = player.server.overworld();
+        long before = overworld.getDayTime();
+        try {
+            ItemStack gu = missTheDayTurn(player);
+            GuSatiety stored = satiety(gu);
+            Item item = gu.getItem();
+            assertEquals(List.of(0, 0), shownDaily(gu), "without a client day the line did not read the stored value");
+            assertTrue(item.isBarVisible(gu), "without a client day the spent Gu hid its bar");
+
+            long today = BodyService.getSettledDay(player);
+            TendedGuItem.showOnClient(() -> today);
+
+            assertEquals(List.of(PER_DAY, OVERDRAFT), shownDaily(gu), "the line still read yesterday's spent share");
+            assertFalse(item.isBarVisible(gu), "a Gu that reads full still showed its bar");
+            assertEquals(stored, satiety(gu), "showing the Gu wrote its satiety");
+
+            TendedGuItem.showOnClient(() -> today - 1L);
+
+            assertEquals(List.of(0, 0), shownDaily(gu), "the share read full on the day it was spent");
+        } finally {
+            TendedGuItem.showOnClient(() -> GuSatiety.NO_DAY);
             overworld.setDayTime(before);
         }
         helper.succeed();
@@ -473,6 +506,17 @@ public final class AsBeforeGuGameTests {
         assertTrue(satiety(gu).day() < BodyService.getSettledDay(player), "the Gu is not a day behind the holder");
         assertEquals(0, satiety(gu).overdraftLeft(), "the day turn reached a Gu that sits in no slot");
         return gu;
+    }
+
+    /** 提示框里每日刷新类饱食度行的两个数：今日余次、透支余次。 */
+    private static List<Object> shownDaily(ItemStack gu) {
+        List<Component> tooltip = new ArrayList<>();
+        gu.getItem().appendHoverText(gu, Item.TooltipContext.EMPTY, tooltip, TooltipFlag.NORMAL);
+        return tooltip.stream()
+                .filter(line -> line.getContents() instanceof TranslatableContents contents
+                        && contents.getKey().equals(DAILY_LINE))
+                .map(line -> List.of(((TranslatableContents) line.getContents()).getArgs()))
+                .findFirst().orElseThrow(() -> new AssertionError("no daily satiety line"));
     }
 
     /** 一天前的完好身体入记忆，让人如故有得可复原。 */

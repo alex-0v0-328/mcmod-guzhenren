@@ -33,10 +33,13 @@ import net.alex.guzhenren.client.screen.immortalaperture.EarthSpiritScreen;
 import net.alex.guzhenren.client.slider.HoldSlider;
 import net.alex.guzhenren.compat.EpicFightClientIntegration;
 import net.alex.guzhenren.compat.TravelersTitlesIntegration;
+import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.item.BookletItem;
 import net.alex.guzhenren.item.armor.ClothingItem;
 import net.alex.guzhenren.item.armor.UniformColor;
 import net.alex.guzhenren.item.gu.mortal.path.wood.NineLeafVitalityGrassItem;
+import net.alex.guzhenren.item.gu.stack.GuSatiety;
+import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.network.ModPayloads;
 import net.alex.guzhenren.network.payload.EarthSpiritPanelPayload;
 import net.alex.guzhenren.network.payload.ImpactShakePayload;
@@ -53,6 +56,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -164,6 +168,7 @@ public final class ClientEvents {
             ModPayloads.handleOnClient(PlaceTitlePayload.class, PlaceTitleHud.INSTANCE::show);
             ModPayloads.handleOnClient(EarthSpiritPanelPayload.class, EarthSpiritScreen::onPanel);
             BookletItem.readOnClient(BookletScreen::open);
+            TendedGuItem.showOnClient(ClientEvents::getSettledDay);
             GuRecipeItem.hookClient(new GuRecipeItem.ClientHooks(BookletScreen::openRecipe, KnownRecipes::find,
                     KnownRecipes::getIds));
             ClothingItem.renderOnClient(outfit -> new GeoRenderProvider() {
@@ -179,6 +184,12 @@ public final class ClientEvents {
             });
             EpicFightClientIntegration.initialize();
         });
+    }
+
+    /** 本机玩家日钟已结算到的主世界日序号（随肉体数据同步），给需照顾蛊的提示框与物品条用；没进世界时不触发刷新。 */
+    private static long getSettledDay() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player == null ? GuSatiety.NO_DAY : BodyService.get(player).lastDayIndex();
     }
 
     private static float getPickedStage(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity) {
