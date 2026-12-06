@@ -31,7 +31,8 @@ import org.jetbrains.annotations.Nullable;
  *       1 天；道痕蚀刻类多扣 1 份，天数类存粮为 0 时多记 1 个饿天。丢地再拾有 40 tick 拾取延迟，碰不到。</li>
  *   <li>投喂 {@link #feed}：每份先把透支补满，透支已满才加 1 份存粮；{@link #getRoom} 为此刻还吃得下的份数。</li>
  *   <li>提示 {@link #getNotice} 按「扣之前、扣之后」判定，每扣 1 次透支必有 1 条；随后进食把透支补回的，「撑不过下一次」
- *       改报饥饿或疲惫。道痕蚀刻类按进食后的存粮判定（吃够了就不报）。</li>
+ *       改报饥饿或疲惫。道痕蚀刻类按进食后的存粮判定（吃够了就不报）：结算后剩 1 份即报「撑不过明天」，日切扣到 0 又只
+ *       吃回 1 份的也报。</li>
  *   <li>⚠ {@link #getUsesLeft} 只认存值（开着份就按当天余次，没开份就看有无存粮），给提示框、物品条与客户端门槛用；过期
  *       的开份由日切清掉，服务端结算一律走带日序号的 {@link #getUsesLeftOn}。</li>
  * </ul>
@@ -182,7 +183,7 @@ public record GuSatiety(int stock, long day, int usedToday, int overdraftLeft, i
     /** {@code before} 为扣之前，{@code taken} 为扣之后、进食之前，{@code fed} 为进食之后（没进食即 {@code taken}）。 */
     public static @Nullable Notice getNotice(SatietySpec spec, GuSatiety before, GuSatiety taken, GuSatiety fed) {
         if (spec.kind() == SatietySpec.Kind.CARVING) {
-            if (fed.stock == 1 && before.stock > 1) return Notice.ONE_SHARE_LEFT;
+            if (fed.stock == 1 && (before.stock > 1 || taken.stock < 1)) return Notice.ONE_SHARE_LEFT;
             return fed.stock <= spec.stopAt() && before.stock > spec.stopAt() ? Notice.TOO_WEAK : null;
         }
         if (!spec.countsUses() || taken.overdraftLeft >= before.overdraftLeft) return null;

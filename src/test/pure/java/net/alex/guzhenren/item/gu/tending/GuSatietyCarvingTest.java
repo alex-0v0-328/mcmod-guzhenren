@@ -16,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li>灌注只许用到存粮高出停灌线的份数，存粮落到停灌线就想吃 1 份。</li>
  *   <li>日切每天扣 1 份，从满份起第 3 次日切提示「撑不过明天」（剩 1 份），第 4 次归零饿死；落到停灌线的日切提示「虚
  *       弱无法继续使用」由宿主压下，此处只验判出。</li>
- *   <li>提示按进食后的存粮判定：日切扣到停灌线或剩 1 份后，随后吃够了就不报。</li>
+ *   <li>提示按进食后的存粮判定：日切扣到停灌线或剩 1 份后，随后吃够了就不报；扣到 0 又只吃回 1 份的照报「撑不过明
+ *       天」。</li>
  *   <li>不计次数：催动记账与透支对它无效，投喂只加份数。</li>
  * </ul>
  */
@@ -77,6 +78,19 @@ class GuSatietyCarvingTest {
         GuSatiety one = two.turnDay(CARVING);
         assertEquals(GuSatiety.Notice.ONE_SHARE_LEFT, GuSatiety.getNotice(CARVING, two, one, one));
         assertNull(GuSatiety.getNotice(CARVING, two, one, one.feed(CARVING, 1)), "the meal made tomorrow safe");
+    }
+
+    @Test
+    void aMealBackToOneShareStillWarnsOfTomorrow() {
+        GuSatiety one = new GuSatiety(1, GuSatiety.NO_DAY, 0, 0, 0);
+        GuSatiety zero = one.turnDay(CARVING);
+        assertEquals(0, zero.stock());
+        GuSatiety fed = zero.feed(CARVING, 1);
+        assertEquals(1, fed.stock());
+        assertEquals(GuSatiety.Notice.ONE_SHARE_LEFT, GuSatiety.getNotice(CARVING, one, zero, fed),
+                "one share after the meal starves on the next day turn");
+        assertNull(GuSatiety.getNotice(CARVING, one, one, one), "a settlement that took nothing warned again");
+        assertNull(GuSatiety.getNotice(CARVING, one, zero, zero.feed(CARVING, 2)), "two shares last past tomorrow");
     }
 
     @Test
