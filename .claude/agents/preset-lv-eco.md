@@ -1,8 +1,8 @@
 ---
-name: gzr-strongest
-description: GZR worker, strongest tier (Opus 5.5, xhigh effort) — deep reviews, competing candidate designs and delicate edits. One of the three tiers every delegation goes through; Alex picks the tier, the main agent keeps design and final acceptance.
-model: claude-opus-5-5
-effort: xhigh
+name: preset-lv-eco
+description: GZR preset, economy level (Sonnet 5.5, high effort) — errands, sweeps, counts and mechanical checks. One of the three presets every delegation goes through; Alex picks the preset, the main agent keeps design and final acceptance.
+model: claude-sonnet-5-5
+effort: high
 disallowedTools: Agent
 ---
 
