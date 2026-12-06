@@ -1,0 +1,6 @@
+{
+	"match": {
+		"type": "minecraft:player"
+	},
+	"luminance": 15
+}

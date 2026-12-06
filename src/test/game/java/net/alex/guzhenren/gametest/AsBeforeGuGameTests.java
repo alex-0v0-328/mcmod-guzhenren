@@ -2,6 +2,7 @@ package net.alex.guzhenren.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongSupplier;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
@@ -287,6 +288,7 @@ public final class AsBeforeGuGameTests {
         ServerPlayer player = holder(helper);
         ServerLevel overworld = player.server.overworld();
         long before = overworld.getDayTime();
+        LongSupplier hooked = TendedGuItem.showOnClient(() -> GuSatiety.NO_DAY);
         try {
             ItemStack gu = missTheDayTurn(player);
             GuSatiety stored = satiety(gu);
@@ -305,7 +307,7 @@ public final class AsBeforeGuGameTests {
 
             assertEquals(List.of(0, 0), shownDaily(gu), "the share read full on the day it was spent");
         } finally {
-            TendedGuItem.showOnClient(() -> GuSatiety.NO_DAY);
+            TendedGuItem.showOnClient(hooked);
             overworld.setDayTime(before);
         }
         helper.succeed();

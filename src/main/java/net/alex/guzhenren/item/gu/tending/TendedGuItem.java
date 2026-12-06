@@ -121,7 +121,12 @@ public class TendedGuItem extends MortalGuItem {
         stack.set(ModDataComponents.GU_SATIETY, satiety);
     }
 
-    public static void showOnClient(@NotNull LongSupplier day) { shownDay = day; }
+    /** 换上显示用日序号的取数回调，返回换下的那个（测试用完还原）。 */
+    public static @NotNull LongSupplier showOnClient(@NotNull LongSupplier day) {
+        LongSupplier before = shownDay;
+        shownDay = day;
+        return before;
+    }
 
     /** 显示用的饱食度：每日刷新类开着的份早于本机玩家已结算到的日序号时照满值读，其余同 {@link #getSatiety}。 */
     private @Nullable GuSatiety getShownSatiety(ItemStack stack) {
@@ -442,7 +447,7 @@ public class TendedGuItem extends MortalGuItem {
         if (fed == null) return;
         if (fed.isStarved(spec) && GuDeaths.starve(player, stack, away)) return;
 
-        GuSatiety.Notice notice = GuSatiety.getNotice(spec, before, turned, fed);
+        GuSatiety.Notice notice = GuSatiety.getDayTurnNotice(spec, before, turned, fed);
         if (notice != GuSatiety.Notice.TIRED && notice != GuSatiety.Notice.TOO_WEAK) {
             announceNotice(player, stack, notice);
         }

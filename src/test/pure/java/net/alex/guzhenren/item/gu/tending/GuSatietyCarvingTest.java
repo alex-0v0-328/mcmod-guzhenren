@@ -16,8 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li>灌注只许用到存粮高出停灌线的份数，存粮落到停灌线就想吃 1 份。</li>
  *   <li>日切每天扣 1 份，从满份起第 3 次日切提示「撑不过明天」（剩 1 份），第 4 次归零饿死；落到停灌线的日切提示「虚
  *       弱无法继续使用」由宿主压下，此处只验判出。</li>
- *   <li>提示按进食后的存粮判定：日切扣到停灌线或剩 1 份后，随后吃够了就不报；扣到 0 又只吃回 1 份的照报「撑不过明
- *       天」。</li>
+ *   <li>提示按进食后的存粮判定：日切扣到停灌线或剩 1 份后，随后吃够了就不报；日切扣到 0 又只吃回 1 份的照报「撑不过
+ *       明天」，灌注路径上同样的 1 → 0 → 1 不报（创造模式会循环）。</li>
  *   <li>不计次数：催动记账与透支对它无效，投喂只加份数。</li>
  * </ul>
  */
@@ -87,10 +87,15 @@ class GuSatietyCarvingTest {
         assertEquals(0, zero.stock());
         GuSatiety fed = zero.feed(CARVING, 1);
         assertEquals(1, fed.stock());
-        assertEquals(GuSatiety.Notice.ONE_SHARE_LEFT, GuSatiety.getNotice(CARVING, one, zero, fed),
+        assertEquals(GuSatiety.Notice.ONE_SHARE_LEFT, GuSatiety.getDayTurnNotice(CARVING, one, zero, fed),
                 "one share after the meal starves on the next day turn");
-        assertNull(GuSatiety.getNotice(CARVING, one, one, one), "a settlement that took nothing warned again");
-        assertNull(GuSatiety.getNotice(CARVING, one, zero, zero.feed(CARVING, 2)), "two shares last past tomorrow");
+        assertNull(GuSatiety.getNotice(CARVING, one, zero, fed), "a pour that cycles one share warned of tomorrow");
+        assertNull(GuSatiety.getDayTurnNotice(CARVING, one, one, one), "a day turn that took nothing warned again");
+        assertNull(GuSatiety.getDayTurnNotice(CARVING, one, zero, zero.feed(CARVING, 2)),
+                "two shares last past tomorrow");
+        GuSatiety two = new GuSatiety(2, GuSatiety.NO_DAY, 0, 0, 0);
+        assertEquals(GuSatiety.getNotice(CARVING, two, one, one), GuSatiety.getDayTurnNotice(CARVING, two, one, one),
+                "the day turn changed the ordinary warning");
     }
 
     @Test

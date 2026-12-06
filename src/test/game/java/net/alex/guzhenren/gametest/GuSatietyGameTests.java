@@ -7,6 +7,8 @@ import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
+import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
+import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
@@ -55,7 +57,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *       文案，长离线也只结算 1 天。</li>
  *   <li>道痕蚀刻类每天扣 1 份，落到 1 份提示「撑不过明天」，归零饿死，未完的一轮灌注随物品栈作废；日切不发「虚弱无法
  *       继续使用」。</li>
- *   <li>创造模式照常记账但不饿死；仅余透支时物品条变红；手动炼化完成即写满饱食度并给 10 刻保护冷却。</li>
+ *   <li>创造模式照常记账但不饿死，灌注让存粮在 1 → 0 → 1 间循环时不重复提示「撑不过明天」；仅余透支时物品条变红；
+ *       手动炼化完成即写满饱食度并给 10 刻保护冷却。</li>
  * </ul>
  */
 
@@ -221,6 +224,27 @@ public final class GuSatietyGameTests {
     //endregion
 
     //region exemptions and display [豁免与显示]
+    @GameTest(template = "empty9x9x9")
+    public static void aCreativePourThatCyclesOneShareDoesNotRepeatTheWarning(GameTestHelper helper) {
+        List<Component> inbox = new ArrayList<>();
+        ServerPlayer player = GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-satiety-mock").inbox(inbox)
+                .at(STAND), Rank.FIVE);
+        player.getAbilities().instabuild = true;
+        ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 1);
+        ItemStack pork = bag(player, BAG_SLOT, 4);
+
+        channel(helper, player, boar, 2_000);
+
+        assertTrue(PathStrengthService.has(player, BeastStrength.WHITE_BOAR),
+                "the creative pour did not land its round of eight shares");
+        assertFalse(boar.isEmpty(), "the Gu starved in creative");
+        assertEquals(1, hunger(boar), "the store did not settle on the one share creative eats back");
+        assertEquals(4, pork.getCount(), "creative used up the Gu food");
+        assertTrue(messages(inbox, ONE_SHARE_LEFT).size() <= 1, "every share crossed warned of tomorrow again: "
+                + messages(inbox, ONE_SHARE_LEFT).size());
+        helper.succeed();
+    }
+
     @GameTest(template = "empty9x9x9")
     public static void creativeKeepsTheBooksButNeverStarves(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
