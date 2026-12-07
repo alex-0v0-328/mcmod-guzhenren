@@ -29,8 +29,6 @@ public final class PanelDrawing {
 
     public static int contentWidth(int screenWidth) { return Math.min(screenWidth - 2 * MARGIN, MAX_WIDTH); }
 
-    public static int contentX(int screenWidth) { return (screenWidth - contentWidth(screenWidth)) / 2; }
-
     public static ResourceLocation sprite(String name) { return Guzhenren.id("blissful_land/screen/" + name); }
 
     public static void head(GuiGraphics graphics, UUID player, int x, int y) {

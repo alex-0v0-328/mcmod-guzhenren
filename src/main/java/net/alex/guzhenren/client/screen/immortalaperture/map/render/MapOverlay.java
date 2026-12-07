@@ -36,14 +36,12 @@ public final class MapOverlay {
     private static final int ICON_BADGE = 18;
     private static final int BADGE_BACK = 0xE8141016;
     private final GuiGraphics graphics;
-    private final MapCamera camera;
     private final MapProjection projection;
     private final int originX;
     private final int originY;
 
     private MapOverlay(GuiGraphics graphics, MapCamera camera) {
         this.graphics = graphics;
-        this.camera = camera;
         this.projection = camera.projection();
         this.originX = camera.originX();
         this.originY = camera.originY();
@@ -60,13 +58,7 @@ public final class MapOverlay {
         pose.popPose();
     }
 
-    public MapCamera camera() { return camera; }
-
     //region Outlines [轮廓]
-    public void footprint(int minX, int minZ, int maxX, int maxZ, int y, boolean fit) {
-        outline(minX, minZ, maxX, maxZ, y, fit ? FIT : UNFIT);
-    }
-
     /** 任意颜色的占地轮廓：列含两端，{@code y} 为地面方块高。 */
     public void outline(int minX, int minZ, int maxX, int maxZ, int y, int colour) {
         edges(minX, minZ, maxX + 1, maxZ + 1, y + 1, colour);
@@ -129,25 +121,6 @@ public final class MapOverlay {
         PlayerInfo info = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(player);
         PlayerFaceRenderer.draw(graphics, info != null ? info.getSkin() : DefaultPlayerSkin.get(player), left, top,
                 HEAD);
-    }
-
-    /**
-     * 悬浮图标：在世界点 ({@code x}, {@code y}, {@code z}) 正上方 {@code lift} 地图像素处画一枚 {@value #BADGE} 见方的徽章
-     * （暗底、{@code border} 色边、下垂一像素尖），{@code glyph} 是 7×7 图样（{@code #} 处涂 {@code ink}）。
-     */
-    public void badge(double x, double y, double z, int lift, int border, String[] glyph, int ink) {
-        int centerX = viewX(x, y, z);
-        int left = centerX - BADGE / 2;
-        int top = viewY(x, y, z) - lift - BADGE;
-        frame(left, top, BADGE, BADGE, centerX, border);
-        for (int row = 0; row < glyph.length; row++) {
-            for (int column = 0; column < glyph[row].length(); column++) {
-                if (glyph[row].charAt(column) != '#') continue;
-                int px = left + 2 + column;
-                int py = top + 2 + row;
-                graphics.fill(px, py, px + 1, py + 1, ink);
-            }
-        }
     }
 
     /**

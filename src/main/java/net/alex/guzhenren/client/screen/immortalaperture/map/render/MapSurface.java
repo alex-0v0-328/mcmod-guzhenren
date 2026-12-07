@@ -53,12 +53,11 @@ public final class MapSurface implements AutoCloseable {
     private @Nullable MapRedraw pending;
     private List<MapRaster.Label> labels = List.of();
     private long lastStart = -1L;
-    private long lastMillis = -1L;
     private int lowest = NO_HEIGHT;
     private int highest = NO_HEIGHT;
 
-    private record Ready(MapRedraw frame, @Nullable NativeImage image, List<MapRaster.Label> labels, long millis,
-                         int lowest, int highest) {}
+    private record Ready(MapRedraw frame, @Nullable NativeImage image, List<MapRaster.Label> labels, int lowest,
+                         int highest) {}
 
     //region Render thread [渲染线程]
     public void update(MapCamera camera, TileSource tiles, long revision) {
@@ -114,9 +113,6 @@ public final class MapSurface implements AutoCloseable {
         return labels;
     }
 
-    /** 最近一次光栅耗时（毫秒），还没画过为 −1。 */
-    public long lastMillis() { return lastMillis; }
-
     /** 当前贴图快照内柱顶的最低 y；没有陆地时为 {@link #NO_HEIGHT}。 */
     public int lowest() { return lowest; }
 
@@ -147,7 +143,6 @@ public final class MapSurface implements AutoCloseable {
 
         pending = null;
         shown = next.frame();
-        lastMillis = next.millis();
         NativeImage image = next.image();
         if (image == null) return;
         labels = next.labels();
@@ -167,7 +162,6 @@ public final class MapSurface implements AutoCloseable {
 
     //region Worker thread [后台线程]
     private void render(MapRedraw frame, MapProjection projection, MapGrid grid) {
-        long start = System.nanoTime();
         NativeImage image = null;
         List<MapRaster.Label> found = List.of();
         int low = NO_HEIGHT;
@@ -184,14 +178,13 @@ public final class MapSurface implements AutoCloseable {
         } catch (RuntimeException exception) {
             Guzhenren.LOGGER.error("Land map raster failed", exception);
         }
-        long millis = (System.nanoTime() - start) / 1_000_000L;
         synchronized (lock) {
             if (closed) {
                 if (image != null) image.close();
                 return;
             }
             release(ready);
-            ready = new Ready(frame, image, found, millis, low, high);
+            ready = new Ready(frame, image, found, low, high);
         }
     }
 

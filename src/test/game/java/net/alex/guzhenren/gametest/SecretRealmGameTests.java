@@ -306,6 +306,7 @@ public final class SecretRealmGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
+    @SuppressWarnings("deprecation") // FlowingFluid itself reads blocksMotion()
     public static void waterCannotWashAGutsStoneAway(GameTestHelper helper) {
         BlockState state = ModBlocks.GUTS_STONE.get().defaultBlockState();
         helper.assertFalse(state.canBeReplaced(Fluids.WATER), "water cannot replace it");

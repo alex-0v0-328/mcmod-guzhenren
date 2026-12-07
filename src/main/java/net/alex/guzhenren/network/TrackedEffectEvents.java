@@ -37,7 +37,7 @@ public final class TrackedEffectEvents {
     @SubscribeEvent
     public static void onEffectAdded(MobEffectEvent.Added event) {
         MobEffectInstance added = event.getEffectInstance();
-        if (added == null || !isSeenByOthers(added.getEffect())) return;
+        if (!isSeenByOthers(added.getEffect())) return;
 
         broadcast(event.getEntity(), new ClientboundUpdateMobEffectPacket(event.getEntity().getId(), added, false));
     }

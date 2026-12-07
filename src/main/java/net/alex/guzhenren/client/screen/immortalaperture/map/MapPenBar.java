@@ -2,7 +2,6 @@ package net.alex.guzhenren.client.screen.immortalaperture.map;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import net.alex.guzhenren.client.ModPalette;
 import net.alex.guzhenren.client.SpriteBatch;
 import net.alex.guzhenren.client.screen.Widgets;
@@ -299,7 +298,7 @@ final class MapPenBar extends MapObjectBar {
                 List<HerdPart.Kind> kinds = kinds();
                 if (at < 0 || listRow + at >= kinds.size()) return;
                 ResourceLocation type = kinds.get(listRow + at).type();
-                if (!type.equals(animal())) land.setAnimal(index, Optional.of(type));
+                if (!type.equals(animal())) land.setAnimal(index, type);
                 pop = Pop.NONE;
             }
             case SLAUGHTER -> {

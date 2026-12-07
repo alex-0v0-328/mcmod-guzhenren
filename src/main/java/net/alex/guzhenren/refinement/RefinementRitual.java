@@ -195,7 +195,7 @@ final class RefinementRitual {
         int[] taken = claimed;
         if (taken != null) {
             for (int i = 0; i < taken.length; i++) {
-                if (taken[i] > 0) spoil(server, i, taken[i]);
+                if (taken[i] > 0) spoil(i, taken[i]);
             }
         }
         ActionBar.refuse(server, key);
@@ -203,7 +203,7 @@ final class RefinementRitual {
         onEnd.run();
     }
 
-    private void spoil(ServerPlayer server, int slot, int taken) {
+    private void spoil(int slot, int taken) {
         ItemStack stack = input.getItem(slot);
         if (stack.isEmpty() || stack.getItem() instanceof MortalGuItem) return;
 

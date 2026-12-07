@@ -67,7 +67,7 @@ public class MapPage extends PanelPage {
     private boolean moved;
     private @Nullable MapPick.Hit hover;
     private MapTools.@Nullable Target target;
-    private boolean areaing;
+    private boolean sweeping;
     private boolean boxing;
     private boolean boxAdds;
     private int boxX;
@@ -75,7 +75,6 @@ public class MapPage extends PanelPage {
     private int @Nullable [] box;
     private long lastTap;
     private long lastTapChunk = Long.MIN_VALUE;
-    private List<MapPlots.Plot> chosen = List.of();
     private FieldTotals totals = FieldTotals.NONE;
     private MapPlots.@Nullable Plot pasture;
     private int pendingCrop = CropKeys.NONE;
@@ -184,7 +183,7 @@ public class MapPage extends PanelPage {
             pendingPasture = -1;
         }
         selection.refresh(plots);
-        chosen = selection.plots(plots);
+        List<MapPlots.Plot> chosen = selection.plots(plots);
         pasture = selection.pasture(plots);
         if (pasture != null) chosen = List.of(pasture);
         totals = FieldTotals.of(chosen, land);
@@ -300,7 +299,7 @@ public class MapPage extends PanelPage {
         MapPick.Hit start = pick(mouseX, mouseY);
         if (start == null) return true;
         if (tools.active() == MapTools.Tool.FARM) {
-            areaing = true;
+            sweeping = true;
             areaX = start.x() >> 4;
             areaZ = start.z() >> 4;
         } else if (tools.active() == null) {
@@ -334,7 +333,7 @@ public class MapPage extends PanelPage {
     }
 
     private void updateArea() {
-        if (!areaing || !moved || hover == null) {
+        if (!sweeping || !moved || hover == null) {
             area = List.of();
             areaEnd = Long.MIN_VALUE;
             return;
@@ -346,7 +345,7 @@ public class MapPage extends PanelPage {
     }
 
     private void endArea() {
-        areaing = false;
+        sweeping = false;
         area = List.of();
         areaEnd = Long.MIN_VALUE;
     }
@@ -443,7 +442,7 @@ public class MapPage extends PanelPage {
     protected boolean drag(int x, int y, double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (button != dragging) return false;
         if (Math.abs(mouseX - pressX) >= CLICK_SLOP || Math.abs(mouseY - pressY) >= CLICK_SLOP) moved = true;
-        if (moved && !areaing && !boxing) camera.pan(dragX / scale(), dragY / scale());
+        if (moved && !sweeping && !boxing) camera.pan(dragX / scale(), dragY / scale());
         return true;
     }
 
@@ -451,7 +450,7 @@ public class MapPage extends PanelPage {
     protected boolean release(int x, int y, double mouseX, double mouseY, int button) {
         if (button != dragging) return false;
         dragging = NO_BUTTON;
-        if (areaing && moved) {
+        if (sweeping && moved) {
             MapTools.planArea(land, area);
         } else if (boxing && moved && box != null) {
             List<MapPlots.Plot> inside = MapSelection.inBox(land.plots(), box[0], box[1], box[2], box[3]);

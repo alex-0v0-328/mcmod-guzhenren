@@ -54,12 +54,12 @@ public final class AmplifyEffectInput {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || player.isSpectator() || TreasureYellowHeavenGuard.isInside(player)) return;
         ItemStack stack = player.getMainHandItem();
-        if (!AmplifyForm.isReadyAmplifier(stack)) return;
+        GuRow row = GuRow.of(stack);
+        if (row == null || !AmplifyForm.isReadyAmplifier(stack)) return;
 
         event.setCanceled(true);
         event.setSwingHand(false);
-        RadialMenu.hold(new Hotbar(player, player.getInventory().selected, stack.getItem(),
-                GuRow.of(stack).getRank()));
+        RadialMenu.hold(new Hotbar(player, player.getInventory().selected, stack.getItem(), row.getRank()));
     }
 
     private static final class Hotbar implements RadialMenu.Owner {

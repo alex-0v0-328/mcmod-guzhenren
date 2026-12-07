@@ -61,8 +61,6 @@ final class MapLegend {
 
     private boolean showing() { return !collapsed || open; }
 
-    boolean collapsed() { return collapsed; }
-
     /** 平时占的 x、y、宽、高：收起时是小键（排版自检用）。 */
     int[] box() { return collapsed ? new int[] {keyX, keyY, KEY_W, KEY_H} : new int[] {left, fullTop, WIDTH, HEIGHT}; }
 

@@ -484,7 +484,6 @@ public final class AsBeforeGuGameTests {
      * 的蛊仍留着昨天的开份记录。调用方负责还原主世界 {@code dayTime}。
      */
     private static ItemStack missTheDayTurn(ServerPlayer player) {
-        ServerLevel overworld = player.server.overworld();
         BodyService.tickAging(player);
         ItemStack gu = spent(GameTestGu.refined(ModItems.MAN_AS_BEFORE_GU_5.get(), PER_DAY));
         nextDay(player);

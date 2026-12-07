@@ -88,8 +88,6 @@ public final class LandMaps {
         viewer.nextMarks = player.server.getTickCount();
     }
 
-    public static boolean isViewing(@NotNull UUID player) { return VIEWERS.containsKey(player); }
-
     public static boolean reveal(@NotNull ServerPlayer player, int chunkX, int chunkZ, int side,
                                  @NotNull MapViewerGate gate) {
         BlissfulLand land = gate.viewing(player);

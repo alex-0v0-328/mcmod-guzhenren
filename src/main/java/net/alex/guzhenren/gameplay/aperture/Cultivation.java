@@ -8,7 +8,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 空窍在一域之内的境界记录：转数与小境界，存于 {@link Aperture#elsewhere}。
+ * 空窍在一域之内的境界记录：转数与小境界，存于 {@link Aperture#elsewhere()}。
  * <ul>
  *   <li>{@link #compareTo} 先比转数、再比小境界（高一个小境界即算更高）；温养[Nourish]进度全窍只有一份，不在此记。</li>
  *   <li>{@link #lowered} 降一转、同阶，是他域境界的保底；一转与凡人不再降。</li>

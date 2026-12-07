@@ -480,7 +480,7 @@ class WikiTableTest {
             categories.add(chinese.get(category.getTranslationKey()).getAsString());
         }
         assertEquals(14, WikiTable.CATEGORY_HEADINGS.size());
-        assertEquals(categories, WikiTable.CATEGORY_HEADINGS);
+        assertEquals(WikiTable.CATEGORY_HEADINGS, categories);
     }
 
     private static JsonObject loadZhCn() {

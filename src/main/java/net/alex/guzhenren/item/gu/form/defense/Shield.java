@@ -49,8 +49,6 @@ public final class Shield extends SubForm implements PathEffectForm {
         this.durationTicks = durationTicks;
     }
 
-    public ShieldType getShield() { return shield; }
-
     //region declaration [声明]
     @Override
     public Object getEffectKey() { return shield; }

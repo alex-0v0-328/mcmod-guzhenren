@@ -53,8 +53,6 @@ public final class TemporaryBeastStrength extends SubForm implements PathEffectF
         this.durationTicks = durationTicks;
     }
 
-    public Holder<MobEffect> getBuff() { return buff; }
-
     //region declaration [声明]
     @Override
     public @Nullable String getMismatch(Rank rank, GuTagSet tags) {

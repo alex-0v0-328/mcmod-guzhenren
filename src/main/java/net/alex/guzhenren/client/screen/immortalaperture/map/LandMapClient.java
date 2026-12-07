@@ -60,8 +60,6 @@ public final class LandMapClient {
     public static int revision() { return revision; }
 
     public static @NotNull List<MapMark> marks() { return marks; }
-
-    public static @NotNull MapView view() { return sent; }
     //endregion
 
     //region View [视口]

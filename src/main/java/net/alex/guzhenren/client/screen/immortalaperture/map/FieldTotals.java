@@ -8,7 +8,7 @@ import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.MapPart;
 
 /**
  * 选中各田的合计，田的对象栏（{@link MapFieldBar}）用：田数、规划田数、已种 / 耕地格、熟 / 未熟、按已种株加权的生长进度、普通田与蛊植田数、
- * 共同作物（不一时 {@link CropKeys#MIXED}），以及哪些作物能选（{@link #canPick}）、能种（{@link #canSow}）。
+ * 共同作物（不一时 {@link CropKeys#MIXED}），以及哪些作物能选（{@link #canPick}）。
  * <ul>
  *   <li>田里有株就只能选、种它现有的作物（未选的田按株数最多的算），换别的要先清除作物；空田什么都能选。</li>
  *   <li>改蛊植田要的腐泥冻土 = 所选普通田数 × {@link #cost}；催熟要的骨粉 = 未熟株数（每株 1 份，Alex 定）。</li>
@@ -16,9 +16,9 @@ import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.MapPart;
  */
 
 record FieldTotals(int fields, int planned, int planted, int cells, int mature, int growing, int growth, int plain,
-                   int guPlant, int crop, boolean bare, int growingCrops, int openCrops) {
+                   int guPlant, int crop, boolean bare, int growingCrops) {
 
-    static final FieldTotals NONE = new FieldTotals(0, 0, 0, 0, 0, 0, 0, 0, 0, CropKeys.MIXED, false, 0, 0);
+    static final FieldTotals NONE = new FieldTotals(0, 0, 0, 0, 0, 0, 0, 0, 0, CropKeys.MIXED, false, 0);
 
     /** 一块整区块田的耕地格数（= 改蛊植田扣的腐泥冻土数）。 */
     static int cost() { return FieldPlot.of(0, 0, 0).farmland(); }
@@ -33,7 +33,6 @@ record FieldTotals(int fields, int planned, int planted, int cells, int mature, 
         int crop = CropKeys.NONE;
         boolean bare = false;
         int growingCrops = 0;
-        int openCrops = 0;
         for (MapPlots.Plot plot : chosen) {
             if (plot.kind() == MapPlots.Kind.PLANNED) planned++;
             if (plot.kind() != MapPlots.Kind.FIELD) continue;
@@ -50,22 +49,16 @@ record FieldTotals(int fields, int planned, int planted, int cells, int mature, 
                 bare = true;
             } else {
                 growingCrops |= 1 << grows;
-                if (field.planted() < cost()) openCrops |= 1 << grows;
             }
         }
         int planted = mature + growing;
         return new FieldTotals(fields, planned, planted, fields * cost(), mature, growing,
                 planted == 0 ? 0 : (int) (weighted / planted), plain, fields - plain,
-                crop == CropKeys.NONE ? CropKeys.MIXED : crop, bare, growingCrops, openCrops);
+                crop == CropKeys.NONE ? CropKeys.MIXED : crop, bare, growingCrops);
     }
 
     /** 所选田里有没有能选 {@code crop} 的（空田，或正种着它）。 */
     boolean canPick(int crop) { return fields > 0 && (bare || (growingCrops & 1 << crop) != 0); }
 
-    /** 所选田里有没有能补种 {@code crop} 的空格。 */
-    boolean canSow(int crop) { return crop >= 0 && fields > 0 && (bare || (openCrops & 1 << crop) != 0); }
-
     long mudNeed() { return (long) plain * cost(); }
-
-    int empty() { return Math.max(0, cells - planted); }
 }

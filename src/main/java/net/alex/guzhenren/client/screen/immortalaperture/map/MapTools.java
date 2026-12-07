@@ -3,7 +3,6 @@ package net.alex.guzhenren.client.screen.immortalaperture.map;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import net.alex.guzhenren.client.ModPalette;
 import net.alex.guzhenren.client.SpriteBatch;
 import net.alex.guzhenren.client.screen.Widgets;
@@ -134,7 +133,7 @@ final class MapTools {
 
         void gather(int index);
 
-        void setAnimal(int index, Optional<ResourceLocation> animal);
+        void setAnimal(int index, ResourceLocation animal);
 
         void setFloor(int index, int floor);
 

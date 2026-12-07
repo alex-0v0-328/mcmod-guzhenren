@@ -78,8 +78,6 @@ final class LandMap {
 
     boolean isKnown(long chunk) { return this.cache.containsKey(chunk) || this.generated.get(chunk) == GENERATED; }
 
-    boolean isIdle() { return this.queue.isEmpty() && this.inFlight.isEmpty(); }
-
     //region Scan [扫描]
     void scan(@NotNull ServerLevel level, @NotNull Territory territory, @NotNull List<MapViewer> viewers) {
         for (int budget = SCAN_BUDGET; budget > 0 && !this.queue.isEmpty(); budget--) {

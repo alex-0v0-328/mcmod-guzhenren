@@ -180,7 +180,7 @@ class LangContractTest {
     private static <E extends Enum<E>> void assertWords(JsonObject zh, Class<E> type, Function<E, String> key,
                                                         Map<E, String> words) {
         Set<E> expected = EnumSet.allOf(type);
-        expected.remove(GuAmplify.NONE);
+        expected.removeIf(GuAmplify.NONE::equals);
         assertEquals(expected, new EnumMap<>(words).keySet(), () -> type.getSimpleName() + " has a value with no word");
         for (Map.Entry<E, String> entry : words.entrySet()) {
             String translationKey = key.apply(entry.getKey());

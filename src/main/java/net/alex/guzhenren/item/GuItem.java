@@ -63,8 +63,6 @@ public abstract class GuItem extends Item {
 
     public GuPath getPath() { return path; }
 
-    public int getTier() { return rank.ordinal() - Rank.ONE.ordinal(); }
-
     public record Refusal(String key, Object... args) {
         public static final String RANK_MISMATCH = Refusals.RANK_MISMATCH;
         public static final String CANNOT_USE = Refusals.CANNOT_USE;

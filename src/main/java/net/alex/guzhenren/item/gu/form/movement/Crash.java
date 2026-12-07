@@ -70,8 +70,6 @@ public final class Crash extends SubForm implements PathEffectForm {
         this.durationTicks = durationTicks;
     }
 
-    public Axis getAxis() { return axis; }
-
     public static boolean isOutranked(int currentAmplifier, int amplifier) { return currentAmplifier > amplifier; }
 
     //region declaration [声明]

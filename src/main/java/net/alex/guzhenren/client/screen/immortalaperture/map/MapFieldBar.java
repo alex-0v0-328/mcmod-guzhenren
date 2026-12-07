@@ -250,10 +250,8 @@ final class MapFieldBar extends MapObjectBar {
         if (pop != Pop.NONE && popup().contains(mouseX, mouseY)) return popupTip(page, graphics, mouseX, mouseY);
         int key = keyAt(mouseX, mouseY);
         if (key < 0) return false;
-        Component text = switch (key) {
-            case HARVEST -> Component.translatable(TIP + "harvest", totals.mature());
-            default -> Component.translatable(TIP + KEYS[key]);
-        };
+        Component text = key == HARVEST ? Component.translatable(TIP + "harvest", totals.mature())
+                : Component.translatable(TIP + KEYS[key]);
         return keyTip(page, graphics, key, mouseX, mouseY, text);
     }
 

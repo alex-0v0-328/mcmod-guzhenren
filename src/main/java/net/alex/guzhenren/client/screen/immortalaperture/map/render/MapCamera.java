@@ -37,11 +37,7 @@ public final class MapCamera {
     public static double guiPerMapPixel(double guiScale) { return REAL_PER_MAP_PIXEL / guiScale; }
 
     //region State [状态]
-    public double x() { return x; }
-
     public double y() { return y; }
-
-    public double z() { return z; }
 
     public int zoom() { return zoom; }
 

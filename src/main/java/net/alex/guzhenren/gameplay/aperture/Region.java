@@ -36,8 +36,6 @@ public enum Region implements NamedEnum {
         this.level = level;
     }
 
-    public ResourceKey<Level> getLevel() { return level; }
-
     public static @Nullable Region of(@NotNull ResourceKey<Level> level) {
         for (Region region : values()) if (region.level == level) return region;
         return null;

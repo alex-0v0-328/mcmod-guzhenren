@@ -28,6 +28,7 @@ import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.jetbrains.annotations.NotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
@@ -225,16 +226,21 @@ public final class ChunkRewindGameTests {
         force(level, pos, radius, true);
         helper.testInfo.addListener(new GameTestListener() {
             @Override
-            public void testStructureLoaded(GameTestInfo info) {}
+            public void testStructureLoaded(@NotNull GameTestInfo info) {}
 
             @Override
-            public void testPassed(GameTestInfo info, GameTestRunner runner) { force(level, pos, radius, false); }
+            public void testPassed(@NotNull GameTestInfo info, @NotNull GameTestRunner runner) {
+                force(level, pos, radius, false);
+            }
 
             @Override
-            public void testFailed(GameTestInfo info, GameTestRunner runner) { force(level, pos, radius, false); }
+            public void testFailed(@NotNull GameTestInfo info, @NotNull GameTestRunner runner) {
+                force(level, pos, radius, false);
+            }
 
             @Override
-            public void testAddedForRerun(GameTestInfo oldTest, GameTestInfo newTest, GameTestRunner runner) {}
+            public void testAddedForRerun(@NotNull GameTestInfo oldTest, @NotNull GameTestInfo newTest,
+                                          @NotNull GameTestRunner runner) {}
         });
     }
 

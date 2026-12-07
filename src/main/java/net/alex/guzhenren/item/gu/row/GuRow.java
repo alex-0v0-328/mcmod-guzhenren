@@ -116,8 +116,6 @@ public final class GuRow {
 
     public GuType getType() { return getForm().getType(); }
 
-    public Set<GuUse> getUses() { return Collections.unmodifiableSet(uses); }
-
     public boolean has(GuUse use) { return uses.contains(use); }
 
     public boolean isPassiveOnly() {
@@ -136,8 +134,6 @@ public final class GuRow {
     public @Nullable TagKey<Item> getFood() { return food; }
 
     public boolean eats(ItemStack stack) { return food != null && stack.is(food); }
-
-    public @Nullable GuTarget getTarget() { return target; }
 
     public GuAmplify getAmplify() { return amplify; }
 

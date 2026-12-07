@@ -183,8 +183,8 @@ final class MapToolLand implements MapTools.Land {
     }
 
     @Override
-    public void setAnimal(int index, Optional<ResourceLocation> animal) {
-        page.sendAction(new HerdPart.SetAnimal(index, animal));
+    public void setAnimal(int index, ResourceLocation animal) {
+        page.sendAction(new HerdPart.SetAnimal(index, Optional.of(animal)));
     }
 
     @Override
