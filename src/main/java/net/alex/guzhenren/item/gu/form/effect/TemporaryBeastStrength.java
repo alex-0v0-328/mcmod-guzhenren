@@ -1,6 +1,5 @@
 package net.alex.guzhenren.item.gu.form.effect;
 
-import java.util.List;
 import java.util.Objects;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.EffectCarrier;
@@ -21,10 +20,7 @@ import net.alex.guzhenren.item.gu.tag.GuTagSet;
 import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.item.gu.tag.GuUse;
 import net.minecraft.core.Holder;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -97,7 +93,5 @@ public final class TemporaryBeastStrength extends SubForm implements PathEffectF
     //endregion
 
     @Override
-    public void appendTooltip(ItemStack stack, Item.TooltipContext context, List<Component> lines) {
-        MarkInterference.appendBranch(lines, StrengthPathBranch.BEAST_STRENGTH_PHANTOM);
-    }
+    public StrengthPathBranch getStrengthBranch() { return StrengthPathBranch.BEAST_STRENGTH_PHANTOM; }
 }

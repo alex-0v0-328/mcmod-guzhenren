@@ -45,7 +45,7 @@ import org.jetbrains.annotations.Nullable;
  *       复验、{@link #apply} 取同一格；没有参数（直接右键、按住）一律以「需要长按选择增幅目标」拒绝，格号不合或目标不合
  *       资格回 {@link Refusal#WRONG_TARGET}。</li>
  *   <li>实现 {@link PathEffectForm}（载体肉体、默认道痕）：被增幅的效果经 {@code TimedEffects.markAmplified} 按它补律道
- *       道痕（主会话裁定 Q7）。{@link #getNumbers} 给倍数与各类目标的增幅次数；提示框另起一行写倍数。</li>
+ *       道痕（主会话裁定 Q7）。{@link #getNumbers} 给倍数与各类目标的增幅次数；按住 Shift 时提示框另起一行写倍数。</li>
  * </ul>
  */
 
@@ -122,7 +122,7 @@ public final class AmplifyForm extends SubForm implements PathEffectForm {
     //endregion
 
     @Override
-    public void appendTooltip(ItemStack stack, Item.TooltipContext context, List<Component> lines) {
+    public void appendDetail(ItemStack stack, Item.TooltipContext context, List<Component> lines) {
         GuRow row = GuRow.of(stack);
         if (row == null) return;
         lines.add(Component.translatable(TOOLTIP_FACTOR, AmplifyCharge.getFactor(row.getRank()))

@@ -28,7 +28,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -498,7 +497,7 @@ public final class AsBeforeGuGameTests {
     /** 提示框里每日刷新类饱食度行的两个数：今日余次、透支余次。 */
     private static List<Object> shownDaily(ItemStack gu) {
         List<Component> tooltip = new ArrayList<>();
-        gu.getItem().appendHoverText(gu, Item.TooltipContext.EMPTY, tooltip, TooltipFlag.NORMAL);
+        gu.getItem().appendHoverText(gu, Item.TooltipContext.EMPTY, tooltip, GameTestTooltips.SHIFT);
         return tooltip.stream()
                 .filter(line -> line.getContents() instanceof TranslatableContents contents
                         && contents.getKey().equals(DAILY_LINE))

@@ -2,6 +2,7 @@ package net.alex.guzhenren.item.gu;
 
 import java.util.List;
 import net.alex.guzhenren.display.ModDisplayText;
+import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.item.GuItem;
 import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
 import net.alex.guzhenren.item.gu.engine.cast.ChannelFlow;
@@ -45,8 +46,10 @@ import org.jetbrains.annotations.Nullable;
  *       {@link GuItem} 再挂一遍原版冷却或多扣。功倍轮盘与元老蛊不认副手。拒绝的点击默认吞下（副手物品不被使用或放置）；
  *       一次性消耗的行、以及只被动且叠加或各算各（{@code PassiveStacking.STACKS}、{@code EACH}，天元宝莲族）的行不吞；
  *       只被动但只启动最高一只的（自力更生蛊、苦力蛊）照吞。</li>
- *   <li>提示框：蛊行（转数、流派）→ 标签行（{@link GuTagLine}）→ 养蛊行（野生为炼化进度）→ 挂着增幅时「功倍 ×N 余 K 次」
- *       → 形态附加行。物品条：野生画炼化进度，其余画 {@code UpkeepEngine.getBarFraction}，只剩透支时转红。</li>
+ *   <li>提示框常显：蛊名 → 「一转 力道 凡蛊」→ 有力道分支的「力道 • 分支名」→ 挂着增幅时「「功倍蛊」 N 倍增幅余下 K 次」
+ *       → 野生时「炼化进度 x/y」→ 形态状态行；按住 Shift（{@code TooltipFlag.hasShiftDown}）再加标签行
+ *       （{@link GuTagLine}）→ 饱食行 → 形态说明行（Alex 定，2026-12-07）。物品条：野生画炼化进度，其余画
+ *       {@code UpkeepEngine.getBarFraction}，只剩透支时转红。</li>
  * </ul>
  */
 
@@ -161,22 +164,30 @@ public final class MortalGuItem extends GuItem implements GuRow.Holder {
     public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context,
                                 @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(GuTagLine.format(row.getTags()).withStyle(ChatFormatting.GRAY));
-        MutableComponent upkeep = formatUpkeepLine(stack);
-        if (upkeep != null) tooltip.add(upkeep.withStyle(ChatFormatting.GRAY));
+        StrengthPathBranch branch = row.getForm().getStrengthBranch();
+        if (branch != null) {
+            tooltip.add(ModDisplayText.formatGuBranchLine(getPath(), branch).withStyle(ChatFormatting.GRAY));
+        }
         AmplifyCharge charge = AmplifyCharge.get(stack);
         if (charge != null) {
             tooltip.add(Component.translatable(TOOLTIP_AMPLIFY, charge.factor(), charge.usesLeft())
                     .withStyle(ChatFormatting.GRAY));
         }
+        if (!CastFlow.isReady(stack)) {
+            tooltip.add(Component.translatable(TOOLTIP_REFINE, RefinedGuState.get(stack).refineProgress(),
+                    row.getRefineEssence()).withStyle(ChatFormatting.GRAY));
+        }
         row.getForm().appendTooltip(stack, context, tooltip);
+        if (!flag.hasShiftDown() && !flag.shouldDisplayAllInformation()) return;
+
+        tooltip.add(GuTagLine.format(row.getTags()).withStyle(ChatFormatting.GRAY));
+        MutableComponent satiety = formatSatietyLine(stack);
+        if (satiety != null) tooltip.add(satiety.withStyle(ChatFormatting.GRAY));
+        row.getForm().appendDetail(stack, context, tooltip);
     }
 
-    private @Nullable MutableComponent formatUpkeepLine(ItemStack stack) {
-        if (!CastFlow.isReady(stack)) {
-            return Component.translatable(TOOLTIP_REFINE, RefinedGuState.get(stack).refineProgress(),
-                    row.getRefineEssence());
-        }
+    private @Nullable MutableComponent formatSatietyLine(ItemStack stack) {
+        if (!CastFlow.isReady(stack)) return null;
         GuSatiety satiety = UpkeepEngine.getShown(stack);
         if (satiety == null) return null;
 

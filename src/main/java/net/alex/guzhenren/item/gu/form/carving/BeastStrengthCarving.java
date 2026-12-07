@@ -1,6 +1,5 @@
 package net.alex.guzhenren.item.gu.form.carving;
 
-import java.util.List;
 import net.alex.guzhenren.display.ModDisplayText;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.EffectCarrier;
@@ -20,10 +19,7 @@ import net.alex.guzhenren.item.gu.form.shared.MarkInterference;
 import net.alex.guzhenren.item.gu.form.shared.PathEffectForm;
 import net.alex.guzhenren.item.gu.tag.GuTagSet;
 import net.alex.guzhenren.item.gu.tag.GuType;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -118,7 +114,5 @@ public final class BeastStrengthCarving extends SubForm implements PathEffectFor
     //endregion
 
     @Override
-    public void appendTooltip(ItemStack stack, Item.TooltipContext context, List<Component> lines) {
-        MarkInterference.appendBranch(lines, StrengthPathBranch.BEAST_STRENGTH_PHANTOM);
-    }
+    public StrengthPathBranch getStrengthBranch() { return StrengthPathBranch.BEAST_STRENGTH_PHANTOM; }
 }

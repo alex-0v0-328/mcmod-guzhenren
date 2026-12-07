@@ -40,8 +40,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@link #HAND_WRITTEN_TRADITIONAL} 的键自有繁体措辞（换词非换字），只须异于 zh_cn。
  * <ul>
  *   <li>蛊虫标签各轴的显示词须在语言表里并逐字等于设计表《蛊虫一览》原文：分类与下属形态、用蛊、养蛊、作用对象（下属
- *       形态读作「作用自身肉体」）、特殊标记；饱食度提示与倒计、目标蛊提示框的功倍行与功倍蛊的倍数行逐字等于规格
- *       文案；改名物品（两只四转皮蛊）的名称键换成新 ID；被拆的旧键（类型、力竭、强行催动、伤势、旧功能与频率列、功倍
+ *       形态读作「作用自身肉体」）、特殊标记；饱食度提示与倒计、提示框的蛊行与力道分支行、炼化进度行、目标蛊的功倍行与
+ *       功倍蛊的倍数行逐字等于规格文案（Alex 2026-12-07 定稿）；改名物品（两只四转皮蛊）的名称键换成新 ID；被拆的旧键（类型、力竭、强行催动、伤势、旧功能与频率列、功倍
  *       HUD 与功倍道效果）不得残留，任何含 {@code killing_move} 的键都不得残留。</li>
  * </ul>
  */
@@ -205,7 +205,11 @@ class LangContractTest {
                 Map.entry("guzhenren.item.gu.satiety.starved", "%s 饿死了"),
                 Map.entry("guzhenren.item.gu.satiety.starved_offline", "离开期间，%s饿死了"),
                 Map.entry("guzhenren.item.gu.satiety.exhausted", "%s 力竭今日需要恢复"),
-                Map.entry("guzhenren.item.gu.amplify_charge", "功倍 ×%s 余 %s 次"),
+                Map.entry("guzhenren.item.gu.amplify_charge", "「功倍蛊」 %s 倍增幅余下 %s 次"),
+                Map.entry("guzhenren.item.gu.refine_progress", "炼化进度 %s/%s"),
+                Map.entry("guzhenren.display.gu_line", "%s %s %s"),
+                Map.entry("guzhenren.display.gu_branch", "%s • %s"),
+                Map.entry("guzhenren.display.gu", "凡蛊"),
                 Map.entry("guzhenren.item.gu.amplify_factor", "主手长按选择本转及以下、带功倍标记的蛊：效果 ×%s，挂到用完"),
                 Map.entry("item.guzhenren.essence_iron_skin_gu_4", "四转精铁皮蛊"),
                 Map.entry("item.guzhenren.ancient_bronze_skin_gu_4", "四转古铜皮蛊"),

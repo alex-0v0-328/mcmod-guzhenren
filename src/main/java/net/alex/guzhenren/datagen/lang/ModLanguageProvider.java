@@ -123,8 +123,9 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.display.aura_suppressed",             "异域压制");
         add("guzhenren.display.brilliance_rate",             "每秒%s个念头");
         add("guzhenren.display.aptitude_line",               "%s [%s]");
-        add("guzhenren.display.gu_line",                     "%s%s%s");
-        add("guzhenren.display.gu",                          "蛊虫");
+        add("guzhenren.display.gu_line",                     "%s %s %s");
+        add("guzhenren.display.gu_branch",                   "%s • %s");
+        add("guzhenren.display.gu",                          "凡蛊");
         add("guzhenren.display.gu_material",                 "蛊材");
         add("guzhenren.display.aperture_1",                  "第一空窍");
         add("guzhenren.display.aperture_2",                  "第二空窍");
@@ -405,7 +406,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add(Refusals.WRONG_TARGET,                                   "作用目标错误");
         add("guzhenren.item.failed.as_before_no_grief",              "本世界关闭了地形改动 - mobGriefing");
         add("guzhenren.item.failed.outside_soulsunder",               "须在荡魂山中催动");
-        add("guzhenren.item.gu.refine_progress",                     "炼化 %s/%s");
+        add("guzhenren.item.gu.refine_progress",                     "炼化进度 %s/%s");
         add("guzhenren.item.gu.satiety.days",                        "饱食 剩 %s 天 · 今日剩 %s 次 · 透支剩 %s 次（到 0 蛊死）");
         add("guzhenren.item.gu.satiety.shares",                      "饱食 剩 %s 份");
         add("guzhenren.item.gu.satiety.daily",                       "今日剩 %s 次 · 透支剩 %s 次");
@@ -421,7 +422,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.item.gu.leaves",                              "生机叶 %s/%s");
         add("guzhenren.item.gu.next_leaf",                           "下一片需 %s 秒");
         add("guzhenren.item.gu.amplify_factor",                      "主手长按选择本转及以下、带功倍标记的蛊：效果 ×%s，挂到用完");
-        add("guzhenren.item.gu.amplify_charge",                      "功倍 ×%s 余 %s 次");
+        add("guzhenren.item.gu.amplify_charge",                      "「功倍蛊」 %s 倍增幅余下 %s 次");
         add("tooltip.guzhenren.uniform_color",                       "颜色：%s");
         add("guzhenren.uniform_color.white",                         "素麻米白");
         add("guzhenren.uniform_color.light_gray",                    "苍石浅灰");

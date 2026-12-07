@@ -1,6 +1,5 @@
 package net.alex.guzhenren.item.gu.form.carving;
 
-import java.util.List;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.EffectCarrier;
 import net.alex.guzhenren.gameplay.path.GuPath;
@@ -20,8 +19,6 @@ import net.alex.guzhenren.item.gu.tag.GuTagSet;
 import net.alex.guzhenren.item.gu.tag.GuType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -102,7 +99,5 @@ public final class HumanStrengthCarving extends SubForm implements PathEffectFor
     //endregion
 
     @Override
-    public void appendTooltip(ItemStack stack, Item.TooltipContext context, List<Component> lines) {
-        MarkInterference.appendBranch(lines, StrengthPathBranch.HUMAN_JUN_STRENGTH);
-    }
+    public StrengthPathBranch getStrengthBranch() { return StrengthPathBranch.HUMAN_JUN_STRENGTH; }
 }

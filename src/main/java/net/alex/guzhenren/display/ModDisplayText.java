@@ -16,6 +16,7 @@ import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrengthFamily;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
+import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -106,6 +107,12 @@ public final class ModDisplayText {
                 Component.translatable(rank.getTranslationKey()),
                 Component.translatable(path.getTranslationKey()),
                 Component.translatable(kindKey));
+    }
+
+    public static MutableComponent formatGuBranchLine(GuPath path, StrengthPathBranch branch) {
+        return Component.translatable("guzhenren.display.gu_branch",
+                Component.translatable(path.getTranslationKey()),
+                Component.translatable(branch.getTranslationKey()));
     }
 
     public static MutableComponent formatWild(Component name) {

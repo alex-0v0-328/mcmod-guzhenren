@@ -53,26 +53,30 @@ public final class StrengthPathBranchTooltipGameTests {
         helper.succeed();
     }
 
-    private static final String BRANCH_PREFIX = "guzhenren.enum.strength.strength_path_branch.";
+    private static final String BRANCH_LINE = "guzhenren.display.gu_branch";
 
-    private static boolean hasStrengthPathBranch(Item item) {
-        return keys(item).stream().anyMatch(key -> key.startsWith(BRANCH_PREFIX));
-    }
+    private static boolean hasStrengthPathBranch(Item item) { return !branches(item).isEmpty(); }
 
-    /** 提示框里恰有一行力道分支，且就是 {@code key}；不钉行位（第 2 行起是标签行）。 */
+    /** 提示框第 2 行（蛊名不算，「x转 x道 凡蛊」之下）是「力道 • 分支名」，且全框只有这一行。 */
     private static void assertBranch(Item item, String key) {
-        List<String> branchKeys = keys(item).stream().filter(k -> k.startsWith(BRANCH_PREFIX)).toList();
-        assertEquals(List.of(key), branchKeys, item.toString());
+        assertEquals(List.of("1 guzhenren.enum.path.path.strength " + key), branches(item), item.toString());
     }
 
-    private static List<String> keys(Item item) {
+    /** 各分支行的「行号 流派键 分支键」。 */
+    private static List<String> branches(Item item) {
         List<Component> tooltip = new ArrayList<>();
         item.appendHoverText(new ItemStack(item), Item.TooltipContext.EMPTY, tooltip, TooltipFlag.NORMAL);
-        return tooltip.stream()
-                .map(Component::getContents)
-                .filter(TranslatableContents.class::isInstance)
-                .map(TranslatableContents.class::cast)
-                .map(TranslatableContents::getKey)
-                .toList();
+        List<String> branches = new ArrayList<>();
+        for (int i = 0; i < tooltip.size(); i++) {
+            if (!(tooltip.get(i).getContents() instanceof TranslatableContents line)
+                    || !line.getKey().equals(BRANCH_LINE)) continue;
+
+            StringBuilder entry = new StringBuilder(String.valueOf(i));
+            for (Object arg : line.getArgs()) {
+                entry.append(' ').append(((TranslatableContents) ((Component) arg).getContents()).getKey());
+            }
+            branches.add(entry.toString());
+        }
+        return branches;
     }
 }

@@ -3,6 +3,7 @@ package net.alex.guzhenren.item.gu;
 import java.util.ArrayList;
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.gametest.GameTestTooltips;
 import net.alex.guzhenren.item.gu.engine.amplify.AmplifyEngine;
 import net.alex.guzhenren.item.gu.engine.cast.ChannelFlow;
 import net.alex.guzhenren.item.gu.row.GuRow;
@@ -25,9 +26,9 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 蛊虫提示框的标签行「下属形态 · 作用对象 · 养蛊」：每只凡蛊的提示框里恰有一行与自身标签推出的行相同，紧跟在
- * 「x转 x道 蛊虫」行下；没有作用对象的蛊（资源类）省略对象段，一次性蛊的养蛊段是「一次性」；旧「功能 · 对象 · 频率」
- * 的键与「类型」行都已不在。挂着功倍增幅的蛊多一行「功倍 ×N 余 K 次」，没挂的没有。
+ * 蛊虫提示框的标签行「下属形态 · 作用对象 · 养蛊」：按住 Shift 时每只凡蛊的提示框里恰有一行与自身标签推出的行相同，
+ * 紧跟在常显行之后；没有作用对象的蛊（资源类）省略对象段，一次性蛊的养蛊段是「一次性」；旧「功能 · 对象 · 频率」
+ * 的键与「类型」行都已不在。挂着功倍增幅的蛊多一行「「功倍蛊」 N 倍增幅余下 K 次」，没挂的没有。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -54,12 +55,13 @@ public final class GuTagLineTooltipGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theLineSitsUnderTheKindLine(GameTestHelper helper) {
+    public static void theLineOpensTheShiftLines(GameTestHelper helper) {
         for (var entry : ModItems.ITEMS.getEntries()) {
             if (!(entry.get() instanceof GuRow.Holder holder)) continue;
 
-            List<Component> tooltip = tooltip(new ItemStack(entry.get()));
-            assertEquals(flatten(GuTagLine.format(holder.getRow().getTags())), flatten(tooltip.get(1)),
+            ItemStack stack = new ItemStack(entry.get());
+            int shown = GameTestTooltips.lines(stack, TooltipFlag.NORMAL).size();
+            assertEquals(flatten(GuTagLine.format(holder.getRow().getTags())), flatten(tooltip(stack).get(shown)),
                     entry.getId() + " has its tag line elsewhere");
         }
         helper.succeed();
@@ -175,11 +177,7 @@ public final class GuTagLineTooltipGameTests {
         return lines;
     }
 
-    private static List<Component> tooltip(ItemStack stack) {
-        List<Component> tooltip = new ArrayList<>();
-        stack.getItem().appendHoverText(stack, Item.TooltipContext.EMPTY, tooltip, TooltipFlag.NORMAL);
-        return tooltip;
-    }
+    private static List<Component> tooltip(ItemStack stack) { return GameTestTooltips.lines(stack, GameTestTooltips.SHIFT); }
 
     /** 把行拍平成「键或字面量」的串，不依赖语言表是否已加载。 */
     private static String flatten(@Nullable Component component) {

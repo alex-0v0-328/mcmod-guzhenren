@@ -765,7 +765,7 @@ public final class AmplifyFormGameTests {
         Item item = ModItems.AMPLIFY_EFFECT_GU_4.get();
         List<Component> tooltip = new ArrayList<>();
 
-        item.appendHoverText(refined(item), Item.TooltipContext.EMPTY, tooltip, TooltipFlag.NORMAL);
+        item.appendHoverText(refined(item), Item.TooltipContext.EMPTY, tooltip, GameTestTooltips.SHIFT);
 
         TranslatableContents last = (TranslatableContents) tooltip.getLast().getContents();
         assertEquals("guzhenren.item.gu.amplify_factor", last.getKey());
