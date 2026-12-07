@@ -235,7 +235,7 @@ class DailyUpkeepTest {
 
     //region display [显示]
     @Test
-    @DisplayName("the bar turns to the overdraft only when no use is left today")
+    @DisplayName("the bar draws days in store of the cap, and the overdraft only when no use is left today")
     void bar() {
         assertFalse(MID.isOverdraftOnly(MID.full(Rank.ONE), DAY_ONE));
         assertFalse(MID.isOverdraftOnly(of(0, DAY_ONE, 9, 3, 0), DAY_ONE), "one use left today");
@@ -243,8 +243,14 @@ class DailyUpkeepTest {
         assertTrue(MID.isOverdraftOnly(hungry(3), DAY_ONE));
         assertEquals(1.0F, MID.getBarFraction(MID.full(Rank.ONE), Rank.ONE, DAY_ONE));
         assertEquals(2.0F / 3.0F, MID.getBarFraction(hungry(2), Rank.ONE, DAY_ONE), 1.0E-6F);
-        assertEquals(15.0F / 20.0F, MID.getBarFraction(of(1, DAY_ONE, 5, 3, 0), Rank.ONE, DAY_ONE), 1.0E-6F,
-                "one day in store and five uses left today of two days of ten");
+        assertEquals(0.5F, MID.getBarFraction(of(1, DAY_ONE, 5, 3, 0), Rank.ONE, DAY_ONE),
+                "one day of two in store; uses left today are not counted");
+        assertEquals(0.5F, MID.getBarFraction(MID.spend(MID.full(Rank.ONE), DAY_ONE), Rank.ONE, DAY_ONE),
+                "the first use of a day takes one whole day");
+        assertEquals(0.0F, MID.getBarFraction(of(0, DAY_ONE, 9, 3, 0), Rank.ONE, DAY_ONE),
+                "an empty store with uses left today draws an empty bar, not the overdraft");
+        assertEquals(10.0F / 20.0F, HIGH.getBarFraction(of(10, DAY_ONE, 1, 5, 0), Rank.FIVE, DAY_ONE),
+                "a fifth-rank store holds twenty days");
     }
     //endregion
 }

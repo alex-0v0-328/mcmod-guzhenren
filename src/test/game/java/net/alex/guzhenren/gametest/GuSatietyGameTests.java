@@ -286,8 +286,8 @@ public final class GuSatietyGameTests {
 
             click(helper, player, boar);
             assertTrue(gu.isBarVisible(boar), "a use was refused or the used Gu hid its bar");
-            assertEquals(Math.round(19 / 20.0F * 13), gu.getBarWidth(boar),
-                    "one use of twenty did not take a twentieth");
+            assertEquals(Math.round(1 / 2.0F * 13), gu.getBarWidth(boar),
+                    "the first use of a day did not take one of two days");
             assertFalse(gu.getBarColor(boar) == red, "a bar with uses left was red");
 
             spent(boar);
