@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.neoforged.api.distmarker.Dist;
@@ -35,6 +36,7 @@ import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
@@ -53,6 +55,11 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
  *       子包无环；客户端不读服务端运行类，地图纯渲染不认地图页与面板外壳。</li>
  *   <li>顶层包无环，不计注册枢纽（{@code registry} 与根包类）；二级包亦无环，另不计记录门面 {@code gameplay.data}。</li>
  *   <li>本命蛊[Vital Gu]绑定唯一读写入口。</li>
+ *   <li>蛊的物品栈组件（炼化状态、饱食度、增幅、本命绑定、元老蛊[Primeval Elder Gu]存石数、九叶生机草长势）只由
+ *       {@code item.gu} 读写；{@code ModDataComponents} 每个组件都须归入蛊或非蛊一类，新增组件不归类即红。</li>
+ *   <li>{@code item.gu} 之外认蛊只经 {@code GuRow.of(ItemStack)} 与枚举，不认分类包的类；按蛊框架重建时的现状，只有
+ *       注册枢纽、{@code datagen}、{@code lifecycle}、{@code network}、{@code client.input}、{@code client.event}、
+ *       {@code compat}、{@code command} 调分类包的静态入口。</li>
  * </ul>
  */
 @AnalyzeClasses(packages = "net.alex.guzhenren", importOptions = ArchitectureTest.MainOutputOnly.class)
@@ -129,6 +136,19 @@ class ArchitectureTest {
     private static final DescribedPredicate<JavaFieldAccess> VITAL_COMPONENT = DescribedPredicate.describe(
             "a Vital Gu component", access -> access.getTargetOwner().getName().equals(DATA_COMPONENTS)
                     && access.getTarget().getName().startsWith("VITAL_"));
+    // The components a Gu item stack carries; every other ModDataComponents entry belongs to something else.
+    private static final Set<String> GU_STACK_COMPONENTS = Set.of("REFINED_GU_STATE", "GU_SATIETY", "AMPLIFY_CHARGE",
+            "VITAL_OWNER", "VITAL_APERTURE", "VITAL_TOKEN", "STORED_STONES", "LEAF_GROWTH");
+    private static final Set<String> OTHER_STACK_COMPONENTS = Set.of("RECIPE_ID", "UNIFORM_COLOR");
+    private static final DescribedPredicate<JavaFieldAccess> GU_STACK_COMPONENT = DescribedPredicate.describe(
+            "a Gu item stack component", access -> access.getTargetOwner().getName().equals(DATA_COMPONENTS)
+                    && GU_STACK_COMPONENTS.contains(access.getTarget().getName()));
+    // Packages outside item.gu that call a category package's static entries, as of the framework rebuild.
+    private static final DescribedPredicate<JavaClass> GU_CATEGORY_ENTRY_CALLERS = REGISTRATION_HUB
+            .or(resideInAnyPackage(ROOT + "datagen..", ROOT + "lifecycle..", ROOT + "network..",
+                    ROOT + "client.input..", ROOT + "client.event..", ROOT + "compat..", ROOT + "command.."))
+            .as("are the registration hubs, datagen, lifecycle, network, client.input, client.event, compat or "
+                    + "command");
 
     @ArchTest
     static final ArchRule gameplayStaysBelowTheLayersAboveIt = staysBelow("gameplay");
@@ -139,6 +159,27 @@ class ArchitectureTest {
             .that().doNotHaveFullyQualifiedName(VITAL_GU_STATE).and().doNotHaveFullyQualifiedName(DATA_COMPONENTS)
             .should().accessFieldWhere(VITAL_COMPONENT)
             .because("the Vital Gu binding is read and written only through VitalGuState");
+    @ArchTest
+    static final ArchRule onlyTheGuFrameworkTouchesGuStackComponents = noClasses()
+            .that().resideOutsideOfPackage(GU + "..").and().doNotHaveFullyQualifiedName(DATA_COMPONENTS)
+            .should().accessFieldWhere(GU_STACK_COMPONENT)
+            .because("a Gu item stack is written only by item.gu; outside code feeds, records a use or amplifies "
+                    + "through the engine entries");
+    @ArchTest
+    static final ArchRule everyStackComponentIsSortedForTheGuFramework = fields()
+            .that().areDeclaredIn(DATA_COMPONENTS).and().areStatic().and().haveRawType(Supplier.class)
+            .should().haveNameMatching(String.join("|", Stream.concat(GU_STACK_COMPONENTS.stream(),
+                    OTHER_STACK_COMPONENTS.stream()).toList()))
+            .because("a new component must be sorted into GU_STACK_COMPONENTS or OTHER_STACK_COMPONENTS, or "
+                    + "onlyTheGuFrameworkTouchesGuStackComponents misses it");
+    @ArchTest
+    static final ArchRule outsideCodeKnowsAGuWithoutItsCategory = noClasses()
+            .that(not(resideInAPackage(GU + "..")).and(not(GU_CATEGORY_ENTRY_CALLERS))
+                    .as("are outside item.gu and the listed entry callers"))
+            .should().dependOnClassesThat(GU_CATEGORY)
+            .because("outside code knows a Gu through GuRow.of(ItemStack) and the enums, never by a category "
+                    + "class; the listed packages register the forms, draw their models or relay a category's "
+                    + "static entries (ticks, intents, item properties, combo strikes, a body readout)");
     @ArchTest
     static final ArchRule guTagsSitAtTheBottom = guDependsOnlyOn("tag..", "tag..");
     @ArchTest

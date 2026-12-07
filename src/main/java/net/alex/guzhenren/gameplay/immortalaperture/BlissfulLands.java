@@ -62,7 +62,7 @@ import org.jetbrains.annotations.Nullable;
  *       定每刻跑几遍，原版那遍之外由本类经 {@link LevelClocks#runExtraPass} 补跑，超时少跑
  *       （{@link LevelClocks#hasBudget}）；每遍时钟进一刻，逢 {@value LandHostingJob#INTERVAL_TICKS} 刻整倍且有主时按
  *       {@link #HOSTING_JOBS} 的顺序跑托管。</li>
- *   <li>{@link #storageHere} 只在人在自己当主人的福地里时非空，蛊粮直供（{@code GuMeals}）用它。</li>
+ *   <li>{@link #storageHere} 只在人在自己当主人的福地里时非空，蛊粮直供（{@code GuFoodSources}）用它。</li>
  * </ul>
  */
 
