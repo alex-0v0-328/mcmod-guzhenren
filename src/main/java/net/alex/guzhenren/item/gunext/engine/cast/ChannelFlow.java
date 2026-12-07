@@ -27,9 +27,11 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>门槛：炼化只看真元（{@link #checkRefine}，下限 {@link #ESSENCE_FLOOR} 与炼化价取小）；灌注按催动的门槛先后
  *       （{@link #checkPour}，真元门槛为单步下限）。</li>
- *   <li>炼化：每步先补池到下限，注入 {@link #getRefineStep}；进度满即写已炼化（{@code REFINED_GU_STATE_NEXT}）、
- *       {@code UpkeepEngine.setFull} 写满饱食度、停手，并给这只物品挂 0.5 秒原版冷却防松手前连催（输入防抖，不进形态
- *       冷却）。</li>
+ *   <li>炼化：每步先补池到下限，注入 {@link #getRefineStep}；进度满即 {@link #completeRefine}、停手，并给这只物品挂
+ *       0.5 秒原版冷却防松手前连催（输入防抖，不进形态冷却）。</li>
+ *   <li>{@link #completeRefine} 是「炼化完成」的唯一写入口，按住炼化与炼蛊台出炉即炼化共用：写已炼化
+ *       （{@code REFINED_GU_STATE_NEXT}，进度记满、已投入清零）并 {@code UpkeepEngine.setFull} 写满饱食度；不写任何冷却
+ *       （防抖只属按住炼化）。不是凡蛊、免炼化（一次性养蛊）或已炼化的物品栈原样返回。</li>
  *   <li>灌注（对接要求）：每步先 {@code UpkeepEngine.canPourOrEat}（false 即停并提示虚弱）；步长 =
  *       min(定额, {@code getPourLimit}, 本轮剩余)（{@link #getPourStep}）；付费后 {@code recordPour(投入前, 投入后)}、写回
  *       已投入；投满一轮让形态 {@code apply} 生效并清零投入；扣过格则 {@code settleUse}，饿死即停。一轮后形态
@@ -75,6 +77,16 @@ public final class ChannelFlow {
     }
     //endregion
 
+    //region refining done [炼化完成]
+    public static void completeRefine(ItemStack stack) {
+        GuRow row = GuRow.of(stack);
+        if (row == null || CastFlow.isReady(stack)) return;
+        stack.set(ModDataComponents.REFINED_GU_STATE_NEXT,
+                new RefinedGuState(true, (int) row.getRefineEssence(), 0));
+        UpkeepEngine.setFull(stack);
+    }
+    //endregion
+
     //region the steps [逐步]
     public static void tick(ServerPlayer player, ItemStack stack, int remaining) {
         GuRow row = GuRow.of(stack);
@@ -103,8 +115,7 @@ public final class ChannelFlow {
             stack.set(ModDataComponents.REFINED_GU_STATE_NEXT, state.withRefine((int) progress));
             return;
         }
-        stack.set(ModDataComponents.REFINED_GU_STATE_NEXT, new RefinedGuState(true, (int) cost, 0));
-        UpkeepEngine.setFull(stack);
+        completeRefine(stack);
         player.getCooldowns().addCooldown(stack.getItem(), TimeFlow.shortenWait(player, REFINE_DEBOUNCE_TICKS));
         player.stopUsingItem();
     }

@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 随身元石[Primeval Stone]与已炼化元老蛊[Primeval Elder Gu]存量的唯一自动抽取与真元结算通道。
@@ -19,7 +20,8 @@ import net.minecraft.world.item.ItemStack;
  *       仍不足返回 {@code false} 且分文不扣）；灌注[Channel]与炼化的每步定额取决于池余额，调用方须先调
  *       {@link #topUpFor}（补给线之外，池容量够而余额低于 {@code need} 时续抽到 {@code need}）再算步长。</li>
  *   <li>日常心跳补给、温养[Nourish]钱袋与炼蛊台供给槽（{@link #topUpFrom}）也走本类；{@link #takeFrom} 是从散装元石栈
- *       或元老蛊扣石的唯一底层入口，元老蛊一律经 {@link StoneVault} 认，未炼化的不算元石来源。</li>
+ *       或元老蛊扣石的唯一底层入口，元老蛊一律经物品能力 {@link StoneVault#CAPABILITY} 认（不按物品类认），未炼化的
+ *       不算元石来源；能力注册前读不到任何元老蛊。</li>
  *   <li>⚠ 空窍存储中的元老蛊须经 {@code ApertureStorageService.editSlot} 在副本上扣减后写回，以触发存储同步。</li>
  *   <li>⚠ 客户端读不到服务端空窍存储，{@link #canAfford} 在客户端只计背包与副手（服务端终判并同步）；它仅在最大真元
  *       大于 0 时计入随身元石，借此以真元门槛自然拦截未开窍凡人。</li>
@@ -48,16 +50,20 @@ public final class PrimevalStoneSupply {
             source.shrink(taken);
             return taken;
         }
-        return source.getItem() instanceof StoneVault vault && vault.isVaultReady(source)
-                ? vault.drawStones(source, wanted) : 0;
+        StoneVault vault = getReadyVault(source);
+        return vault == null ? 0 : vault.drawStones(source, wanted);
     }
 
-    private static boolean isReadyVault(ItemStack stack) {
-        return stack.getItem() instanceof StoneVault vault && vault.isVaultReady(stack);
+    private static @Nullable StoneVault getReadyVault(ItemStack stack) {
+        StoneVault vault = stack.getCapability(StoneVault.CAPABILITY);
+        return vault != null && vault.isVaultReady(stack) ? vault : null;
     }
+
+    private static boolean isReadyVault(ItemStack stack) { return getReadyVault(stack) != null; }
 
     private static long storedIn(ItemStack stack) {
-        return isReadyVault(stack) ? ((StoneVault) stack.getItem()).stored(stack) : 0L;
+        StoneVault vault = getReadyVault(stack);
+        return vault == null ? 0L : vault.stored(stack);
     }
 
     //region the stone top-up [元石补给]
