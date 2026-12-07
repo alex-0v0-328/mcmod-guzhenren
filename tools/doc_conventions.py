@@ -202,19 +202,16 @@ def wiki_pages(root=None):
                   and path.relative_to(root).parts[0] != NOVEL_DIR)
 
 
-# Skills kept verbatim from their upstream (alex-constitution names the commit), so its own conventions stand.
-UPSTREAM_SKILLS = {'i-have-adhd'}
 # AGENTS.md holds the rules; CLAUDE.md imports it and adds Claude Code's own section.
 RULES_FILES = ('AGENTS.md', 'CLAUDE.md')
 
 
 def rules_docs(projects=None):
-    """The rules files, skills and subagent definitions of every project checked out, upstream skills aside."""
+    """The rules files, skills and subagent definitions of every project checked out."""
     found = []
     for project in projects or env.PROJECTS.values():
         found += [project.root / name for name in RULES_FILES if (project.root / name).is_file()]
-        found += [path for path in sorted(project.root.glob('.claude/skills/*/SKILL.md'))
-                  if path.parent.name not in UPSTREAM_SKILLS]
+        found += sorted(project.root.glob('.claude/skills/*/SKILL.md'))
         found += sorted(project.root.glob('.claude/agents/*.md'))
     return found
 

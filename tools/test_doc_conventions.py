@@ -257,7 +257,6 @@ class ProseTests(unittest.TestCase):
         names = [path.relative_to(env.REPOSITORY_ROOT).as_posix() for path in docs.rules_docs()
                  if path.is_relative_to(env.REPOSITORY_ROOT)]
         assert {'CLAUDE.md', 'AGENTS.md', '.claude/skills/commit-push/SKILL.md'} <= set(names), names
-        assert '.claude/skills/i-have-adhd/SKILL.md' not in names, 'upstream skills keep their own conventions'
         assert env.REPOSITORY_ROOT / 'README.md' in docs.readmes()
 
 

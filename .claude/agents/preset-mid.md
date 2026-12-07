@@ -1,8 +1,8 @@
 ---
-name: preset-lv-eco
-description: GZR preset, economy level (Sonnet 5.5, high effort) — errands, sweeps, counts and mechanical checks. One of the three presets every delegation goes through; Alex picks the preset, the main agent keeps design and final acceptance.
-model: claude-sonnet-5-5
-effort: high
+name: preset-mid
+description: GZR preset, middle level (Opus 5.5, medium effort) — reviews, research and bounded edits. One of the four presets every delegation goes through; Alex picks the preset, the main agent keeps design and final acceptance.
+model: claude-opus-5-5
+effort: medium
 disallowedTools: Agent
 ---
 

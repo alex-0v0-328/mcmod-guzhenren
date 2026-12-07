@@ -1,7 +1,7 @@
 ---
-name: preset-lv-mid
-description: GZR preset, middle level (Opus 5.5, high effort) — audits, reviews, research and bounded edits. One of the three presets every delegation goes through; Alex picks the preset, the main agent keeps design and final acceptance.
-model: claude-opus-5-5
+name: preset-top
+description: GZR preset, top level (Fable 5.2, high effort) — deep reviews, competing candidate designs and delicate edits. One of the four presets every delegation goes through; Alex picks the preset, the main agent keeps design and final acceptance.
+model: claude-fable-5-2
 effort: high
 disallowedTools: Agent
 ---

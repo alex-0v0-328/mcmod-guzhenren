@@ -1,9 +1,5 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": [
-    ".claude/skills/alex-constitution/SKILL.md",
-    ".claude/skills/i-have-adhd/SKILL.md"
-  ],
   "mcp": {
     "jetbrains": {
       "type": "remote",
