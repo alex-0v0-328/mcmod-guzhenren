@@ -1,13 +1,17 @@
 package net.alex.guzhenren.gametest;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.aperture.Stage;
-import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
+import net.alex.guzhenren.item.gu.engine.cast.GuUsedEvent;
+import net.alex.guzhenren.item.gu.form.resource.Storage;
+import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.network.ClientIntents;
 import net.alex.guzhenren.network.payload.PrimevalElderAction;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -15,6 +19,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -23,6 +29,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
+import static net.alex.guzhenren.gametest.GameTestGu.cooldownLeft;
 import static net.alex.guzhenren.gametest.GameTestGu.elder;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
@@ -31,8 +38,10 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 元老蛊[Primeval Elder Gu]两种意图测试。点按免费存入身上全部元石[Primeval Stone]，无蓄力故无蓄力条；滑块按组（每组
  * 64）取出，只进背包，受空位限制，不掉落，不动改名元石堆；创造模式点按不看元石直接填满；旁观者与副手够不到；野生的仍长按
- * 蓄力炼化。每次存取都写 20 刻冷却到期刻，同一测试体内连续操作前先清掉到期刻与原版镜像
- * （{@code GameTestGu.clearCooldown}）；原版冷却镜像丢了（如重登）时，物品栈上的到期刻仍拦住取出并把镜像补回。
+ * 蓄力炼化。每次存取都记「玩家 × 存储型」1 秒冷却（各转元老蛊共用，原版冷却镜像到每一只），同一测试体内连续操作前
+ * 先清掉该形态冷却与原版镜像（{@code GameTestGu.clearCooldown}）；原版冷却镜像丢了时，玩家冷却仍拦住取出，补回镜像并在
+ * 动作栏提示 {@code guzhenren.item.failed.gu_cooldown}；重登时登录补镜像、保留物品栏的死亡重生时重生补镜像，遮罩照旧在。
+ * 存入与取出生效各发一次非被动的 {@code GuUsedEvent}（Epic Fight 靠它播伸手动作），被冷却拒绝的不发。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -52,7 +61,7 @@ public final class PrimevalElderGuGameTests {
         player.getInventory().setItem(BAG_SLOT, stones(100));
 
         ClientIntents.primevalElder(player, PrimevalElderAction.DEPOSIT, 0);
-        assertEquals(100L, PrimevalElderGuItem.getStored(elder), "a tap deposits every carried stone");
+        assertEquals(100L, Storage.getStored(elder), "a tap deposits every carried stone");
         assertEquals(0, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()));
 
         assertEquals(0, elder.getUseDuration(player), "a refined one has no charge, so no charge bar");
@@ -60,7 +69,7 @@ public final class PrimevalElderGuGameTests {
         player.getInventory().setItem(BAG_SLOT, stones(30));
         elder.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         assertFalse(player.isUsingItem(), "a vanilla click never starts a charge");
-        assertEquals(130L, PrimevalElderGuItem.getStored(elder), "a vanilla click lands the deposit at once");
+        assertEquals(130L, Storage.getStored(elder), "a vanilla click lands the deposit at once");
         helper.succeed();
     }
 
@@ -73,13 +82,13 @@ public final class PrimevalElderGuGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, elder);
 
         ClientIntents.primevalElder(player, PrimevalElderAction.DEPOSIT, 0);
-        assertEquals(1_000L, PrimevalElderGuItem.getStored(elder), "an empty-handed creative tap fills the store");
+        assertEquals(1_000L, Storage.getStored(elder), "an empty-handed creative tap fills the store");
 
         clearCooldown(player, elder);
-        ((PrimevalElderGuItem) elder.getItem()).drawStones(elder, 900);
+        storage(elder).drawStones(elder, 900);
         player.getInventory().setItem(BAG_SLOT, stones(30));
         ClientIntents.primevalElder(player, PrimevalElderAction.DEPOSIT, 0);
-        assertEquals(1_000L, PrimevalElderGuItem.getStored(elder), "carried stones change nothing, it still fills");
+        assertEquals(1_000L, Storage.getStored(elder), "carried stones change nothing, it still fills");
         assertEquals(30, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()), "and takes none of them");
         helper.succeed();
     }
@@ -90,35 +99,126 @@ public final class PrimevalElderGuGameTests {
         ItemStack elder = elder(500);
         player.setItemInHand(InteractionHand.MAIN_HAND, elder);
 
-        assertEquals(8, PrimevalElderGuItem.getWithdrawableStacks(player, elder), "500 stones are 8 stacks");
+        assertEquals(8, Storage.getWithdrawableStacks(player, elder), "500 stones are 8 stacks");
         ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 3);
-        assertEquals(308L, PrimevalElderGuItem.getStored(elder), "three stacks of 64 came out");
+        assertEquals(308L, Storage.getStored(elder), "three stacks of 64 came out");
         assertEquals(192, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()));
         assertTrue(player.getOffhandItem().isEmpty(), "nothing goes to the offhand");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theStackTimestampStillBlocksAPickAfterTheVanillaMirrorIsLost(GameTestHelper helper) {
-        ServerPlayer player = holder(helper, "gzr-elder-lost-mirror");
+    public static void thePlayerCooldownStillBlocksAPickAfterTheMirrorIsLostAndPutsItBack(GameTestHelper helper) {
+        List<Object> sent = new ArrayList<>();
+        ServerPlayer player = GameTestGu.awakened(
+                GameTestPlayers.survival(helper, "gzr-elder-lost-mirror").outbox(sent).build(), Rank.THREE);
         ItemStack elder = elder(500);
         player.setItemInHand(InteractionHand.MAIN_HAND, elder);
 
         ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
-        assertEquals(436L, PrimevalElderGuItem.getStored(elder), "the first pick came out");
+        assertEquals(436L, Storage.getStored(elder), "the first pick came out");
         assertTrue(player.getCooldowns().isOnCooldown(elder.getItem()), "a pick starts the vanilla cooldown");
 
         player.getCooldowns().removeCooldown(elder.getItem());
-        assertFalse(player.getCooldowns().isOnCooldown(elder.getItem()), "the mirror is gone, as after a relog");
+        assertFalse(player.getCooldowns().isOnCooldown(elder.getItem()), "the mirror is gone");
+        sent.clear();
         ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
-        assertEquals(436L, PrimevalElderGuItem.getStored(elder), "the stack's own timestamp still holds the pick back");
+        assertEquals(436L, Storage.getStored(elder), "the player's storage cooldown still holds the pick back");
         assertEquals(64, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()), "and no stone came out");
         assertTrue(player.getCooldowns().isOnCooldown(elder.getItem()), "the refused pick put the mirror back");
+        assertTrue(saysOnTheActionBar(sent, CastFlow.FAILED_COOLDOWN), "the refused pick named no cooldown");
 
         clearCooldown(player, elder);
         ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
-        assertEquals(372L, PrimevalElderGuItem.getStored(elder), "with the cooldown cleared the next pick comes out");
+        assertEquals(372L, Storage.getStored(elder), "with the cooldown cleared the next pick comes out");
         assertEquals(128, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aPickCoolsEveryRankOfElderGu(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, "gzr-elder-shared-cooldown");
+        ItemStack elder = elder(500);
+        player.setItemInHand(InteractionHand.MAIN_HAND, elder);
+
+        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
+        assertEquals(20, cooldownLeft(player, GuType.STORAGE), "a pick is not one second of storage cooldown");
+        assertTrue(player.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_2.get()),
+                "a rank I pick left the rank II elder Gu uncooled");
+
+        ItemStack second = GameTestGu.refined(ModItems.PRIMEVAL_ELDER_GU_2.get());
+        storage(second).storeStones(second, 500);
+        player.setItemInHand(InteractionHand.MAIN_HAND, second);
+        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
+        assertEquals(500L, Storage.getStored(second), "a rank II elder Gu picked through the shared cooldown");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void theCooldownMaskComesBackAfterARelog(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, "gzr-elder-relog");
+        ItemStack elder = elder(500);
+        player.setItemInHand(InteractionHand.MAIN_HAND, elder);
+        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
+        int left = cooldownLeft(player, GuType.STORAGE);
+        assertTrue(left > 0, "the pick recorded no storage cooldown");
+
+        ServerPlayer back = GameTestPlayers.relog(helper, player);
+
+        assertEquals(left, cooldownLeft(back, GuType.STORAGE), "the storage cooldown did not survive the relog");
+        assertTrue(back.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_1.get()),
+                "the login did not put the vanilla cooldown mask back");
+        assertTrue(back.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_2.get()),
+                "the login left a rank II elder Gu unmasked");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aPickAndADepositEachPostAnActiveUseEvent(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, "gzr-elder-use-event");
+        ItemStack elder = elder(500);
+        player.setItemInHand(InteractionHand.MAIN_HAND, elder);
+        List<GuUsedEvent> posted = new ArrayList<>();
+
+        listening(player, posted, () -> ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1));
+        assertEquals(436L, Storage.getStored(elder), "the pick came out");
+        assertEquals(1, posted.size(), "a pick posted no use event or more than one");
+        assertFalse(posted.getFirst().isPassive(), "a pick posted a passive use");
+        assertEquals(GuType.STORAGE, posted.getFirst().getType());
+        assertTrue(posted.getFirst().getStack().is(ModItems.PRIMEVAL_ELDER_GU_1.get()),
+                () -> "the pick named " + posted.getFirst().getStack());
+
+        clearCooldown(player, elder);
+        posted.clear();
+        listening(player, posted, () -> ClientIntents.primevalElder(player, PrimevalElderAction.DEPOSIT, 0));
+        assertEquals(500L, Storage.getStored(elder), "the deposit put the stack back");
+        assertEquals(1, posted.size(), "a deposit posted no use event or more than one");
+        assertFalse(posted.getFirst().isPassive(), "a deposit posted a passive use");
+        assertEquals(GuType.STORAGE, posted.getFirst().getType());
+
+        posted.clear();
+        listening(player, posted, () -> ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1));
+        assertEquals(500L, Storage.getStored(elder), "the cooldown held the next pick back");
+        assertTrue(posted.isEmpty(), "a refused pick posted a use event");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void theCooldownMaskComesBackAfterARespawn(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, "gzr-elder-respawn");
+        ItemStack elder = elder(500);
+        player.setItemInHand(InteractionHand.MAIN_HAND, elder);
+        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
+        int left = cooldownLeft(player, GuType.STORAGE);
+        assertTrue(left > 0, "the pick recorded no storage cooldown");
+
+        ServerPlayer reborn = GameTestPlayers.respawn(helper, player, true, true);
+
+        assertEquals(left, cooldownLeft(reborn, GuType.STORAGE), "the storage cooldown did not survive the death");
+        assertTrue(reborn.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_1.get()),
+                "the respawn did not put the vanilla cooldown mask back");
+        assertTrue(reborn.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_2.get()),
+                "the respawn left a rank II elder Gu unmasked");
         helper.succeed();
     }
 
@@ -132,18 +232,18 @@ public final class PrimevalElderGuGameTests {
         }
         player.getInventory().setItem(BAG_SLOT, stones(40));
 
-        assertEquals(152, PrimevalElderGuItem.getBagRoom(player), "two empty slots and 24 on the partial stack");
-        assertEquals(3, PrimevalElderGuItem.getWithdrawableStacks(player, elder), "152 stones round up to 3");
+        assertEquals(152, Storage.getBagRoom(player), "two empty slots and 24 on the partial stack");
+        assertEquals(3, Storage.getWithdrawableStacks(player, elder), "152 stones round up to 3");
         ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 10);
-        assertEquals(348L, PrimevalElderGuItem.getStored(elder), "only what fits came out");
+        assertEquals(348L, Storage.getStored(elder), "only what fits came out");
         assertEquals(192, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()), "all of it in the bag");
         assertEquals(64, player.getInventory().getItem(BAG_SLOT).getCount(), "the partial stack filled first");
-        assertEquals(0, PrimevalElderGuItem.getBagRoom(player), "the bag is now full");
+        assertEquals(0, Storage.getBagRoom(player), "the bag is now full");
 
         clearCooldown(player, elder);
         ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
-        assertEquals(348L, PrimevalElderGuItem.getStored(elder), "a full bag takes nothing");
-        assertEquals(0, PrimevalElderGuItem.getWithdrawableStacks(player, elder));
+        assertEquals(348L, Storage.getStored(elder), "a full bag takes nothing");
+        assertEquals(0, Storage.getWithdrawableStacks(player, elder));
         helper.succeed();
     }
 
@@ -169,7 +269,7 @@ public final class PrimevalElderGuGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, elder);
 
         ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
-        assertEquals(100L, PrimevalElderGuItem.getStored(elder), "a spectator withdraws nothing");
+        assertEquals(100L, Storage.getStored(elder), "a spectator withdraws nothing");
         helper.succeed();
     }
 
@@ -184,7 +284,7 @@ public final class PrimevalElderGuGameTests {
         assertEquals(InteractionResult.PASS, result, "an offhand click passes");
         ClientIntents.primevalElder(player, PrimevalElderAction.DEPOSIT, 0);
         ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
-        assertEquals(500L, PrimevalElderGuItem.getStored(elder), "neither intent reaches an offhand one");
+        assertEquals(500L, Storage.getStored(elder), "neither intent reaches an offhand one");
         assertEquals(64, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()));
         helper.succeed();
     }
@@ -202,7 +302,7 @@ public final class PrimevalElderGuGameTests {
         for (int remaining = start; remaining > start - REFINE_TICKS && player.isUsingItem(); remaining--) {
             elder.onUseTick(helper.getLevel(), player, remaining);
         }
-        assertTrue(((TendedGuItem) elder.getItem()).isRefined(elder), "holding the click refines it");
+        assertTrue(CastFlow.isReady(elder), "holding the click refines it");
         assertFalse(player.isUsingItem(), "the refining charge ends once refined");
         helper.succeed();
     }
@@ -222,7 +322,7 @@ public final class PrimevalElderGuGameTests {
         for (int remaining = start; remaining > start - REFINE_TICKS && player.isUsingItem(); remaining--) {
             elder.onUseTick(helper.getLevel(), player, remaining);
         }
-        assertTrue(((TendedGuItem) elder.getItem()).isRefined(elder), "creative draws no stone, yet still refines");
+        assertTrue(CastFlow.isReady(elder), "creative draws no stone, yet still refines");
         assertEquals(64, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()), "and burns none");
         helper.succeed();
     }
@@ -244,7 +344,7 @@ public final class PrimevalElderGuGameTests {
         for (int remaining = start; remaining > start - 40 && player.isUsingItem(); remaining--) {
             elder.onUseTick(helper.getLevel(), player, remaining);
         }
-        assertTrue(((TendedGuItem) elder.getItem()).isRefined(elder),
+        assertTrue(CastFlow.isReady(elder),
                 "an empty rank III pool sized 256 stones' worth a cycle, 51,200 inside two");
         assertEquals(256, player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get()), "and burns none");
         helper.succeed();
@@ -252,6 +352,22 @@ public final class PrimevalElderGuGameTests {
 
     private static ServerPlayer holder(GameTestHelper helper, String name) {
         return GameTestGu.awakened(GameTestPlayers.survival(helper, name).build(), Rank.THREE);
+    }
+
+    private static Storage storage(ItemStack elder) {
+        return UnitAsserts.assertNotNull(Storage.of(elder), () -> elder + " is no stone vault");
+    }
+
+    private static void listening(ServerPlayer player, List<GuUsedEvent> posted, Runnable action) {
+        GameTestWorld.whileListening(GuUsedEvent.class, event -> {
+            if (event.getPlayer() == player) posted.add(event);
+        }, action);
+    }
+
+    private static boolean saysOnTheActionBar(List<Object> sent, String key) {
+        return sent.stream().anyMatch(packet -> packet instanceof ClientboundSystemChatPacket(Component text,
+                boolean overlay) && overlay && text.getContents() instanceof TranslatableContents content
+                && content.getKey().equals(key));
     }
 
     private static ItemStack stones(int count) { return new ItemStack(ModItems.PRIMEVAL_STONE.get(), count); }

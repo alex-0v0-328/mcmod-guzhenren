@@ -4,10 +4,10 @@ import com.mojang.serialization.Codec;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.item.gu.form.resource.LeafGrowth;
+import net.alex.guzhenren.item.gu.stack.AmplifyCharge;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
-import net.alex.guzhenren.item.gu.mortal.path.wood.LeafGrowth;
-import net.alex.guzhenren.item.gunext.stack.AmplifyCharge;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -23,8 +23,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * 挂载在单个物品堆上的持久同步 {@link DataComponentType} 注册表。
  * <ul>
  *   <li>全体需照顾蛊[Tended Gu]共用的炼化状态归 {@link RefinedGuState} 管理，蛊虫饱食度归 {@link GuSatiety}（炼化完成时写
- *       入），唯一的物品冷却到期刻存 {@code COOLDOWN_UNTIL}；本类其余组件仅覆盖本命蛊绑定（{@code VITAL_*}，仅经
- *       {@code VitalGuState} 读写）与单蛊专属字段。</li>
+ *       入），功倍增幅归 {@link AmplifyCharge}；冷却按「玩家 × 下属形态」记在玩家附件上，不在物品堆。本类其余组件仅覆盖
+ *       本命蛊绑定（{@code VITAL_*}，仅经 {@code VitalGuState} 读写）与单蛊专属字段。</li>
  *   <li>⚠ 时间戳组件的 {@code 0L} 值代表合法的游戏零刻：判断组件是否已写入必须检查 {@code null} 而禁止判 {@code 0}，否
  *       则新创建的世界会被误判为刚刚催动过。</li>
  * </ul>
@@ -42,7 +42,9 @@ public final class ModDataComponents {
                     StreamCodec.of(RefinedGuState::encode, RefinedGuState::decode));
     public static final Supplier<DataComponentType<GuSatiety>> GU_SATIETY =
             register("gu_satiety", GuSatiety.CODEC, StreamCodec.of(GuSatiety::encode, GuSatiety::decode));
-    public static final Supplier<DataComponentType<Long>> COOLDOWN_UNTIL = registerLong("cooldown_until");
+    public static final Supplier<DataComponentType<AmplifyCharge>> AMPLIFY_CHARGE =
+            register("amplify_charge", AmplifyCharge.CODEC,
+                    StreamCodec.of(AmplifyCharge::encode, AmplifyCharge::decode));
     //endregion
 
     //region Vital Gu [本命蛊]
@@ -56,21 +58,6 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<Long>> STORED_STONES = registerLong("stored_stones");
     public static final Supplier<DataComponentType<LeafGrowth>> LEAF_GROWTH =
             register("leaf_growth", LeafGrowth.CODEC, StreamCodec.of(LeafGrowth::encode, LeafGrowth::decode));
-    //endregion
-
-    //region Gu rebuild [蛊虫重建]
-    public static final Supplier<DataComponentType<AmplifyCharge>> AMPLIFY_CHARGE =
-            register("amplify_charge", AmplifyCharge.CODEC,
-                    StreamCodec.of(AmplifyCharge::encode, AmplifyCharge::decode));
-    public static final Supplier<DataComponentType<net.alex.guzhenren.item.gunext.stack.GuSatiety>> GU_SATIETY_NEXT =
-            register("gu_satiety_next", net.alex.guzhenren.item.gunext.stack.GuSatiety.CODEC,
-                    StreamCodec.of(net.alex.guzhenren.item.gunext.stack.GuSatiety::encode,
-                            net.alex.guzhenren.item.gunext.stack.GuSatiety::decode));
-    public static final Supplier<DataComponentType<net.alex.guzhenren.item.gunext.stack.RefinedGuState>>
-            REFINED_GU_STATE_NEXT = register("refined_gu_state_next",
-                    net.alex.guzhenren.item.gunext.stack.RefinedGuState.CODEC,
-                    StreamCodec.of(net.alex.guzhenren.item.gunext.stack.RefinedGuState::encode,
-                            net.alex.guzhenren.item.gunext.stack.RefinedGuState::decode));
     //endregion
 
     //region Gu recipe [蛊方]

@@ -17,7 +17,8 @@ import net.alex.guzhenren.gameplay.mind.MindData;
 import net.alex.guzhenren.gameplay.mind.MindService;
 import net.alex.guzhenren.gameplay.path.strength.AttackDamageService;
 import net.alex.guzhenren.gameplay.soul.SoulService;
-import net.alex.guzhenren.item.gu.mortal.behavior.StateEffects;
+import net.alex.guzhenren.item.gu.engine.cast.GuCooldowns;
+import net.alex.guzhenren.item.gu.form.shared.StateEffects;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,6 +40,8 @@ import org.jetbrains.annotations.NotNull;
  *       {@link #resetAll}。</li>
  *   <li>上线、克隆与重置时统一刷新 {@link ApertureService}、{@link BodyService} 等领域同步与派生属性；仅出生与全量重置
  *       允许在此直写整份状态记录，运行时增量更新一律归各自领域服务。</li>
+ *   <li>上线与死亡重生时经 {@link GuCooldowns#remirror} 把仍在走的蛊冷却补回原版遮罩：新身体的原版冷却是空的，客户端也
+ *       随重生包换了新玩家；⚠ 必须在重生事件里补，克隆时补的遮罩发在重生包之前，会随客户端旧玩家一起丢掉。</li>
  *   <li>本命蛊损毁由 {@link VitalLossService} 单独结算；{@code vital_gu_lost} 与爆炸波及他人的
  *       {@code ten_extreme_disaster} 属于一次性普通伤害致死，不留致死状态，重生时无需额外撤销。</li>
  *   <li>⚠ {@code onClone}、{@code onBirth} 与 {@code resetAll} 是全模组唯一接收 {@code Player} 而非
@@ -60,6 +63,7 @@ public final class PlayerDataService {
         ApertureService.relocate(player);
         BodyService.syncRaceTalent(player);
         StateEffects.sync(player);
+        GuCooldowns.remirror(player);
         refreshBody(player);
         MaxHealthService.restoreCarried(player);
         refreshDamage(player);
@@ -126,6 +130,7 @@ public final class PlayerDataService {
     public static void onRespawn(@NotNull ServerPlayer player) {
         BodyService.revive(player);
         ApertureService.relocate(player);
+        GuCooldowns.remirror(player);
         if (AperturePressureService.isFull(player)) AperturePressureService.set(player, ApertureData.PRIMARY, 0);
         if (BodyService.get(player).isExhausted()) {
             BodyService.setLifespan(player, BodyData.DEFAULT_LIFESPAN);

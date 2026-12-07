@@ -12,9 +12,9 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * 生机叶蛊[Vitality Leaf Gu]的限时周期治疗效果：每 0.5 秒回复一次生命值，每跳治疗量取流派效果
- * {@code ModPathEffectTypes.VITALITY_LEAF} 的载荷（基础 {@link #HEAL_PER_PULSE} 点，经功倍蛊[Amplify Effect Gu]倍增），
- * 持续时长由蛊虫注册链声明（32 秒共 64 跳）；真值由流派效果 {@code TimedEffects.grantLeaf} 持有（图标被清除后会在 1
- * 秒内补回），生效期间禁止重复催动，结束后不保留任何永久属性改动。
+ * {@code ModPathEffectTypes.VITALITY_LEAF} 的载荷（基础 {@link #HEAL_PER_PULSE} 点；功倍蛊[Amplify Effect Gu]只延长持续
+ * 时间），持续时长由蛊虫注册链声明（32 秒共 64 跳）；真值由流派效果 {@code TimedEffects.grantLeaf} 持有（图标被清除后会
+ * 在 1 秒内补回），生效期间禁止重复催动，结束后不保留任何永久属性改动。
  */
 
 public class VitalityLeafGuEffect extends PeriodicEffect {

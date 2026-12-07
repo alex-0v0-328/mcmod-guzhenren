@@ -1,6 +1,6 @@
 {
 	"match": {
-		"items": ["minecraft:torch", "#guzhenren:path_light"]
+		"items": ["minecraft:torch", "#guzhenren:path/light"]
 	},
 	"luminance": 10
 }

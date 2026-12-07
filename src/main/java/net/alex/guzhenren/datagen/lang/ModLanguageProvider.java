@@ -1,6 +1,7 @@
 package net.alex.guzhenren.datagen.lang;
 
 import java.util.Locale;
+import java.util.Objects;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.NamedEnum;
 import net.alex.guzhenren.core.Refusals;
@@ -34,9 +35,11 @@ import net.alex.guzhenren.gameplay.path.strength.BeastStrengthFamily;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.gameplay.soul.SoulTier;
-import net.alex.guzhenren.item.gu.tag.GuFrequency;
-import net.alex.guzhenren.item.gu.tag.GuFunction;
+import net.alex.guzhenren.item.gu.tag.GuAmplify;
+import net.alex.guzhenren.item.gu.tag.GuCategory;
+import net.alex.guzhenren.item.gu.tag.GuRaise;
 import net.alex.guzhenren.item.gu.tag.GuTarget;
+import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.item.gu.tag.GuUse;
 import net.alex.guzhenren.registry.block.ModBlocks;
 import net.alex.guzhenren.registry.builder.EffectRegistrar;
@@ -170,7 +173,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.path_effect.mugwort_shield",          "天蓬护盾");
         add("guzhenren.path_effect.vitality_leaf",           "生机叶");
         add("guzhenren.path_effect.little_light",            "小光");
-        add("guzhenren.path_effect.amplify_boost",           "功倍 [%s] ×%s 余 %s 次");
         add("guzhenren.path_effect.watch_rate",              "更蛊 ×%s层");
         add("guzhenren.path_effect.zombie",                  "僵尸");
         add("guzhenren.path_effect.temporary_zombie",        "临时僵尸化");
@@ -230,7 +232,6 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.hud.nourishing",                      "温养 %s%%");
         add("guzhenren.hud.nourish_starving",                "真元将尽 %s%%");
         add("guzhenren.hud.shield",                          "%s %s / %s");
-        add("guzhenren.hud.amplify_boost",                   "功倍 ×%s 余 %s 次");
         add("guzhenren.hud.aperture_pressure",               "空窍压力 %s%%");
         add("guzhenren.hud.aperture_pressure_cooldown",      "空窍压力 %s%% [%s]");
     }
@@ -419,7 +420,8 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.item.gu.stored_stones",                       "存石 %s/%s");
         add("guzhenren.item.gu.leaves",                              "生机叶 %s/%s");
         add("guzhenren.item.gu.next_leaf",                           "下一片需 %s 秒");
-        add("guzhenren.item.gu.amplify_factor",                      "主手长按选择本转及以下的蛊：效果 ×%s");
+        add("guzhenren.item.gu.amplify_factor",                      "主手长按选择本转及以下、带功倍标记的蛊：效果 ×%s，挂到用完");
+        add("guzhenren.item.gu.amplify_charge",                      "功倍 ×%s 余 %s 次");
         add("tooltip.guzhenren.uniform_color",                       "颜色：%s");
         add("guzhenren.uniform_color.white",                         "素麻米白");
         add("guzhenren.uniform_color.light_gray",                    "苍石浅灰");
@@ -828,10 +830,11 @@ public class ModLanguageProvider extends LanguageProvider {
         addBeastStrengthFamily();
         addStrengthPathBranch();
         addHumanStrength();
-        addGuFunction();
-        addGuTarget();
-        addGuFrequency();
+        addGuType();
         addGuUse();
+        addGuRaise();
+        addGuTarget();
+        addGuAmplify();
         addSkin();
         addShield();
         addTendon();
@@ -843,43 +846,81 @@ public class ModLanguageProvider extends LanguageProvider {
         addInjury();
     }
 
-    private void addGuFunction() {
-        add(GuFunction.ATTACK,          "攻伐");
-        add(GuFunction.DEFENSE,         "防御");
-        add(GuFunction.HEAL,            "治疗");
-        add(GuFunction.MOVEMENT,        "移动");
-        add(GuFunction.WORLD_CHANGE,    "改地形");
-        add(GuFunction.RESOURCE,        "资源");
-        add(GuFunction.STORAGE,         "存放");
-        add(GuFunction.TRANSFORM,       "变身");
-        add(GuFunction.LIGHT,           "照明");
-        add(GuFunction.AMPLIFY,         "功倍");
-        add(GuFunction.APERTURE,        "空窍");
-        add(GuFunction.MIND,            "念头");
-        add(GuFunction.LIFESPAN,        "寿蛊");
-        add(GuFunction.RELICS,          "舍利蛊");
-        add(GuFunction.HOPE,            "希望蛊");
-        add(GuFunction.SECOND_APERTURE, "第二空窍蛊");
-        add(GuFunction.GUTS,            "胆识蛊");
-    }
-
-    private void addGuTarget() {
-        add(GuTarget.SELF,    "自身");
-        add(GuTarget.SINGLE,  "单体");
-        add(GuTarget.AREA,    "范围");
-        add(GuTarget.TERRAIN, "地形");
-        add(GuTarget.GU,      "蛊虫");
-    }
-
-    private void addGuFrequency() {
-        add(GuFrequency.HIGH, "高频");
-        add(GuFrequency.MID,  "中频");
-        add(GuFrequency.LOW,  "低频");
+    private void addGuType() {
+        add(GuCategory.ATTACK.getTranslationKey(),                   "攻伐类");
+        add(GuType.MOON_BLADE.getTranslationKey(),                   "月刃");
+        add(GuCategory.DEFENSE.getTranslationKey(),                  "防御类");
+        add(GuType.SHIELD.getTranslationKey(),                       "护盾");
+        add(GuType.SKIN_HARDENING.getTranslationKey(),               "临时换皮");
+        add(GuCategory.MOVEMENT.getTranslationKey(),                 "移动类");
+        add(GuType.CRASH.getTranslationKey(),                        "冲撞");
+        add(GuCategory.RESTORE.getTranslationKey(),                  "恢复类");
+        add(GuType.HEAL.getTranslationKey(),                         "回血");
+        add(GuType.SELF_RELIANCE.getTranslationKey(),                "自力更生");
+        add(GuType.TIME_REWIND.getTranslationKey(),                  "时间回溯");
+        add(GuType.TERRAIN.getTranslationKey(),                      "地形恢复");
+        add(GuCategory.EFFECT.getTranslationKey(),                   "效果类");
+        add(GuType.TEMPORARY_BEAST_STRENGTH.getTranslationKey(),     "临时兽力增幅");
+        add(GuType.TEMPORARY_STRENGTH.getTranslationKey(),           "限时力量点增幅");
+        add(GuType.CRIT_BOOST.getTranslationKey(),                   "限时暴击率提升");
+        add(GuType.HARDSHIP_STRENGTH.getTranslationKey(),            "血量越低伤害越高");
+        add(GuType.CHARGED_PUNCH.getTranslationKey(),                "蓄力一拳 / 可移动蓄力一拳");
+        add(GuType.RANGED_PUNCH.getTranslationKey(),                 "空手远程气拳");
+        add(GuType.TIME_ACCELERATION.getTranslationKey(),            "自身时间加速");
+        add(GuType.THOUGHT_GENERATION.getTranslationKey(),           "脑海念头增加");
+        add(GuType.ESSENCE_REFINE.getTranslationKey(),               "精炼空窍真元");
+        add(GuType.LIGHT.getTranslationKey(),                        "发光");
+        add(GuType.TEMPORARY_ZOMBIE.getTranslationKey(),             "临时僵尸化");
+        add(GuCategory.AMPLIFY.getTranslationKey(),                  "增幅类");
+        add(GuCategory.CARVING_MARKS.getTranslationKey(),            "道痕蚀刻类");
+        add(GuType.BEAST_STRENGTH.getTranslationKey(),               "兽力");
+        add(GuType.HUMAN_STRENGTH.getTranslationKey(),               "人力");
+        add(GuType.SKIN_ENHANCEMENT.getTranslationKey(),             "皮肤强化");
+        add(GuType.TENDON_ENHANCEMENT.getTranslationKey(),           "筋脉强化");
+        add(GuType.BONE_ENHANCEMENT.getTranslationKey(),             "骨骼强化");
+        add(GuCategory.RESOURCE.getTranslationKey(),                 "资源类");
+        add(GuType.STORAGE.getTranslationKey(),                      "存储型");
+        add(GuType.PRODUCE.getTranslationKey(),                      "产出型");
+        add(GuCategory.HOPE.getTranslationKey(),                     "希望蛊");
+        add(GuCategory.SECOND_APERTURE.getTranslationKey(),          "第二空窍蛊");
+        add(GuCategory.LIFESPAN.getTranslationKey(),                 "寿蛊");
+        add(GuCategory.RELICS.getTranslationKey(),                   "舍利蛊");
+        add(GuCategory.GUTS.getTranslationKey(),                     "胆识蛊");
+        add(GuCategory.STONE_APERTURE.getTranslationKey(),           "石窍蛊");
     }
 
     private void addGuUse() {
-        add(GuUse.CONTINUOUS, "持续催动");
-        add(GuUse.ONCE,       "一次性");
+        add(GuUse.ACTIVE.getTranslationKey(),                        "主动");
+        add(GuUse.PASSIVE.getTranslationKey(),                       "被动");
+        add(GuUse.INFUSE.getTranslationKey(),                        "持续灌注");
+        add(GuUse.CONSUMABLE.getTranslationKey(),                    "一次性消耗");
+    }
+
+    private void addGuRaise() {
+        add(GuRaise.DAILY_HIGH.getTranslationKey(),                  "按天计 · 高频");
+        add(GuRaise.DAILY_MID.getTranslationKey(),                   "按天计 · 中频");
+        add(GuRaise.DAILY_LOW.getTranslationKey(),                   "按天计 · 低频");
+        add(GuRaise.BY_USAGE.getTranslationKey(),                    "按用计");
+        add(GuRaise.NO_NEED_DAILY.getTranslationKey(),               "无需喂养 · 每日限次");
+        add(GuRaise.NO_NEED.getTranslationKey(),                     "无需喂养");
+        add(GuRaise.SINGLE_USE.getTranslationKey(),                  "一次性");
+    }
+
+    private void addGuTarget() {
+        add(GuTarget.SINGLE.getTranslationKey(),                     "作用单一对象");
+        add(GuTarget.SELF.getTranslationKey(),                       "作用自身");
+        add(GuTarget.SELF_BODY.getTranslationKey(),                  "作用自身肉体");
+        add(GuTarget.SELF_APERTURE.getTranslationKey(),              "作用自身空窍");
+        add(GuTarget.SELF_MIND.getTranslationKey(),                  "作用自身脑海");
+        add(GuTarget.SELF_SOUL.getTranslationKey(),                  "作用自身魂魄");
+        add(GuTarget.TERRAIN.getTranslationKey(),                    "作用地形");
+        add(GuTarget.GU.getTranslationKey(),                         "作用蛊虫");
+    }
+
+    private void addGuAmplify() {
+        add(Objects.requireNonNull(GuAmplify.ATTACK.getTranslationKey()),   "功倍蛊增幅伤害");
+        add(Objects.requireNonNull(GuAmplify.SHIELD.getTranslationKey()),   "功倍蛊增幅护盾");
+        add(Objects.requireNonNull(GuAmplify.DURATION.getTranslationKey()), "功倍蛊增幅时长");
     }
 
     private void addSkin() {

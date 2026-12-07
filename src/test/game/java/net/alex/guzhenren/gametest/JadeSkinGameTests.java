@@ -1,7 +1,6 @@
 package net.alex.guzhenren.gametest;
 
 import java.util.List;
-import java.util.Objects;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.display.InfoModel;
@@ -15,9 +14,9 @@ import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.SkinService;
 import net.alex.guzhenren.gameplay.body.Tendon;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.SkinBehavior;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.form.defense.SkinHardening;
+import net.alex.guzhenren.item.gu.stack.AmplifyCharge;
+import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.lifecycle.Heartbeat;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -27,11 +26,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.checkForm;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
+import static net.alex.guzhenren.gametest.GameTestGu.formOf;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER;
@@ -44,7 +45,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
  * 活玩家的玉皮：穿上并投射效果；到期脱落（心跳亦然）；真实攻击固定减伤，整击抵消则取消该击；穿皮时的门槛；重生脱落，末
- * 地返回不脱；死亡重置永久部位。生效门槛为该蛊 {@code SkinBehavior}，按右键方式直接询问；永久皮、筋、骨归
+ * 地返回不脱；死亡重置永久部位。生效门槛为该蛊的临时换皮形态（{@code SkinHardening}），经
+ * {@code GameTestGu.checkForm} 直接询问；玉皮蛊与白玉蛊同属临时换皮，共用「玩家 × 形态」一条冷却。永久皮、筋、骨归
  * {@code BodyTemperingGameTests}。
  */
 
@@ -132,8 +134,8 @@ public final class JadeSkinGameTests {
     @GameTest(template = "empty9x9x9")
     public static void eitherGuIsRefusedWhileAnySkinIsWorn(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
-        MortalGuItem jade = (MortalGuItem) ModItems.JADE_SKIN_GU_1.get();
-        MortalGuItem white = (MortalGuItem) ModItems.WHITE_JADE_GU_2.get();
+        Item jade = ModItems.JADE_SKIN_GU_1.get();
+        Item white = ModItems.WHITE_JADE_GU_2.get();
 
         assertNull(payoutGate(jade, player));
         assertNull(payoutGate(white, player));
@@ -163,18 +165,18 @@ public final class JadeSkinGameTests {
 
     @GameTest(template = "empty9x9x9")
     public static void theTwoGuWearTheirOwnSkinForTheirOwnTime(GameTestHelper helper) {
-        MortalGuItem jade = (MortalGuItem) ModItems.JADE_SKIN_GU_1.get();
-        MortalGuItem white = (MortalGuItem) ModItems.WHITE_JADE_GU_2.get();
+        SkinHardening jade = formOf(ModItems.JADE_SKIN_GU_1.get(), SkinHardening.class);
+        SkinHardening white = formOf(ModItems.WHITE_JADE_GU_2.get(), SkinHardening.class);
 
-        assertEquals(Skin.JADE_SKIN, skinOf(jade).getGrade());
-        assertEquals(60 * Ticks.SECOND, jade.getGuProperties().getDurationTicks());
-        assertEquals(Skin.WHITE_JADE_SKIN, skinOf(white).getGrade());
-        assertEquals(90 * Ticks.SECOND, white.getGuProperties().getDurationTicks());
+        assertEquals(Skin.JADE_SKIN, jade.getSkin());
+        assertEquals(60 * Ticks.SECOND, jade.getDurationTicks());
+        assertEquals(Skin.WHITE_JADE_SKIN, white.getSkin());
+        assertEquals(90 * Ticks.SECOND, white.getDurationTicks());
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aWhiteJadeGuWearsItsRegistryTimeAndTakesItAsItsCooldown(GameTestHelper helper) {
+    public static void aWhiteJadeGuWearsItsOwnTimeAndCoolsThirtyTimesRankPlusOneSeconds(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         GameTestGu.awakened(player, Rank.TWO);
         ItemStack stack = hold(player, ModItems.WHITE_JADE_GU_2.get());
@@ -183,7 +185,29 @@ public final class JadeSkinGameTests {
 
         assertEquals(Skin.WHITE_JADE_SKIN, BodyService.getSkin(player));
         assertEquals(90L * Ticks.SECOND, BodyService.getSkinTicksLeft(player));
-        assertEquals(90 * Ticks.SECOND, GameTestGu.cooldownLeft(player, stack));
+        assertEquals(90 * Ticks.SECOND, GameTestGu.cooldownLeft(player, stack), "not 30 × (R + 1) seconds");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void jadeAndWhiteJadeShareOneCooldown(GameTestHelper helper) {
+        ServerPlayer player = survival(helper);
+        GameTestGu.awakened(player, Rank.TWO);
+        ItemStack jade = hold(player, ModItems.JADE_SKIN_GU_1.get());
+        click(helper, player, jade);
+        assertEquals(Skin.JADE_SKIN, BodyService.getSkin(player));
+        assertTrue(player.getCooldowns().isOnCooldown(ModItems.WHITE_JADE_GU_2.get()),
+                "the jade skin use left the white jade Gu unmasked");
+
+        BodyService.shedSkin(player);
+        ItemStack white = hold(player, ModItems.WHITE_JADE_GU_2.get());
+        long essence = ApertureEssenceService.getSpendable(player);
+        click(helper, player, white);
+        assertEquals(Skin.NATIVE, BodyService.getSkin(player), "the white jade Gu wore a skin through the cooldown");
+        assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refused white jade use still paid");
+        assertEquals(0, used(white), "a refused white jade use still ate");
+        assertEquals(60 * Ticks.SECOND, GameTestGu.cooldownLeft(player, GuType.SKIN_HARDENING),
+                "the shared cooldown is not the jade skin Gu's 60 seconds");
         helper.succeed();
     }
 
@@ -197,6 +221,7 @@ public final class JadeSkinGameTests {
         click(helper, player, stack);
 
         assertEquals(3L * 60L * Ticks.SECOND, BodyService.getSkinTicksLeft(player));
+        assertNull(AmplifyCharge.get(stack), "the one charge stayed on the jade skin Gu after its use");
         helper.succeed();
     }
 
@@ -273,7 +298,7 @@ public final class JadeSkinGameTests {
     public static void aRefinedJadeSkinGuPaysEssenceAndHungerAndWearsTheSkin(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         GameTestGu.awakened(player, Rank.ONE);
-        TendedGuItem item = (TendedGuItem) ModItems.JADE_SKIN_GU_1.get();
+        Item item = ModItems.JADE_SKIN_GU_1.get();
         ItemStack stack = hold(player, item, 14);
         long essence = ApertureEssenceService.getSpendable(player);
 
@@ -329,12 +354,8 @@ public final class JadeSkinGameTests {
         helper.succeed();
     }
 
-    private static GuItem.Refusal payoutGate(MortalGuItem gu, Player player) {
-        return skinOf(gu).checkEffect(gu, player, new ItemStack(gu));
-    }
-
-    private static SkinBehavior skinOf(MortalGuItem gu) {
-        return Objects.requireNonNull(gu.getBehavior(SkinBehavior.class));
+    private static GuItem.Refusal payoutGate(Item gu, ServerPlayer player) {
+        return checkForm(player, new ItemStack(gu));
     }
 
     private static ServerPlayer survival(GameTestHelper helper) {

@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.cap;
 import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.clickAgain;
@@ -26,7 +27,6 @@ import static net.alex.guzhenren.gametest.GameTestGu.hunger;
 import static net.alex.guzhenren.gametest.GameTestGu.owed;
 import static net.alex.guzhenren.gametest.GameTestGu.satiety;
 import static net.alex.guzhenren.gametest.GameTestGu.setSatiety;
-import static net.alex.guzhenren.gametest.GameTestGu.spec;
 import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.GameTestPlayers.STAND;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
@@ -34,9 +34,9 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 /**
  * 饱食度记账用哪一天的运行时覆盖：换日后、心跳日切到来前的催动记在持有者日钟已结算到的那一天。
  * <ul>
- *   <li>天数类（催动扣量 {@code drive}）：昨天开份 → 主世界跨到次日 0 刻、心跳未到 → 再催动只记次数 → 心跳先结算日钟再
+ *   <li>按天计（催动记账 {@code UpkeepEngine.recordUse}）：昨天开份 → 主世界跨到次日 0 刻、心跳未到 → 再催动只记次数 → 心跳先结算日钟再
  *       日切 → 再催动才开今天的份：两天共扣 2 天，不动透支。按实时日记账会多扣 1 天。</li>
- *   <li>每日刷新类（催动门槛 {@code checkSatiety} 与记账 {@code drive}）：昨天用了 2 次、透支已空 → 跨到次日 0 刻 →
+ *   <li>每日限次（催动门槛 {@code UpkeepEngine.checkSatiety} 与记账 {@code recordUse}）：昨天用了 2 次、透支已空 → 跨到次日 0 刻 →
  *       连点两次都不被拒、只在昨天的份上记第 3、4 次。按实时日记账会把昨天的份读成没赶上日切而回满，今天从第 1 次记
  *       起。</li>
  *   <li>⚠ 用例改主世界 {@code dayTime}，单开 batch 并在同一次同步调用内还原；心跳经真实的 {@link Heartbeat#beat} 触发：
@@ -55,7 +55,7 @@ public final class GuDayClockGameTests {
     public static void aUseBetweenMidnightAndTheHeartbeatIsBookedOnYesterday(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = hold(player, ModItems.LITTLE_LIGHT_GU_1.get());
-        int days = spec(gu).cap();
+        int days = cap(gu);
         ServerLevel overworld = player.server.overworld();
         long before = overworld.getDayTime();
         try {
@@ -91,7 +91,7 @@ public final class GuDayClockGameTests {
         long before = overworld.getDayTime();
         try {
             BodyService.tickAging(player);
-            setSatiety(gu, new GuSatiety(0, BodyService.getSettledDay(player), 2, 0, 0));
+            setSatiety(gu, new GuSatiety(0, BodyService.getSettledDay(player), 2, 0, 0, GuSatiety.NO_DAY, 0));
 
             overworld.setDayTime(nextMidnight(before));
             click(helper, player, gu);

@@ -21,7 +21,7 @@ import net.alex.guzhenren.gameplay.path.PathData;
 import net.alex.guzhenren.gameplay.path.PathEffectData;
 import net.alex.guzhenren.gameplay.rewind.PlayerRewindData;
 import net.alex.guzhenren.gameplay.soul.SoulData;
-import net.alex.guzhenren.item.gunext.engine.cast.GuCooldownData;
+import net.alex.guzhenren.item.gu.engine.cast.GuCooldownData;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;

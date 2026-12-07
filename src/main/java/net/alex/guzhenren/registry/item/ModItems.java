@@ -1,26 +1,21 @@
 package net.alex.guzhenren.registry.item;
 
-import com.google.common.math.IntMath;
 import java.util.List;
-import java.util.function.Predicate;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.effect.timed.BruteForceLonghornBeetleGuEffect;
 import net.alex.guzhenren.effect.timed.FlowerBoarGuEffect;
+import net.alex.guzhenren.effect.timed.VitalityLeafGuEffect;
 import net.alex.guzhenren.entity.projectile.MoonBladeEntity;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.body.Bone;
 import net.alex.guzhenren.gameplay.body.ShieldType;
 import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.Tendon;
-import net.alex.guzhenren.gameplay.mind.ThoughtTag;
-import net.alex.guzhenren.gameplay.path.EffectCarrier;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.BigStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
-import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
-import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.gameplay.rewind.ChunkKind;
 import net.alex.guzhenren.gameplay.secretrealm.SoulsunderMountain;
 import net.alex.guzhenren.item.AdvancementIconItem;
@@ -29,47 +24,48 @@ import net.alex.guzhenren.item.BookletItem;
 import net.alex.guzhenren.item.Chronicle;
 import net.alex.guzhenren.item.armor.ClothingItem;
 import net.alex.guzhenren.item.armor.Outfit;
-import net.alex.guzhenren.item.gu.GuBehavior;
-import net.alex.guzhenren.item.gu.GuProperties;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.OneShotGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.SkinBehavior;
-import net.alex.guzhenren.item.gu.mortal.behavior.TimedBuffBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.earth.PetrifyBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.food.DistillBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.heaven.LifespanBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.heaven.StageUpBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.human.HopeGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.human.SecondApertureBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.light.LittleLightGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.metal.BoneBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.metal.TendonBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.soul.SoulCapBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.strength.AllOutEffortBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.strength.BeastStrengthBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.strength.BigStrengthBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.strength.HardshipBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.strength.HumanStrengthBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.strength.SelfRelianceBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.strength.StoreStrengthBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.time.ManAsBeforeGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.time.TerrainAsBeforeGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.time.WatchBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.transformation.ZombieBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.water.ShieldBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.wisdom.ThoughtBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.wisdom.ThoughtBurstBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.wood.NineLeafVitalityGrassItem;
-import net.alex.guzhenren.item.gu.mortal.path.wood.TreasureLotusGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.wood.VitalityLeafBehavior;
+import net.alex.guzhenren.item.gu.form.amplify.AmplifyForm;
+import net.alex.guzhenren.item.gu.form.attack.MoonBlade;
+import net.alex.guzhenren.item.gu.form.carving.BeastStrengthCarving;
+import net.alex.guzhenren.item.gu.form.carving.BoneEnhancement;
+import net.alex.guzhenren.item.gu.form.carving.HumanStrengthCarving;
+import net.alex.guzhenren.item.gu.form.carving.SkinEnhancement;
+import net.alex.guzhenren.item.gu.form.carving.Tempering;
+import net.alex.guzhenren.item.gu.form.carving.TendonEnhancement;
+import net.alex.guzhenren.item.gu.form.defense.Shield;
+import net.alex.guzhenren.item.gu.form.defense.SkinHardening;
+import net.alex.guzhenren.item.gu.form.effect.ChargedPunch;
+import net.alex.guzhenren.item.gu.form.effect.CritBoost;
+import net.alex.guzhenren.item.gu.form.effect.EssenceRefine;
+import net.alex.guzhenren.item.gu.form.effect.HardshipStrengthForm;
+import net.alex.guzhenren.item.gu.form.effect.Light;
+import net.alex.guzhenren.item.gu.form.effect.RangedPunch;
+import net.alex.guzhenren.item.gu.form.effect.TemporaryBeastStrength;
+import net.alex.guzhenren.item.gu.form.effect.TemporaryStrength;
+import net.alex.guzhenren.item.gu.form.effect.TemporaryZombie;
+import net.alex.guzhenren.item.gu.form.effect.ThoughtGeneration;
+import net.alex.guzhenren.item.gu.form.effect.TimeAcceleration;
+import net.alex.guzhenren.item.gu.form.movement.Crash;
+import net.alex.guzhenren.item.gu.form.resource.LeafYield;
+import net.alex.guzhenren.item.gu.form.resource.LotusYield;
+import net.alex.guzhenren.item.gu.form.resource.Storage;
+import net.alex.guzhenren.item.gu.form.restore.Heal;
+import net.alex.guzhenren.item.gu.form.restore.SelfReliance;
+import net.alex.guzhenren.item.gu.form.restore.TerrainRestore;
+import net.alex.guzhenren.item.gu.form.restore.TimeRewind;
+import net.alex.guzhenren.item.gu.form.special.Guts;
+import net.alex.guzhenren.item.gu.form.special.Hope;
+import net.alex.guzhenren.item.gu.form.special.Lifespan;
+import net.alex.guzhenren.item.gu.form.special.Relics;
+import net.alex.guzhenren.item.gu.form.special.SecondAperture;
+import net.alex.guzhenren.item.gu.form.special.StoneAperture;
+import net.alex.guzhenren.item.gu.row.GuRow;
 import net.alex.guzhenren.item.gu.tag.GuAmplify;
-import net.alex.guzhenren.item.gu.tag.GuFrequency;
-import net.alex.guzhenren.item.gu.tag.GuFunction;
+import net.alex.guzhenren.item.gu.tag.GuRaise;
 import net.alex.guzhenren.item.gu.tag.GuTarget;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.tag.GuUse;
+import net.alex.guzhenren.item.gu.tag.MortalRank;
 import net.alex.guzhenren.item.material.GuMaterialItem;
 import net.alex.guzhenren.item.material.LiquorItem;
 import net.alex.guzhenren.item.material.PrimevalStoneItem;
@@ -79,7 +75,6 @@ import net.alex.guzhenren.registry.block.ModBlocks;
 import net.alex.guzhenren.registry.builder.ItemModel;
 import net.alex.guzhenren.registry.builder.ItemRegistrar;
 import net.alex.guzhenren.registry.effect.ModEffects;
-import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.alex.guzhenren.registry.fluid.ModFluids;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.TagKey;
@@ -92,22 +87,24 @@ import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 本模组全部物品的 {@code DeferredRegister} 注册表，也是全仓蛊虫标签声明与数值（炼化、催动消耗、饱食度、时长与冷却）的唯一
- * 真值来源。
+ * 本模组全部物品的 {@code DeferredRegister} 注册表，也是全仓每只蛊行声明（{@link GuRow}）的唯一来源。
  * <ul>
- *   <li>每只蛊在注册链手写功能、对象、功倍三列标签，其余标签由 {@code MortalGuItem} 推导；数值写在各物品注册链的
- *       {@link GuProperties} 或阶梯族辅助方法里，他处副本不一致时以此为准（故本类有意超过 300 行）。</li>
+ *   <li>每只蛊一条
+ *       {@code new MortalGuItem(GuRow.of(转数, 流派).type(形态).use(…).raise(…).food(…).target(…).amplify(…))}，对应设
+ *       计表一行；真元（炼化、单次、一轮）与饱食度由 {@code GuRaise} 推，冷却由形态的 {@code GuType} 推，不在这里另写。
+ *       形态的本蛊参数（伤害、时长、点数、容量、档位）经形态构造传入，数值常量写在本类（故本类有意超过 300 行）。</li>
  *   <li>每件物品经 {@link ItemRegistrar} 链依次绑定工厂、简体中文名称、模型、标签与可选创造栏，注册顺序即创造栏展示顺
- *       序。</li>
+ *       序；{@code GuRows} 反查也按此顺序（同形态取第一只）。</li>
  *   <li>⚠ 蛊虫区段必须严格按 {@link GuPath} 顺序组织（一道一区、道内按分支或蛊族划分），蛊材、书册与图标收尾；物品 ID
  *       须与 Java 常量名及贴图文件名一致，蛊虫默认带转数后缀（{@code _1} 至 {@code _5}，唯寿蛊[Lifespan Gu]、希望蛊
  *       [Hope Gu]、舍利蛊[Relics Gu]不带后缀），蛊材用裸 ID 以跨转通用。</li>
+ *   <li>⚠ 行声明在构造时校验（{@code GuRow.validate}），与设计表不搭即点名抛异常阻止启动；九叶生机草的形态引用
+ *       {@link #VITALITY_LEAF_GU_1}，后者须声明在前。</li>
  *   <li>{@link #SPIRIT_SPRING} 为元泉[Spirit Spring]的 {@code BlockItem}，与方块共用翻译键并平铺流体静止贴图；
  *       {@link #INTIMATE_GRASS_SEEDS} 与 {@link #BLUE_DEGREE_GRASS_SEEDS} 为 {@link ItemNameBlockItem}，名字归物品，作
  *       物方块另有独立键。</li>
@@ -122,81 +119,22 @@ public final class ModItems {
     private static final ItemRegistrar REGISTRAR = ItemRegistrar.of(ITEMS);
     private static final long PRIMEVAL_STONE_ESSENCE = 100L;
     private static final float MOONLIGHT_DAMAGE = 6.0F;
-    private static final int MOON_BLADE_COOLDOWN_TICKS = 2;
-    private static final int SHORT_COOLDOWN_TICKS = Ticks.SECOND;
-    private static final int REFINE_ESSENCE = 800;
-    private static final int HIGH_USE_ESSENCE = 10;
-    private static final int MID_USE_ESSENCE = 40;
-    private static final int CARVING_SHARE_ESSENCE = 200;
-    private static final int ESSENCE_GROWTH_PER_RANK = 8;
+    private static final float HEAVENLY_MUGWORT_POINTS = 180.0F;
+    private static final int LADDER_SECONDS_PER_STEP = 15;
     private static final int LADDER_DOUBLE = 2;
     private static final int LADDER_AUTO_DIVISOR = 3;
     private static final int LITTLE_LIGHT_TICKS = 120 * Ticks.SECOND;
     private static final int VITALITY_LEAF_TICKS = 32 * Ticks.SECOND;
     private static final int THOUGHT_TICKS = 10 * Ticks.SECOND;
 
-    public static <T extends Item> @Nullable T findGu(Class<T> type, Predicate<T> test) {
-        for (DeferredHolder<Item, ? extends Item> entry : ITEMS.getEntries()) {
-            Item item = entry.get();
-            if (type.isInstance(item) && test.test(type.cast(item))) return type.cast(item);
-        }
-        return null;
-    }
-
-    public static <M extends GuBehavior> @Nullable MortalGuItem findGuWith(Class<M> behavior, Predicate<M> test) {
-        for (DeferredHolder<Item, ? extends Item> entry : ITEMS.getEntries()) {
-            if (!(entry.get() instanceof MortalGuItem gu)) continue;
-
-            M found = gu.getBehavior(behavior);
-            if (found != null && test.test(found)) return gu;
-        }
-        return null;
-    }
-
-    //region Shared chains [共用链]
-    private static GuProperties createDayProperties(Rank rank, GuPath path, GuFrequency frequency) {
-        return GuProperties.of(rank, path)
-                .satiety(frequency)
-                .costPerUse(frequency == GuFrequency.HIGH ? highUseEssence(rank) : midUseEssence(rank));
-    }
-
-    private static GuProperties createTimedProperties(Rank rank, GuPath path, int durationTicks) {
-        return createDayProperties(rank, path, GuFrequency.MID)
-                .refine(refineEssence(rank))
-                .duration(durationTicks);
-    }
-
-    private static GuProperties createCarvingProperties(Rank rank, GuPath path) {
-        return GuProperties.of(rank, path).carving(grow(CARVING_SHARE_ESSENCE, rank));
-    }
-
-    private static GuProperties createOneShotProperties(Rank rank, GuPath path, GuFunction function) {
-        return GuProperties.of(rank, path)
-                .function(function)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.REFUSE);
-    }
-    //endregion
-
     //region Ladder durations [阶梯时长]
-    private static int getLadderTicks(Rank rank) { return GuProperties.getLadderTicks(rank); }
-
-    private static int getDoubledLadderTicks(Rank rank) { return LADDER_DOUBLE * GuProperties.getLadderTicks(rank); }
-
-    private static int getAutoLadderTicks(Rank rank) { return GuProperties.getLadderTicks(rank) / LADDER_AUTO_DIVISOR; }
-    //endregion
-
-    //region Essence costs [真元消耗]
-    private static int refineEssence(Rank rank) { return grow(REFINE_ESSENCE, rank); }
-
-    private static int highUseEssence(Rank rank) { return grow(HIGH_USE_ESSENCE, rank); }
-
-    private static int midUseEssence(Rank rank) { return grow(MID_USE_ESSENCE, rank); }
-
-    private static int grow(int rankOne, Rank rank) {
-        int steps = rank.ordinal() - Rank.ONE.ordinal();
-        return IntMath.checkedMultiply(rankOne, IntMath.checkedPow(ESSENCE_GROWTH_PER_RANK, steps));
+    private static int getLadderTicks(Rank rank) {
+        return LADDER_SECONDS_PER_STEP * (MortalRank.getNumber(rank) + 1) * Ticks.SECOND;
     }
+
+    private static int getDoubledLadderTicks(Rank rank) { return LADDER_DOUBLE * getLadderTicks(rank); }
+
+    private static int getAutoLadderTicks(Rank rank) { return getLadderTicks(rank) / LADDER_AUTO_DIVISOR; }
     //endregion
 
     //region Heaven Path [天道]
@@ -228,14 +166,18 @@ public final class ModItems {
             () -> createRelicsGu(Rank.FIVE))
             .lang("紫晶舍利蛊").register();
 
-    private static OneShotGuItem createLifespanGu(int minYears, int maxYears) {
-        return new OneShotGuItem(createOneShotProperties(Rank.ONE, GuPath.HEAVEN, GuFunction.LIFESPAN),
-                new LifespanBehavior(minYears, maxYears));
+    private static MortalGuItem createLifespanGu(int minYears, int maxYears) {
+        return new MortalGuItem(GuRow.of(Rank.ONE, GuPath.HEAVEN)
+                .type(new Lifespan(minYears, maxYears))
+                .use(GuUse.ACTIVE, GuUse.CONSUMABLE).raise(GuRaise.SINGLE_USE)
+                .target(GuTarget.SELF_BODY));
     }
 
-    private static OneShotGuItem createRelicsGu(Rank rank) {
-        return new OneShotGuItem(createOneShotProperties(rank, GuPath.HEAVEN, GuFunction.RELICS),
-                new StageUpBehavior());
+    private static MortalGuItem createRelicsGu(Rank rank) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.HEAVEN)
+                .type(new Relics())
+                .use(GuUse.ACTIVE, GuUse.CONSUMABLE).raise(GuRaise.SINGLE_USE)
+                .target(GuTarget.SELF_APERTURE));
     }
     //endregion
 
@@ -253,15 +195,11 @@ public final class ModItems {
             () -> createAmplifyEffectGu(Rank.FIVE))
             .lang("五转功倍蛊").register();
 
-    private static AmplifyEffectGuItem createAmplifyEffectGu(Rank rank) {
-        return new AmplifyEffectGuItem(createDayProperties(rank, GuPath.RULE, GuFrequency.MID)
-                .function(GuFunction.AMPLIFY)
-                .target(GuTarget.GU)
-                .amplify(GuAmplify.REFUSE)
-                .effect(EffectCarrier.BODY)
-                .refine(refineEssence(rank))
-                .feed(ModItemTags.AMPLIFY_EFFECT_FEED)
-                .cooldown(SHORT_COOLDOWN_TICKS));
+    private static MortalGuItem createAmplifyEffectGu(Rank rank) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.RULE)
+                .type(new AmplifyForm())
+                .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.AMPLIFY_EFFECT_FEED)
+                .target(GuTarget.GU));
     }
     //endregion
 
@@ -282,65 +220,52 @@ public final class ModItems {
             () -> createPrimevalElderGu(Rank.FIVE, 100_000_000L))
             .lang("五转元老蛊").register();
 
-    private static PrimevalElderGuItem createPrimevalElderGu(Rank rank, long capacity) {
-        return new PrimevalElderGuItem(capacity, GuProperties.of(rank, GuPath.SPACE)
-                .function(GuFunction.STORAGE)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.REFUSE)
-                .refine(refineEssence(rank))
-                .costPerUse(0)
-                .cooldown(SHORT_COOLDOWN_TICKS));
+    private static MortalGuItem createPrimevalElderGu(Rank rank, long capacity) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.SPACE)
+                .type(new Storage(capacity))
+                .use(GuUse.ACTIVE).raise(GuRaise.NO_NEED));
     }
     //endregion
 
     //region Time Path [宙道]
     public static final DeferredItem<Item> SECOND_WATCH_GU_4 = REGISTRAR.item("second_watch_gu_4",
-            () -> createWatchGu(Rank.FOUR, ModEffects.SECOND_WATCH_GU))
+            () -> new MortalGuItem(GuRow.of(Rank.FOUR, GuPath.TIME)
+                    .type(new TimeAcceleration(ModEffects.SECOND_WATCH_GU, 5 * Ticks.MINUTE))
+                    .use(GuUse.ACTIVE, GuUse.CONSUMABLE).raise(GuRaise.SINGLE_USE)
+                    .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION)))
             .lang("四转两更蛊").register();
     public static final DeferredItem<Item> THIRD_WATCH_GU_5 = REGISTRAR.item("third_watch_gu_5",
-            () -> createWatchGu(Rank.FIVE, ModEffects.THIRD_WATCH_GU))
+            () -> new MortalGuItem(GuRow.of(Rank.FIVE, GuPath.TIME)
+                    .type(new TimeAcceleration(ModEffects.THIRD_WATCH_GU, 5 * Ticks.MINUTE))
+                    .use(GuUse.ACTIVE, GuUse.CONSUMABLE).raise(GuRaise.SINGLE_USE)
+                    .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION)))
             .lang("五转三更蛊").register();
     public static final DeferredItem<Item> MAN_AS_BEFORE_GU_5 = REGISTRAR.item("man_as_before_gu_5",
-            () -> new ManAsBeforeGuItem(createAsBeforeProperties()
-                    .function(GuFunction.HEAL)
-                    .target(GuTarget.SELF)
-                    .amplify(GuAmplify.REFUSE)))
+            () -> new MortalGuItem(GuRow.of(Rank.FIVE, GuPath.TIME)
+                    .type(new TimeRewind())
+                    .use(GuUse.ACTIVE).raise(GuRaise.NO_NEED_DAILY)
+                    .target(GuTarget.SELF)))
             .lang("五转人如故").register();
     public static final DeferredItem<Item> MOUNTAIN_AS_BEFORE_GU_5 = REGISTRAR.item("mountain_as_before_gu_5",
-            () -> createTerrainAsBeforeGu(ChunkKind.LAND))
+            () -> new MortalGuItem(GuRow.of(Rank.FIVE, GuPath.TIME)
+                    .type(new TerrainRestore(ChunkKind.LAND))
+                    .use(GuUse.ACTIVE).raise(GuRaise.NO_NEED_DAILY)
+                    .target(GuTarget.TERRAIN)))
             .lang("五转山如故").register();
     public static final DeferredItem<Item> RIVER_AS_BEFORE_GU_5 = REGISTRAR.item("river_as_before_gu_5",
-            () -> createTerrainAsBeforeGu(ChunkKind.WATER))
+            () -> new MortalGuItem(GuRow.of(Rank.FIVE, GuPath.TIME)
+                    .type(new TerrainRestore(ChunkKind.WATER))
+                    .use(GuUse.ACTIVE).raise(GuRaise.NO_NEED_DAILY)
+                    .target(GuTarget.TERRAIN)))
             .lang("五转江如故").register();
-
-    private static OneShotGuItem createWatchGu(Rank rank, Holder<MobEffect> form) {
-        return new OneShotGuItem(GuProperties.of(rank, GuPath.TIME)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.DURATION)
-                .effect(EffectCarrier.BODY)
-                .duration(5 * Ticks.MINUTE),
-                new WatchBehavior(form));
-    }
-
-    private static TerrainAsBeforeGuItem createTerrainAsBeforeGu(ChunkKind kind) {
-        return new TerrainAsBeforeGuItem(kind, createAsBeforeProperties()
-                .function(GuFunction.WORLD_CHANGE)
-                .target(GuTarget.TERRAIN)
-                .amplify(GuAmplify.RADIUS));
-    }
-
-    private static GuProperties createAsBeforeProperties() {
-        return GuProperties.of(Rank.FIVE, GuPath.TIME)
-                .dailyRefresh()
-                .refine(refineEssence(Rank.FIVE))
-                .costPerUse(midUseEssence(Rank.FIVE))
-                .cooldown(SHORT_COOLDOWN_TICKS);
-    }
     //endregion
 
     //region Human Path [人道]
     public static final DeferredItem<Item> HOPE_GU = REGISTRAR.item("hope_gu",
-            () -> new HopeGuItem(createOneShotProperties(Rank.ONE, GuPath.HUMAN, GuFunction.HOPE)))
+            () -> new MortalGuItem(GuRow.of(Rank.ONE, GuPath.HUMAN)
+                    .type(new Hope())
+                    .use(GuUse.ACTIVE, GuUse.CONSUMABLE).raise(GuRaise.SINGLE_USE)
+                    .target(GuTarget.SELF_APERTURE)))
             .lang("希望蛊").register();
     public static final DeferredItem<Item> SECOND_APERTURE_GU_1 = REGISTRAR.item("second_aperture_gu_1",
             () -> createSecondApertureGu(Rank.ONE))
@@ -358,83 +283,78 @@ public final class ModItems {
             () -> createSecondApertureGu(Rank.FIVE))
             .lang("五转第二空窍蛊").register();
 
-    private static OneShotGuItem createSecondApertureGu(Rank rank) {
-        return new OneShotGuItem(createOneShotProperties(rank, GuPath.HUMAN, GuFunction.SECOND_APERTURE),
-                new SecondApertureBehavior());
+    private static MortalGuItem createSecondApertureGu(Rank rank) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.HUMAN)
+                .type(new SecondAperture())
+                .use(GuUse.ACTIVE, GuUse.CONSUMABLE).raise(GuRaise.SINGLE_USE)
+                .target(GuTarget.SELF_APERTURE));
     }
     //endregion
 
     //region Metal Path [金道]
     public static final DeferredItem<Item> BRONZE_SKIN_GU_1 = REGISTRAR.item("bronze_skin_gu_1",
             () -> createTemperingGu(Rank.ONE, ModItemTags.BRONZE_SKIN_FEED,
-                    new SkinBehavior(Skin.BRONZE_SKIN_1)))
+                    new SkinEnhancement(Skin.BRONZE_SKIN_1)))
             .lang("一转铜皮蛊").register();
     public static final DeferredItem<Item> BRONZE_SKIN_GU_2 = REGISTRAR.item("bronze_skin_gu_2",
             () -> createTemperingGu(Rank.TWO, ModItemTags.BRONZE_SKIN_FEED,
-                    new SkinBehavior(Skin.BRONZE_SKIN_2)))
+                    new SkinEnhancement(Skin.BRONZE_SKIN_2)))
             .lang("二转铜皮蛊").register();
     public static final DeferredItem<Item> BRONZE_SKIN_GU_3 = REGISTRAR.item("bronze_skin_gu_3",
             () -> createTemperingGu(Rank.THREE, ModItemTags.BRONZE_SKIN_FEED,
-                    new SkinBehavior(Skin.BRONZE_SKIN_3)))
+                    new SkinEnhancement(Skin.BRONZE_SKIN_3)))
             .lang("三转铜皮蛊").register();
     public static final DeferredItem<Item> ANCIENT_BRONZE_SKIN_GU_4 = REGISTRAR.item("ancient_bronze_skin_gu_4",
             () -> createTemperingGu(Rank.FOUR, ModItemTags.BRONZE_SKIN_FEED,
-                    new SkinBehavior(Skin.BRONZE_SKIN_4)))
+                    new SkinEnhancement(Skin.BRONZE_SKIN_4)))
             .lang("四转古铜皮蛊").register();
     public static final DeferredItem<Item> IRON_SKIN_GU_1 = REGISTRAR.item("iron_skin_gu_1",
             () -> createTemperingGu(Rank.ONE, ModItemTags.IRON_SKIN_FEED,
-                    new SkinBehavior(Skin.IRON_SKIN_1)))
+                    new SkinEnhancement(Skin.IRON_SKIN_1)))
             .lang("一转铁皮蛊").register();
     public static final DeferredItem<Item> IRON_SKIN_GU_2 = REGISTRAR.item("iron_skin_gu_2",
             () -> createTemperingGu(Rank.TWO, ModItemTags.IRON_SKIN_FEED,
-                    new SkinBehavior(Skin.IRON_SKIN_2)))
+                    new SkinEnhancement(Skin.IRON_SKIN_2)))
             .lang("二转铁皮蛊").register();
     public static final DeferredItem<Item> IRON_SKIN_GU_3 = REGISTRAR.item("iron_skin_gu_3",
             () -> createTemperingGu(Rank.THREE, ModItemTags.IRON_SKIN_FEED,
-                    new SkinBehavior(Skin.IRON_SKIN_3)))
+                    new SkinEnhancement(Skin.IRON_SKIN_3)))
             .lang("三转铁皮蛊").register();
     public static final DeferredItem<Item> ESSENCE_IRON_SKIN_GU_4 = REGISTRAR.item("essence_iron_skin_gu_4",
             () -> createTemperingGu(Rank.FOUR, ModItemTags.IRON_SKIN_FEED,
-                    new SkinBehavior(Skin.IRON_SKIN_4)))
+                    new SkinEnhancement(Skin.IRON_SKIN_4)))
             .lang("四转精铁皮蛊").register();
     public static final DeferredItem<Item> STEEL_TENDON_GU_3 = REGISTRAR.item("steel_tendon_gu_3",
             () -> createTemperingGu(Rank.THREE, ModItemTags.STEEL_TENDON_FEED,
-                    new TendonBehavior(Tendon.STEEL_TENDON_3)))
+                    new TendonEnhancement(Tendon.STEEL_TENDON_3)))
             .lang("三转钢筋蛊").register();
     public static final DeferredItem<Item> STEEL_TENDON_GU_4 = REGISTRAR.item("steel_tendon_gu_4",
             () -> createTemperingGu(Rank.FOUR, ModItemTags.STEEL_TENDON_FEED,
-                    new TendonBehavior(Tendon.STEEL_TENDON_4)))
+                    new TendonEnhancement(Tendon.STEEL_TENDON_4)))
             .lang("四转钢筋蛊").register();
     public static final DeferredItem<Item> IRON_BONE_GU_3 = REGISTRAR.item("iron_bone_gu_3",
             () -> createTemperingGu(Rank.THREE, ModItemTags.IRON_BONE_FEED,
-                    new BoneBehavior(Bone.IRON_BONE_3)))
+                    new BoneEnhancement(Bone.IRON_BONE_3)))
             .lang("三转铁骨蛊").register();
     public static final DeferredItem<Item> IRON_BONE_GU_4 = REGISTRAR.item("iron_bone_gu_4",
             () -> createTemperingGu(Rank.FOUR, ModItemTags.IRON_BONE_FEED,
-                    new BoneBehavior(Bone.IRON_BONE_4)))
+                    new BoneEnhancement(Bone.IRON_BONE_4)))
             .lang("四转铁骨蛊").register();
 
-    private static TendedGuItem createTemperingGu(Rank rank, TagKey<Item> feed, GuBehavior tempering) {
-        return new TendedGuItem(createCarvingProperties(rank, GuPath.METAL)
-                .function(GuFunction.DEFENSE)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.REFUSE)
-                .effect(EffectCarrier.BODY)
-                .refine(refineEssence(rank))
-                .feed(feed),
-                tempering);
+    private static MortalGuItem createTemperingGu(Rank rank, TagKey<Item> feed, Tempering<?> tempering) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.METAL)
+                .type(tempering)
+                .use(GuUse.INFUSE).raise(GuRaise.BY_USAGE).food(feed)
+                .target(GuTarget.SELF_BODY));
     }
     //endregion
 
     //region Wood Path [木道]
     public static final DeferredItem<Item> VITALITY_LEAF_GU_1 = REGISTRAR.item("vitality_leaf_gu_1",
-            () -> new OneShotGuItem(GuProperties.of(Rank.ONE, GuPath.WOOD)
-                    .function(GuFunction.HEAL)
-                    .target(GuTarget.SELF)
-                    .amplify(GuAmplify.VALUE)
-                    .effect(EffectCarrier.BODY)
-                    .duration(VITALITY_LEAF_TICKS),
-                    new VitalityLeafBehavior()))
+            () -> new MortalGuItem(GuRow.of(Rank.ONE, GuPath.WOOD)
+                    .type(new Heal(VITALITY_LEAF_TICKS, VitalityLeafGuEffect.HEAL_PER_PULSE))
+                    .use(GuUse.ACTIVE, GuUse.CONSUMABLE).raise(GuRaise.SINGLE_USE)
+                    .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION)))
             .lang("一转生机叶蛊").register();
     public static final DeferredItem<Item> HEAVENLY_ESSENCE_TREASURE_LOTUS_GU_3 = REGISTRAR.item(
             "heavenly_essence_treasure_lotus_gu_3",
@@ -449,34 +369,25 @@ public final class ModItems {
             () -> createTreasureLotusGu(Rank.FIVE, 100))
             .lang("五转天元宝王莲").register();
     public static final DeferredItem<Item> NINE_LEAF_VITALITY_GRASS_3 = REGISTRAR.item("nine_leaf_vitality_grass_3",
-            () -> new NineLeafVitalityGrassItem(3 * Ticks.MINUTE, 80, GuProperties.of(Rank.THREE, GuPath.WOOD)
-                    .function(GuFunction.RESOURCE)
-                    .target(GuTarget.SELF)
-                    .amplify(GuAmplify.REFUSE)
-                    .refine(refineEssence(Rank.THREE))
-                    .costPerUse(0)
-                    .cooldown(SHORT_COOLDOWN_TICKS)))
+            () -> new MortalGuItem(GuRow.of(Rank.THREE, GuPath.WOOD)
+                    .type(new LeafYield(3 * Ticks.MINUTE, VITALITY_LEAF_GU_1))
+                    .use(GuUse.ACTIVE, GuUse.PASSIVE).raise(GuRaise.NO_NEED)))
             .lang("三转九叶生机草").model(ItemModel.LEAF_STAGES).register();
 
-    private static TreasureLotusGuItem createTreasureLotusGu(Rank rank, int stonesPerSecond) {
-        return new TreasureLotusGuItem(stonesPerSecond, GuProperties.of(rank, GuPath.WOOD)
-                .function(GuFunction.RESOURCE)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.REFUSE)
-                .refine(refineEssence(rank))
-                .costPerUse(0));
+    private static MortalGuItem createTreasureLotusGu(Rank rank, int stonesPerSecond) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.WOOD)
+                .type(new LotusYield(stonesPerSecond))
+                .use(GuUse.PASSIVE).raise(GuRaise.NO_NEED));
     }
     //endregion
 
     //region Water Path [水道]
     public static final DeferredItem<Item> HEAVENLY_MUGWORT_GU_3 = REGISTRAR.item("heavenly_mugwort_gu_3",
-            () -> new TendedGuItem(createTimedProperties(Rank.THREE, GuPath.WATER, getDoubledLadderTicks(Rank.THREE))
-                    .function(GuFunction.DEFENSE)
-                    .target(GuTarget.SELF)
-                    .amplify(GuAmplify.VALUE)
-                    .effect(EffectCarrier.BODY)
-                    .feed(ModItemTags.SMOOTH_STONE_FEED),
-                    new ShieldBehavior(ShieldType.HEAVENLY_MUGWORT, 180.0F)))
+            () -> new MortalGuItem(GuRow.of(Rank.THREE, GuPath.WATER)
+                    .type(new Shield(ShieldType.HEAVENLY_MUGWORT, HEAVENLY_MUGWORT_POINTS,
+                            getDoubledLadderTicks(Rank.THREE)))
+                    .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.SMOOTH_STONE_FEED)
+                    .target(GuTarget.SELF_BODY).amplify(GuAmplify.SHIELD)))
             .lang("三转天蓬蛊").register();
     //endregion
 
@@ -497,43 +408,36 @@ public final class ModItems {
             () -> createStoneApertureGu(Rank.FIVE))
             .lang("五转石窍蛊").register();
 
-    private static TendedGuItem createJadeSkinGu(Rank rank, TagKey<Item> feed, Skin skin) {
-        return new TendedGuItem(createTimedProperties(rank, GuPath.EARTH, getDoubledLadderTicks(rank))
-                .function(GuFunction.DEFENSE)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.DURATION)
-                .effect(EffectCarrier.BODY)
-                .feed(feed),
-                new SkinBehavior(skin));
+    private static MortalGuItem createJadeSkinGu(Rank rank, TagKey<Item> feed, Skin skin) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.EARTH)
+                .type(new SkinHardening(skin, getDoubledLadderTicks(rank)))
+                .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(feed)
+                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION));
     }
 
-    private static OneShotGuItem createStoneApertureGu(Rank rank) {
-        return new OneShotGuItem(createOneShotProperties(rank, GuPath.EARTH, GuFunction.APERTURE)
-                .effect(EffectCarrier.APERTURE),
-                new PetrifyBehavior());
+    private static MortalGuItem createStoneApertureGu(Rank rank) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.EARTH)
+                .type(new StoneAperture(rank))
+                .use(GuUse.ACTIVE, GuUse.CONSUMABLE).raise(GuRaise.SINGLE_USE)
+                .target(GuTarget.SELF_APERTURE));
     }
     //endregion
 
     //region Qi Path [气道]
     public static final DeferredItem<Item> STRENGTH_QI_GU_3 = REGISTRAR.item("strength_qi_gu_3",
-            () -> new TendedGuItem(createTimedProperties(Rank.THREE, GuPath.QI, getLadderTicks(Rank.THREE))
-                    .target(GuTarget.AREA)
-                    .amplify(GuAmplify.DURATION)
-                    .effect(EffectCarrier.BODY)
-                    .feed(ModItemTags.BEEF_FEED),
-                    new TimedBuffBehavior(ModEffects.STRENGTH_QI_GU)))
+            () -> new MortalGuItem(GuRow.of(Rank.THREE, GuPath.QI)
+                    .type(new RangedPunch(getLadderTicks(Rank.THREE)))
+                    .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.BEEF_FEED)
+                    .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION)))
             .lang("三转力气蛊").register();
     //endregion
 
     //region Light Path [光道]
     public static final DeferredItem<Item> LITTLE_LIGHT_GU_1 = REGISTRAR.item("little_light_gu_1",
-            () -> new LittleLightGuItem(createTimedProperties(Rank.ONE, GuPath.LIGHT, LITTLE_LIGHT_TICKS)
-                    .function(GuFunction.LIGHT)
-                    .target(GuTarget.SELF)
-                    .amplify(GuAmplify.DURATION)
-                    .effect(EffectCarrier.BODY)
-                    .feed(ModItemTags.LITTLE_LIGHT_FEED)
-                    .cooldown(SHORT_COOLDOWN_TICKS)))
+            () -> new MortalGuItem(GuRow.of(Rank.ONE, GuPath.LIGHT)
+                    .type(new Light(LITTLE_LIGHT_TICKS))
+                    .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.LITTLE_LIGHT_FEED)
+                    .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION)))
             .lang("一转小光蛊").register();
     //endregion
 
@@ -547,16 +451,12 @@ public final class ModItems {
                     MoonBladeEntity.Variant.MOONGLOW, 3 * MOONLIGHT_DAMAGE))
             .lang("二转月芒蛊").register();
 
-    private static TendedGuItem createMoonBladeGu(Rank rank, GuPath path, TagKey<Item> feed,
+    private static MortalGuItem createMoonBladeGu(Rank rank, GuPath path, TagKey<Item> feed,
                                                   MoonBladeEntity.Variant variant, float damage) {
-        return new TendedGuItem(createDayProperties(rank, path, GuFrequency.HIGH)
-                .function(GuFunction.ATTACK)
-                .target(GuTarget.SINGLE)
-                .amplify(GuAmplify.VALUE)
-                .refine(refineEssence(rank))
-                .feed(feed)
-                .cooldown(MOON_BLADE_COOLDOWN_TICKS),
-                new MoonBladeBehavior(variant, damage));
+        return new MortalGuItem(GuRow.of(rank, path)
+                .type(new MoonBlade(variant, damage))
+                .use(GuUse.ACTIVE).raise(GuRaise.DAILY_HIGH).food(feed)
+                .target(GuTarget.SINGLE).amplify(GuAmplify.ATTACK));
     }
     //endregion
 
@@ -589,35 +489,26 @@ public final class ModItems {
             () -> createBeastStrengthGu(Rank.THREE, ModItemTags.BEAR_FEED, BeastStrength.BROWN_BEAR))
             .lang("三转棕熊本力蛊").register();
     public static final DeferredItem<Item> FLOWER_BOAR_GU_1 = REGISTRAR.item("flower_boar_gu_1",
-            () -> new TendedGuItem(createBeastBuffProperties(ModItemTags.BOAR_FEED, FlowerBoarGuEffect.POINTS),
-                    new TimedBuffBehavior(ModEffects.FLOWER_BOAR_GU)))
+            () -> createBeastBuffGu(ModItemTags.BOAR_FEED, ModEffects.FLOWER_BOAR_GU, FlowerBoarGuEffect.POINTS))
             .lang("一转花豕蛊").register();
     public static final DeferredItem<Item> BRUTE_FORCE_LONGHORN_BEETLE_GU_1 = REGISTRAR.item(
             "brute_force_longhorn_beetle_gu_1",
-            () -> new TendedGuItem(createBeastBuffProperties(ModItemTags.BEEF_FEED,
-                    BruteForceLonghornBeetleGuEffect.POINTS),
-                    new TimedBuffBehavior(ModEffects.BRUTE_FORCE_LONGHORN_BEETLE_GU)))
+            () -> createBeastBuffGu(ModItemTags.BEEF_FEED, ModEffects.BRUTE_FORCE_LONGHORN_BEETLE_GU,
+                    BruteForceLonghornBeetleGuEffect.POINTS))
             .lang("一转蛮力天牛蛊").register();
 
-    private static TendedGuItem createBeastStrengthGu(Rank rank, TagKey<Item> feed, BeastStrength beast) {
-        return new TendedGuItem(createCarvingProperties(rank, GuPath.STRENGTH)
-                .function(GuFunction.ATTACK)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.REFUSE)
-                .strengthPathBranch(StrengthPathBranch.BEAST_STRENGTH_PHANTOM)
-                .effect(EffectCarrier.BODY, PathStrengthData.getMarkPoints(beast.getPoints()))
-                .refine(refineEssence(rank))
-                .feed(feed),
-                new BeastStrengthBehavior(beast));
+    private static MortalGuItem createBeastStrengthGu(Rank rank, TagKey<Item> feed, BeastStrength beast) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.STRENGTH)
+                .type(new BeastStrengthCarving(beast))
+                .use(GuUse.INFUSE).raise(GuRaise.BY_USAGE).food(feed)
+                .target(GuTarget.SELF_BODY));
     }
 
-    private static GuProperties createBeastBuffProperties(TagKey<Item> feed, int points) {
-        return createTimedProperties(Rank.ONE, GuPath.STRENGTH, getLadderTicks(Rank.ONE))
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.DURATION)
-                .strengthPathBranch(StrengthPathBranch.BEAST_STRENGTH_PHANTOM)
-                .effect(EffectCarrier.BODY, PathStrengthData.getMarkPoints(points))
-                .feed(feed);
+    private static MortalGuItem createBeastBuffGu(TagKey<Item> feed, Holder<MobEffect> buff, int points) {
+        return new MortalGuItem(GuRow.of(Rank.ONE, GuPath.STRENGTH)
+                .type(new TemporaryBeastStrength(buff, points, getLadderTicks(Rank.ONE)))
+                .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(feed)
+                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION));
     }
     //endregion
 
@@ -638,31 +529,26 @@ public final class ModItems {
             () -> createHumanStrengthGu(Rank.FIVE, ModItemTags.IRON_FEED_SMELTED, HumanStrength.HUNDRED_JUN))
             .lang("五转百钧之力蛊").register();
 
-    private static TendedGuItem createHumanStrengthGu(Rank rank, TagKey<Item> feed, HumanStrength kind) {
-        return new TendedGuItem(createCarvingProperties(rank, GuPath.STRENGTH)
-                .function(GuFunction.ATTACK)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.REFUSE)
-                .strengthPathBranch(StrengthPathBranch.HUMAN_JUN_STRENGTH)
-                .effect(EffectCarrier.BODY, PathStrengthData.getMarkPoints(kind.getJin()))
-                .refine(refineEssence(rank))
-                .feed(feed),
-                new HumanStrengthBehavior(kind));
+    private static MortalGuItem createHumanStrengthGu(Rank rank, TagKey<Item> feed, HumanStrength kind) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.STRENGTH)
+                .type(new HumanStrengthCarving(kind))
+                .use(GuUse.INFUSE).raise(GuRaise.BY_USAGE).food(feed)
+                .target(GuTarget.SELF_BODY));
     }
     //endregion
 
     //region Normal [基础力道]
     public static final DeferredItem<Item> HORIZONTAL_CRASH_GU_3 = REGISTRAR.item("horizontal_crash_gu_3",
-            () -> createCrashGu(Rank.THREE, new TimedBuffBehavior(ModEffects.HORIZONTAL_CRASH_GU)))
+            () -> createCrashGu(Rank.THREE, Crash.Axis.LEFT_RIGHT, 0))
             .lang("三转横冲蛊").register();
     public static final DeferredItem<Item> VERTICAL_CRASH_GU_3 = REGISTRAR.item("vertical_crash_gu_3",
-            () -> createCrashGu(Rank.THREE, new TimedBuffBehavior(ModEffects.VERTICAL_CRASH_GU)))
+            () -> createCrashGu(Rank.THREE, Crash.Axis.FORWARD_BACK, 0))
             .lang("三转直撞蛊").register();
     public static final DeferredItem<Item> CHARGING_CRASH_GU_4 = REGISTRAR.item("charging_crash_gu_4",
-            () -> createCrashGu(Rank.FOUR, new TimedBuffBehavior(ModEffects.CHARGING_CRASH_GU, 3)))
+            () -> createCrashGu(Rank.FOUR, Crash.Axis.EVERY_WAY, 3))
             .lang("四转横冲直撞蛊").register();
     public static final DeferredItem<Item> CHARGING_CRASH_GU_5 = REGISTRAR.item("charging_crash_gu_5",
-            () -> createCrashGu(Rank.FIVE, new TimedBuffBehavior(ModEffects.CHARGING_CRASH_GU, 4)))
+            () -> createCrashGu(Rank.FIVE, Crash.Axis.EVERY_WAY, 4))
             .lang("五转横冲直撞蛊").register();
     public static final DeferredItem<Item> SELF_RELIANCE_GU_2 = REGISTRAR.item("self_reliance_gu_2",
             () -> createSelfRelianceGu(Rank.TWO, 1, 0.03F))
@@ -674,12 +560,10 @@ public final class ModItems {
             () -> createSelfRelianceGu(Rank.FOUR, 3, 0.05F))
             .lang("四转自力更生蛊").register();
     public static final DeferredItem<Item> HARDSHIP_STRENGTH_GU_4 = REGISTRAR.item("hardship_strength_gu_4",
-            () -> new TendedGuItem(createTimedProperties(Rank.FOUR, GuPath.STRENGTH, getAutoLadderTicks(Rank.FOUR))
-                    .target(GuTarget.SELF)
-                    .amplify(GuAmplify.REFUSE)
-                    .effect(EffectCarrier.BODY)
-                    .feed(ModItemTags.POTATO_FEED),
-                    new HardshipBehavior()))
+            () -> new MortalGuItem(GuRow.of(Rank.FOUR, GuPath.STRENGTH)
+                    .type(new HardshipStrengthForm(getAutoLadderTicks(Rank.FOUR)))
+                    .use(GuUse.PASSIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.POTATO_FEED)
+                    .target(GuTarget.SELF_BODY)))
             .lang("四转苦力蛊").register();
     public static final DeferredItem<Item> ALL_OUT_EFFORT_GU_3 = REGISTRAR.item("all_out_effort_gu_3",
             () -> createAllOutEffortGu(Rank.THREE))
@@ -691,99 +575,73 @@ public final class ModItems {
             () -> createAllOutEffortGu(Rank.FIVE))
             .lang("五转全力以赴蛊").register();
     public static final DeferredItem<Item> STORE_STRENGTH_GU_3 = REGISTRAR.item("store_strength_gu_3",
-            () -> createStoreStrengthGu(Rank.THREE, ModEffects.STORE_STRENGTH_GU))
+            () -> createChargedPunchGu(Rank.THREE, false))
             .lang("三转蓄力蛊").register();
     public static final DeferredItem<Item> HABITUAL_STRENGTH_GU_4 = REGISTRAR.item("habitual_strength_gu_4",
-            () -> createStoreStrengthGu(Rank.FOUR, ModEffects.HABITUAL_STRENGTH_GU))
+            () -> createChargedPunchGu(Rank.FOUR, true))
             .lang("四转惯力蛊").register();
     public static final DeferredItem<Item> BIG_STRENGTH_GU_2 = REGISTRAR.item("big_strength_gu_2",
-            () -> new TendedGuItem(createTimedProperties(Rank.TWO, GuPath.STRENGTH, getLadderTicks(Rank.TWO))
-                    .target(GuTarget.SELF)
-                    .amplify(GuAmplify.DURATION)
-                    .effect(EffectCarrier.BODY, PathStrengthData.getMarkPoints(BigStrength.POINTS))
-                    .feed(ModItemTags.IRON_FEED),
-                    new BigStrengthBehavior()))
+            () -> new MortalGuItem(GuRow.of(Rank.TWO, GuPath.STRENGTH)
+                    .type(new TemporaryStrength(BigStrength.POINTS, getLadderTicks(Rank.TWO)))
+                    .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.IRON_FEED)
+                    .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION)))
             .lang("二转大力蛊").register();
 
-    private static TendedGuItem createStoreStrengthGu(Rank rank, Holder<MobEffect> effect) {
-        return new TendedGuItem(createTimedProperties(rank, GuPath.STRENGTH, getLadderTicks(rank))
-                .target(GuTarget.AREA)
-                .amplify(GuAmplify.DURATION)
-                .effect(EffectCarrier.BODY)
-                .feed(ModItemTags.ALL_OUT_FEED),
-                new StoreStrengthBehavior(effect));
+    private static MortalGuItem createChargedPunchGu(Rank rank, boolean mobile) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.STRENGTH)
+                .type(new ChargedPunch(mobile, getLadderTicks(rank)))
+                .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.ALL_OUT_FEED)
+                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION));
     }
 
-    private static TendedGuItem createCrashGu(Rank rank, TimedBuffBehavior crash) {
-        return new TendedGuItem(createTimedProperties(rank, GuPath.STRENGTH, getLadderTicks(rank))
-                .function(GuFunction.MOVEMENT)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.DURATION)
-                .effect(EffectCarrier.BODY)
-                .feed(ModItemTags.ANVIL_FEED),
-                crash);
+    private static MortalGuItem createCrashGu(Rank rank, Crash.Axis axis, int amplifier) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.STRENGTH)
+                .type(new Crash(axis, amplifier, getLadderTicks(rank)))
+                .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.ANVIL_FEED)
+                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION));
     }
 
-    private static TendedGuItem createSelfRelianceGu(Rank rank, int grade, float pulseHeal) {
-        return new TendedGuItem(createTimedProperties(rank, GuPath.STRENGTH, getAutoLadderTicks(rank))
-                .function(GuFunction.HEAL)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.REFUSE)
-                .effect(EffectCarrier.BODY)
-                .feed(ModItemTags.COBBLESTONE_FEED),
-                new SelfRelianceBehavior(grade, pulseHeal));
+    private static MortalGuItem createSelfRelianceGu(Rank rank, int grade, float pulseHeal) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.STRENGTH)
+                .type(new SelfReliance(grade, pulseHeal, getAutoLadderTicks(rank)))
+                .use(GuUse.PASSIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.COBBLESTONE_FEED)
+                .target(GuTarget.SELF_BODY));
     }
 
-    private static TendedGuItem createAllOutEffortGu(Rank rank) {
-        return new TendedGuItem(createTimedProperties(rank, GuPath.STRENGTH, getLadderTicks(rank))
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.DURATION)
-                .effect(EffectCarrier.BODY)
-                .feed(ModItemTags.ALL_OUT_FEED),
-                new AllOutEffortBehavior());
+    private static MortalGuItem createAllOutEffortGu(Rank rank) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.STRENGTH)
+                .type(new CritBoost(getLadderTicks(rank)))
+                .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.ALL_OUT_FEED)
+                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION));
     }
     //endregion
     //endregion
 
     //region Wisdom Path [智道]
     public static final DeferredItem<Item> CASUAL_GU_1 = REGISTRAR.item("casual_gu_1",
-            () -> createCasualGu(Rank.ONE))
+            () -> createThoughtGu(Rank.ONE, ThoughtGeneration.casual(THOUGHT_TICKS)))
             .lang("一转随意蛊").register();
     public static final DeferredItem<Item> CASUAL_GU_2 = REGISTRAR.item("casual_gu_2",
-            () -> createCasualGu(Rank.TWO))
+            () -> createThoughtGu(Rank.TWO, ThoughtGeneration.casual(THOUGHT_TICKS)))
             .lang("二转随意蛊").register();
     public static final DeferredItem<Item> MALICIOUS_THOUGHT_GU_2 = REGISTRAR.item("malicious_thought_gu_2",
-            () -> createMaliciousThoughtGu(Rank.TWO, 64L))
+            () -> createThoughtGu(Rank.TWO, ThoughtGeneration.malicious(64L, THOUGHT_TICKS)))
             .lang("二转恶念蛊").register();
     public static final DeferredItem<Item> MALICIOUS_THOUGHT_GU_3 = REGISTRAR.item("malicious_thought_gu_3",
-            () -> createMaliciousThoughtGu(Rank.THREE, 640L))
+            () -> createThoughtGu(Rank.THREE, ThoughtGeneration.malicious(640L, THOUGHT_TICKS)))
             .lang("三转恶念蛊").register();
     public static final DeferredItem<Item> MALICIOUS_THOUGHT_GU_4 = REGISTRAR.item("malicious_thought_gu_4",
-            () -> createMaliciousThoughtGu(Rank.FOUR, 6_400L))
+            () -> createThoughtGu(Rank.FOUR, ThoughtGeneration.malicious(6_400L, THOUGHT_TICKS)))
             .lang("四转恶念蛊").register();
     public static final DeferredItem<Item> MALICIOUS_THOUGHT_GU_5 = REGISTRAR.item("malicious_thought_gu_5",
-            () -> createMaliciousThoughtGu(Rank.FIVE, 64_000L))
+            () -> createThoughtGu(Rank.FIVE, ThoughtGeneration.malicious(64_000L, THOUGHT_TICKS)))
             .lang("五转恶念蛊").register();
 
-    private static OneShotGuItem createCasualGu(Rank rank) {
-        return new OneShotGuItem(GuProperties.of(rank, GuPath.WISDOM)
-                .function(GuFunction.MIND)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.DURATION)
-                .effect(EffectCarrier.MIND)
-                .duration(THOUGHT_TICKS),
-                new ThoughtBehavior(ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 0));
-    }
-
-    private static OneShotGuItem createMaliciousThoughtGu(Rank rank, long thoughts) {
-        return new OneShotGuItem(GuProperties.of(rank, GuPath.WISDOM)
-                .function(GuFunction.MIND)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.REFUSE)
-                .effect(EffectCarrier.MIND)
-                .duration(THOUGHT_TICKS),
-                new ThoughtBurstBehavior(thoughts, ThoughtTag.EVIL),
-                new ThoughtBehavior(ModPathEffectTypes.MALICIOUS_THOUGHT, ModEffects.MALICIOUS_THOUGHT_GU, -1));
+    private static MortalGuItem createThoughtGu(Rank rank, ThoughtGeneration thought) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.WISDOM)
+                .type(thought)
+                .use(GuUse.ACTIVE, GuUse.CONSUMABLE).raise(GuRaise.SINGLE_USE)
+                .target(GuTarget.SELF_MIND).amplify(GuAmplify.DURATION));
     }
     //endregion
 
@@ -796,8 +654,10 @@ public final class ModItems {
 
     //region Soul Path [魂道]
     public static final DeferredItem<Item> GUTS_GU_1 = REGISTRAR.item("guts_gu_1",
-            () -> new OneShotGuItem(createOneShotProperties(Rank.ONE, GuPath.SOUL, GuFunction.GUTS),
-                    new SoulCapBehavior(SoulsunderMountain.GUTS_GU_SOUL_BONUS)))
+            () -> new MortalGuItem(GuRow.of(Rank.ONE, GuPath.SOUL)
+                    .type(new Guts(SoulsunderMountain.GUTS_GU_SOUL_BONUS))
+                    .use(GuUse.ACTIVE, GuUse.CONSUMABLE).raise(GuRaise.SINGLE_USE)
+                    .target(GuTarget.SELF_SOUL)))
             .lang("一转胆识蛊").register();
     //endregion
 
@@ -816,61 +676,52 @@ public final class ModItems {
             () -> createLiquorWorm(Rank.FOUR))
             .lang("四转九眼酒虫").register();
 
-    private static TendedGuItem createLiquorWorm(Rank rank) {
-        return new TendedGuItem(createTimedProperties(rank, GuPath.FOOD, Ticks.DAY)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.REFUSE)
-                .effect(EffectCarrier.BODY)
-                .feed(ModItemTags.LIQUOR_FEED)
-                .cooldown(SHORT_COOLDOWN_TICKS),
-                new DistillBehavior());
+    private static MortalGuItem createLiquorWorm(Rank rank) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.FOOD)
+                .type(new EssenceRefine(Ticks.DAY))
+                .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.LIQUOR_FEED)
+                .target(GuTarget.SELF_APERTURE));
     }
     //endregion
 
     //region Transformation Path [变化道]
     public static final DeferredItem<Item> ROAMING_ZOMBIE_GU_2 = REGISTRAR.item("roaming_zombie_gu_2",
-            () -> createZombieGu(Rank.TWO, 2 * Ticks.MINUTE))
+            () -> createZombieGu(Rank.TWO, "roaming", 2 * Ticks.MINUTE))
             .lang("二转游僵蛊").register();
     public static final DeferredItem<Item> HAIRY_ZOMBIE_GU_3 = REGISTRAR.item("hairy_zombie_gu_3",
-            () -> createZombieGu(Rank.THREE, 4 * Ticks.MINUTE))
+            () -> createZombieGu(Rank.THREE, "hairy", 4 * Ticks.MINUTE))
             .lang("三转毛僵蛊").register();
     public static final DeferredItem<Item> HOPPING_ZOMBIE_GU_4 = REGISTRAR.item("hopping_zombie_gu_4",
-            () -> createZombieGu(Rank.FOUR, 6 * Ticks.MINUTE))
+            () -> createZombieGu(Rank.FOUR, "hopping", 6 * Ticks.MINUTE))
             .lang("四转跳僵蛊").register();
     public static final DeferredItem<Item> HEAVENLY_DEMON_ZOMBIE_GU_5 = REGISTRAR.item("heavenly_demon_zombie_gu_5",
-            ModItems::createFifthRankZombieGu)
+            () -> createFifthRankZombieGu("heavenly_demon"))
             .lang("五转天魔尸蛊").register();
     public static final DeferredItem<Item> NIGHTMARE_ZOMBIE_GU_5 = REGISTRAR.item("nightmare_zombie_gu_5",
-            ModItems::createFifthRankZombieGu)
+            () -> createFifthRankZombieGu("nightmare"))
             .lang("五转梦魇尸蛊").register();
     public static final DeferredItem<Item> ASURA_ZOMBIE_GU_5 = REGISTRAR.item("asura_zombie_gu_5",
-            ModItems::createFifthRankZombieGu)
+            () -> createFifthRankZombieGu("asura"))
             .lang("五转修罗尸蛊").register();
     public static final DeferredItem<Item> EARTH_CHIEF_ZOMBIE_GU_5 = REGISTRAR.item("earth_chief_zombie_gu_5",
-            ModItems::createFifthRankZombieGu)
+            () -> createFifthRankZombieGu("earth_chief"))
             .lang("五转地魁尸蛊").register();
     public static final DeferredItem<Item> PLAGUE_ZOMBIE_GU_5 = REGISTRAR.item("plague_zombie_gu_5",
-            ModItems::createFifthRankZombieGu)
+            () -> createFifthRankZombieGu("plague"))
             .lang("五转病瘟尸蛊").register();
     public static final DeferredItem<Item> BLOOD_WIGHT_GU_5 = REGISTRAR.item("blood_wight_gu_5",
-            ModItems::createFifthRankZombieGu)
+            () -> createFifthRankZombieGu("blood_wight"))
             .lang("五转血鬼尸蛊").register();
 
-    private static TendedGuItem createZombieGu(Rank rank, int zombieTicks) {
-        return new TendedGuItem(createDayProperties(rank, GuPath.TRANSFORMATION, GuFrequency.LOW)
-                .function(GuFunction.TRANSFORM)
-                .target(GuTarget.SELF)
-                .amplify(GuAmplify.DURATION)
-                .effect(EffectCarrier.BODY)
-                .refine(refineEssence(rank))
-                .feed(ModItemTags.ZOMBIE_FEED)
-                .duration(zombieTicks)
-                .cooldown(SHORT_COOLDOWN_TICKS),
-                new ZombieBehavior());
+    private static MortalGuItem createZombieGu(Rank rank, String strain, int zombieTicks) {
+        return new MortalGuItem(GuRow.of(rank, GuPath.TRANSFORMATION)
+                .type(new TemporaryZombie(strain, zombieTicks))
+                .use(GuUse.ACTIVE).raise(GuRaise.DAILY_LOW).food(ModItemTags.ZOMBIE_FEED)
+                .target(GuTarget.SELF_BODY));
     }
 
-    private static TendedGuItem createFifthRankZombieGu() {
-        return createZombieGu(Rank.FIVE, 8 * Ticks.MINUTE);
+    private static MortalGuItem createFifthRankZombieGu(String strain) {
+        return createZombieGu(Rank.FIVE, strain, 8 * Ticks.MINUTE);
     }
     //endregion
 

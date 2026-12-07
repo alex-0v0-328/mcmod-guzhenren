@@ -12,8 +12,9 @@ import net.alex.guzhenren.entity.beast.BeastEntity;
 import net.alex.guzhenren.entity.beast.CattleEntity;
 import net.alex.guzhenren.entity.beast.TigerEntity;
 import net.alex.guzhenren.entity.beast.WildBoarEntity;
-import net.alex.guzhenren.item.gu.mortal.path.strength.HostedBeastGu;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.row.GuRow;
+import net.alex.guzhenren.item.gu.stack.RefinedGuState;
+import net.alex.guzhenren.item.gu.wild.HostedBeastGu;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
 import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -167,9 +168,9 @@ public final class HostedGuGameTests {
         helper.assertTrue(!playerKills.isEmpty(), "no hosted boar dropped its Gu in " + KILLS + " player kills");
         for (ItemStack stack : playerKills) {
             helper.assertTrue(boarGu.contains(stack.getItem()), "hosted boar dropped " + stack.getItem());
-            TendedGuItem gu = (TendedGuItem) stack.getItem();
+            helper.assertTrue(GuRow.of(stack) != null, "dropped boar Gu is no mortal Gu");
             helper.assertTrue(!stack.has(ModDataComponents.GU_SATIETY), "dropped boar Gu came with a satiety");
-            helper.assertTrue(!gu.isRefined(stack), "dropped boar Gu was refined");
+            helper.assertTrue(!RefinedGuState.isRefined(stack), "dropped boar Gu was refined");
         }
         helper.assertTrue(killBoars(helper, true, byWorld).isEmpty(), "a non-player kill dropped a Gu");
         helper.assertTrue(killBoars(helper, false, byPlayer).isEmpty(), "an unhosted boar dropped a Gu");
@@ -186,7 +187,7 @@ public final class HostedGuGameTests {
             WildBoarEntity boar = helper.spawn(ModEntityTypes.WILD_BOAR.get(), CENTER_POS);
             if (hosted) boar.hostGu(i % 2 == 0 ? ModItems.WHITE_BOAR_GU_1.get() : ModItems.BLACK_BOAR_GU_1.get());
             for (Entity added : GameTestWorld.entitiesAddedBy(helper, () -> boar.hurt(killer, Float.MAX_VALUE))) {
-                if (added instanceof ItemEntity item && item.getItem().getItem() instanceof TendedGuItem) {
+                if (added instanceof ItemEntity item && item.getItem().getItem() instanceof GuRow.Holder) {
                     dropped.add(item.getItem());
                 }
             }

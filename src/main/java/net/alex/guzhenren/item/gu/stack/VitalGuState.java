@@ -4,7 +4,6 @@ import java.util.UUID;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
-import net.alex.guzhenren.item.gu.MortalGuItem;
 import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -15,8 +14,8 @@ import org.jetbrains.annotations.Nullable;
  * 物品栈的本命蛊[Vital Gu]绑定状态工具：作为 {@code VITAL_OWNER}、{@code VITAL_APERTURE}、{@code VITAL_TOKEN} 三项数据
  * 组件的唯一读写入口。
  * <ul>
- *   <li>任意物品栈均可安全查询绑定状态，但只有需照顾蛊[Tended Gu]允许被绑定；凡蛊基类 {@link MortalGuItem} 负责在名
- *       称与光效上呈现本命标记。</li>
+ *   <li>任意物品栈均可安全查询绑定状态；能否被绑定由本命规则按行的标签判定（禁本命见 {@code GuTagSet.deniesVital}），凡蛊
+ *       宿主负责在名称与光效上呈现本命标记。</li>
  *   <li>空窍归属按种类（{@code ApertureData.PRIMARY} / {@code SECOND}）而非下标索引记录：当希望蛊[Hope Gu]把第一空窍插
  *       入独立的第二空窍之前时，原有绑定依然有效；{@link #bind} 存入下标对应的空窍种类，{@link #getBoundIndex} 再按持有
  *       者当前空窍列表映射回索引。</li>

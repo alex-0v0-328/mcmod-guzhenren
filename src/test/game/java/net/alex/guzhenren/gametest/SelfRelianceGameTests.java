@@ -11,17 +11,18 @@ import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
+import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.SelfRelianceHeal;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
-import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
-import net.alex.guzhenren.item.gu.mortal.path.strength.SelfRelianceBehavior;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
+import net.alex.guzhenren.item.gu.form.restore.SelfReliance;
+import net.alex.guzhenren.item.gu.tag.GuAmplify;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.alex.guzhenren.registry.item.ModItems;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -43,20 +44,19 @@ import static net.alex.guzhenren.gametest.GameTestGu.refined;
 import static net.alex.guzhenren.gametest.GameTestGu.spent;
 import static net.alex.guzhenren.gametest.GameTestPlayers.starved;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
-import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
  * 在线玩家自力更生蛊[Self Reliance Gu]自动回复测试。
  * <ul>
- *   <li>生命低于上限 75% 自行启动，只付一次催动代价；背包与空窍[Aperture]各一只算一份，存储的那只照样扣费并写回；
- *       两种转数只高转计入并付费。</li>
+ *   <li>生命低于上限 75% 经被动心跳（{@code GuHeartbeat.tickPassive}）自行启动，只付一次催动代价；背包与空窍
+ *       [Aperture]各一只算一份，存储的那只照样扣费并写回；两种转数只高转计入并付费。</li>
  *   <li>回复脉冲向 75% 递减，末跳停在 75%，窗口继续（按转 15/20/25 秒，青牛兽力再加 10 秒）。</li>
  *   <li>每跳再乘力量倍率 clamp(0.5 + 总力量点 ÷ 200, 0.5, 1.5)：无力量 0.5（二转首跳 25% → 26.5%），100 点 1.0（→ 28%），
  *       200 点 1.5（→ 29.5%）。</li>
- *   <li>状态一开就与蛊脱钩：蛊被拿走或饿死后照常脉冲到窗口结束，放回也不重启、不再扣费；只有死亡即停；物品冷却（等于窗口
- *       时长）隔开两次启动；回复被取消时暂停；手动催动被拒且不扣费、不设冷却。</li>
+ *   <li>状态一开就与蛊脱钩：蛊被拿走或饿死后照常脉冲到窗口结束，放回也不重启、不再扣费；只有死亡即停；「玩家 × 自力更生」
+ *       冷却 60 秒（与窗口时长无关，各转共用）隔开两次启动；回复被取消时暂停；手动催动被拒且不扣费、不设冷却。</li>
  * </ul>
  */
 
@@ -77,17 +77,17 @@ public final class SelfRelianceGameTests {
         long essence = ApertureEssenceService.getSpendable(player);
 
         player.setHealth(player.getMaxHealth() * 0.8F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(heal(player) == null, "it started above 75%");
 
         player.setHealth(player.getMaxHealth() * 0.7F);
-        AutoUse.tryStart(player);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(heal(player) != null, "it did not start under 75%");
         assertTrue(player.hasEffect(ModEffects.SELF_RELIANCE_GU), "the heal shows no icon");
         assertEquals(essence - RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player), "not billed once");
         assertEquals(1, used(gu), "not one use of hunger");
-        assertEquals(15 * Ticks.SECOND, cooldownLeft(player, gu), "the cooldown is not the window");
+        assertEquals(60 * Ticks.SECOND, cooldownLeft(player, gu), "the cooldown is not 60 seconds");
         helper.succeed();
     }
 
@@ -99,7 +99,7 @@ public final class SelfRelianceGameTests {
         long essence = ApertureEssenceService.getSpendable(player);
         player.setHealth(player.getMaxHealth() * 0.5F);
 
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         assertTrue(heal(player) != null, "nothing started");
         assertEquals(essence - RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player), "billed twice");
@@ -115,7 +115,7 @@ public final class SelfRelianceGameTests {
         long essence = ApertureEssenceService.getSpendable(player);
         player.setHealth(player.getMaxHealth() * 0.5F);
 
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         assertTrue(heal(player) != null, "a stored copy did not start");
         assertEquals(essence - RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player));
@@ -131,7 +131,7 @@ public final class SelfRelianceGameTests {
         long essence = ApertureEssenceService.getSpendable(player);
         player.setHealth(player.getMaxHealth() * 0.5F);
 
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         PathEffect<SelfRelianceHeal> heal = assertNotNull(heal(player), () -> "nothing started");
         assertEquals(source(ModItems.SELF_RELIANCE_GU_4.get()), heal.source(), "the lower rank started");
@@ -148,7 +148,7 @@ public final class SelfRelianceGameTests {
         inSlot(player, BAG_SLOT, ModItems.SELF_RELIANCE_GU_2.get(), 26);
         float max = player.getMaxHealth();
         player.setHealth(max * 0.25F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         pulse(player, 1);
         assertEquals(max * 0.265F, player.getHealth(), HEALTH_DELTA);
@@ -172,12 +172,12 @@ public final class SelfRelianceGameTests {
         float max = player.getMaxHealth();
         player.setHealth(max * 0.5F);
         long now = player.level().getGameTime();
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         PathEffect<SelfRelianceHeal> heal = assertNotNull(heal(player), () -> "nothing started");
         assertEquals(now + 15L * Ticks.SECOND, heal.endTick(), "the rank-two window is not fifteen seconds");
 
         player.setHealth(max * 0.9F);
-        AutoUse.tick(player);
+        SelfReliance.tick(player);
         assertTrue(heal(player) != null, "healing past 75% ended the window");
 
         PathEffectService.removeType(player, ModPathEffectTypes.SELF_RELIANCE);
@@ -187,7 +187,7 @@ public final class SelfRelianceGameTests {
         assertTrue(PathStrengthService.grant(player, BeastStrength.GREEN_BULL), "the bull was refused");
         player.setHealth(max * 0.5F);
         now = player.level().getGameTime();
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         heal = assertNotNull(heal(player), () -> "the rank-four copy did not start");
         assertEquals(now + 25L * Ticks.SECOND + 10L * Ticks.SECOND, heal.endTick(),
                 "the rank-four window with the bull is not thirty-five seconds");
@@ -202,7 +202,7 @@ public final class SelfRelianceGameTests {
         long essence = ApertureEssenceService.getSpendable(player);
         float max = player.getMaxHealth();
         player.setHealth(max * 0.5F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         long end = assertNotNull(heal(player), () -> "nothing started").endTick();
 
         player.getInventory().setItem(BAG_SLOT, ItemStack.EMPTY);
@@ -212,7 +212,7 @@ public final class SelfRelianceGameTests {
 
         player.getInventory().setItem(BAG_SLOT, gu);
         clearCooldown(player, gu);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertEquals(end, heal(player).endTick(), "putting the Gu back restarted the window");
         assertEquals(essence - RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player), "a running heal billed");
         assertEquals(1, used(gu));
@@ -232,7 +232,7 @@ public final class SelfRelianceGameTests {
         float max = player.getMaxHealth();
         player.setHealth(max * 0.5F);
 
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         assertTrue(gu.isEmpty(), "the Gu outlived its last overdraft");
         assertTrue(starved(inbox), "no starved message");
@@ -244,23 +244,30 @@ public final class SelfRelianceGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theItemCooldownSpacesTwoStarts(GameTestHelper helper) {
+    public static void theTypeCooldownSpacesTwoStarts(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         ItemStack gu = inSlot(player, BAG_SLOT, ModItems.SELF_RELIANCE_GU_2.get(), 26);
         long essence = ApertureEssenceService.getSpendable(player);
         float max = player.getMaxHealth();
         player.setHealth(max * 0.7F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         PathEffectService.removeType(player, ModPathEffectTypes.SELF_RELIANCE);
         assertTrue(heal(player) == null, "the window did not end");
 
         player.setHealth(max * 0.5F);
         player.getCooldowns().removeCooldown(gu.getItem());
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(heal(player) == null, "it started again inside its cooldown");
         assertEquals(essence - RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player));
         assertEquals(1, used(gu));
+
+        ItemStack third = inSlot(player, BAG_SLOT + 1, ModItems.SELF_RELIANCE_GU_3.get(), 26);
+        player.getCooldowns().removeCooldown(third.getItem());
+        GuHeartbeat.tickPassive(player);
+        assertTrue(heal(player) == null, "a rank III copy started inside the rank II copy's cooldown");
+        assertEquals(essence - RANK_TWO_ESSENCE, ApertureEssenceService.getSpendable(player), "the rank III copy paid");
+        assertEquals(0, used(third), "the rank III copy paid hunger");
         helper.succeed();
     }
 
@@ -270,7 +277,7 @@ public final class SelfRelianceGameTests {
         inSlot(player, BAG_SLOT, ModItems.SELF_RELIANCE_GU_2.get(), 26);
         float max = player.getMaxHealth();
         player.setHealth(max * 0.25F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         Consumer<LivingHealEvent> block = event -> {
             if (event.getEntity() == player) event.setCanceled(true);
@@ -299,7 +306,7 @@ public final class SelfRelianceGameTests {
         inSlot(player, BAG_SLOT, ModItems.SELF_RELIANCE_GU_2.get(), 26);
         float max = player.getMaxHealth();
         player.setHealth(max * 0.25F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         pulse(player, 1);
         assertEquals(max * 0.28F, player.getHealth(), HEALTH_DELTA);
@@ -323,7 +330,7 @@ public final class SelfRelianceGameTests {
         ServerPlayer player = awakened(helper);
         inSlot(player, BAG_SLOT, ModItems.SELF_RELIANCE_GU_2.get(), 26);
         player.setHealth(player.getMaxHealth() * 0.5F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         player.setHealth(0.0F);
         pulse(player, 1);
@@ -349,13 +356,9 @@ public final class SelfRelianceGameTests {
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refused hand use paid essence");
         assertEquals(0, used(gu), "a refused hand use paid hunger");
         assertEquals(0, cooldownLeft(player, gu), "a refused hand use took a cooldown");
-        TendedGuItem item = (TendedGuItem) gu.getItem();
-        GuItem.Refusal refusal = assertNotNull(
-                item.getBehavior(SelfRelianceBehavior.class).checkEffect(item, player, gu), () -> "no refusal");
-        assertEquals("guzhenren.item.failed.auto_effect", refusal.key());
-        for (ItemStack rank : List.of(new ItemStack(ModItems.SELF_RELIANCE_GU_2.get()),
-                new ItemStack(ModItems.SELF_RELIANCE_GU_3.get()), new ItemStack(ModItems.SELF_RELIANCE_GU_4.get()))) {
-            assertFalse(((TendedGuItem) rank.getItem()).canBeAmplified(), rank + " can still be amplified");
+        for (Item rank : List.of(ModItems.SELF_RELIANCE_GU_2.get(), ModItems.SELF_RELIANCE_GU_3.get(),
+                ModItems.SELF_RELIANCE_GU_4.get())) {
+            assertEquals(GuAmplify.NONE, GameTestGu.row(rank).getAmplify(), rank + " can still be amplified");
         }
         helper.succeed();
     }
@@ -363,14 +366,14 @@ public final class SelfRelianceGameTests {
     private static void pulseUntilHealed(ServerPlayer player) {
         for (int pulse = 10; pulse <= 400; pulse++) {
             pulse(player, pulse);
-            if (!AutoUse.isHurt(player)) return;
+            if (!HardshipStrength.isHurt(player.getHealth(), player.getMaxHealth())) return;
         }
         throw new AssertionError("the heal never reached 75%");
     }
 
     private static void pulse(ServerPlayer player, int pulse) {
-        player.tickCount = pulse * SelfRelianceBehavior.PULSE_TICKS;
-        AutoUse.tick(player);
+        player.tickCount = pulse * SelfReliance.PULSE_TICKS;
+        SelfReliance.tick(player);
     }
 
     private static PathEffect<SelfRelianceHeal> heal(ServerPlayer player) {
@@ -387,7 +390,7 @@ public final class SelfRelianceGameTests {
     }
 
     private static ResourceLocation source(Item item) {
-        return ((TendedGuItem) item).getEffectSource();
+        return BuiltInRegistries.ITEM.getKey(item);
     }
 
     private static ServerPlayer awakened(GameTestHelper helper) { return awakened(helper, null); }

@@ -3,6 +3,7 @@ package net.alex.guzhenren.refinement;
 import java.util.ArrayList;
 import java.util.List;
 import net.alex.guzhenren.core.ActionBar;
+import net.alex.guzhenren.core.StoneVault;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
@@ -11,10 +12,10 @@ import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.path.PathService;
 import net.alex.guzhenren.gameplay.soul.SoulService;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.PrimevalStoneSupply;
+import net.alex.guzhenren.item.gu.engine.cast.ChannelFlow;
+import net.alex.guzhenren.item.gu.engine.vital.VitalRule;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
+import net.alex.guzhenren.item.gu.supply.PrimevalStoneSupply;
 import net.alex.guzhenren.refinement.recipe.GuRecipe;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -30,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>补给槽在投石窗口内优先供应当前窗口所需元石，余量及窗口外阶段则用于为真元池补能；若燃料
  *       为元老蛊[Primeval Elder Gu]且中途耗尽，立即将其退回玩家背包或原地掉落。</li>
  *   <li>魂魄消耗优先扣除当前魂魄，不足部分按 10:1 折算扣除魂魄上限（魂魄归零即触发致死）；正式结算前不消耗网格内材料，
- *       成功时扣清已认领输入并交付产物（需照顾蛊经 {@code TendedGuItem.refineAtBirth} 出炉即炼化、饱食度写满），失败
+ *       成功时扣清已认领输入并交付产物（需照顾蛊经 {@code ChannelFlow.completeRefine} 出炉即炼化、饱食度写满），失败
  *       则令每格非蛊材料损失一半（向上取整），作材料的蛊原样留下。</li>
  *   <li>唯一凡蛊产物支持本命蛊继承：若配方仅产出一只可作本命的凡蛊（{@code canBeVital}）且消耗了己方本命蛊，通过 {@link ApertureService#inheritVital}
  *       按被吃本命蛊所绑空窍种类择一继承（同时吃两只时槽位靠前且空窍仍存在者胜出，另一空窍清空主修流派），并在产物放入
@@ -147,7 +148,7 @@ final class RefinementRitual {
 
         stonesThisWindow += takeStones(wanted);
         ItemStack held = supply.getItem(0);
-        if (!(held.getItem() instanceof PrimevalElderGuItem)) return;
+        if (held.getCapability(StoneVault.CAPABILITY) == null) return;
         if (stonesThisWindow >= recipe.getStonesFor(stage)) return;
 
         ActionBar.refuse(server, ELDER_SPENT);
@@ -215,9 +216,10 @@ final class RefinementRitual {
 
         for (ItemStack stack : recipe.results()) {
             ItemStack made = stack.copy();
-            if (made.getItem() instanceof TendedGuItem gu) {
-                gu.refineAtBirth(server, made);
-                if (!eatenVitals.isEmpty() && sole && gu.canBeVital(made)) inherit(server, made, gu, eatenVitals);
+            if (made.getItem() instanceof MortalGuItem gu) {
+                ChannelFlow.completeRefine(made);
+                boolean inherits = !eatenVitals.isEmpty() && sole && VitalRule.canBeVital(made);
+                if (inherits) inherit(server, made, gu, eatenVitals);
             }
             while (slot < RefinementMenu.OUTPUT_SIZE && !output.getItem(slot).isEmpty()) slot++;
             if (slot >= RefinementMenu.OUTPUT_SIZE) return;
@@ -225,7 +227,7 @@ final class RefinementRitual {
         }
     }
 
-    private static void inherit(ServerPlayer server, ItemStack made, TendedGuItem gu, List<Integer> eatenVitals) {
+    private static void inherit(ServerPlayer server, ItemStack made, MortalGuItem gu, List<Integer> eatenVitals) {
         int heir = ApertureService.inheritVital(server, eatenVitals, gu.getPath());
         if (heir < 0) return;
 

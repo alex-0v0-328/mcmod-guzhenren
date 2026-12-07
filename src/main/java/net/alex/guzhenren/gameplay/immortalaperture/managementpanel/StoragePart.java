@@ -171,7 +171,8 @@ public final class StoragePart implements PanelSectionSource<StoragePart.Section
         BlissfulStorage storage = BlissfulStorage.of(context.data());
         ServerPlayer viewer = context.level().getServer().getPlayerList().getPlayer(context.viewer());
         ItemStack stack = viewer == null ? ItemStack.EMPTY : StorageWork.vault(viewer);
-        Optional<Vault> vault = stack.getItem() instanceof StoneVault kind
+        StoneVault kind = stack.getCapability(StoneVault.CAPABILITY);
+        Optional<Vault> vault = kind != null
                 ? Optional.of(new Vault(BuiltInRegistries.ITEM.getKey(stack.getItem()), kind.stored(stack), kind.capacity()))
                 : Optional.empty();
         return new Section(listing.entries(), listing.total(), listing.matched(), listing.first(), listing.sort(),

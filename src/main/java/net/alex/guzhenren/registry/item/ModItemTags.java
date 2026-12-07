@@ -18,8 +18,9 @@ import net.neoforged.neoforge.common.Tags;
  * <ul>
  *   <li>本模组物品在 {@code ModItems} 注册链的 {@code tag} 上声明标签归属；原版或外部食物在键旁用 {@link #feed}（单个
  *       物品）或 {@link #feedTag}（另一个标签）声明，按声明顺序登记为 {@link Feed} 供 provider 遍历。</li>
- *   <li>蛊虫自身的流派、功能、对象等标签（{@code path_*}、{@code type_*}、{@code target_*} 等）不在此声明：成员由注册链推导
- *       的 {@code GuTags} 经 {@code ModItemTagsProvider} 生成，这里不手写。</li>
+ *   <li>蛊虫自身的流派、下属形态、用蛊、养蛊、作用对象与功倍标记标签（{@code path/}、{@code type/}、{@code use/}、
+ *       {@code raise/}、{@code target/}、{@code amplify/} 下各标签）及 {@code vital_gu/deny} 不在此声明：键与父子关系在
+ *       {@code GuTagSet}，成员由各蛊行声明推导，经 {@code ModItemTagsProvider} 生成，这里不手写。</li>
  *   <li>⚠ 成员一律包成 {@code Supplier}：类初始化不得触碰 {@code Items}，L1 测试也要能在不启动注册表的情况下加载本
  *       类。</li>
  * </ul>

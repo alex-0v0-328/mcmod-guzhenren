@@ -12,11 +12,11 @@ import net.alex.guzhenren.gameplay.path.strength.StoreStrength;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrengthChargeEvent;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuffs;
 import net.alex.guzhenren.gameplay.plunge.PlungeService;
-import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
-import net.alex.guzhenren.item.gu.mortal.path.qi.QiWaveService;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyEffectGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.strength.ChargedPunch;
+import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
+import net.alex.guzhenren.item.gu.form.CastContext;
+import net.alex.guzhenren.item.gu.form.effect.punch.ChargedPunchStrike;
+import net.alex.guzhenren.item.gu.form.effect.punch.QiWaveService;
+import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.network.payload.ApertureNourishAction;
 import net.alex.guzhenren.network.payload.PrimevalElderAction;
 import net.alex.guzhenren.network.payload.StoreStrengthAction;
@@ -37,8 +37,8 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>覆盖三个容器菜单（空窍存储、本命蛊、炼蛊）、辅修流派设置、三种修炼动作、冲刺、二段飞行开关、坠击、功倍蛊
  *       [Amplify Effect Gu]轮盘选取、元老蛊[Primeval Elder Gu]存取、力气蛊[Strength Qi Gu]气波、蓄力蛊[Store Strength
- *       Gu]蓄力以及月刃蛊轻点（转交 {@code MoonBladeDrive}），以及地灵经营面板的全部操作（转交
- *       {@code EarthSpiritPanel#handle} 复判主人与参数）。</li>
+ *       Gu]蓄力以及月刃蛊轻点（功倍、元老蛊、月刃都转交 {@code CastFlow} 的原地入口，认蛊、就绪与拒绝提示都在入口里），
+ *       以及地灵经营面板的全部操作（转交 {@code EarthSpiritPanel#handle} 复判主人与参数）。</li>
  *   <li>除二段飞行开关与坠击（由 {@code PlungeService#canStart} 自行判定）外，玩家位于宝黄天[Treasure Yellow Heaven]时
  *       一律通过 {@link #isOutsideTyh} 拒绝其余操作；修炼、出招与催动另经 {@link #canAct} 拒绝旁观者与已死亡的玩家
  *       （原版物品使用对旁观者无效，载荷路径须自行补上）。各种「取消」不设门槛，免得玩家被带进宝黄天后停不下来。</li>
@@ -108,24 +108,23 @@ public final class ClientIntents {
 
     /** 主手功倍蛊[Amplify Effect Gu]经轮盘选定快捷栏第 {@code slot} 格的蛊为目标后催动。 */
     public static void amplifyPick(@NotNull ServerPlayer player, int slot) {
-        if (canAct(player)) AmplifyEffectGuItem.castOn(player, slot);
+        if (canAct(player)) CastFlow.castInPlace(player, player.getMainHandItem(), GuType.AMPLIFY, slot);
     }
 
     /** 主手元老蛊[Primeval Elder Gu]的轻点（即催动，存入）或滑条选取 {@code stacks} 组。 */
     public static void primevalElder(@NotNull ServerPlayer player, @NotNull PrimevalElderAction action, int stacks) {
-        ItemStack stack = player.getMainHandItem();
         if (!canAct(player)) return;
-        if (!(stack.getItem() instanceof PrimevalElderGuItem elder)) return;
-        if (!elder.isRefined(stack)) return;
+
+        ItemStack stack = player.getMainHandItem();
         switch (action) {
-            case DEPOSIT -> elder.tryUseInPlace(player, stack);
-            case WITHDRAW -> elder.tryWithdraw(player, stack, stacks);
+            case DEPOSIT -> CastFlow.castInPlace(player, stack, GuType.STORAGE, CastContext.NO_ARGUMENT);
+            case WITHDRAW -> CastFlow.withdrawInPlace(player, stack, GuType.STORAGE, stacks);
         }
     }
 
     /** 朝客户端的锁定目标催动主手的月刃蛊；无目标传 {@code NO_TARGET}。 */
     public static void moonBlade(@NotNull ServerPlayer player, int target) {
-        if (canAct(player)) MoonBladeDrive.drive(player, target);
+        if (canAct(player)) CastFlow.castInPlace(player, player.getMainHandItem(), GuType.MOON_BLADE, target);
     }
 
     /** 力气蛊[Strength Qi Gu]的出拳，化作气波打向客户端选定的目标。 */
@@ -150,7 +149,7 @@ public final class ClientIntents {
             }
             case RELEASE -> {
                 boolean posed = StoreStrength.isCharging(player) && !StoreStrength.isMobile(player);
-                if (canAct(player) && ChargedPunch.release(player, target)) {
+                if (canAct(player) && ChargedPunchStrike.release(player, target)) {
                     EpicFightIntegration.strikeCharge(player);
                 } else {
                     StoreStrength.cancel(player);

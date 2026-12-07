@@ -5,20 +5,24 @@ import java.util.List;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
+import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorage;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
+import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.gameplay.path.GuPath;
-import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
+import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
+import net.alex.guzhenren.item.gu.form.resource.LotusYield;
+import net.alex.guzhenren.item.gu.form.resource.Storage;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.lifecycle.Heartbeat;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.alex.guzhenren.vault.ApertureStorageMenu;
-import net.alex.guzhenren.vault.ApertureStorageTick;
 import net.alex.guzhenren.vault.VitalGuMenu;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
@@ -36,6 +40,10 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.serverTicks;
  * 空窍存储与本命蛊界面：放置与 Shift 移动受负载上限约束；本命蛊在超负载与负载内的交换、空手取出、Shift 放入与
  * 心跳刷新，本命蛊界面全部槽位在界面框内；界面须保留的存储蛊维护写入；日切时本命槽补食而令牌与主修不变，野生存储蛊
  * 不吃食。
+ * <ul>
+ *   <li>存储格里的宝莲在心跳的被动步（真元回复之后）产出，日切不再另产：跨日那一拍真元恰比无宝莲的对照多最大真元的
+ *       5%，元老蛊恰多 1 块（三转宝莲每秒 1 块）。⚠ 该例改主世界 {@code dayTime}，单开 batch 并在同一次同步调用内还原。</li>
+ * </ul>
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -45,6 +53,7 @@ public final class ApertureStorageMenuGameTests {
     private static final int FIFTH_RANK_FULL = 8;
     private static final long ELDER_STONES = 10L;
     private static final int ITEM_SIZE = 16;
+    private static final String DAY_TURN_BATCH = "lotus_day_turn";
     private static final int FIRST_HOTBAR_SLOT =
             VitalGuMenu.VITAL_SLOT + 1 + Inventory.INVENTORY_SIZE - Inventory.getSelectionSize();
 
@@ -172,12 +181,12 @@ public final class ApertureStorageMenuGameTests {
         ItemStack vital = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 3);
         ServerPlayer player = fullVitalPlayer(helper, vital);
         VitalGuMenu menu = openVital(player);
-        menu.setCarried(GameTestGu.refined(ModItems.WHITE_BOAR_GU_1.get(), 3));
+        menu.setCarried(GameTestGu.refined(ModItems.FLOWER_BOAR_GU_1.get(), 3));
 
         menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
 
-        helper.assertTrue(ApertureStorageService.getVital(player, ApertureData.PRIMARY).is(ModItems.WHITE_BOAR_GU_1.get()),
-                "equal-load vital swap was refused");
+        helper.assertTrue(ApertureStorageService.getVital(player, ApertureData.PRIMARY)
+                .is(ModItems.FLOWER_BOAR_GU_1.get()), "equal-load vital swap was refused");
         helper.assertTrue(menu.getCarried().is(ModItems.LIQUOR_WORM_1.get()) && menu.getCarried().getCount() == 1,
                 "replaced vital gu missing from the cursor");
         helper.assertTrue(!VitalGuState.isVital(menu.getCarried()), "the replaced vital gu kept its mark");
@@ -207,13 +216,13 @@ public final class ApertureStorageMenuGameTests {
     @GameTest(template = "empty9x9x9")
     public static void vitalShiftMoveBindsTheGu(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
-        player.getInventory().setItem(0, GameTestGu.refined(ModItems.WHITE_BOAR_GU_1.get(), 3));
+        player.getInventory().setItem(0, GameTestGu.refined(ModItems.FLOWER_BOAR_GU_1.get(), 3));
         VitalGuMenu menu = openVital(player);
 
         menu.clicked(FIRST_HOTBAR_SLOT, 0, ClickType.QUICK_MOVE, player);
 
         ItemStack bound = ApertureStorageService.getVital(player, ApertureData.PRIMARY);
-        helper.assertTrue(bound.is(ModItems.WHITE_BOAR_GU_1.get()), "shift move did not reach the vital slot");
+        helper.assertTrue(bound.is(ModItems.FLOWER_BOAR_GU_1.get()), "shift move did not reach the vital slot");
         helper.assertTrue(VitalGuState.isCurrentVital(bound, player), "the shift-moved gu was not bound");
         helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "shift move left a copy in the hotbar");
         helper.assertTrue(ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath() == GuPath.STRENGTH,
@@ -277,19 +286,51 @@ public final class ApertureStorageMenuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void storedLotusStonesSurviveTheUpkeepWalk(GameTestHelper helper) {
+    public static void storedLotusStonesSurviveTheDayTurn(GameTestHelper helper) {
         ServerPlayer player = wormPlayer(helper);
         List<ItemStack> stored = new ArrayList<>(ApertureStorageService.getItems(player, ApertureData.PRIMARY));
         stored.add(GameTestGu.refined(ModItems.HEAVENLY_ESSENCE_TREASURE_LOTUS_GU_3.get(), 3));
         stored.add(GameTestGu.refined(ModItems.PRIMEVAL_ELDER_GU_1.get(), 3));
         PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY, stored));
 
-        ApertureStorageTick.tickStores(player, 1L, false);
+        GuHeartbeat.tickPassive(player);
+        GuHeartbeat.tickUpkeep(player, 1L, false);
 
         List<ItemStack> after = ApertureStorageService.getItems(player, ApertureData.PRIMARY);
         helper.assertValueEqual(GameTestGu.hunger(after.get(0)), WORM_FULL, "the worm's feeding was lost");
-        helper.assertTrue(PrimevalElderGuItem.getStored(after.get(2)) > 0L,
+        helper.assertTrue(Storage.getStored(after.get(2)) > 0L,
                 "stones the lotus minted into the stored elder were written over");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9", batch = DAY_TURN_BATCH)
+    public static void aStoredLotusPaysOnceInTheBeatThatTurnsTheDay(GameTestHelper helper) {
+        ServerPlayer lotus = lotusAndElderPlayer(helper, "gzr-lotus-day-turn", true);
+        ServerPlayer plain = lotusAndElderPlayer(helper, "gzr-lotus-day-turn-plain", false);
+        ServerLevel overworld = helper.getLevel().getServer().overworld();
+        long before = overworld.getDayTime();
+        try {
+            for (ServerPlayer player : List.of(lotus, plain)) {
+                BodyService.tickAging(player);
+                ApertureEssenceService.set(player, ApertureData.PRIMARY, 0L);
+            }
+            overworld.setDayTime((before / Ticks.DAY + 1L) * Ticks.DAY);
+            for (ServerPlayer player : List.of(lotus, plain)) {
+                player.tickCount = 2 * Heartbeat.HEARTBEAT_TICKS;
+                Heartbeat.beat(player);
+            }
+        } finally {
+            overworld.setDayTime(before);
+        }
+
+        long regen = LotusYield.getEssenceRegen(ApertureEssenceService.getMaxEssence(lotus));
+        helper.assertTrue(regen > 0L, "the lotus holder's pool is too small to show the 5% regen");
+        helper.assertValueEqual(ApertureEssenceService.getCurrentEssence(lotus),
+                ApertureEssenceService.getCurrentEssence(plain) + regen,
+                "the day-turn beat paid the lotus essence other than once");
+        helper.assertValueEqual(storedElderStones(lotus), ELDER_STONES + 1L,
+                "the day-turn beat minted other than one stone into the stored elder");
+        helper.assertValueEqual(storedElderStones(plain), ELDER_STONES, "the elder gained stones with no lotus");
         helper.succeed();
     }
 
@@ -307,7 +348,7 @@ public final class ApertureStorageMenuGameTests {
         long token = ApertureStorageService.getVitalToken(player, kind);
         GuPath path = ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath();
 
-        ApertureStorageTick.tickVitals(player, 1L, false);
+        GuHeartbeat.tickUpkeep(player, 1L, false);
 
         ItemStack after = ApertureStorageService.getVital(player, ApertureData.PRIMARY);
         helper.assertValueEqual(GameTestGu.hunger(after), WORM_FULL, "the vital worm was not fed back to full");
@@ -328,7 +369,7 @@ public final class ApertureStorageMenuGameTests {
         ItemStack pork = new ItemStack(Items.PORKCHOP, 5);
         player.getInventory().setItem(9, pork);
 
-        ApertureStorageTick.tickStores(player, 1L, false);
+        GuHeartbeat.tickUpkeep(player, 1L, false);
 
         ItemStack after = ApertureStorageService.getItems(player, ApertureData.PRIMARY).getFirst();
         helper.assertTrue(ItemStack.matches(wild, after), "a wild stored gu was changed by the rollover");
@@ -377,16 +418,25 @@ public final class ApertureStorageMenuGameTests {
     // A stored lotus mints into the stored Elder Gu every heartbeat, day rollover or not: a write the menu must keep.
     private static ServerPlayer mintingLotusPlayer(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
-        ItemStack elder = GameTestGu.refined(ModItems.PRIMEVAL_ELDER_GU_1.get(), 3);
-        ((PrimevalElderGuItem) elder.getItem()).storeStones(elder, (int) ELDER_STONES);
+        ItemStack elder = GameTestGu.elder((int) ELDER_STONES);
         ItemStack lotus = GameTestGu.refined(ModItems.HEAVENLY_ESSENCE_TREASURE_LOTUS_GU_3.get(), 3);
         PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY,
                 List.of(elder, lotus)));
         return player;
     }
 
+    // A stored Elder Gu with a stored lotus after it, or the Elder Gu alone as the control.
+    private static ServerPlayer lotusAndElderPlayer(GameTestHelper helper, String name, boolean withLotus) {
+        ServerPlayer player = GameTestPlayers.survival(helper, name).at(GameTestPlayers.STAND);
+        ApertureService.awaken(player, 80);
+        List<ItemStack> stored = new ArrayList<>(List.of(GameTestGu.elder((int) ELDER_STONES)));
+        if (withLotus) stored.add(GameTestGu.refined(ModItems.HEAVENLY_ESSENCE_TREASURE_LOTUS_GU_3.get()));
+        PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY, stored));
+        return player;
+    }
+
     private static long storedElderStones(ServerPlayer player) {
-        return PrimevalElderGuItem.getStored(ApertureStorageService.getItems(player, ApertureData.PRIMARY).getFirst());
+        return Storage.getStored(ApertureStorageService.getItems(player, ApertureData.PRIMARY).getFirst());
     }
 
     private static List<ItemStack> fifthRank(int count) {

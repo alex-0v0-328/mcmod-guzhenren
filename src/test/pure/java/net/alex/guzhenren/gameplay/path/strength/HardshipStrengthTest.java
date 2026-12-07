@@ -1,7 +1,6 @@
 package net.alex.guzhenren.gameplay.path.strength;
 
 import java.util.List;
-import net.alex.guzhenren.item.gu.mortal.path.strength.SelfRelianceBehavior;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,9 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * 自动蛊算术：苦力蛊[Hardship Strength Gu]伤势档位边界；每档给已入分支身体的伤害倍率，不给力量点[Strength Points]与
- * 承受力；自力更生蛊[Self Reliance Gu]脉冲曲线与力量倍率；活玩家见 {@code HardshipStrengthGameTests}、
- * {@code SelfRelianceGameTests}。
+ * 苦力蛊[Hardship Strength Gu]算术：伤势档位边界；每档给已入分支身体的伤害倍率，不给力量点[Strength Points]与
+ * 承受力；活玩家见 {@code HardshipStrengthGameTests}。
  */
 
 class HardshipStrengthTest {
@@ -65,27 +63,5 @@ class HardshipStrengthTest {
             assertEquals(settled[tier], snapshot.settledPoints(), "tier " + tier);
             assertEquals(settled[tier] - 16, snapshot.overloadPoints(snapshot.settledPoints()), "tier " + tier);
         }
-    }
-
-    @Test
-    @DisplayName("the Self Reliance pulse is full at or under 40 percent and falls linearly to a quarter at 75")
-    void selfRelianceCurve() {
-        assertEquals(1.0F, SelfRelianceBehavior.getCurve(MAX * 0.10F, MAX));
-        assertEquals(1.0F, SelfRelianceBehavior.getCurve(MAX * 0.40F, MAX));
-        assertEquals(0.625F, SelfRelianceBehavior.getCurve(MAX * 0.575F, MAX), 1.0E-4F);
-        assertEquals(SelfRelianceBehavior.FLOOR, SelfRelianceBehavior.getCurve(MAX * 0.75F, MAX), 1.0E-4F);
-    }
-
-    @Test
-    @DisplayName("the Self Reliance pulse scales by clamp(0.5 + total points / 200, 0.5, 1.5): 0.5 bare, 1 at 100, "
-            + "1.5 from 200")
-    void selfRelianceStrengthFactor() {
-        assertEquals(0.5F, SelfRelianceBehavior.getStrengthFactor(0), 1.0E-6F);
-        assertEquals(0.5F, SelfRelianceBehavior.getStrengthFactor(-40), 1.0E-6F, "negative points went under 0.5");
-        assertEquals(0.75F, SelfRelianceBehavior.getStrengthFactor(50), 1.0E-6F);
-        assertEquals(1.0F, SelfRelianceBehavior.getStrengthFactor(100), 1.0E-6F);
-        assertEquals(1.25F, SelfRelianceBehavior.getStrengthFactor(150), 1.0E-6F);
-        assertEquals(1.5F, SelfRelianceBehavior.getStrengthFactor(200), 1.0E-6F);
-        assertEquals(1.5F, SelfRelianceBehavior.getStrengthFactor(3000), 1.0E-6F, "the factor passed 1.5");
     }
 }

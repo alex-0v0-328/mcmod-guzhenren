@@ -33,8 +33,8 @@ import org.jetbrains.annotations.Nullable;
  *       {@link StrengthService} 计算。</li>
  *   <li>力道分支互斥在此处唯一把关：持有互斥分支（{@link #getInterference}）时 {@link #grant} 与上调层数的
  *       {@link #setHumanStrength} 拒绝写入并返回 {@code false}；移除或下调始终放行。</li>
- *   <li>⚠ 永久兽力与人力的准入检查在蛊虫行为侧（{@code BeastStrengthBehavior}、{@code HumanStrengthBehavior}）执行而非
- *       本服务内，以便管理员指令可赋予超出承受力的永久力量。</li>
+ *   <li>⚠ 永久兽力与人力的准入检查在蛊虫行为侧（{@code form.carving.BeastStrengthCarving}、
+ *       {@code form.carving.HumanStrengthCarving}）执行而非本服务内，以便管理员指令可赋予超出承受力的永久力量。</li>
  *   <li>⚠ 下调人力层数时通过 {@code dropLayer} 按整层扣除该档人力自带的道痕点，保留其他途径（如增幅蛊）追加的道
  *       痕。</li>
  *   <li>⚠ {@link #getBeastBuff} 直接通过 {@code BuiltInRegistries.MOB_EFFECT.getOptional} 解析限时兽力增益而不经

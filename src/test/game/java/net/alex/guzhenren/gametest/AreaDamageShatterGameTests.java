@@ -8,7 +8,7 @@ import net.alex.guzhenren.gameplay.path.strength.AreaDamageShatter;
 import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
-import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
+import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -206,7 +206,7 @@ public final class AreaDamageShatterGameTests {
                 .pastSpawnInvulnerability().at(WEST));
         inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         player.setHealth(player.getMaxHealth() * 0.7F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
         player.setHealth(player.getMaxHealth() * 0.1F);
         assertEquals(TIER_FIVE, AreaDamage.getWidenTier(player), "tier five Hardship did not widen the human branch");

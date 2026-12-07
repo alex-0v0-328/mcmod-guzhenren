@@ -7,19 +7,39 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
-import net.alex.guzhenren.item.gu.tag.GuFunction;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.alex.guzhenren.item.gu.stack.AmplifyCharge;
+import net.alex.guzhenren.item.gu.tag.GuAmplify;
+import net.alex.guzhenren.item.gu.tag.GuCategory;
+import net.alex.guzhenren.item.gu.tag.GuRaise;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** 只读设定库表格读取器的对抗性用例；玩家大表的功能分节名清单须与功能标签的简体中文名逐个一致。 */
+/**
+ * 只读设定库表格读取器的对抗性用例：分类由分类标题或元数据给出，养蛊由表前引导句给出；分类分节名清单须与分类标签的简体
+ * 中文名逐个一致。给了 {@code gzr.wikiDir} 时另查玩家大表：《蛊虫一览》按设计表分类分 14 节，律道页「功倍次数」表与
+ * 设计表的功倍次数和 {@link AmplifyCharge#getUses} 一致。
+ */
 
 class WikiTableTest {
 
+    private static final String GU_PAGE = "玩家向/1.0.0/蛊真人Mod-蛊虫.md";
+    private static final String RULE_PAGE = "玩家向/1.0.0/蛊虫机制/律道蛊虫.md";
     private static final String TABLE = "| Gu | Cost |\n|---|---:|\n| Boar | 3,600 |\n";
 
     @Test
@@ -220,7 +240,7 @@ class WikiTableTest {
         String text = """
                 ## 一次性蛊虫
 
-                ### 生机叶蛊，一转木道 · 一次性 · 治疗
+                ### 生机叶蛊，一转木道 · 一次性 · 恢复类
 
                 **堆叠**：64；**拒绝**：生机叶效果还在。
                 """;
@@ -231,8 +251,8 @@ class WikiTableTest {
             assertEquals("生机叶蛊", entry.cell("蛊虫"));
             entry.expect("转", List.of(1L));
             assertEquals("木", entry.cell("道"));
-            assertEquals("治疗", entry.cell("功能"));
-            assertEquals("一次性蛊", entry.cell("饱食类别"));
+            assertEquals("恢复类", entry.cell("分类"));
+            assertEquals("一次性", entry.cell("养蛊"));
             entry.expect("堆叠", List.of(64L));
         }
     }
@@ -242,7 +262,7 @@ class WikiTableTest {
         String text = """
                 ## 道痕蚀刻类蛊虫
 
-                ### 白豕蛊与黑豕蛊，一转力道 · 攻伐
+                ### 白豕蛊与黑豕蛊，一转力道 · 道痕蚀刻类
 
                 **炼化真元**：800。
 
@@ -256,14 +276,15 @@ class WikiTableTest {
             assertEquals(2, entries.size());
             entries.getFirst().expect("转", List.of(1L));
             entries.getLast().expect("炼化真元", List.of(800L));
-            assertEquals("道痕蚀刻类", entries.getLast().cell("饱食类别"));
+            assertEquals("道痕蚀刻类", entries.getLast().cell("分类"));
+            assertEquals("按用计", entries.getLast().cell("养蛊"));
         }
     }
 
     @Test
     void aConflictingHeadingRankIsRejected() {
         String text = """
-                ### 白豕蛊，一转力道 · 攻伐
+                ### 白豕蛊，一转力道 · 道痕蚀刻类
 
                 | 蛊虫 | 转 | 炼化真元 |
                 |---|---|---|
@@ -275,9 +296,9 @@ class WikiTableTest {
     @Test
     void rankOnlyRowsUseTheSeriesNameFromTheHeading() {
         String text = """
-                ### 元老蛊，宇道 · 存放
+                ### 元老蛊，宇道 · 资源类
 
-                **饱食类别**：无饱食度。
+                **养蛊**：无需喂养。
 
                 | 转 | 炼化真元 | 容量 |
                 |---|---|---|
@@ -287,6 +308,8 @@ class WikiTableTest {
         List<WikiTable.Row> entries = WikiTable.parse("gu.md", text).guRows();
         assertEquals(2, entries.size());
         assertEquals("元老蛊", entries.getFirst().cell("蛊虫"));
+        assertEquals("资源类", entries.getFirst().cell("分类"));
+        assertEquals("无需喂养", entries.getFirst().cell("养蛊"));
         entries.getLast().expect("转", List.of(2L));
         entries.getLast().expect("容量", List.of(10000L));
     }
@@ -303,7 +326,7 @@ class WikiTableTest {
                 |---|---|---|
                 | 转 | 一 | 二 |
                 | 流派 | 力道 | 力道 |
-                | 功能 | 攻伐 | 攻伐 |
+                | 分类 | 道痕蚀刻类 | 道痕蚀刻类 |
                 | 炼化真元 | 800 | 1,600 |
 
                 ### 元老蛊
@@ -318,7 +341,7 @@ class WikiTableTest {
         assertEquals("白豕蛊", rows.getFirst().cell("蛊虫"));
         assertEquals("虎力蛊", rows.get(1).cell("蛊虫"));
         assertEquals("力", rows.get(1).cell("道"));
-        assertEquals("攻伐", rows.get(1).cell("功能"));
+        assertEquals("道痕蚀刻类", rows.get(1).cell("分类"));
         rows.get(1).expect("转", List.of(2L));
         rows.get(1).expect("炼化真元", List.of(1600L));
         assertEquals("元老蛊", rows.getLast().cell("蛊虫"));
@@ -345,89 +368,119 @@ class WikiTableTest {
                 () -> WikiTable.parse("gu.md", text.replace("| 转 | 一 |", "| 转 | 二 |")).guRows());
     }
 
-    private static final String FUNCTION_HEADINGS = """
-            ### 防御
+    private static final String CATEGORY_HEADINGS = """
+            ### 防御类
 
             | 蛊虫 | 转 | 流派 | 效果 |
             |---|---|---|---|
-            | 铜皮蛊 | 一 | 金道 | 永久减 1 |
+            | 玉皮蛊 | 一 | 土道 | 限时换皮 |
 
-            ### 攻伐
-
-            | 蛊虫 | 转 | 流派 | 效果 |
-            |---|---|---|---|
-            | 月刃蛊 | 一 | 月道 | 一道月刃 |
-
-            ### 纯增益
+            ### 攻伐类
 
             | 蛊虫 | 转 | 流派 | 效果 |
             |---|---|---|---|
-            | 花豕蛊 | 一 | 力道 | 增幅一猪之力 |
+            | 月光蛊 | 一 | 月道 | 一道月刃 |
+
+            ### 希望蛊
+
+            | 蛊虫 | 转 | 流派 | 效果 |
+            |---|---|---|---|
+            | 希望蛊 | 一 | 人道 | 开窍 |
             """;
 
     @Test
-    void aTableWithoutAFunctionColumnTakesItsFunctionFromTheHeading() {
-        List<WikiTable.Row> rows = WikiTable.parse("gu.md", FUNCTION_HEADINGS).guRows();
+    void aTableWithoutACategoryColumnTakesItsCategoryFromTheHeading() {
+        List<WikiTable.Row> rows = WikiTable.parse("gu.md", CATEGORY_HEADINGS).guRows();
         assertEquals(3, rows.size());
-        assertEquals("防御", rows.get(0).cell("功能"));
-        assertEquals("攻伐", rows.get(1).cell("功能"));
-        assertEquals("纯增益", rows.get(2).cell("功能"));
+        assertEquals("防御类", rows.get(0).cell("分类"));
+        assertEquals("攻伐类", rows.get(1).cell("分类"));
+        assertEquals("希望蛊", rows.get(2).cell("分类"));
     }
 
     @Test
-    void aFunctionColumnOverridesTheHeading() {
+    void aCategoryColumnOverridesTheHeading() {
         String text = """
-                ### 攻伐
+                ### 攻伐类
 
-                | 蛊虫 | 转 | 流派 | 功能 | 效果 |
+                | 蛊虫 | 转 | 流派 | 分类 | 效果 |
                 |---|---|---|---|---|
-                | 月刃蛊 | 一 | 月道 | 移动 | 一道月刃 |
+                | 月光蛊 | 一 | 月道 | 移动类 | 一道月刃 |
                 """;
-        assertEquals("移动", WikiTable.parse("gu.md", text).guRows().getFirst().cell("功能"));
+        assertEquals("移动类", WikiTable.parse("gu.md", text).guRows().getFirst().cell("分类"));
     }
 
     @Test
-    void aSectionWithoutAFunctionNameLeavesTheFunctionToTheColumn() {
-        String single = """
-                ### 单族专用
+    void aSectionWithoutACategoryNameLeavesTheCategoryToTheColumn() {
+        String column = """
+                ### 专属形态
 
-                | 蛊虫 | 功能 | 转 | 流派 |
+                | 蛊虫 | 分类 | 转 | 流派 |
                 |---|---|---|---|
                 | 寿蛊 | 寿蛊 | 一 | 天道 |
                 | 希望蛊 | 希望蛊 | 一 | 人道 |
                 """;
-        List<WikiTable.Row> rows = WikiTable.parse("gu.md", single).guRows();
-        assertEquals("寿蛊", rows.getFirst().cell("功能"));
-        assertEquals("希望蛊", rows.getLast().cell("功能"));
+        List<WikiTable.Row> rows = WikiTable.parse("gu.md", column).guRows();
+        assertEquals("寿蛊", rows.getFirst().cell("分类"));
+        assertEquals("希望蛊", rows.getLast().cell("分类"));
         String missing = """
-                ### 单族专用
+                ### 专属形态
 
                 | 蛊虫 | 转 | 流派 |
                 |---|---|---|
                 | 寿蛊 | 一 | 天道 |
                 """;
-        WikiTable.Row noFunction = WikiTable.parse("gu.md", missing).guRows().getFirst();
-        assertThrows(AssertionError.class, () -> noFunction.cell("功能"));
+        WikiTable.Row noCategory = WikiTable.parse("gu.md", missing).guRows().getFirst();
+        assertThrows(AssertionError.class, () -> noCategory.cell("分类"));
     }
 
     @Test
-    void theFunctionHeadingsAreTheTwelveSharedFunctions() {
-        assertEquals(12, WikiTable.FUNCTION_HEADINGS.size());
-        assertEquals(5, WikiTable.SINGLE_FAMILY_FUNCTIONS.size());
-        assertTrue(WikiTable.FUNCTION_HEADINGS.stream().noneMatch(WikiTable.SINGLE_FAMILY_FUNCTIONS::contains));
+    void theLeadSentenceAboveATableNamesTheRaise() {
+        String text = """
+                ### 恢复类
+
+                按天计：喂一份撑一天，每天有次数上限。
+
+                | 蛊虫 | 转 | 流派 |
+                |---|---|---|
+                | 自力更生蛊 | 二 | 力道 |
+
+                无需喂养 · 每日限次：不吃食、不存天数。
+
+                - 列表项：不算引导句
+
+                | 蛊虫 | 转 | 流派 |
+                |---|---|---|
+                | 人如故 | 五 | 宙道 |
+                """;
+        List<WikiTable.Row> rows = WikiTable.parse("gu.md", text).guRows();
+        assertEquals(2, rows.size());
+        assertEquals("按天计", rows.getFirst().cell("养蛊"));
+        assertEquals("恢复类", rows.getFirst().cell("分类"));
+        assertThrows(AssertionError.class, () -> rows.getLast().cell("养蛊"),
+                "a list item between the lead and the table cleared the lead");
+        String plain = text.replace("\n- 列表项：不算引导句\n", "");
+        assertEquals("无需喂养 · 每日限次", WikiTable.parse("gu.md", plain).guRows().getLast().cell("养蛊"));
+        String headingOnly = """
+                ### 恢复类
+
+                | 蛊虫 | 转 | 流派 |
+                |---|---|---|
+                | 自力更生蛊 | 二 | 力道 |
+                """;
+        WikiTable.Row noLead = WikiTable.parse("gu.md", headingOnly).guRows().getFirst();
+        assertThrows(AssertionError.class, () -> noLead.cell("养蛊"), "a heading is no lead");
     }
 
     @Test
-    void functionHeadingsMatchTheFunctionTagNames() {
+    void categoryHeadingsMatchTheCategoryTagNames() {
         JsonObject chinese = loadZhCn();
-        List<String> shared = new ArrayList<>();
-        List<String> singleFamily = new ArrayList<>();
-        for (GuFunction function : GuFunction.values()) {
-            assertTrue(chinese.has(function.getTranslationKey()), () -> "lang lacks " + function.getTranslationKey());
-            (function.isShown() ? shared : singleFamily).add(chinese.get(function.getTranslationKey()).getAsString());
+        List<String> categories = new ArrayList<>();
+        for (GuCategory category : GuCategory.values()) {
+            assertTrue(chinese.has(category.getTranslationKey()), () -> "lang lacks " + category.getTranslationKey());
+            categories.add(chinese.get(category.getTranslationKey()).getAsString());
         }
-        assertEquals(WikiTable.FUNCTION_HEADINGS, shared);
-        assertEquals(WikiTable.SINGLE_FAMILY_FUNCTIONS, singleFamily);
+        assertEquals(14, WikiTable.CATEGORY_HEADINGS.size());
+        assertEquals(categories, WikiTable.CATEGORY_HEADINGS);
     }
 
     private static JsonObject loadZhCn() {
@@ -440,7 +493,7 @@ class WikiTableTest {
     }
 
     private static final String LABELED_GU = """
-            ### 防御
+            ### 防御类
 
             | 蛊虫 | 转 | 流派 | 养护 | 冷却 | 效果 |
             |---|---|---|---|---|---|
@@ -454,7 +507,7 @@ class WikiTableTest {
         assertEquals(2, rows.size());
         WikiTable.Row first = rows.getFirst();
         assertEquals("土", first.cell("道"));
-        assertEquals("防御", first.cell("功能"));
+        assertEquals("防御类", first.cell("分类"));
         first.expect("满条份数", List.of(14L));
         assertEquals("玉、翡翠", first.cell("食物"));
         assertEquals("30 秒（物品 1 秒）", first.cell("冷却"));
@@ -475,7 +528,7 @@ class WikiTableTest {
     }
 
     private static final String SLASH_GU = """
-            ### 防御
+            ### 防御类
 
             | 蛊虫 | 流派 | 真元<br>炼化/使用 | 满条份数 | 每轮份数 | 食物 | CD | 条件 |
             |---|---|---|---|---|---|---|---|
@@ -509,6 +562,81 @@ class WikiTableTest {
     @Test
     void aSlashCellWithTheWrongValueCountFails() {
         assertThrows(AssertionError.class, () -> WikiTable.parse("gu.md", SLASH_GU.replace("800 / 12 |", "800 / 12 / 1 |")));
+    }
+
+    @Test
+    void theGuOverviewHasOneSectionPerCategoryInTheTableOrder() throws IOException {
+        String page = readWikiPage(GU_PAGE);
+        int start = page.indexOf("\n## 蛊虫一览\n");
+        assertTrue(start >= 0, GU_PAGE + " has no 蛊虫一览 section");
+        int end = page.indexOf("\n## ", start + 1);
+        String overview = end < 0 ? page.substring(start) : page.substring(start, end);
+        List<String> headings = new ArrayList<>();
+        Matcher heading = Pattern.compile("(?m)^### (.+)$").matcher(overview);
+        while (heading.find()) headings.add(heading.group(1).strip());
+        JsonObject chinese = loadZhCn();
+        List<String> categories = new ArrayList<>();
+        for (GuCategory category : GuCategory.values()) {
+            assertTrue(chinese.has(category.getTranslationKey()), () -> "lang lacks " + category.getTranslationKey());
+            categories.add(chinese.get(category.getTranslationKey()).getAsString());
+        }
+        assertEquals(categories, headings, GU_PAGE + " 蛊虫一览 must split into the design table's categories");
+    }
+
+    @Test
+    void theAmplifyChargeTableMatchesTheChargeRule() throws IOException {
+        String page = readWikiPage(RULE_PAGE);
+        int start = page.indexOf("\n## 功倍次数\n");
+        assertTrue(start >= 0, RULE_PAGE + " has no 功倍次数 section");
+        int end = page.indexOf("\n## ", start + 1);
+        List<String> lines = (end < 0 ? page.substring(start) : page.substring(start, end)).lines()
+                .filter(line -> line.startsWith("|")).toList();
+        assertTrue(lines.size() > 2, RULE_PAGE + " 功倍次数 has no table rows");
+        assertEquals(List.of("功倍标记", "目标蛊的养蛊", "次数"), cells(lines.getFirst()), RULE_PAGE + " 功倍次数 header");
+        JsonObject chinese = loadZhCn();
+        Map<String, GuAmplify> kinds = new HashMap<>();
+        for (GuAmplify kind : GuAmplify.values()) {
+            if (kind.isMarked()) kinds.put(chinese.get(kind.getTranslationKey()).getAsString(), kind);
+        }
+        Map<String, GuRaise> raises = new HashMap<>();
+        for (GuRaise raise : GuRaise.values()) raises.put(chinese.get(raise.getTranslationKey()).getAsString(), raise);
+        Map<List<Object>, Integer> written = new LinkedHashMap<>();
+        for (String line : lines.subList(2, lines.size())) {
+            List<String> row = cells(line);
+            assertEquals(3, row.size(), () -> RULE_PAGE + " 功倍次数 row: " + line);
+            GuAmplify kind = kinds.get(row.get(0));
+            GuRaise raise = raises.get(row.get(1));
+            assertNotNull(kind, () -> RULE_PAGE + " 功倍次数 names no amplify mark: " + line);
+            assertNotNull(raise, () -> RULE_PAGE + " 功倍次数 names no raise: " + line);
+            int uses = Integer.parseInt(row.get(2));
+            assertNull(written.put(List.of(kind, raise), uses), () -> RULE_PAGE + " 功倍次数 repeats " + line);
+            assertEquals(AmplifyCharge.getUses(kind, raise), uses, () -> RULE_PAGE + " 功倍次数 row " + line);
+        }
+        Map<List<Object>, Integer> table = Map.of(
+                List.of(GuAmplify.ATTACK, GuRaise.DAILY_HIGH), 20,
+                List.of(GuAmplify.ATTACK, GuRaise.DAILY_MID), 5,
+                List.of(GuAmplify.ATTACK, GuRaise.DAILY_LOW), 1,
+                List.of(GuAmplify.SHIELD, GuRaise.DAILY_MID), 1,
+                List.of(GuAmplify.DURATION, GuRaise.DAILY_MID), 1,
+                List.of(GuAmplify.DURATION, GuRaise.SINGLE_USE), 1);
+        assertEquals(table, written, RULE_PAGE + " 功倍次数 must list the design table's charges");
+    }
+
+    /** 表格行按 {@code |} 拆成去空白的格；首尾的空段不算。 */
+    private static List<String> cells(String line) {
+        String inner = line.strip();
+        inner = inner.substring(1, inner.endsWith("|") ? inner.length() - 1 : inner.length());
+        return Arrays.stream(inner.split("\\|", -1)).map(String::strip).toList();
+    }
+
+    /** 读 Wiki 仓里的一页；未给 {@code gzr.wikiDir} 时跳过（与 {@code WikiConsistencyTest} 同一开关）。 */
+    private static String readWikiPage(String relative) throws IOException {
+        String configured = System.getProperty("gzr.wikiDir");
+        assumeTrue(configured != null, "Wiki check SKIPPED: supply -PwikiDir=<absolute wiki directory>");
+        assertFalse(configured.isBlank(), "wikiDir must not be blank");
+        Path path = Path.of(configured).toAbsolutePath().normalize().resolve(relative);
+        assertTrue(Files.isRegularFile(path), () -> "Missing mapped wiki page: " + path);
+        return Files.readString(path).replace("\r\n", "\n");
     }
 
 }

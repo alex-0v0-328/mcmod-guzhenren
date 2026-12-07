@@ -18,15 +18,14 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthAmplifier;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
-import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
-import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.strength.HardshipBehavior;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
+import net.alex.guzhenren.item.gu.form.effect.HardshipStrengthForm;
+import net.alex.guzhenren.item.gu.tag.GuAmplify;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -52,10 +51,11 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * 活玩家苦力蛊[Hardship Strength Gu]的自动状态。
  * <ul>
  *   <li>身体已入力道分支（永久人力、永久兽力或生效中的限时兽力）时生命低于 75% 自启并付一次费，无则不启，承受力高低
- *       不拦；窗口 25 秒（青牛劳力加 10 秒），回血不止；{@code isActive} 随之开关；手动催动被拒、不计费
- *       也不设冷却。</li>
+ *       不拦；自启经被动心跳 {@code GuHeartbeat.tickPassive}，记 60 秒类型冷却；逐刻清理经
+ *       {@code HardshipStrengthForm.tick}；窗口 25 秒（青牛劳力加 10 秒），回血不止；{@code isActive} 随之开关；手动
+ *       催动被拒、不计费也不设冷却。</li>
  *   <li>状态一开就与蛊脱钩：蛊被拿走或饿死后状态照常生效到窗口结束，放回也不再扣费。</li>
- *   <li>自启后蛊的物品冷却等于基础时长 25 秒，冷却中不再自启也不再计费；玩家死亡或濒死时状态与加成当即清除。</li>
+ *   <li>自启后记「玩家 × 苦力」冷却 60 秒（与 25 秒窗口无关），冷却中不再自启也不再计费；玩家死亡或濒死时状态与加成当即清除。</li>
  *   <li>各档位边界结算读其伤害倍率（+10% 到 +50%），人力与兽力[Beast Strength]虚影身体相同；不给力量点
  *       [Strength Points]、不加承受力，失去分支即无倍率；放大后超出承受力的部分按过载反噬扣血。</li>
  *   <li>{@code getTier(Player)}：状态未开、未入分支或生命 ≥ 75% 为 0，否则为伤势档位 1–5。</li>
@@ -88,13 +88,13 @@ public final class HardshipStrengthGameTests {
         float max = player.getMaxHealth();
 
         player.setHealth(max * 0.8F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertFalse(HardshipStrength.isActive(player), "it started above 75%");
 
         player.setHealth(max * 0.7F);
         long now = player.level().getGameTime();
-        AutoUse.tryStart(player);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "it did not start under 75%");
         assertTrue(player.hasEffect(ModEffects.HARDSHIP_STRENGTH_GU), "the state shows no icon");
         assertEquals(essence - ESSENCE, ApertureEssenceService.getSpendable(player), "not billed once");
@@ -104,7 +104,7 @@ public final class HardshipStrengthGameTests {
         assertEquals(now + 25L * Ticks.SECOND, state.endTick(), "the window is not twenty-five seconds");
 
         player.setHealth(max * 0.75F);
-        AutoUse.tick(player);
+        HardshipStrengthForm.tick(player);
         assertTrue(HardshipStrength.isActive(player), "healing ended the window");
         assertTrue(player.hasEffect(ModEffects.HARDSHIP_STRENGTH_GU), "the icon left before the window ran out");
         assertTrue(amplifier(player) == null, "a healed body still hit harder");
@@ -119,7 +119,7 @@ public final class HardshipStrengthGameTests {
         inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         player.setHealth(player.getMaxHealth() * 0.5F);
         long now = player.level().getGameTime();
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         PathEffect<?> state = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.HARDSHIP_STRENGTH),
                 () -> "the bull's body did not start");
         assertEquals(now + 35L * Ticks.SECOND, state.endTick(), "the window with the bull is not thirty-five seconds");
@@ -132,23 +132,23 @@ public final class HardshipStrengthGameTests {
         ItemStack gu = inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         long essence = ApertureEssenceService.getSpendable(player);
         player.setHealth(player.getMaxHealth() * 0.5F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "it did not start");
 
         player.getInventory().setItem(BAG_SLOT, ItemStack.EMPTY);
-        AutoUse.tick(player);
+        HardshipStrengthForm.tick(player);
 
         assertTrue(HardshipStrength.isActive(player), "the state ended with its last copy");
         assertNotNull(amplifier(player), () -> "the amplifier went with its last copy");
 
         player.getInventory().setItem(BAG_SLOT, gu);
         GameTestGu.clearCooldown(player, gu);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertEquals(essence - ESSENCE, ApertureEssenceService.getSpendable(player), "a running state billed again");
         assertEquals(1, used(gu), "a running state billed hunger again");
 
         PathEffectService.update(player, ModPathEffectTypes.HARDSHIP_STRENGTH,
-                ((TendedGuItem) gu.getItem()).getEffectSource(),
+                BuiltInRegistries.ITEM.getKey(gu.getItem()),
                 effect -> effect.withEndTick(player.level().getGameTime()));
         PathEffectService.tick(player);
         assertFalse(HardshipStrength.isActive(player), "the window did not end the state");
@@ -165,8 +165,8 @@ public final class HardshipStrengthGameTests {
         ItemStack gu = spent(inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER));
         player.setHealth(player.getMaxHealth() * 0.5F);
 
-        AutoUse.tryStart(player);
-        AutoUse.tick(player);
+        GuHeartbeat.tickPassive(player);
+        HardshipStrengthForm.tick(player);
 
         assertTrue(gu.isEmpty(), "the Gu outlived its last overdraft");
         assertTrue(starved(inbox), "no starved message");
@@ -182,7 +182,7 @@ public final class HardshipStrengthGameTests {
         PathStrengthService.setHumanStrength(player, HumanStrength.JIN, 1);
         player.setHealth(player.getMaxHealth() * 0.2F);
 
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "one jin holds the human branch, yet it did not start");
         helper.succeed();
     }
@@ -191,14 +191,14 @@ public final class HardshipStrengthGameTests {
     public static void aTimedBeastIsABranchEnoughToStartAndHitHarder(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
-        TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
+        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
                 EFFECT_TICKS);
         assertEquals(0, StrengthService.getPermanentPoints(player), "the timed boar counted as permanent");
         assertSame(StrengthPathBranch.BEAST_STRENGTH_PHANTOM, PathStrengthService.getHeldBranch(player));
-        assertTrue(new HardshipBehavior().canStart(player), "a timed boar is no branch to Hardship");
         player.setHealth(player.getMaxHealth() * 0.5F);
+        assertTrue(canStart(player), "a timed boar is no branch to Hardship");
 
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "a timed boar holds the beast branch, yet it did not start");
         StrengthAmplifier amplifier = assertNotNull(amplifier(player), () -> "no amplifier on a timed beast body");
         assertEquals(20, amplifier.damagePercent(), "50% health is not tier two");
@@ -211,9 +211,10 @@ public final class HardshipStrengthGameTests {
     public static void aSmallCapacityDoesNotKeepItFromStarting(GameTestHelper helper) {
         ServerPlayer mortal = GameTestPlayers.survival(helper, "gzr-hardship-mortal-gametest").onGround();
         assertEquals(12, StrengthService.getCapacity(mortal));
-        assertFalse(new HardshipBehavior().canStart(mortal), "a body with no branch may start");
+        mortal.setHealth(mortal.getMaxHealth() * 0.5F);
+        assertFalse(canStart(mortal), "a body with no branch may start");
         assertTrue(PathStrengthService.setHumanStrength(mortal, HumanStrength.JIN, 1), "the jin was refused");
-        assertTrue(new HardshipBehavior().canStart(mortal), "a 12 capacity kept a branch from starting");
+        assertTrue(canStart(mortal), "a 12 capacity kept a branch from starting");
         helper.succeed();
     }
 
@@ -222,14 +223,14 @@ public final class HardshipStrengthGameTests {
         ServerPlayer player = human(helper);
         ItemStack gu = inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         player.setHealth(player.getMaxHealth() * 0.5F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "it did not start");
         long essence = ApertureEssenceService.getSpendable(player);
         int used = used(gu);
 
         player.removeEffect(ModEffects.HARDSHIP_STRENGTH_GU);
-        AutoUse.tryStart(player);
-        AutoUse.tick(player);
+        GuHeartbeat.tickPassive(player);
+        HardshipStrengthForm.tick(player);
 
         assertTrue(HardshipStrength.isActive(player), "the recheck stopped a state whose conditions still hold");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "the recheck billed essence again");
@@ -244,7 +245,7 @@ public final class HardshipStrengthGameTests {
         long essence = ApertureEssenceService.getSpendable(player);
         player.setHealth(player.getMaxHealth() * 0.2F);
 
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         assertFalse(HardshipStrength.isActive(player), "it started with no branch");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "it paid essence");
@@ -390,29 +391,25 @@ public final class HardshipStrengthGameTests {
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refused hand use paid essence");
         assertEquals(0, used(gu), "a refused hand use paid hunger");
         assertEquals(0, GameTestGu.cooldownLeft(player, gu), "a refused hand use took a cooldown");
-        TendedGuItem item = (TendedGuItem) gu.getItem();
-        GuItem.Refusal refusal = assertNotNull(
-                item.getBehavior(HardshipBehavior.class).checkEffect(item, player, gu), () -> "no refusal");
-        assertEquals("guzhenren.item.failed.auto_effect", refusal.key());
-        assertFalse(item.canBeAmplified(), "it can still be amplified");
+        assertEquals(GuAmplify.NONE, GameTestGu.row(gu).getAmplify(), "it can still be amplified");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theAutoStartTakesTheWindowAsItsItemCooldown(GameTestHelper helper) {
+    public static void theAutoStartTakesSixtySecondsOfCooldown(GameTestHelper helper) {
         ServerPlayer player = human(helper);
         ItemStack gu = inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         long essence = ApertureEssenceService.getSpendable(player);
         player.setHealth(player.getMaxHealth() * 0.5F);
 
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         assertTrue(HardshipStrength.isActive(player), "it did not start");
-        assertEquals(25 * Ticks.SECOND, GameTestGu.cooldownLeft(player, gu), "the item cooldown is not 25 seconds");
+        assertEquals(60 * Ticks.SECOND, GameTestGu.cooldownLeft(player, gu), "the cooldown is not 60 seconds");
         assertTrue(player.getCooldowns().isOnCooldown(gu.getItem()), "the start left no vanilla cooldown");
 
         PathEffectService.removeType(player, ModPathEffectTypes.HARDSHIP_STRENGTH);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
 
         assertFalse(HardshipStrength.isActive(player), "a cooling Gu started again");
         assertEquals(essence - ESSENCE, ApertureEssenceService.getSpendable(player), "a cooling Gu billed again");
@@ -428,7 +425,7 @@ public final class HardshipStrengthGameTests {
         assertNotNull(amplifier(player), () -> "the running state lent no amplifier");
 
         player.setHealth(0.0F);
-        AutoUse.tick(player);
+        HardshipStrengthForm.tick(player);
 
         boolean ended = !HardshipStrength.isActive(player);
         boolean lent = amplifier(player) != null;
@@ -502,8 +499,15 @@ public final class HardshipStrengthGameTests {
     private static void start(ServerPlayer player) {
         inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         player.setHealth(player.getMaxHealth() * 0.7F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "it did not start");
+    }
+
+    /** 问苦力形态的被动启动条件，蛊随身（不看真元、冷却与养蛊）。 */
+    private static boolean canStart(ServerPlayer player) {
+        ItemStack gu = GameTestGu.refined(ModItems.HARDSHIP_STRENGTH_GU_4.get());
+        return GameTestGu.formOf(gu.getItem(), HardshipStrengthForm.class)
+                .canStartPassive(GameTestGu.passiveContext(player, gu));
     }
 
     private static StrengthAmplifier amplifier(ServerPlayer player) {

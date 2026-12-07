@@ -17,8 +17,10 @@ import net.alex.guzhenren.gameplay.body.Race;
 import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.SkinService;
 import net.alex.guzhenren.gameplay.body.Tendon;
-import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.registry.item.ModItems;
+import net.alex.guzhenren.item.gu.form.defense.SkinHardening;
+import net.alex.guzhenren.item.gu.row.GuRow;
+import net.alex.guzhenren.item.gu.row.GuRows;
+import net.alex.guzhenren.item.gu.tag.GuType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,8 +37,9 @@ import net.minecraft.world.item.Item;
  *       {@code bone set iron_bone [rank]} 省略转数时默认取该系列最低转，按转数与最低转之差索引同族连续枚举项
  *       （{@link BodyGrade}）；{@code native} 恢复为凡胎原生态。</li>
  *   <li>限时皮肤（{@code jade_skin}、{@code white_jade_skin}）支持可选秒数参数 {@code [seconds]}，省略时读取对应蛊虫的
- *       注册持续时长（{@link #getRegisteredDurationTicks}）；转数与秒数节点均置于 {@code [targets]} 之前以避免数字被解
- *       析为玩家名，且写入后立即调用 {@link SkinService#tickSkin} 刷新皮肤投影，允许管理员跨品级覆盖或降级。</li>
+ *       注册持续时长（{@link #getRegisteredDurationTicks}，按皮肤反查硬化形态的蛊）；转数与秒数节点均置于
+ *       {@code [targets]} 之前以避免数字被解析为玩家名，且写入后立即调用 {@link SkinService#tickSkin} 刷新皮肤投影，允
+ *       许管理员跨品级覆盖或降级。</li>
  *   <li>{@code injury limb <肢体> <伤势>} 与 {@code injury organ <七窍> <伤势>} 设置单处伤势，{@code injury heal} 一键
  *       痊愈；{@code appendage add|remove <部位>} 增删附加部位。</li>
  * </ul>
@@ -179,15 +182,9 @@ public final class BodyCommand {
     }
 
     private static int getRegisteredDurationTicks(Skin skin) {
-        return switch (skin) {
-            case JADE_SKIN -> getDurationTicks(ModItems.JADE_SKIN_GU_1.get());
-            case WHITE_JADE_SKIN -> getDurationTicks(ModItems.WHITE_JADE_GU_2.get());
-            default -> 0;
-        };
-    }
-
-    private static int getDurationTicks(Item gu) {
-        return ((MortalGuItem) gu).getGuProperties().getDurationTicks();
+        Item gu = GuRows.find(GuType.SKIN_HARDENING, form -> form.getEffectKey() == skin);
+        return gu instanceof GuRow.Holder holder && holder.getRow().getForm() instanceof SkinHardening form
+                ? form.getDurationTicks() : 0;
     }
 
     @FunctionalInterface

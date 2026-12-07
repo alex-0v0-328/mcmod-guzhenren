@@ -28,10 +28,14 @@ import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.Tendon;
 import net.alex.guzhenren.gameplay.mind.GuRecipeKnowledgeData;
 import net.alex.guzhenren.gameplay.path.GuPath;
-import net.alex.guzhenren.item.gu.mortal.path.wood.LeafGrowth;
+import net.alex.guzhenren.item.gu.engine.cast.GuCooldownData;
+import net.alex.guzhenren.item.gu.form.resource.LeafGrowth;
+import net.alex.guzhenren.item.gu.stack.AmplifyCharge;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
+import net.alex.guzhenren.item.gu.tag.GuType;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static net.alex.guzhenren.TestBuffers.withBuffer;
@@ -179,9 +183,10 @@ class DataStreamCodecTest {
     }
 
     @Test
-    @DisplayName("GuSatiety stream codec writes stock, day, uses of the day, overdraft and hungry days in order")
+    @DisplayName("GuSatiety stream codec writes stock, day, uses of the day, overdraft, hungry days and the penalty "
+            + "day and cut in order")
     void guSatietyRoundTrip() {
-        GuSatiety expected = new GuSatiety(3, 1_234_567L, 7, 2, 1);
+        GuSatiety expected = new GuSatiety(3, 1_234_567L, 7, 2, 1, 1_234_568L, 2);
         withBuffer(buffer -> {
             GuSatiety.encode(buffer, expected);
             assertEquals(expected.stock(), buffer.readVarInt());
@@ -189,10 +194,14 @@ class DataStreamCodecTest {
             assertEquals(expected.usedToday(), buffer.readVarInt());
             assertEquals(expected.overdraftLeft(), buffer.readVarInt());
             assertEquals(expected.hungryDays(), buffer.readVarInt());
+            assertEquals(expected.penaltyDay(), buffer.readVarLong());
+            assertEquals(expected.penaltyCut(), buffer.readVarInt());
             assertEquals(0, buffer.readableBytes());
         });
         assertRoundTrip(expected, GuSatiety::encode, GuSatiety::decode);
-        assertRoundTrip(new GuSatiety(2, GuSatiety.NO_DAY, 0, 5, 0), GuSatiety::encode, GuSatiety::decode);
+        assertRoundTrip(new GuSatiety(2, GuSatiety.NO_DAY, 0, 5, 0, GuSatiety.NO_DAY, 0), GuSatiety::encode,
+                GuSatiety::decode);
+        assertRoundTrip(GuSatiety.EMPTY, GuSatiety::encode, GuSatiety::decode);
     }
 
     @Test
@@ -207,6 +216,30 @@ class DataStreamCodecTest {
             assertEquals(0, buffer.readableBytes());
         });
         assertRoundTrip(RefinedGuState.WILD, RefinedGuState::encode, RefinedGuState::decode);
+    }
+
+    @Test
+    @DisplayName("AmplifyCharge stream codec carries the factor, the uses left and the amplifier id")
+    void amplifyChargeRoundTrip() {
+        ResourceLocation amplifier = ResourceLocation.fromNamespaceAndPath("guzhenren", "amplify_effect_gu_3");
+        AmplifyCharge expected = new AmplifyCharge(3, 19, amplifier);
+        withBuffer(buffer -> {
+            AmplifyCharge.encode(buffer, expected);
+            assertEquals(expected.factor(), buffer.readVarInt());
+            assertEquals(expected.usesLeft(), buffer.readVarInt());
+            assertEquals(amplifier, buffer.readResourceLocation());
+            assertEquals(0, buffer.readableBytes());
+        });
+        assertRoundTrip(expected, AmplifyCharge::encode, AmplifyCharge::decode);
+    }
+
+    @Test
+    @DisplayName("GuCooldownData stream codec carries every type entry and an empty map")
+    void guCooldownDataRoundTrip() {
+        GuCooldownData expected = new GuCooldownData(Map.of(GuType.MOON_BLADE.getTagPath(), 1_210L,
+                GuType.SHIELD.getTagPath(), 3_600L));
+        assertRoundTrip(expected, GuCooldownData::encode, GuCooldownData::decode);
+        assertRoundTrip(GuCooldownData.DEFAULT, GuCooldownData::encode, GuCooldownData::decode);
     }
 
     private static <T> void assertRoundTrip(T expected, BiConsumer<FriendlyByteBuf, T> encode,

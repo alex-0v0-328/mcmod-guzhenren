@@ -15,9 +15,7 @@ import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthCrit;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
-import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.core.BlockPos;
@@ -320,7 +318,7 @@ public final class ComboRoundGameTests {
     public static void onlyPermanentBeastsAreDrawnAndHumanStrengthCritsNoFamily(GameTestHelper helper) {
         ServerPlayer beast = mortal(helper);
         PathStrengthService.grant(beast, BeastStrength.BEAR);
-        TimedEffects.grantBuff(beast, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
+        GameTestGu.grantBuff(beast, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
                 EFFECT_TICKS);
         int total = StrengthService.getStrengthPoints(beast);
         assertTrue(total > BEAR_POINTS, "the timed boar added no points");
@@ -460,7 +458,7 @@ public final class ComboRoundGameTests {
         PathStrengthService.grant(player, BeastStrength.STONE_TURTLE);
         inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         player.setHealth(player.getMaxHealth() * 0.5F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "hardship did not start");
         return player;
     }

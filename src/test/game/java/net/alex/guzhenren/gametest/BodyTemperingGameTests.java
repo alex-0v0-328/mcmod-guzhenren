@@ -1,7 +1,6 @@
 package net.alex.guzhenren.gametest;
 
 import java.util.List;
-import java.util.Objects;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.aperture.Rank;
@@ -18,14 +17,10 @@ import net.alex.guzhenren.gameplay.body.SkinService;
 import net.alex.guzhenren.gameplay.body.Tendon;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.GuBehavior;
-import net.alex.guzhenren.item.gu.GuProperties;
-import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.SkinBehavior;
-import net.alex.guzhenren.item.gu.mortal.behavior.TemperingBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.metal.BoneBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.metal.TendonBehavior;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.form.carving.BoneEnhancement;
+import net.alex.guzhenren.item.gu.form.carving.SkinEnhancement;
+import net.alex.guzhenren.item.gu.form.carving.TendonEnhancement;
+import net.alex.guzhenren.item.gu.tag.GuUse;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItemTags;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -34,14 +29,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.checkForm;
+import static net.alex.guzhenren.gametest.GameTestGu.formOf;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.hunger;
+import static net.alex.guzhenren.gametest.GameTestGu.row;
 import static net.alex.guzhenren.gametest.GameTestPlayers.command;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
@@ -53,7 +50,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * 活玩家的炼体：铜皮、铁皮永久生效，无计时无效果；门槛放同家族更高转与同转或更高转的铁皮盖铜皮，拒铜皮盖铁皮，玉皮只
  * 上原生皮、永久皮不盖玉皮；重生保留；钢筋、铁骨炼成即改承受、最大生命与击退抗性；灌注[Channel]一轮耗锭即永久炼成，
  * 创造模式无锭、存粮在停灌线亦可；{@code /gzr body} 按家族与转数列各部位，也写肢体与七窍伤势、附加部位。生效门槛为该蛊
- * {@code TemperingBehavior}，按右键方式直接询问。
+ * 下属形态的 {@code check}（{@code GameTestGu.checkForm}），不经真元、冷却与养蛊门槛。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -83,12 +80,12 @@ public final class BodyTemperingGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aHigherRankOrAnIronSkinOverBronzeReplacesAWornSkin(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
-        MortalGuItem bronze1 = (MortalGuItem) ModItems.BRONZE_SKIN_GU_1.get();
-        MortalGuItem bronze2 = (MortalGuItem) ModItems.BRONZE_SKIN_GU_2.get();
-        MortalGuItem bronze4 = (MortalGuItem) ModItems.ANCIENT_BRONZE_SKIN_GU_4.get();
-        MortalGuItem iron1 = (MortalGuItem) ModItems.IRON_SKIN_GU_1.get();
-        MortalGuItem iron3 = (MortalGuItem) ModItems.IRON_SKIN_GU_3.get();
-        MortalGuItem jade = (MortalGuItem) ModItems.JADE_SKIN_GU_1.get();
+        Item bronze1 = ModItems.BRONZE_SKIN_GU_1.get();
+        Item bronze2 = ModItems.BRONZE_SKIN_GU_2.get();
+        Item bronze4 = ModItems.ANCIENT_BRONZE_SKIN_GU_4.get();
+        Item iron1 = ModItems.IRON_SKIN_GU_1.get();
+        Item iron3 = ModItems.IRON_SKIN_GU_3.get();
+        Item jade = ModItems.JADE_SKIN_GU_1.get();
 
         assertNull(payoutGate(bronze1, player));
         BodyService.wearSkin(player, Skin.BRONZE_SKIN_2, 0);
@@ -129,8 +126,8 @@ public final class BodyTemperingGameTests {
     @GameTest(template = "empty9x9x9")
     public static void steelTendonsRaiseTheCapacityAndClimbByRank(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
-        MortalGuItem steel3 = (MortalGuItem) ModItems.STEEL_TENDON_GU_3.get();
-        MortalGuItem steel4 = (MortalGuItem) ModItems.STEEL_TENDON_GU_4.get();
+        Item steel3 = ModItems.STEEL_TENDON_GU_3.get();
+        Item steel4 = ModItems.STEEL_TENDON_GU_4.get();
         int base = StrengthService.getCapacity(player);
 
         assertNull(payoutGate(steel3, player));
@@ -150,8 +147,8 @@ public final class BodyTemperingGameTests {
     @GameTest(template = "empty9x9x9")
     public static void ironBonesMoveMaxHealthAndKnockbackResistanceAtOnce(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
-        MortalGuItem iron3 = (MortalGuItem) ModItems.IRON_BONE_GU_3.get();
-        MortalGuItem iron4 = (MortalGuItem) ModItems.IRON_BONE_GU_4.get();
+        Item iron3 = ModItems.IRON_BONE_GU_3.get();
+        Item iron4 = ModItems.IRON_BONE_GU_4.get();
         double baseHealth = player.getMaxHealth();
         double baseKnockback = player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
 
@@ -172,16 +169,16 @@ public final class BodyTemperingGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void eachTemperingGuNamesItsGradeAndTheJadeOnesAloneTakeATime(GameTestHelper helper) {
-        assertEquals(Skin.BRONZE_SKIN_3, moduleOf(ModItems.BRONZE_SKIN_GU_3.get(), SkinBehavior.class).getGrade());
+    public static void eachTemperingGuNamesItsGrade(GameTestHelper helper) {
+        assertEquals(Skin.BRONZE_SKIN_3, formOf(ModItems.BRONZE_SKIN_GU_3.get(), SkinEnhancement.class).getGrade());
         assertEquals(Skin.BRONZE_SKIN_4,
-                moduleOf(ModItems.ANCIENT_BRONZE_SKIN_GU_4.get(), SkinBehavior.class).getGrade());
-        assertEquals(Skin.IRON_SKIN_1, moduleOf(ModItems.IRON_SKIN_GU_1.get(), SkinBehavior.class).getGrade());
-        assertEquals(Skin.IRON_SKIN_4, moduleOf(ModItems.ESSENCE_IRON_SKIN_GU_4.get(), SkinBehavior.class).getGrade());
-        assertEquals(0, durationOf(ModItems.IRON_SKIN_GU_2.get()));
-        assertEquals(60 * Ticks.SECOND, durationOf(ModItems.JADE_SKIN_GU_1.get()));
-        assertEquals(Tendon.STEEL_TENDON_4, moduleOf(ModItems.STEEL_TENDON_GU_4.get(), TendonBehavior.class).getGrade());
-        assertEquals(Bone.IRON_BONE_4, moduleOf(ModItems.IRON_BONE_GU_4.get(), BoneBehavior.class).getGrade());
+                formOf(ModItems.ANCIENT_BRONZE_SKIN_GU_4.get(), SkinEnhancement.class).getGrade());
+        assertEquals(Skin.IRON_SKIN_1, formOf(ModItems.IRON_SKIN_GU_1.get(), SkinEnhancement.class).getGrade());
+        assertEquals(Skin.IRON_SKIN_4,
+                formOf(ModItems.ESSENCE_IRON_SKIN_GU_4.get(), SkinEnhancement.class).getGrade());
+        assertEquals(Tendon.STEEL_TENDON_4,
+                formOf(ModItems.STEEL_TENDON_GU_4.get(), TendonEnhancement.class).getGrade());
+        assertEquals(Bone.IRON_BONE_4, formOf(ModItems.IRON_BONE_GU_4.get(), BoneEnhancement.class).getGrade());
         helper.succeed();
     }
 
@@ -304,12 +301,9 @@ public final class BodyTemperingGameTests {
     public static void thePermanentGuChannelOnIngotsAndTheJadeOnesStayInstant(GameTestHelper helper) {
         for (var gu : List.of(ModItems.BRONZE_SKIN_GU_1, ModItems.ANCIENT_BRONZE_SKIN_GU_4,
                 ModItems.ESSENCE_IRON_SKIN_GU_4, ModItems.STEEL_TENDON_GU_3, ModItems.IRON_BONE_GU_4)) {
-            assertTrue(((TendedGuItem) gu.get()).getGuProperties().isChanneled(),
-                    () -> gu.getId() + " is not channeled");
+            assertTrue(row(gu.get()).has(GuUse.INFUSE), () -> gu.getId() + " is not channeled");
         }
-        GuProperties jade = ((TendedGuItem) ModItems.JADE_SKIN_GU_1.get()).getGuProperties();
-        assertFalse(jade.isChanneled(), "the jade skin Gu channels");
-        assertEquals(40L, jade.getEssenceCost());
+        assertFalse(row(ModItems.JADE_SKIN_GU_1.get()).has(GuUse.INFUSE), "the jade skin Gu channels");
         assertTrue(new ItemStack(Items.COPPER_INGOT).is(ModItemTags.BRONZE_SKIN_FEED));
         assertFalse(new ItemStack(Items.COPPER_BLOCK).is(ModItemTags.BRONZE_SKIN_FEED));
         assertTrue(new ItemStack(Items.IRON_INGOT).is(ModItemTags.IRON_SKIN_FEED));
@@ -320,14 +314,8 @@ public final class BodyTemperingGameTests {
         helper.succeed();
     }
 
-    private static GuItem.Refusal payoutGate(MortalGuItem gu, Player player) {
-        return moduleOf(gu, TemperingBehavior.class).checkEffect(gu, player, new ItemStack(gu));
-    }
-
-    private static int durationOf(Item gu) { return ((MortalGuItem) gu).getGuProperties().getDurationTicks(); }
-
-    private static <M extends GuBehavior> M moduleOf(Item gu, Class<M> type) {
-        return Objects.requireNonNull(((MortalGuItem) gu).getBehavior(type));
+    private static GuItem.Refusal payoutGate(Item gu, ServerPlayer player) {
+        return checkForm(player, new ItemStack(gu));
     }
 
     private static ServerPlayer survival(GameTestHelper helper) {

@@ -2,6 +2,7 @@ package net.alex.guzhenren.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongSupplier;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
@@ -9,11 +10,12 @@ import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
+import net.alex.guzhenren.item.gu.engine.cast.ChannelFlow;
+import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
+import net.alex.guzhenren.item.gu.engine.upkeep.UpkeepEngine;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
-import net.alex.guzhenren.item.gu.tending.GuUpkeep;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -23,6 +25,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -31,14 +36,14 @@ import static net.alex.guzhenren.gametest.GameTestGu.channel;
 import static net.alex.guzhenren.gametest.GameTestGu.charge;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.clickAgain;
-import static net.alex.guzhenren.gametest.GameTestGu.cooldownLeft;
+import static net.alex.guzhenren.gametest.GameTestGu.full;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.hunger;
 import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
 import static net.alex.guzhenren.gametest.GameTestGu.refined;
 import static net.alex.guzhenren.gametest.GameTestGu.satiety;
 import static net.alex.guzhenren.gametest.GameTestGu.setSatiety;
-import static net.alex.guzhenren.gametest.GameTestGu.spec;
+import static net.alex.guzhenren.gametest.GameTestGu.row;
 import static net.alex.guzhenren.gametest.GameTestGu.spent;
 import static net.alex.guzhenren.gametest.GameTestGu.turnDay;
 import static net.alex.guzhenren.gametest.GameTestPlayers.STAND;
@@ -53,13 +58,14 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * <ul>
  *   <li>天数类每扣 1 次透支都提示（剩 1 次改发「下一次透支就会死亡」）；最后 1 次透支不限途径，当次效果照常生效，随后
  *       饿死。中频每饿满 2 天、低频每饿满 3 天才扣 1 次透支。</li>
- *   <li>日切（{@link GameTestGu#turnDay}，经 {@code Heartbeat.tickGu}）先扣、再喂（身上的蛊粮先补透支、再加存粮）、后判
+ *   <li>日切（{@link GameTestGu#turnDay}，经 {@code GuHeartbeat.tickUpkeep}）先扣、再喂（身上的蛊粮先补透支、再加存粮）、后判
  *       死，本命槽先于随身进食；日切扣了透支、随后又吃回的，照常提示「十分饥饿」；上线首拍的离线结算死讯用「离开期间」
  *       文案，长离线也只结算 1 天。</li>
  *   <li>道痕蚀刻类每天扣 1 份，落到 1 份提示「撑不过明天」，归零饿死，未完的一轮灌注随物品栈作废；日切不发「虚弱无法
  *       继续使用」。</li>
  *   <li>创造模式照常记账但不饿死，灌注让存粮在 1 → 0 → 1 间循环时不重复提示「撑不过明天」；仅余透支时物品条变红；
- *       手动炼化完成即写满饱食度并给 10 刻保护冷却。</li>
+ *       手动炼化完成即写满饱食度，并在原版物品冷却上挂 10 刻防抖（不进「玩家 × 形态」冷却）；物品条读显示日，用例
+ *       临时换上持有者的已结算日。</li>
  * </ul>
  */
 
@@ -115,16 +121,16 @@ public final class GuSatietyGameTests {
     @GameTest(template = "empty9x9x9")
     public static void theDayTurnDeductsThenFeedsThenChecksForDeath(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
-        ServerPlayer player = unconnected(helper, inbox);
+        ServerPlayer player = connected(helper, inbox);
         ItemStack boar = setSatiety(inSlot(player, 0, ModItems.FLOWER_BOAR_GU_1.get()),
-                new GuSatiety(0, GuSatiety.NO_DAY, 0, 1, 1));
+                new GuSatiety(0, GuSatiety.NO_DAY, 0, 1, 1, GuSatiety.NO_DAY, 0));
         ItemStack pork = bag(player, BAG_SLOT, 1);
 
         turnDay(player);
 
         assertFalse(boar.isEmpty(), "the meal after the deduction did not save the Gu");
         assertFalse(starved(inbox), "the death check ran before the meal");
-        assertEquals(new GuSatiety(0, GuSatiety.NO_DAY, 0, 3, 0), satiety(boar),
+        assertEquals(new GuSatiety(0, GuSatiety.NO_DAY, 0, 3, 0, GuSatiety.NO_DAY, 0), satiety(boar),
                 "the deduction did not come first, or the one food did not refill the overdraft");
         assertTrue(pork.isEmpty(), "the food was not eaten");
         assertEquals(1, messages(inbox, HUNGRY).size(), "an overdraft taken by the day turn did not speak");
@@ -134,7 +140,7 @@ public final class GuSatietyGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aMidFrequencyGuStarvesOnItsSecondHungryDayAndALowOneOnItsThird(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
-        ServerPlayer player = unconnected(helper, inbox);
+        ServerPlayer player = connected(helper, inbox);
         ItemStack boar = spent(inSlot(player, 0, ModItems.FLOWER_BOAR_GU_1.get(), 0));
         ItemStack zombie = spent(inSlot(player, 1, ModItems.ROAMING_ZOMBIE_GU_2.get(), 0));
 
@@ -154,7 +160,7 @@ public final class GuSatietyGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aGuStarvingAtTheFirstHeartbeatAfterLoginDiedWhileAway(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
-        ServerPlayer player = unconnected(helper, inbox);
+        ServerPlayer player = connected(helper, inbox);
         ItemStack moon = spent(inSlot(player, 0, ModItems.MOONLIGHT_GU_1.get(), 0));
 
         turnDay(player, true);
@@ -168,13 +174,14 @@ public final class GuSatietyGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aLongAbsenceSettlesOnlyOneDay(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
-        ServerPlayer player = unconnected(helper, inbox);
+        ServerPlayer player = connected(helper, inbox);
         ItemStack boar = spent(inSlot(player, 0, ModItems.FLOWER_BOAR_GU_1.get(), 0));
 
-        GuUpkeep.tickCarried(player, 30L, true);
+        GuHeartbeat.tickUpkeep(player, 30L, true);
 
         assertFalse(boar.isEmpty(), "thirty days away were settled as more than one");
-        assertEquals(new GuSatiety(0, GuSatiety.NO_DAY, 0, 1, 1), satiety(boar), "one hungry day was not counted");
+        assertEquals(new GuSatiety(0, GuSatiety.NO_DAY, 0, 1, 1, GuSatiety.NO_DAY, 0), satiety(boar),
+                "one hungry day was not counted");
         assertTrue(messages(inbox, STARVED_OFFLINE).isEmpty(), "a Gu was reported dead");
         helper.succeed();
     }
@@ -202,10 +209,10 @@ public final class GuSatietyGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aCarvingGuLosesAShareADayAndStarvesWithItsUnfinishedRound(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
-        ServerPlayer player = unconnected(helper, inbox);
+        ServerPlayer player = connected(helper, inbox);
         ItemStack boar = inSlot(player, 0, ModItems.WHITE_BOAR_GU_1.get(), 3);
-        TendedGuItem gu = (TendedGuItem) boar.getItem();
-        boar.set(ModDataComponents.REFINED_GU_STATE, new RefinedGuState(true, gu.getRefineCost(), 400));
+        boar.set(ModDataComponents.REFINED_GU_STATE,
+                new RefinedGuState(true, (int) row(boar).getRefineEssence(), 400));
 
         turnDay(player);
         assertEquals(2, hunger(boar), "the day turn did not take one share");
@@ -214,7 +221,7 @@ public final class GuSatietyGameTests {
         turnDay(player);
         assertEquals(1, hunger(boar), "the day turn did not take one share");
         assertEquals(1, messages(inbox, ONE_SHARE_LEFT).size(), "one share left did not warn of tomorrow");
-        assertEquals(400, TendedGuItem.getState(boar).investedEssence(), "the day turn touched the round");
+        assertEquals(400, RefinedGuState.get(boar).investedEssence(), "the day turn touched the round");
 
         turnDay(player);
         assertTrue(boar.isEmpty(), "an empty store did not starve the Gu and its unfinished round");
@@ -270,46 +277,56 @@ public final class GuSatietyGameTests {
     public static void theItemBarTurnsRedWhenOnlyTheOverdraftIsLeft(GameTestHelper helper) {
         ServerPlayer player = connected(helper, null);
         ItemStack boar = inSlot(player, 0, ModItems.FLOWER_BOAR_GU_1.get());
-        TendedGuItem gu = (TendedGuItem) boar.getItem();
+        Item gu = boar.getItem();
         int red = Mth.hsvToRgb(0.0F, 1.0F, 1.0F);
-        assertFalse(gu.isBarVisible(boar), "a full store showed a bar");
+        long today = UpkeepEngine.getToday(player);
+        LongSupplier before = UpkeepEngine.showOnClient(() -> today);
+        try {
+            assertFalse(gu.isBarVisible(boar), "a full store showed a bar");
 
-        click(helper, player, boar);
-        assertTrue(gu.isBarVisible(boar), "a use was refused or the used Gu hid its bar");
-        assertEquals(Math.round(19 / 20.0F * 13), gu.getBarWidth(boar), "one use of twenty did not take a twentieth");
-        assertFalse(gu.getBarColor(boar) == red, "a bar with uses left was red");
+            click(helper, player, boar);
+            assertTrue(gu.isBarVisible(boar), "a use was refused or the used Gu hid its bar");
+            assertEquals(Math.round(19 / 20.0F * 13), gu.getBarWidth(boar),
+                    "one use of twenty did not take a twentieth");
+            assertFalse(gu.getBarColor(boar) == red, "a bar with uses left was red");
 
-        spent(boar);
-        assertTrue(gu.isBarVisible(boar), "an overdraft-only Gu hid its bar");
-        assertEquals(red, gu.getBarColor(boar), "an overdraft-only bar was not red");
+            spent(boar);
+            assertTrue(gu.isBarVisible(boar), "an overdraft-only Gu hid its bar");
+            assertEquals(red, gu.getBarColor(boar), "an overdraft-only bar was not red");
+        } finally {
+            UpkeepEngine.showOnClient(before);
+        }
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aGuRefinedByHandIsBornFullAndRestsTenTicks(GameTestHelper helper) {
+    public static void aGuRefinedByHandIsBornFullAndDebouncesTenTicks(GameTestHelper helper) {
         ServerPlayer player = GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-satiety-mock").at(STAND),
                 Rank.TWO);
         ItemStack boar = new ItemStack(ModItems.FLOWER_BOAR_GU_1.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, boar);
         player.getInventory().setItem(BAG_SLOT, new ItemStack(ModItems.PRIMEVAL_STONE.get(), 64));
-        TendedGuItem gu = (TendedGuItem) boar.getItem();
 
         channel(helper, player, boar, 100);
 
-        assertTrue(gu.isRefined(boar), "the held click did not refine it");
-        assertEquals(GuSatiety.full(spec(boar)), satiety(boar), "a Gu refined by hand was not born full");
-        assertEquals(TendedGuItem.REFINE_COOLDOWN_TICKS, cooldownLeft(player, boar),
-                "the refine protection is not ten ticks");
+        assertTrue(RefinedGuState.isRefined(boar), "the held click did not refine it");
+        assertEquals(full(boar), satiety(boar), "a Gu refined by hand was not born full");
+        assertEquals(10, ChannelFlow.REFINE_DEBOUNCE_TICKS, "the refine debounce is not ten ticks");
         ApertureEssenceService.refill(player);
-        click(helper, player, boar);
-        assertFalse(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "the Gu was used inside its refine protection");
+        InteractionResult early = player.gameMode.useItem(player, helper.getLevel(), boar, InteractionHand.MAIN_HAND);
+        assertEquals(InteractionResult.PASS, early, "the Gu was used inside its refine debounce");
+        assertFalse(player.isUsingItem() || player.hasEffect(ModEffects.FLOWER_BOAR_GU),
+                "the Gu was used inside its refine debounce");
+        ItemCooldowns cooldowns = player.getCooldowns();
+        for (int tick = 1; tick < ChannelFlow.REFINE_DEBOUNCE_TICKS; tick++) {
+            cooldowns.tick();
+            assertTrue(cooldowns.isOnCooldown(boar.getItem()), "the refine debounce ended at tick " + tick);
+        }
+        cooldowns.tick();
+        assertFalse(cooldowns.isOnCooldown(boar.getItem()), "the refine debounce ran past ten ticks");
         helper.succeed();
     }
     //endregion
-
-    private static ServerPlayer unconnected(GameTestHelper helper, List<Component> inbox) {
-        return GameTestPlayers.survival(helper, "gzr-satiety-mock").inbox(inbox).unconnected().build();
-    }
 
     private static ServerPlayer connected(GameTestHelper helper, List<Component> inbox) {
         return GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-satiety-mock").inbox(inbox).at(STAND),

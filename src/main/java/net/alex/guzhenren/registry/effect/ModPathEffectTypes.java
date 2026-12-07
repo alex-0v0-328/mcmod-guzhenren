@@ -25,7 +25,6 @@ import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.SelfRelianceHeal;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
-import net.alex.guzhenren.item.gu.mortal.path.rule.AmplifyBoost;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -135,14 +134,6 @@ public final class ModPathEffectTypes {
             PathEffectCategory.BENEFICIAL, true,
             effect -> new PathEffectType.Projection(ModEffects.LIQUOR_WORM, effect.payload()),
             effect -> Component.translatable("guzhenren.path_effect.liquor_distilling")));
-    //endregion
-
-    //region Rule Path [律道]
-    public static final PathEffectType<AmplifyBoost> AMPLIFY_BOOST = register(new PathEffectType<>(
-            Guzhenren.id("amplify_boost"), AmplifyBoost.CODEC, AmplifyBoost.STREAM_CODEC,
-            PathEffectCategory.BENEFICIAL, true, null,
-            effect -> Component.translatable("guzhenren.path_effect.amplify_boost",
-                    effect.payload().getTargetName(), effect.payload().factor(), effect.payload().usesLeft())));
     //endregion
 
     //region Aperture [空窍]

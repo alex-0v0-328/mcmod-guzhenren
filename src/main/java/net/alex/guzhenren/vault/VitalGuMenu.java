@@ -4,8 +4,8 @@ import net.alex.guzhenren.core.MenuSlots;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.item.gu.MortalGuItem;
+import net.alex.guzhenren.item.gu.engine.vital.VitalRule;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.menu.ModMenus;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -157,8 +157,7 @@ public class VitalGuMenu extends AbstractContainerMenu implements ApertureStorag
         public int getMaxStackSize() { return 1; }
 
         private static boolean canBeVital(ItemStack stack, Player player) {
-            return stack.getItem() instanceof TendedGuItem gu && gu.isRefined(stack) && gu.canBeVital(stack)
-                    && !VitalGuState.isForeignVital(stack, player);
+            return VitalRule.canBeVital(stack) && !VitalGuState.isForeignVital(stack, player);
         }
     }
 }

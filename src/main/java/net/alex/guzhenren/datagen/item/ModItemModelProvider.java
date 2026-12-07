@@ -4,8 +4,8 @@ import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.aperture.Stage;
 import net.alex.guzhenren.item.AdvancementIconItem;
-import net.alex.guzhenren.item.gu.mortal.path.wood.LeafGrowth;
-import net.alex.guzhenren.item.gu.mortal.path.wood.NineLeafVitalityGrassItem;
+import net.alex.guzhenren.item.gu.form.resource.LeafGrowth;
+import net.alex.guzhenren.item.gu.form.resource.LeafYield;
 import net.alex.guzhenren.registry.builder.ItemModel;
 import net.alex.guzhenren.registry.builder.ItemRegistrar;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -23,7 +23,7 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
  *   <li>元泉[Spirit Spring]方块物品直接使用流体静止条带贴图（{@link ItemModel#FLUID}），钢块直接继承同名方块模型
  *       （{@link ItemModel#BLOCK}），常规物品生成单层平面模型（{@link ItemModel#FLAT}）。</li>
  *   <li>九叶生机草[Nine Leaf Vitality Grass]（{@link ItemModel#LEAF_STAGES}）默认使用 {@code _full} 贴图，并按采摘属性
- *       {@link NineLeafVitalityGrassItem#PICKED} 覆盖切换为 {@code _half} 与 {@code _empty}；进度数字图标
+ *       {@link LeafYield#PICKED} 覆盖切换为 {@code _half} 与 {@code _empty}；进度数字图标
  *       （{@link ItemModel#NUMERALS}，{@link #registerNumeralItem}）以 {@code _0} 为底，按转数与阶段升序写入
  *       {@code custom_model_data} 覆盖项（原版按最后一个达到阈值的覆盖项生效）；成套物品（{@link ItemModel#SERIES}）共
  *       用去掉末尾序号的贴图，种子等布包物品（{@link ItemModel#CLOTH_BAG}）共用 {@code item/cloth_bag}。</li>
@@ -78,8 +78,8 @@ public class ModItemModelProvider extends ItemModelProvider {
         return getBuilder(name)
                 .parent(GENERATED)
                 .texture("layer0", modLoc("item/" + name + "_full"))
-                .override().predicate(NineLeafVitalityGrassItem.PICKED, LeafGrowth.PICKED_HALF).model(half).end()
-                .override().predicate(NineLeafVitalityGrassItem.PICKED, LeafGrowth.PICKED_BARE).model(empty).end();
+                .override().predicate(LeafYield.PICKED, LeafGrowth.PICKED_HALF).model(half).end()
+                .override().predicate(LeafYield.PICKED, LeafGrowth.PICKED_BARE).model(empty).end();
     }
 
     private ItemModelBuilder registerNumeralItem(String name) {

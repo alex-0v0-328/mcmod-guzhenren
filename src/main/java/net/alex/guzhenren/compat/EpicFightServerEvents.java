@@ -9,7 +9,7 @@ import net.alex.guzhenren.gameplay.path.strength.ComboRound;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrength;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrengthChargeEvent;
 import net.alex.guzhenren.gameplay.plunge.PlungeLandedEvent;
-import net.alex.guzhenren.item.gu.GuUsedEvent;
+import net.alex.guzhenren.item.gu.engine.cast.GuUsedEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -86,7 +86,9 @@ public final class EpicFightServerEvents {
     }
 
     @SubscribeEvent
-    public static void onGuUsed(GuUsedEvent event) { EpicFightIntegration.useGu(event.getPlayer()); }
+    public static void onGuUsed(GuUsedEvent event) {
+        EpicFightIntegration.useGu(event.getPlayer(), event.isPassive());
+    }
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {

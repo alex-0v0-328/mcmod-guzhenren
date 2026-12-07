@@ -3,7 +3,7 @@ package net.alex.guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.clock.TimeFlow;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.MortalGuItem;
+import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,13 +32,13 @@ class TimeFlowTest {
     @Test
     @DisplayName("the use ladder shortens but never reaches zero")
     void theUseLadderShortens() {
-        assertEquals(2, TimeFlow.shortenWait(2, MortalGuItem.USE_FAST_TICKS));
-        assertEquals(5, TimeFlow.shortenWait(2, MortalGuItem.USE_SAME_TICKS));
-        assertEquals(Ticks.HALF_SECOND, TimeFlow.shortenWait(2, MortalGuItem.USE_SLOW_TICKS));
+        assertEquals(2, TimeFlow.shortenWait(2, CastFlow.getChargeBase(1)));
+        assertEquals(5, TimeFlow.shortenWait(2, CastFlow.getChargeBase(0)));
+        assertEquals(Ticks.HALF_SECOND, TimeFlow.shortenWait(2, CastFlow.getChargeBase(-1)));
 
-        assertEquals(1, TimeFlow.shortenWait(3, MortalGuItem.USE_FAST_TICKS));
-        assertEquals(3, TimeFlow.shortenWait(3, MortalGuItem.USE_SAME_TICKS));
-        assertEquals(6, TimeFlow.shortenWait(3, MortalGuItem.USE_SLOW_TICKS));
+        assertEquals(1, TimeFlow.shortenWait(3, CastFlow.getChargeBase(1)));
+        assertEquals(3, TimeFlow.shortenWait(3, CastFlow.getChargeBase(0)));
+        assertEquals(6, TimeFlow.shortenWait(3, CastFlow.getChargeBase(-1)));
     }
 
     @Test

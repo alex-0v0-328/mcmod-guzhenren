@@ -13,8 +13,8 @@ import net.alex.guzhenren.gameplay.mind.MindPoolType;
 import net.alex.guzhenren.gameplay.mind.MindService;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.soul.SoulService;
+import net.alex.guzhenren.item.gu.engine.upkeep.GuDeaths;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
-import net.alex.guzhenren.item.gu.tending.GuDeaths;
 import net.alex.guzhenren.lifecycle.PendingVitalPenalties;
 import net.alex.guzhenren.lifecycle.VitalLossService;
 import net.alex.guzhenren.registry.item.ModDataComponents;
@@ -40,6 +40,7 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.serverTicks;
  *   <li>本命槽里的蛊同样会在日切饿死，按本命蛊丧失结算：主人已过出生无敌（{@code tickCount} 超过
  *       {@link VitalLossService#OFFLINE_VITAL_SETTLE_AFTER_TICKS}）当场反噬；仍在出生无敌内则先记入待结算队列，过后由
  *       心跳补扣。</li>
+ *   <li>道痕蚀刻类（如一转铜皮蛊）不能做本命蛊：本命槽拒收，物品留在光标上。</li>
  * </ul>
  */
 
@@ -111,6 +112,21 @@ public final class VitalGuGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty9x9x9")
+    public static void aCarvingGuIsRefusedByTheVitalSlot(GameTestHelper helper) {
+        ServerPlayer player = awakenedMortal(helper);
+        VitalGuMenu menu = openVital(player);
+        menu.setCarried(GameTestGu.refined(ModItems.BRONZE_SKIN_GU_1.get()));
+        menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
+
+        helper.assertTrue(ApertureStorageService.getVital(player, ApertureData.PRIMARY).isEmpty(),
+                "a carving Gu became a vital");
+        helper.assertTrue(menu.getCarried().is(ModItems.BRONZE_SKIN_GU_1.get()),
+                "the refused carving Gu left the cursor");
+        helper.assertTrue(!VitalGuState.isVital(menu.getCarried()), "the refused carving Gu was bound");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty9x9x9", timeoutTicks = 200)
     public static void replacedVitalDiesHarmlessly(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
@@ -120,7 +136,7 @@ public final class VitalGuGameTests {
         menu.setCarried(GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 3));
         menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
         ItemStack former = ApertureStorageService.getVital(player, ApertureData.PRIMARY);
-        menu.setCarried(GameTestGu.refined(ModItems.WHITE_BOAR_GU_1.get(), 3));
+        menu.setCarried(GameTestGu.refined(ModItems.FLOWER_BOAR_GU_1.get(), 3));
         menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
 
         helper.assertTrue(!VitalGuState.isVital(menu.getCarried()), "the replaced vital kept its mark");

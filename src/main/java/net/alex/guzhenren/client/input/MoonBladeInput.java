@@ -7,8 +7,7 @@ import net.alex.guzhenren.client.slider.HoldSlider;
 import net.alex.guzhenren.compat.EpicFightClientIntegration;
 import net.alex.guzhenren.gameplay.dimension.TreasureYellowHeavenGuard;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.form.attack.moonblade.MoonBladeDrive;
 import net.alex.guzhenren.network.payload.MoonBladePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -16,6 +15,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -31,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 月刃蛊（月光蛊[Moonlight Gu]、月芒蛊[Moonglow Gu]、血月蛊[Blood Moon Gu]）的客户端输入处理器。
  * <ul>
- *   <li>主手持有已炼化的月刃蛊（{@link MoonBladeDrive#asBladeGu}）按右键时拦截原版物品使用，改为记一次按住；按住不满
+ *   <li>主手持有已炼化的月刃蛊（{@link MoonBladeDrive#isBladeGu}）按右键时拦截原版物品使用，改为记一次按住；按住不满
  *       {@link GuItem#TAP_TICKS} 个 tick 就松开（{@link MoonBladeTap}）即向服务端发送 {@link MoonBladePayload}，按满
  *       后再松开不发包。野生月刃蛊与副手月刃蛊保留原版点击（野生按住炼化）；旁观者与身处宝黄天[Treasure Yellow Heaven]
  *       时把点击交还原版，与服务端一样拒绝。</li>
@@ -73,12 +73,12 @@ public final class MoonBladeInput {
 
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || player.isSpectator() || TreasureYellowHeavenGuard.isInside(player)) return;
-        TendedGuItem gu = MoonBladeDrive.asBladeGu(player.getMainHandItem());
-        if (gu == null) return;
+        ItemStack held = player.getMainHandItem();
+        if (!MoonBladeDrive.isBladeGu(held)) return;
 
         event.setCanceled(true);
         event.setSwingHand(false);
-        press = new Press(player, player.getInventory().selected, gu, new MoonBladeTap(GuItem.TAP_TICKS));
+        press = new Press(player, player.getInventory().selected, held.getItem(), new MoonBladeTap(GuItem.TAP_TICKS));
     }
 
     @SubscribeEvent

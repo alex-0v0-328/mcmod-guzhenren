@@ -11,7 +11,7 @@ import net.alex.guzhenren.gameplay.flight.SecondStageService;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrength;
 import net.alex.guzhenren.gameplay.plunge.PlungeService;
 import net.alex.guzhenren.item.armor.ClothingItem;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.engine.cast.ChannelFlow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -122,7 +122,7 @@ public final class EpicFightClientIntegration {
         Player player = event.getPlayerPatch().getOriginal();
         if (StoreStrength.isMobile(player)) {
             event.setMotion(EpicFightLivingMotions.CHARGE_HOLD_MOVE);
-        } else if (TendedGuItem.isRefining(player)) {
+        } else if (ChannelFlow.isRefining(player)) {
             event.setMotion(EpicFightLivingMotions.REFINE_LOOP);
         }
     }

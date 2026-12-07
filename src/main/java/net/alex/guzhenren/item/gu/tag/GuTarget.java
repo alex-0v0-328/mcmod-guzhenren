@@ -1,24 +1,30 @@
 package net.alex.guzhenren.item.gu.tag;
 
-import java.util.Locale;
-import net.alex.guzhenren.core.NamedEnum;
+/**
+ * 作用对象：设计表「作用对象」列，标签路径为 {@code target/<对象>}；作用自身再分肉体、空窍、脑海、魂魄四个下属形态。
+ * <ul>
+ *   <li>{@link #SELF} 既是取值（人如故作用整个人），又是四个 {@code SELF_*} 的父标签。</li>
+ *   <li>行可以不填对象（设计表「N/A」，如资源类），此时不出对象标签、提示行省略对象段。</li>
+ * </ul>
+ */
 
-/** 蛊虫的对象标签（手写列）：效果落在自身、单体、范围、地形还是另一只蛊上。 */
+public enum GuTarget {
 
-public enum GuTarget implements GuTag, NamedEnum {
+    SINGLE("single"),
+    SELF("self"),
+    SELF_BODY("self/body"),
+    SELF_APERTURE("self/aperture"),
+    SELF_MIND("self/mind"),
+    SELF_SOUL("self/soul"),
+    TERRAIN("terrain"),
+    GU("gu");
 
-    SELF,
-    SINGLE,
-    AREA,
-    TERRAIN,
-    GU;
+    private static final String ROOT = "target";
+    private final String subPath;
 
-    @Override
-    public String getTagName() { return "target_" + name().toLowerCase(Locale.ROOT); }
+    GuTarget(String subPath) { this.subPath = subPath; }
 
-    @Override
-    public long getBit() { return 1L << (GuTags.TARGET_SHIFT + ordinal()); }
+    public String getTagPath() { return ROOT + TagPaths.SEPARATOR + subPath; }
 
-    @Override
-    public String getTranslationPrefix() { return "guzhenren.enum.gu.target."; }
+    public String getTranslationKey() { return TagPaths.toTranslationKey(getTagPath()); }
 }

@@ -1,6 +1,7 @@
 package net.alex.guzhenren.gameplay.immortalaperture.storage;
 
 import java.util.List;
+import java.util.Objects;
 import net.alex.guzhenren.core.StoneVault;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -106,9 +107,10 @@ public final class StorageWork {
     }
 
     private static ItemStack better(ItemStack best, ItemStack stack) {
-        if (!(stack.getItem() instanceof StoneVault kind) || !kind.isVaultReady(stack)) return best;
+        StoneVault kind = stack.getCapability(StoneVault.CAPABILITY);
+        if (kind == null || !kind.isVaultReady(stack)) return best;
         if (best.isEmpty()) return stack;
-        StoneVault held = (StoneVault) best.getItem();
+        StoneVault held = Objects.requireNonNull(best.getCapability(StoneVault.CAPABILITY));
         boolean heldFull = held.stored(best) >= held.capacity();
         boolean full = kind.stored(stack) >= kind.capacity();
         if (heldFull != full) return full ? best : stack;
@@ -117,7 +119,8 @@ public final class StorageWork {
 
     public static int fillVault(@NotNull Player player, @NotNull BlissfulStorage storage) {
         ItemStack stack = vault(player);
-        if (!(stack.getItem() instanceof StoneVault kind)) return 0;
+        StoneVault kind = stack.getCapability(StoneVault.CAPABILITY);
+        if (kind == null) return 0;
         long room = kind.capacity() - kind.stored(stack);
         int taken = storage.consume(StorageWork::isStone, (int) Math.min(room, Integer.MAX_VALUE));
         int kept = kind.storeStones(stack, taken);
@@ -127,7 +130,8 @@ public final class StorageWork {
 
     public static int emptyVault(@NotNull Player player, @NotNull BlissfulStorage storage) {
         ItemStack stack = vault(player);
-        if (!(stack.getItem() instanceof StoneVault kind)) return 0;
+        StoneVault kind = stack.getCapability(StoneVault.CAPABILITY);
+        if (kind == null) return 0;
         int drawn = kind.drawStones(stack, (int) Math.min(kind.stored(stack), Integer.MAX_VALUE));
         if (drawn > 0) storage.insert(new ItemStack(ModItems.PRIMEVAL_STONE.get(), drawn));
         return drawn;

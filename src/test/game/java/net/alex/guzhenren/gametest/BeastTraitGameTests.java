@@ -11,7 +11,7 @@ import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.CrashBreach;
 import net.alex.guzhenren.gameplay.path.strength.CrashSources;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
-import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
+import net.alex.guzhenren.item.gu.form.shared.TimedEffects;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.core.BlockPos;
@@ -31,6 +31,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
@@ -42,8 +43,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * <ul>
  *   <li>冲撞来源相加：五转无力量倍率 4.5；驰马 48 点为 4.5 ×（2 + √48 / 10），开全力以赴不变；驰马播放速度 1.5，开全力以赴
  *       不变。</li>
- *   <li>青牛劳力：横冲系增益各加 10 秒（60 → 70；五转横冲直撞 90 → 100），力气蛊[Strength Qi Gu]不加；石龟负力：护盾
- *       180 → 270，时长不变。</li>
+ *   <li>青牛劳力：横冲系增益各加 10 秒（60 → 70；五转横冲直撞 90 → 100），力气蛊[Strength Qi Gu]不加（三只冲撞蛊共用
+ *       冲撞形态的冷却，逐只催动前清掉）；石龟负力：护盾 180 → 270，时长不变。</li>
  *   <li>两猪之力清冲撞路径：挡身的石、土碎落，地面与草留；黑曜石截停，其后石头留；箱子亦截停；冒险模式不破坏；站土径时
  *       前方高一级的地面留。熊 40 点开全力以赴仍不到软档：一块不碎。</li>
  *   <li>玩家在场景北缘石地朝南（yaw 0）；冲撞本身在所属客户端经 Epic Fight 运行，此处不测：
@@ -222,7 +223,7 @@ public final class BeastTraitGameTests {
 
     private static void assertBuff(GameTestHelper helper, ServerPlayer player, Item item,
                                    Holder<MobEffect> effect, int ticks) {
-        ItemStack gu = hold(player, item, GU_HUNGER);
+        ItemStack gu = clearCooldown(player, hold(player, item, GU_HUNGER));
         click(helper, player, gu);
         assertEquals(ticks, TimedEffects.getBuffTicksLeft(player, effect));
     }

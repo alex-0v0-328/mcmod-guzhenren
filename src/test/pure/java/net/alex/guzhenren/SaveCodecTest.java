@@ -3,6 +3,7 @@ package net.alex.guzhenren;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import java.util.Map;
 import java.util.Set;
 import net.alex.guzhenren.gameplay.aperture.Aperture;
 import net.alex.guzhenren.gameplay.body.Anatomy;
@@ -18,8 +19,13 @@ import net.alex.guzhenren.gameplay.body.Physique;
 import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.Tendon;
 import net.alex.guzhenren.gameplay.rewind.PlayerSnapshot.TemporaryZombie;
+import net.alex.guzhenren.item.gu.engine.cast.GuCooldownData;
+import net.alex.guzhenren.item.gu.form.resource.LeafGrowth;
+import net.alex.guzhenren.item.gu.stack.AmplifyCharge;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
+import net.alex.guzhenren.item.gu.tag.GuType;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -112,17 +118,19 @@ class SaveCodecTest {
 
     @Test
     void guSatietyRoundTripsAndMissingFieldsReadAsAnUnopenedEmptyDay() {
-        GuSatiety satiety = new GuSatiety(3, 1_234_567L, 7, 2, 1);
+        GuSatiety satiety = new GuSatiety(3, 1_234_567L, 7, 2, 1, 1_234_568L, 2);
         JsonObject encoded = GuSatiety.CODEC.encodeStart(JsonOps.INSTANCE, satiety).getOrThrow().getAsJsonObject();
         assertEquals(3, encoded.get("stock").getAsInt());
         assertEquals(1_234_567L, encoded.get("day").getAsLong());
         assertEquals(7, encoded.get("used_today").getAsInt());
         assertEquals(2, encoded.get("overdraft_left").getAsInt());
         assertEquals(1, encoded.get("hungry_days").getAsInt());
+        assertEquals(1_234_568L, encoded.get("penalty_day").getAsLong());
+        assertEquals(2, encoded.get("penalty_cut").getAsInt());
         assertEquals(satiety, GuSatiety.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
 
         GuSatiety bare = GuSatiety.CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
-        assertEquals(new GuSatiety(0, GuSatiety.NO_DAY, 0, 0, 0), bare);
+        assertEquals(new GuSatiety(0, GuSatiety.NO_DAY, 0, 0, 0, GuSatiety.NO_DAY, 0), bare);
     }
 
     @Test
@@ -134,6 +142,38 @@ class SaveCodecTest {
                 "satiety and the cooldown live in their own components");
         assertEquals(state, RefinedGuState.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
         assertEquals(RefinedGuState.WILD, RefinedGuState.CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow());
+    }
+
+    @Test
+    void amplifyChargeWritesItsThreeFieldsAndRoundTrips() {
+        AmplifyCharge charge = new AmplifyCharge(3, 19,
+                ResourceLocation.fromNamespaceAndPath("guzhenren", "amplify_effect_gu_3"));
+        JsonObject encoded = AmplifyCharge.CODEC.encodeStart(JsonOps.INSTANCE, charge).getOrThrow().getAsJsonObject();
+        assertEquals(Set.of("factor", "uses_left", "amplifier"), encoded.keySet());
+        assertEquals("guzhenren:amplify_effect_gu_3", encoded.get("amplifier").getAsString());
+        assertEquals(charge, AmplifyCharge.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+    }
+
+    @Test
+    void guCooldownDataKeysByTheTypeTagPathAndRoundTrips() {
+        GuCooldownData cooldowns = GuCooldownData.DEFAULT.with(GuType.MOON_BLADE, 1_210L, 1_200L);
+        JsonObject encoded = GuCooldownData.CODEC.encodeStart(JsonOps.INSTANCE, cooldowns).getOrThrow()
+                .getAsJsonObject();
+        assertEquals(Set.of("type/attack/moon_blade"), encoded.keySet());
+        assertEquals(1_210L, encoded.get("type/attack/moon_blade").getAsLong());
+        assertEquals(cooldowns, GuCooldownData.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+        assertEquals(GuCooldownData.DEFAULT, GuCooldownData.CODEC.parse(JsonOps.INSTANCE, new JsonObject())
+                .getOrThrow());
+        assertEquals(Map.of(), GuCooldownData.DEFAULT.until());
+    }
+
+    @Test
+    void leafGrowthRoundTripsAndMissingFieldsReadAsAFullPlant() {
+        LeafGrowth growth = new LeafGrowth(4, 12_345L);
+        JsonObject encoded = LeafGrowth.CODEC.encodeStart(JsonOps.INSTANCE, growth).getOrThrow().getAsJsonObject();
+        assertEquals(Set.of("leaves", "settled_at"), encoded.keySet());
+        assertEquals(growth, LeafGrowth.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+        assertEquals(LeafGrowth.FULL, LeafGrowth.CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow());
     }
 
     private static final class SetHolder {

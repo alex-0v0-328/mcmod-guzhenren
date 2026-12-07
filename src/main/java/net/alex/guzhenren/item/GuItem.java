@@ -26,18 +26,16 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 蛊虫与蛊材的抽象基类：只含二者共有的身份、提示与右键。
  * <ul>
- *   <li>身份含转数、道[Path]、种类行；叶类填的模板：催动、轻点、蓄力、原地催动，皆右键轻点或按住，不加左键、挥动、潜行
- *       模板；蓄力时长取叶类 {@code useDurationTicks}；本命蛊标记与转数差节奏只属凡蛊 {@code MortalGuItem}。</li>
+ *   <li>身份含转数、道[Path]、种类行；叶类填的模板：催动、轻点、蓄力，皆右键轻点或按住，不加左键、挥动、潜行模板（原地
+ *       意图不经本类，凡蛊由意图处理直接走催动流程）；蓄力时长取叶类 {@code useDurationTicks}；本命蛊标记与转数差节奏只属凡蛊 {@code MortalGuItem}。</li>
  *   <li>⚠ {@code hasTapUse} 叶类一击两用：{@link #TAP_TICKS} 内松开在 {@code releaseUsing} 生效轻点
  *       {@code checkTapUse}/{@code performTapUse}，蓄满则催动，中途松开皆无；蓄力不短于 {@link #HOLD_MIN_TICKS} 故不重
  *       叠；两者皆拒才拒按下，用轻点理由；仅已炼化的九叶生机草[Nine Leaf Vitality Grass] 回答它，野生仍按住炼化。</li>
  *   <li>⚠ 钩子 {@code checkUse}、{@code performUse}、{@code useDurationTicks}、{@code hasTapUse} 在 {@code use}、
  *       {@code releaseUsing}、{@code finishUsingItem} 中重读，不缓存；自定节奏覆写钩子而非阶段。</li>
  *   <li>主手催动失败或放行（含冷却）时原版把点击交给副手：仅作副手配合的叶类 {@code hasOffhandUse} 答 false，静默放行，
- *       不顶替主手蛊的拒绝；{@code keepsRefusedClick} 的叶类（除天元宝莲[Heavenly Essence Treasure Lotus Gu] 外的
- *       需照顾蛊[Tended Gu]）吞下拒绝，副手物品不被使用或放置。</li>
- *   <li>{@link #tryUseInPlace} 不经手、不蓄力原地催动（轮盘选取、元老蛊[Primeval Elder Gu] 与月刃蛊轻点）：
- *       原版冷却静默挡下，{@code checkInPlaceUse} 在动作栏拒绝，{@code performInPlaceUse} 生效，返回是否生效。</li>
+ *       不顶替主手蛊的拒绝；{@code keepsRefusedClick} 答 true 的叶类吞下拒绝，副手物品不被使用或放置：凡蛊除一次性消耗蛊
+ *       与只被动且叠加或各算各的蛊（天元宝莲[Heavenly Essence Treasure Lotus Gu]）外都吞，自力更生蛊、苦力蛊照吞。</li>
  *   <li>拒绝只为境界不符、无法使用、效果未结束、自动生效、目标错误、背包已满、真元[Essence] 不足、尚未开窍
  *       [Awakening] 时，处处用 {@link Refusals} 的共用键（Alex 定；{@link Refusal} 转引同名常量供物品层写）；
  *       指引操作或给数值才用蛊自己的键。</li>
@@ -102,23 +100,7 @@ public abstract class GuItem extends Item {
     protected boolean hasOffhandUse() { return true; }
 
     protected boolean keepsRefusedClick() { return false; }
-
-    protected @Nullable Refusal checkInPlaceUse(Player player, ItemStack stack) { return checkUse(player, stack); }
-
-    protected int performInPlaceUse(ServerPlayer player, ItemStack stack) { return performUse(player, stack); }
     //endregion
-
-    public final boolean tryUseInPlace(ServerPlayer player, ItemStack stack) {
-        if (player.getCooldowns().isOnCooldown(this)) return false;
-
-        Refusal refusal = checkInPlaceUse(player, stack);
-        if (refusal != null) {
-            refuse(player, refusal);
-            return false;
-        }
-        spend(player, stack, performInPlaceUse(player, stack));
-        return true;
-    }
 
     private @Nullable Refusal getPressRefusal(Player player, ItemStack stack) {
         Refusal refusal = checkUse(player, stack);

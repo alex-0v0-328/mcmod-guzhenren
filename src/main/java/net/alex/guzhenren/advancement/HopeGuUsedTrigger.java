@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * 完成首只希望蛊[Hope Gu]开窍[Awakening]仪式的进度触发器。仅在未开窍玩家撑完仪式并通过 {@link ApertureService#awaken}
- * 开启第一空窍时由 {@code HopeGuItem.apply} 发布的事件触发，管理员通过指令直接开窍不会触发该进度。
+ * 开启第一空窍时由 {@code form.special.Hope#apply} 发布的事件触发，管理员通过指令直接开窍不会触发该进度。
  */
 
 public class HopeGuUsedTrigger extends SimpleCriterionTrigger<HopeGuUsedTrigger.Instance> {

@@ -1,7 +1,7 @@
 package net.alex.guzhenren.client.input;
 
 import net.alex.guzhenren.compat.EpicFightClientIntegration;
-import net.alex.guzhenren.item.gu.mortal.path.qi.QiWaveService;
+import net.alex.guzhenren.item.gu.form.effect.punch.QiWaveService;
 import net.alex.guzhenren.network.payload.QiWavePayload;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.minecraft.client.Minecraft;

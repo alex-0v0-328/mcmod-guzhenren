@@ -70,7 +70,7 @@ class LittleLightDynamicLightTest {
     @DisplayName("an item tag that holds the little light Gu counts as a match")
     void aTagThatHoldsTheItemCounts() throws IOException {
         assertTrue(matchesGu(GU, new HashSet<>()));
-        assertTrue(matchesGu("#guzhenren:path_light", new HashSet<>()), "the tag walk missed the light path tag");
+        assertTrue(matchesGu("#guzhenren:path/light", new HashSet<>()), "the tag walk missed the light path tag");
         assertFalse(matchesGu("minecraft:torch", new HashSet<>()));
         assertFalse(matchesGu("#planks", new HashSet<>()), "a tag without a namespace is a minecraft tag");
     }

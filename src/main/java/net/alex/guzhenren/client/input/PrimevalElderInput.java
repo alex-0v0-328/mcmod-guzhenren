@@ -6,7 +6,8 @@ import net.alex.guzhenren.client.slider.HoldSlider;
 import net.alex.guzhenren.core.ActionBar;
 import net.alex.guzhenren.gameplay.dimension.TreasureYellowHeavenGuard;
 import net.alex.guzhenren.item.GuItem.Refusal;
-import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
+import net.alex.guzhenren.item.gu.form.resource.Storage;
+import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.network.payload.PrimevalElderAction;
 import net.alex.guzhenren.network.payload.PrimevalElderPayload;
 import net.minecraft.client.Minecraft;
@@ -30,8 +31,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *       {@link PrimevalElderPayload} 发往服务端并全量重查。</li>
  *   <li>按住过程追踪所选快捷栏位与物品类型而非物品栈实例（存量因天元宝莲[Heavenly Essence Treasure Lotus Gu]产入或
  *       扣费变化时服务端会重新同步物品栈，不能因此打断按住）；滑条上限读取
- *       {@code PrimevalElderGuItem.getWithdrawableStacks}（弹出时取实时物品栈），若上限为 0 则立即提示与服务端一
- *       致的拒绝消息（库空或背包满）并等待松手结束。</li>
+ *       {@code Storage.getWithdrawableStacks}（弹出时取实时物品栈），若上限为 0 则立即提示与服务端一致的拒绝
+ *       消息（{@code Storage.checkWithdraw}：库空或背包满）并等待松手结束。</li>
  *   <li>野生状态、位于副手或身处宝黄天[Treasure Yellow Heaven]时将点击交还原版处理（野生仍可长按炼化，其余按规被
  *       拒）。</li>
  *   <li>⚠ 从野生状态开始按住直至炼化完成的当次按压（{@code refiningPress}）在炼化完成瞬间不会直接弹出滑条：原版会
@@ -42,7 +43,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = Guzhenren.MOD_ID, value = Dist.CLIENT)
 public final class PrimevalElderInput {
 
-    private static final String FAILED_EMPTY = "guzhenren.item.failed.primeval_elder_gu_empty";
     private static final String LABEL_STACKS = "guzhenren.hud.primeval_elder_gu.withdraw";
     private static final String DETAIL = "guzhenren.hud.primeval_elder_gu.detail";
 
@@ -58,14 +58,14 @@ public final class PrimevalElderInput {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || player.isSpectator() || TreasureYellowHeavenGuard.isInside(player)) return;
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof PrimevalElderGuItem elder)) return;
-        if (!elder.isRefined(stack)) {
+        if (Storage.of(stack) == null) return;
+        if (!RefinedGuState.isRefined(stack)) {
             refiningPress = true;
             return;
         }
         event.setCanceled(true);
         event.setSwingHand(false);
-        if (!refiningPress) HoldSlider.hold(new Hold(player, player.getInventory().selected, elder));
+        if (!refiningPress) HoldSlider.hold(new Hold(player, player.getInventory().selected, stack.getItem()));
     }
 
     @SubscribeEvent
@@ -81,7 +81,7 @@ public final class PrimevalElderInput {
         }
 
         @Override
-        public int top() { return PrimevalElderGuItem.getWithdrawableStacks(player, stack()); }
+        public int top() { return Storage.getWithdrawableStacks(player, stack()); }
 
         @Override
         public Component label(int value) {
@@ -90,7 +90,7 @@ public final class PrimevalElderInput {
 
         @Override
         public Component detail(int top) {
-            return Component.translatable(DETAIL, PrimevalElderGuItem.getStored(stack()), top);
+            return Component.translatable(DETAIL, Storage.getStored(stack()), top);
         }
 
         @Override
@@ -98,7 +98,8 @@ public final class PrimevalElderInput {
 
         @Override
         public void empty() {
-            ActionBar.refuse(player, PrimevalElderGuItem.getStored(stack()) <= 0 ? FAILED_EMPTY : Refusal.BAG_FULL);
+            Refusal refusal = Storage.checkWithdraw(player, stack());
+            if (refusal != null) ActionBar.refuse(player, refusal.key(), refusal.args());
         }
 
         @Override
@@ -109,8 +110,8 @@ public final class PrimevalElderInput {
         private boolean isInHand() { return player.getInventory().selected == slot && stack().is(item); }
 
         private long getStones(int stacks) {
-            long reachable = Math.min(PrimevalElderGuItem.getStored(stack()), PrimevalElderGuItem.getBagRoom(player));
-            return Math.min((long) stacks * PrimevalElderGuItem.STACK, reachable);
+            long reachable = Math.min(Storage.getStored(stack()), Storage.getBagRoom(player));
+            return Math.min((long) stacks * Storage.STONES_PER_STACK, reachable);
         }
 
         private void send(PrimevalElderAction action, int stacks) {

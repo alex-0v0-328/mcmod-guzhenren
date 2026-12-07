@@ -13,8 +13,7 @@ import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.gameplay.path.strength.CrashBreach;
 import net.alex.guzhenren.gameplay.path.strength.CrashSources;
 import net.alex.guzhenren.gameplay.path.strength.CrashStrike;
-import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.engine.cast.ChannelFlow;
 import net.alex.guzhenren.particle.RingConeEmitter;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -48,7 +47,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li>上半身叠加动画（{@link #raiseShield}、{@link #throwProjectile}、{@link #useGu}）配置在 {@code HIGH} 叠加层与
  *       {@code chest_arms} 遮罩下，仅经 {@code playAnimationInClientSide} 下发给可见客户端而不进入服务端单轨动画器，以
  *       免打断正在执行的全身动作；挥臂续接窗口取片段自身时长。护盾与挥臂把当刻记入 {@link #ownClips}，
- *       {@link #playsReach} 据此及打坐、自动催动跳过通用伸手，故同一游戏刻须先于 {@link #useGu} 调用。</li>
+ *       {@link #playsReach} 据此及打坐、被动催动（{@code GuUsedEvent.isPassive}）跳过通用伸手，故同一游戏刻须先于
+ *       {@link #useGu} 调用。</li>
  *   <li>打坐：服务端每刻调用 {@link #tickMeditation} 检测 {@link #isMeditating} 翻转并广播入座与起身主帧动画；各循环由
  *       客户端（{@link EpicFightClientIntegration}）直接映射为常态或上半身合成层循环。</li>
  * </ul>
@@ -184,11 +184,11 @@ public final class EpicFightIntegration {
         return last == ThrowClip.PUNCH_LEFT ? ThrowClip.PUNCH_RIGHT : ThrowClip.PUNCH_LEFT;
     }
 
-    public static void useGu(ServerPlayer player) {
+    public static void useGu(ServerPlayer player, boolean passive) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         Clips clips = EpicFightAnimations.getClips();
         if (patch == null || clips == null || player.isDeadOrDying()) return;
-        if (!playsReach(AutoUse.isStarting(player), isMeditating(player), ownClips.get(player),
+        if (!playsReach(passive, isMeditating(player), ownClips.get(player),
                 player.serverLevel().getGameTime())) return;
         patch.playAnimationInClientSide(clips.arms().useReach(), 0.0F);
     }
@@ -201,7 +201,7 @@ public final class EpicFightIntegration {
     //region Meditation [打坐]
     public static boolean isMeditating(Player player) {
         return ApertureNourishService.isCultivating(player) || AwakeningRitualService.holdsStill(player)
-                || TendedGuItem.isChanneling(player);
+                || ChannelFlow.isChanneling(player);
     }
 
     public static void tickMeditation(ServerPlayer player) {

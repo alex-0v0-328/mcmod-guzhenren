@@ -4,7 +4,6 @@ import java.util.Set;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.client.ModKeyMappings;
 import net.alex.guzhenren.client.cinematic.CultivationCamera;
-import net.alex.guzhenren.client.hud.AmplifyBoostHud;
 import net.alex.guzhenren.client.hud.AwakeningHud;
 import net.alex.guzhenren.client.hud.ChargeHud;
 import net.alex.guzhenren.client.hud.CinematicHud;
@@ -37,9 +36,9 @@ import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.item.BookletItem;
 import net.alex.guzhenren.item.armor.ClothingItem;
 import net.alex.guzhenren.item.armor.UniformColor;
-import net.alex.guzhenren.item.gu.mortal.path.wood.NineLeafVitalityGrassItem;
+import net.alex.guzhenren.item.gu.engine.upkeep.UpkeepEngine;
+import net.alex.guzhenren.item.gu.form.resource.LeafYield;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.network.ModPayloads;
 import net.alex.guzhenren.network.payload.EarthSpiritPanelPayload;
 import net.alex.guzhenren.network.payload.ImpactShakePayload;
@@ -115,7 +114,6 @@ public final class ClientEvents {
     private static final ResourceLocation NOURISH = Guzhenren.id("nourish");
     private static final ResourceLocation SHIELD = Guzhenren.id("shield");
     private static final ResourceLocation SHIELD_GLOW = Guzhenren.id("shield_glow");
-    private static final ResourceLocation AMPLIFY_BOOST = Guzhenren.id("amplify_boost");
     private static final ResourceLocation RADIAL_MENU = Guzhenren.id("radial_menu");
     private static final ResourceLocation HOLD_SLIDER = Guzhenren.id("hold_slider");
     private static final ResourceLocation AWAKENING = Guzhenren.id("awakening");
@@ -133,8 +131,6 @@ public final class ClientEvents {
         event.registerAbove(VanillaGuiLayers.AIR_LEVEL, CHARGE, (g, delta) -> ChargeHud.INSTANCE.render(g));
         event.registerAbove(VanillaGuiLayers.AIR_LEVEL, NOURISH, (g, delta) -> NourishHud.INSTANCE.render(g));
         event.registerAbove(VanillaGuiLayers.AIR_LEVEL, SHIELD, (g, delta) -> ShieldHud.INSTANCE.render(g));
-        event.registerAbove(VanillaGuiLayers.AIR_LEVEL, AMPLIFY_BOOST,
-                (g, delta) -> AmplifyBoostHud.INSTANCE.render(g));
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, RADIAL_MENU, (g, delta) -> RadialMenu.render(g));
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, HOLD_SLIDER, (g, delta) -> HoldSlider.render(g));
         event.registerAbove(VanillaGuiLayers.TITLE, PLACE_TITLE, PlaceTitleHud.INSTANCE::render);
@@ -160,7 +156,7 @@ public final class ClientEvents {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_SPIRIT_SPRING.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ModFluids.PURE_WATER.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_PURE_WATER.get(), RenderType.translucent());
-            ItemProperties.register(ModItems.NINE_LEAF_VITALITY_GRASS_3.get(), NineLeafVitalityGrassItem.PICKED,
+            ItemProperties.register(ModItems.NINE_LEAF_VITALITY_GRASS_3.get(), LeafYield.PICKED,
                     (ClampedItemPropertyFunction) (stack, level, entity, seed) -> getPickedStage(stack, level, entity));
             ModPayloads.handleOnClient(SkinFlashPayload.class, SkinFlashes::flash);
             ModPayloads.handleOnClient(ImpactShakePayload.class, ImpactShakes::onPayload);
@@ -168,7 +164,7 @@ public final class ClientEvents {
             ModPayloads.handleOnClient(PlaceTitlePayload.class, PlaceTitleHud.INSTANCE::show);
             ModPayloads.handleOnClient(EarthSpiritPanelPayload.class, EarthSpiritScreen::onPanel);
             BookletItem.readOnClient(BookletScreen::open);
-            TendedGuItem.showOnClient(ClientEvents::getSettledDay);
+            UpkeepEngine.showOnClient(ClientEvents::getSettledDay);
             GuRecipeItem.hookClient(new GuRecipeItem.ClientHooks(BookletScreen::openRecipe, KnownRecipes::find,
                     KnownRecipes::getIds));
             ClothingItem.renderOnClient(outfit -> new GeoRenderProvider() {
@@ -193,7 +189,8 @@ public final class ClientEvents {
     }
 
     private static float getPickedStage(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity) {
-        if (!(stack.getItem() instanceof NineLeafVitalityGrassItem grass)) return 0.0F;
+        LeafYield grass = LeafYield.of(stack);
+        if (grass == null) return 0.0F;
         if (level != null) return grass.getPickedStage(stack, level.getGameTime());
         if (entity != null) return grass.getPickedStage(stack, entity.level().getGameTime());
         return Minecraft.getInstance().level != null

@@ -8,6 +8,8 @@ import net.alex.guzhenren.gameplay.body.ShieldData;
 import net.alex.guzhenren.gameplay.body.ShieldLayer;
 import net.alex.guzhenren.gameplay.body.ShieldService;
 import net.alex.guzhenren.gameplay.body.ShieldType;
+import net.alex.guzhenren.item.gu.stack.AmplifyCharge;
+import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.gametest.framework.GameTest;
@@ -19,6 +21,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.cooldownLeft;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
@@ -26,11 +29,12 @@ import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
+import static net.alex.guzhenren.gametest.UnitAsserts.assertNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
  * 活玩家的天蓬蛊[Heavenly Mugwort Gu]：催动一次升 180 点护盾 120 秒并附效果，付 2,560 真元[Essence]、记 1 次催动饱食
- * 度，物品冷却即 120 秒；挡住的攻击不伤血；破盾一击放过余量，护甲只减余量，并结束效果；整击吸收仍触发无敌帧，帧内只
+ * 度，「玩家 × 护盾」冷却 30 × (R + 1) 秒（三转即 120 秒）；功倍增幅倍增护盾点、不改时长，用一次即移除；挡住的攻击不伤血；破盾一击放过余量，护甲只减余量，并结束效果；整击吸收仍触发无敌帧，帧内只
  * 扣超出已受伤害的部分，故岩浆每帧窗口扣一次而非每 tick；牛奶清不掉；到期护盾清除。
  */
 
@@ -57,7 +61,28 @@ public final class HeavenlyMugwortGuGameTests {
         assertEquals(120 * Ticks.SECOND, effect.getDuration());
         assertEquals(essence - 2_560L, ApertureEssenceService.getSpendable(player));
         assertEquals(1, used(gu));
-        assertEquals(120 * Ticks.SECOND, cooldownLeft(player, gu), "the item cooldown is not the base time");
+        assertEquals(120 * Ticks.SECOND, cooldownLeft(player, GuType.SHIELD), "not 30 × (R + 1) seconds");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void anAmplifiedMugwortSpendsItsOneChargeOnTheShield(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper);
+        ItemStack gu = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
+                ModItems.HEAVENLY_MUGWORT_GU_3.get());
+
+        click(helper, player, gu);
+
+        ShieldLayer shield = assertNotNull(ShieldService.find(player, ShieldType.HEAVENLY_MUGWORT),
+                () -> "no shield raised");
+        assertEquals(540.0D, shield.points());
+        assertEquals(120L * Ticks.SECOND, ShieldService.getTicksLeft(player, ShieldType.HEAVENLY_MUGWORT));
+        assertNull(AmplifyCharge.get(gu), "the one charge stayed on the mugwort after its use");
+
+        ShieldService.dismiss(player, ShieldType.HEAVENLY_MUGWORT);
+        clearCooldown(player, gu);
+        click(helper, player, gu);
+        assertEquals(180.0D, points(player), "the spent charge still amplified the next shield");
         helper.succeed();
     }
 

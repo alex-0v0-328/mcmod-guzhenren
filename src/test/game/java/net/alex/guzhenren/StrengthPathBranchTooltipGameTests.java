@@ -14,7 +14,6 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
-import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 @GameTestHolder(Guzhenren.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -54,15 +53,16 @@ public final class StrengthPathBranchTooltipGameTests {
         helper.succeed();
     }
 
+    private static final String BRANCH_PREFIX = "guzhenren.enum.strength.strength_path_branch.";
+
     private static boolean hasStrengthPathBranch(Item item) {
-        return keys(item).stream().anyMatch(key -> key.startsWith(
-                "guzhenren.enum.strength.strength_path_branch."));
+        return keys(item).stream().anyMatch(key -> key.startsWith(BRANCH_PREFIX));
     }
 
+    /** 提示框里恰有一行力道分支，且就是 {@code key}；不钉行位（第 2 行起是标签行）。 */
     private static void assertBranch(Item item, String key) {
-        List<String> tooltipKeys = keys(item);
-        assertTrue(tooltipKeys.size() > 1, item.toString());
-        assertEquals(key, tooltipKeys.get(1), item.toString());
+        List<String> branchKeys = keys(item).stream().filter(k -> k.startsWith(BRANCH_PREFIX)).toList();
+        assertEquals(List.of(key), branchKeys, item.toString());
     }
 
     private static List<String> keys(Item item) {

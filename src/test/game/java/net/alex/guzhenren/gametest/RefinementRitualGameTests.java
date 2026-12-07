@@ -11,9 +11,8 @@ import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.path.PathService;
 import net.alex.guzhenren.gameplay.soul.SoulService;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.stack.GuSatiety;
+import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.refinement.RefinementRitualProbe;
 import net.alex.guzhenren.refinement.recipe.GuIngredient;
 import net.alex.guzhenren.refinement.recipe.GuRecipe;
@@ -32,7 +31,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 炼蛊仪式结算测试：直接驱动仪式逐刻走完，玩家为生存模式。
  * <ul>
- *   <li>成功扣认领量并交付；需照顾蛊产物生来已炼化、饱食度写满，并带 10 刻炼化保护冷却。</li>
+ *   <li>成功扣认领量并交付；需照顾蛊产物生来已炼化、饱食度写满，不挂任何冷却（形态冷却与原版物品冷却都没有）。</li>
  *   <li>唯一凡蛊产物继承被吃的本命，被消耗的一次性蛊产物不继承。</li>
  *   <li>失败时非蛊材料每格损一半（向上取整），作材料的凡蛊原样留下、不受伤（缺元石与掷骰失败同此）；缺元石在窗口末当场
  *       失败；魂魄不足按 10:1 折算扣上限。</li>
@@ -73,10 +72,10 @@ public final class RefinementRitualGameTests {
         ritual.runToEnd(player);
 
         ItemStack made = ritual.output.getItem(0);
-        assertTrue(((TendedGuItem) made.getItem()).isRefined(made), "the product was delivered unrefined");
-        assertEquals(GuSatiety.full(GameTestGu.spec(made)), GameTestGu.satiety(made), "the product was not born full");
-        assertEquals(TendedGuItem.REFINE_COOLDOWN_TICKS, GameTestGu.cooldownLeft(player, made),
-                "the product did not rest for the refine protection of ten ticks");
+        assertTrue(CastFlow.isReady(made), "the product was delivered unrefined");
+        assertEquals(GameTestGu.full(made), GameTestGu.satiety(made), "the product was not born full");
+        assertEquals(0, GameTestGu.cooldownLeft(player, made), "the product was born cooling");
+        assertFalse(player.getCooldowns().isOnCooldown(made.getItem()), "the product was born with an item cooldown");
         helper.succeed();
     }
 
@@ -87,7 +86,7 @@ public final class RefinementRitualGameTests {
         ApertureService.setPrimaryPath(player, ApertureData.PRIMARY, GuPath.WOOD);
         RefinementRitualProbe ritual = new RefinementRitualProbe();
         ritual.input.setItem(CORE_SLOT, vital);
-        assertTrue(ritual.start(guRecipe(ModItems.WHITE_BOAR_GU_1.get(), ModItems.WHITE_BOAR_GU_1.get())),
+        assertTrue(ritual.start(guRecipe(ModItems.WHITE_BOAR_GU_1.get(), ModItems.FLOWER_BOAR_GU_1.get())),
                 "the recipe did not claim the grid");
 
         ritual.runToEnd(player);

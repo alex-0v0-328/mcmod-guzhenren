@@ -2,6 +2,7 @@ package net.alex.guzhenren.gametest;
 
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.core.StoneVault;
 import net.alex.guzhenren.gameplay.aperture.Aperture;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
@@ -12,13 +13,13 @@ import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
-import net.alex.guzhenren.item.gu.PrimevalStoneSupply;
-import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
-import net.alex.guzhenren.item.gu.tending.GuUpkeep;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
+import net.alex.guzhenren.item.gu.engine.upkeep.UpkeepEngine;
+import net.alex.guzhenren.item.gu.form.resource.Storage;
+import net.alex.guzhenren.item.gu.stack.RefinedGuState;
+import net.alex.guzhenren.item.gu.supply.PrimevalStoneSupply;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
-import net.alex.guzhenren.vault.ApertureStorageTick;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,6 +41,7 @@ import static net.alex.guzhenren.gametest.GameTestGu.turnDay;
 import static net.alex.guzhenren.gametest.GameTestPlayers.STAND;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
+import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
@@ -92,7 +94,7 @@ public final class GuSupplyGameTests {
         ItemStack boar = hold(player, ModItems.FLOWER_BOAR_GU_1.get(), 1);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 5);
 
-        GuUpkeep.tickCarried(player, 0L, false);
+        GuHeartbeat.tickUpkeep(player, 0L, false);
         assertEquals(1, hunger(boar), "a heartbeat inside the day fed it");
         assertEquals(5, pork.getCount());
 
@@ -109,7 +111,7 @@ public final class GuSupplyGameTests {
         ItemStack stored = refined(ModItems.FLOWER_BOAR_GU_1.get(), 1);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 5);
 
-        GuUpkeep.tickInContainer(player, stored, 1L, false);
+        UpkeepEngine.tickDay(player, stored, 1L, false);
 
         assertEquals(2, hunger(stored));
         assertEquals(4, pork.getCount());
@@ -122,7 +124,7 @@ public final class GuSupplyGameTests {
         ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 1);
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 25);
 
-        GuUpkeep.tickCarried(player, 0L, false);
+        GuHeartbeat.tickUpkeep(player, 0L, false);
         assertEquals(1, hunger(boar), "a heartbeat inside the day fed it");
 
         turnDay(player);
@@ -140,7 +142,7 @@ public final class GuSupplyGameTests {
                 List.of(refined(ModItems.WHITE_BOAR_GU_1.get(), 1))));
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 25);
 
-        ApertureStorageTick.tickStores(player, 1L, false);
+        turnDay(player);
 
         List<ItemStack> after = ApertureStorageService.getItems(player, ApertureData.PRIMARY);
         assertTrue(!after.isEmpty() && after.getFirst().is(ModItems.WHITE_BOAR_GU_1.get()),
@@ -158,7 +160,7 @@ public final class GuSupplyGameTests {
 
         boar.getItem().onUseTick(helper.getLevel(), player, boar, boar.getUseDuration(player));
 
-        assertEquals(200, TendedGuItem.getState(boar).investedEssence(), "a Gu-paced step pours one share of 200");
+        assertEquals(200, RefinedGuState.get(boar).investedEssence(), "a Gu-paced step pours one share of 200");
         assertEquals(3, hunger(boar), "the share poured was not billed");
         assertEquals(10, pork.getCount(), "a step that left the store above the stop line ate");
         helper.succeed();
@@ -173,7 +175,7 @@ public final class GuSupplyGameTests {
         channel(helper, player, boar, 16);
 
         assertTrue(pork.isEmpty(), "the meal before the pour was not eaten");
-        assertEquals(200, TendedGuItem.getState(boar).investedEssence(), "the meal did not buy one share to pour");
+        assertEquals(200, RefinedGuState.get(boar).investedEssence(), "the meal did not buy one share to pour");
         assertEquals(2, hunger(boar), "the share poured did not bring the store back to the stop line");
         assertFalse(player.isUsingItem(), "pouring went on at the stop line with no food left");
         helper.succeed();
@@ -187,13 +189,13 @@ public final class GuSupplyGameTests {
         channel(helper, player, boar, 16);
 
         assertFalse(player.isUsingItem(), "a store on the stop line with no food kept pouring");
-        assertEquals(200, TendedGuItem.getState(boar).investedEssence(), "the one share above the line was not poured");
+        assertEquals(200, RefinedGuState.get(boar).investedEssence(), "the one share above the line was not poured");
         assertEquals(2, hunger(boar), "pouring went below the stop line of 2 shares");
         assertFalse(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "one share of eight landed the round");
 
         boar.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         assertFalse(player.isUsingItem(), "a hold on the stop line with no food was not refused");
-        assertEquals(200, TendedGuItem.getState(boar).investedEssence(), "the stopped round lost its progress");
+        assertEquals(200, RefinedGuState.get(boar).investedEssence(), "the stopped round lost its progress");
         helper.succeed();
     }
 
@@ -208,13 +210,13 @@ public final class GuSupplyGameTests {
             boar.getItem().onUseTick(helper.getLevel(), player, boar, start - elapsed);
         }
         assertFalse(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "the round landed before its last step");
-        assertEquals(1_400, TendedGuItem.getState(boar).investedEssence(), "seven steps pour seven shares");
+        assertEquals(1_400, RefinedGuState.get(boar).investedEssence(), "seven steps pour seven shares");
         assertEquals(14, pork.getCount(), "steps 2 to 7 each left the stop line and did not eat one share back");
 
         boar.getItem().onUseTick(helper.getLevel(), player, boar, start - 14);
 
         assertTrue(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "the eighth step did not land the round");
-        assertEquals(0, TendedGuItem.getState(boar).investedEssence(), "the round did not reset");
+        assertEquals(0, RefinedGuState.get(boar).investedEssence(), "the round did not reset");
         assertEquals(3, hunger(boar), "the last step did not eat back to one share above the stop line");
         assertEquals(13, pork.getCount(), "a round of 8 shares from a full store of 4 ate other than 7");
         helper.succeed();
@@ -301,14 +303,35 @@ public final class GuSupplyGameTests {
     public static void anUnrefinedElderGuIsNoStoneSource(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.ONE);
         ItemStack wild = new ItemStack(ModItems.PRIMEVAL_ELDER_GU_1.get());
-        ((PrimevalElderGuItem) wild.getItem()).storeStones(wild, 10);
+        vault(wild).storeStones(wild, 10);
         player.getInventory().setItem(BAG_SLOT, wild);
         drainTo(player, 0L);
 
         assertFalse(PrimevalStoneSupply.canAfford(player, 40L), "a wild Elder Gu counted as worth on hand");
         assertFalse(PrimevalStoneSupply.pay(player, 40L), "a wild Elder Gu paid");
 
-        assertEquals(10L, PrimevalElderGuItem.getStored(wild), "stones left a wild Elder Gu");
+        assertEquals(10L, Storage.getStored(wild), "stones left a wild Elder Gu");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void theSupplyFindsARefinedElderGuThroughItsVaultAndSkipsAWildOne(GameTestHelper helper) {
+        ServerPlayer player = holder(helper, Rank.ONE);
+        ItemStack wild = new ItemStack(ModItems.PRIMEVAL_ELDER_GU_1.get());
+        vault(wild).storeStones(wild, 10);
+        ItemStack refined = elder(10);
+        assertFalse(vault(wild).isVaultReady(wild), "a wild Elder Gu's vault reads as ready");
+        assertTrue(vault(refined).isVaultReady(refined), "a refined Elder Gu's vault reads as not ready");
+        player.getInventory().setItem(BAG_SLOT, wild);
+        drainTo(player, 0L);
+        assertFalse(PrimevalStoneSupply.canAfford(player, 40L), "a wild Elder Gu counted as a source");
+
+        player.getInventory().setItem(BAG_SLOT + 1, refined);
+
+        assertTrue(PrimevalStoneSupply.canAfford(player, 40L), "a refined Elder Gu was not found as a source");
+        assertTrue(PrimevalStoneSupply.pay(player, 40L), "a refined Elder Gu did not pay");
+        assertEquals(9L, Storage.getStored(refined), "the refined Elder Gu did not pay the one stone of the top-up");
+        assertEquals(10L, Storage.getStored(wild), "the wild Elder Gu paid");
         helper.succeed();
     }
 
@@ -340,7 +363,7 @@ public final class GuSupplyGameTests {
         charge(helper, player, boar);
 
         assertEquals(9, stones.getCount(), "the top-up of 64 did not start with the loose stones");
-        assertEquals(10L, PrimevalElderGuItem.getStored(elder), "the Elder Gu paid before the loose stones ran out");
+        assertEquals(10L, Storage.getStored(elder), "the Elder Gu paid before the loose stones ran out");
         assertEquals(40L, ApertureEssenceService.getSpendable(player));
         helper.succeed();
     }
@@ -356,7 +379,7 @@ public final class GuSupplyGameTests {
         charge(helper, player, boar);
 
         assertTrue(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "an Elder Gu in the bag did not count");
-        assertEquals(9L, PrimevalElderGuItem.getStored(elder));
+        assertEquals(9L, Storage.getStored(elder));
         assertEquals(40L, ApertureEssenceService.getSpendable(player));
         helper.succeed();
     }
@@ -373,9 +396,9 @@ public final class GuSupplyGameTests {
         charge(helper, player, boar);
 
         assertTrue(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "an Elder Gu in the aperture did not count");
-        assertEquals(0L, PrimevalElderGuItem.getStored(carried), "the carried Elder Gu was not emptied first");
+        assertEquals(0L, Storage.getStored(carried), "the carried Elder Gu was not emptied first");
         ItemStack stored = ApertureStorageService.getView(player, ApertureData.PRIMARY).getFirst();
-        assertEquals(5L, PrimevalElderGuItem.getStored(stored), "the stored Elder Gu did not pay the other 5");
+        assertEquals(5L, Storage.getStored(stored), "the stored Elder Gu did not pay the other 5");
         assertEquals(700L - 40L, ApertureEssenceService.getSpendable(player));
         helper.succeed();
     }
@@ -395,7 +418,7 @@ public final class GuSupplyGameTests {
             boar.onUseTick(helper.getLevel(), player, remaining);
         }
 
-        assertTrue(((TendedGuItem) boar.getItem()).isRefined(boar), "the held click did not refine it");
+        assertTrue(RefinedGuState.isRefined(boar), "the held click did not refine it");
         assertFalse(player.isUsingItem(), "the refining charge ends once refined");
         assertEquals(50, stones.getCount(), "an empty rank II pool of 800 tops up to 640, 7 stones a step, twice");
         assertEquals(600L, ApertureEssenceService.getSpendable(player), "the second top-up paid the 100 left");
@@ -416,6 +439,10 @@ public final class GuSupplyGameTests {
         helper.succeed();
     }
     //endregion
+
+    private static StoneVault vault(ItemStack stack) {
+        return assertNotNull(stack.getCapability(StoneVault.CAPABILITY), () -> stack + " exposes no stone vault");
+    }
 
     private static ServerPlayer holder(GameTestHelper helper, Rank rank) {
         return GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-supply-mock").at(STAND), rank);

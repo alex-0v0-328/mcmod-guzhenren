@@ -10,12 +10,12 @@ import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
-import net.alex.guzhenren.item.gu.MortalGuItem;
+import net.alex.guzhenren.item.gu.stack.AmplifyCharge;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
-import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -46,8 +46,9 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * 小光蛊[Little Light Gu]的运行时覆盖：光在玩家身上，不在物品栈上。
  * <ul>
  *   <li>点一次付 40 点真元[Essence]、记 1 次催动饱食度，给玩家自己挂 120 秒 {@code LITTLE_LIGHT} 流派效果并投影小光蛊药
- *       水图标；物品栈不带任何点亮状态（点击前后组件种类只多出冷却到期刻），物品冷却是注册链声明的 20 刻（1 秒）。</li>
- *   <li>效果仍在时再点取较晚的到期时刻，不累加；功倍蛊[Amplify Effect Gu]倍增时长。</li>
+ *       水图标；物品栈不带任何点亮状态（点击前后组件种类不变），冷却按「玩家 × 发光」记，行声明的 20 刻（1 秒）。</li>
+ *   <li>效果仍在时再点取较晚的到期时刻，不累加；功倍蛊[Amplify Effect Gu]挂上的增幅倍增时长，
+ *       用完即从物品栈上移除。</li>
  *   <li>天数类的最后一次透支照常点亮、随后饿死；透支快用尽时从身上吃萤石粉。</li>
  *   <li>点击为真实 {@code use}；测试体在一 tick 内跑完，故到期时刻直接改写。</li>
  * </ul>
@@ -78,9 +79,9 @@ public final class LittleLightGuGameTests {
         assertEquals(now + LIGHT_TICKS, light.endTick(), "the light is not 120 seconds");
         assertTrue(player.hasEffect(ModEffects.LITTLE_LIGHT_GU), "the light shows no icon");
         assertEquals(1, used(gu), "the use was not counted");
-        assertEquals(COOLDOWN_TICKS, ((MortalGuItem) gu.getItem()).getGuProperties().getCooldownTicks(),
-                "the registration chain does not declare a 20 tick cooldown");
-        assertEquals(COOLDOWN_TICKS, cooldownLeft(player, gu), "the item cooldown is not 20 ticks");
+        assertEquals(COOLDOWN_TICKS, GameTestGu.row(gu).getCooldownTicks(),
+                "the row does not declare a 20 tick cooldown");
+        assertEquals(COOLDOWN_TICKS, cooldownLeft(player, gu), "the light cooldown is not 20 ticks");
         helper.succeed();
     }
 
@@ -97,7 +98,7 @@ public final class LittleLightGuGameTests {
         added.removeAll(before);
         Set<DataComponentType<?>> dropped = new HashSet<>(before);
         dropped.removeAll(after);
-        assertEquals(Set.of(ModDataComponents.COOLDOWN_UNTIL.get()), added, "the click added more than the cooldown");
+        assertTrue(added.isEmpty(), () -> "the click added " + added);
         assertTrue(dropped.isEmpty(), () -> "the click dropped " + dropped);
         helper.succeed();
     }
@@ -106,17 +107,16 @@ public final class LittleLightGuGameTests {
     public static void aRecastOfTheLightTakesTheLaterEndAndNeverStacks(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = hold(player, ModItems.LITTLE_LIGHT_GU_1.get());
-        MortalGuItem item = (MortalGuItem) gu.getItem();
         long now = helper.getLevel().getGameTime();
         click(helper, player, gu);
 
-        setEnd(player, item, now + 20L);
+        setEnd(player, gu, now + 20L);
         clearCooldown(player, gu);
         click(helper, player, gu);
         assertEquals(now + LIGHT_TICKS, light(player).endTick(), "a recast on a dying light did not renew it");
         assertEquals(1L, PathEffectService.getEffects(player).size(), "a recast stacked a second light");
 
-        setEnd(player, item, now + 3L * LIGHT_TICKS);
+        setEnd(player, gu, now + 3L * LIGHT_TICKS);
         clearCooldown(player, gu);
         click(helper, player, gu);
         assertEquals(now + 3L * LIGHT_TICKS, light(player).endTick(), "a recast cut a longer light short");
@@ -134,6 +134,7 @@ public final class LittleLightGuGameTests {
         click(helper, player, gu);
 
         assertEquals(now + 3L * LIGHT_TICKS, light(player).endTick(), "the amplifier did not triple the time");
+        assertTrue(AmplifyCharge.get(gu) == null, "the one charge stayed on the light after its use");
         helper.succeed();
     }
 
@@ -190,8 +191,9 @@ public final class LittleLightGuGameTests {
     }
 
     /** 把在身的小光效果的到期时刻改写成 {@code endTick}。 */
-    private static void setEnd(ServerPlayer player, MortalGuItem gu, long endTick) {
-        assertTrue(PathEffectService.update(player, ModPathEffectTypes.LITTLE_LIGHT, gu.getEffectSource(),
+    private static void setEnd(ServerPlayer player, ItemStack gu, long endTick) {
+        assertTrue(PathEffectService.update(player, ModPathEffectTypes.LITTLE_LIGHT,
+                BuiltInRegistries.ITEM.getKey(gu.getItem()),
                 effect -> effect.withEndTick(endTick)), "no light to move");
     }
 

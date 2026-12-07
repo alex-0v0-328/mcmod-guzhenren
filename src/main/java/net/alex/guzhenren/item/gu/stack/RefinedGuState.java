@@ -2,14 +2,17 @@ package net.alex.guzhenren.item.gu.stack;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 需照顾蛊[Tended Gu]的单物品栈炼化状态记录：保存是否炼化、炼化进度与道痕蚀刻类本轮已投入的真元。
+ * 凡蛊的单物品栈炼化状态记录：保存是否炼化、炼化进度与按用计（道痕蚀刻类）本轮已投入的真元。
  * <ul>
- *   <li>本记录挂载于 {@code REFINED_GU_STATE} 数据组件；蛊虫饱食度另存 {@link GuSatiety}（炼化完成时写入），物品冷却到
- *       期刻另存 {@code COOLDOWN_UNTIL}。</li>
+ *   <li>本记录挂载于 {@code REFINED_GU_STATE} 数据组件（{@code refined_gu_state}），{@link #get} 与 {@link #isRefined}
+ *       是读它的入口，缺组件即野生；蛊虫饱食度另存 {@link GuSatiety}（炼化完成时写入），功倍增幅另存
+ *       {@link AmplifyCharge}。</li>
  *   <li>{@code with*} 副本方法拆写成代码块，以便将单行长度控制在 120 列以内。</li>
  * </ul>
  */
@@ -37,6 +40,12 @@ public record RefinedGuState(boolean refined, int refineProgress, int investedEs
         refineProgress = Math.max(0, refineProgress);
         investedEssence = Math.max(0, investedEssence);
     }
+
+    public static RefinedGuState get(ItemStack stack) {
+        return stack.getOrDefault(ModDataComponents.REFINED_GU_STATE, WILD);
+    }
+
+    public static boolean isRefined(ItemStack stack) { return get(stack).refined(); }
 
     //region the with* copies [with 副本]
     public RefinedGuState withRefine(int value) {

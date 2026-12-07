@@ -23,9 +23,9 @@ import org.jetbrains.annotations.NotNull;
  *   <li>紧凑构造器保证僵尸与临时僵尸化互斥：同时存在时自动移除 {@code TEMPORARY_ZOMBIE}（因此 {@code with(ZOMBIE)} 无需
  *       先手动摘除临时僵尸，而 {@code with(TEMPORARY_ZOMBIE)} 需先 {@code without(ZOMBIE)}）；两者均无时自动将
  *       {@code zombieTier} 重置为 {@link #NO_ZOMBIE_TIER}，无档位时尸种一并清为 {@link #NO_ZOMBIE_STRAIN}。</li>
- *   <li>{@code zombieStrain} 记僵尸化来源蛊的尸种名（新框架临时僵尸化形态的形态键，如 {@code hairy}），供
- *       {@code StateEffects.syncZombie} 找回写流派效果的那只蛊：同档有六只五转尸蛊，只记档位分不清；尸种名不随物品 ID 的
- *       转数后缀变动。命令或旧框架赋予时为 {@link #NO_ZOMBIE_STRAIN}（{@link #withZombieTier} 同样清空）。</li>
+ *   <li>{@code zombieStrain} 记僵尸化来源蛊的尸种名（临时僵尸化形态的形态键，如 {@code hairy}），供
+ *       {@code StateEffects.syncZombie} 找回写流派效果的那只蛊：同档有六只五转尸蛊，只记档位分不清；尸种名不随物品 ID
+ *       的转数后缀变动。命令赋予时为 {@link #NO_ZOMBIE_STRAIN}（{@link #withZombieTier} 同样清空）。</li>
  *   <li>限时皮肤以 {@code skinEndTick} 为准（{@code JADE_SKIN_GU} / {@code WHITE_JADE_GU} 药水效果仅作其状态栏图标
  *       投影），由 {@link SkinService} 在心跳中检查脱下。</li>
  * </ul>

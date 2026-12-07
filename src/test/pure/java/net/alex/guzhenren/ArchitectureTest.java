@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
@@ -43,17 +44,15 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
  *   <li>分层向下见 {@link #LAYERS_ABOVE}；字节码看不见的内联常量由 {@code SourceLayersTest} 按 import 补查。</li>
  *   <li>仅客户端专用代码引用客户端代码，{@code client} 包事件订阅者只在客户端注册（{@code value = Dist.CLIENT}）；仅 mixin
  *       引用 mixin。</li>
- *   <li>共用蛊物品基类低于凡蛊；空窍[Aperture]压力爆炸坑低于空窍其余部分。</li>
- *   <li>蛊物品栈记录（{@code item.gu.stack}）低于其余蛊包；共用行为（{@code item.gu.mortal.behavior}）低于各流派包，仅按类
- *       反查蛊虫的三个行为类（{@link #BEHAVIOR_LOOKUP_CLASSES}）除外。</li>
+ *   <li>空窍[Aperture]压力爆炸坑低于空窍其余部分。</li>
+ *   <li>蛊框架 {@code item.gu} 各包自下而上为标签、物品栈记录、形态基包、行声明、真元补给、各引擎（子包无环）、跨形态
+ *       效果管线，只依赖更低的层；各分类包（{@code form.<分类>} 与 {@code wild}）彼此不依赖，形态各包不认根包宿主，根包
+ *       宿主不点名分类包也不碰跨形态效果管线；凡有 {@code @SubscribeEvent} 方法的类都带
+ *       {@code @EventBusSubscriber}。</li>
  *   <li>仙窍[Immortal Aperture]自下而上为状态、地图管线、占地规则、功能、管理面板、组装（根包），各层只依赖更低的层、
  *       子包无环；客户端不读服务端运行类，地图纯渲染不认地图页与面板外壳。</li>
  *   <li>顶层包无环，不计注册枢纽（{@code registry} 与根包类）；二级包亦无环，另不计记录门面 {@code gameplay.data}。</li>
  *   <li>本命蛊[Vital Gu]绑定唯一读写入口。</li>
- *   <li>蛊虫重建过渡期（整合时删）：新框架 {@code item.gunext} 与旧框架 {@code item.gu} 互不依赖，本命绑定入口两边各一；
- *       新框架各包自下而上为标签、物品栈记录、形态基包、行声明、真元补给、各引擎（子包无环）、跨形态效果管线，只依赖
- *       更低的层；各分类包（{@code form.<分类>} 与 {@code wild}）彼此不依赖，形态各包不认根包宿主，根包宿主不点名分类包
- *       也不碰跨形态效果管线。</li>
  * </ul>
  */
 @AnalyzeClasses(packages = "net.alex.guzhenren", importOptions = ArchitectureTest.MainOutputOnly.class)
@@ -108,29 +107,25 @@ class ArchitectureTest {
                     || c.getSimpleName().equals("BlissfulLandData")
                     || c.getPackageName().equals(ROOT + "gameplay.immortalaperture")));
     private static final String VITAL_GU_STATE = ROOT + "item.gu.stack.VitalGuState";
-    // The Gu rebuild's copy of VitalGuState; goes when item.gunext replaces item.gu.
-    private static final String NEXT_VITAL_GU_STATE = ROOT + "item.gunext.stack.VitalGuState";
-    private static final String NEXT = ROOT + "item.gunext";
-    // The rebuilt Gu's category packages: each form.<category> but form.shared, and wild; one slice each.
-    private static final SliceAssignment NEXT_GU_CATEGORIES = new SliceAssignment() {
+    private static final String GU = ROOT + "item.gu";
+    // The Gu category packages: each form.<category> but form.shared, and wild; one slice each.
+    private static final SliceAssignment GU_CATEGORIES = new SliceAssignment() {
 
         @Override
         public SliceIdentifier getIdentifierOf(JavaClass javaClass) {
-            String category = getNextGuCategory(javaClass.getPackageName());
+            String category = getGuCategory(javaClass.getPackageName());
             return category.isEmpty() ? SliceIdentifier.ignore() : SliceIdentifier.of(category);
         }
 
         @Override
-        public String getDescription() { return "the rebuilt Gu's category packages"; }
+        public String getDescription() { return "the Gu category packages"; }
     };
-    private static final DescribedPredicate<JavaClass> NEXT_GU_CATEGORY = DescribedPredicate.describe(
-            "are in a rebuilt Gu category package", c -> !getNextGuCategory(c.getPackageName()).isEmpty());
+    private static final DescribedPredicate<JavaClass> GU_CATEGORY = DescribedPredicate.describe(
+            "are in a Gu category package", c -> !getGuCategory(c.getPackageName()).isEmpty());
+    private static final DescribedPredicate<JavaClass> EVENT_LISTENERS = DescribedPredicate.describe(
+            "have @SubscribeEvent methods", c -> c.getMethods().stream()
+                    .anyMatch(method -> method.isAnnotatedWith(SubscribeEvent.class)));
     private static final String DATA_COMPONENTS = ROOT + "registry.item.ModDataComponents";
-    private static final Set<String> BEHAVIOR_LOOKUP_CLASSES = Set.of(ROOT + "item.gu.mortal.path.earth.PetrifyBehavior",
-            ROOT + "item.gu.mortal.path.transformation.ZombieBehavior",
-            ROOT + "item.gu.mortal.path.water.ShieldBehavior");
-    private static final DescribedPredicate<JavaClass> BEHAVIOR_LOOKUPS = DescribedPredicate.describe(
-            "are the path behaviors looked up by class", c -> BEHAVIOR_LOOKUP_CLASSES.contains(c.getName().split("\\$")[0]));
     private static final DescribedPredicate<JavaFieldAccess> VITAL_COMPONENT = DescribedPredicate.describe(
             "a Vital Gu component", access -> access.getTargetOwner().getName().equals(DATA_COMPONENTS)
                     && access.getTarget().getName().startsWith("VITAL_"));
@@ -140,76 +135,51 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule itemStaysBelowCommandsAndTheVault = staysBelow("item");
     @ArchTest
-    static final ArchRule sharedItemsStayBelowMortalGu = noClasses()
-            .that().haveFullyQualifiedName(ROOT + "item.GuItem").or().resideInAPackage(ROOT + "item.material..")
-            .should().dependOnClassesThat().resideInAPackage(ROOT + "item.gu..")
-            .because("GuItem holds only what Gu and Gu material share; the Vital Gu and rank pacing are mortal Gu's");
-    @ArchTest
     static final ArchRule onlyVitalGuStateTouchesVitalComponents = noClasses()
-            .that().doNotHaveFullyQualifiedName(VITAL_GU_STATE).and().doNotHaveFullyQualifiedName(NEXT_VITAL_GU_STATE)
-            .and().doNotHaveFullyQualifiedName(DATA_COMPONENTS)
+            .that().doNotHaveFullyQualifiedName(VITAL_GU_STATE).and().doNotHaveFullyQualifiedName(DATA_COMPONENTS)
             .should().accessFieldWhere(VITAL_COMPONENT)
             .because("the Vital Gu binding is read and written only through VitalGuState");
     @ArchTest
-    static final ArchRule guStackDataStaysBelowTheGuPackages = noClasses()
-            .that().resideInAPackage(ROOT + "item.gu.stack..").should().dependOnClassesThat(
-                    resideInAPackage(ROOT + "item.gu..").and(not(resideInAPackage(ROOT + "item.gu.stack.."))))
-            .because("the stack records are what the Gu classes read and write on an item stack; the second-level "
-                    + "slice puts every item.gu package together, so a call back up would close a cycle unseen");
+    static final ArchRule guTagsSitAtTheBottom = guDependsOnlyOn("tag..", "tag..");
     @ArchTest
-    static final ArchRule mortalBehaviorsStayBelowThePaths = noClasses()
-            .that().resideInAPackage(ROOT + "item.gu.mortal.behavior..").should().dependOnClassesThat(
-                    resideInAPackage(ROOT + "item.gu.mortal.path..").and(not(BEHAVIOR_LOOKUPS)))
-            .because("the path packages call the shared behaviors; the behaviors name a path class only to look "
-                    + "up the Gu that carries it, and those lookups are the whole exception list");
+    static final ArchRule guStackRecordsSitOnTheTags = guDependsOnlyOn("stack..", "stack..", "tag..");
     @ArchTest
-    static final ArchRule nextGuFrameworkStaysApartFromTheOldOne = noClasses()
-            .that().resideInAPackage(NEXT + "..").should().dependOnClassesThat().resideInAPackage(ROOT + "item.gu..")
-            .because("the Gu rebuild grows beside the old framework and replaces it in one step; temporary");
+    static final ArchRule guFormBaseSitsOnTheStackRecords = guDependsOnlyOn("form", "form", "stack..", "tag..");
     @ArchTest
-    static final ArchRule oldGuFrameworkStaysApartFromTheNextOne = noClasses()
-            .that().resideInAPackage(ROOT + "item.gu..").should().dependOnClassesThat().resideInAPackage(NEXT + "..")
-            .because("the old framework keeps running untouched until the rebuild replaces it; temporary");
+    static final ArchRule guRowsSitOnTheFormBase = guDependsOnlyOn("row..", "row..", "form", "stack..", "tag..");
     @ArchTest
-    static final ArchRule nextGuTagsSitAtTheBottom = nextGuDependsOnlyOn("tag..", "tag..");
-    @ArchTest
-    static final ArchRule nextGuStackRecordsSitOnTheTags = nextGuDependsOnlyOn("stack..", "stack..", "tag..");
-    @ArchTest
-    static final ArchRule nextGuFormBaseSitsOnTheStackRecords = nextGuDependsOnlyOn("form", "form", "stack..",
+    static final ArchRule guSupplySitsOnTheRows = guDependsOnlyOn("supply..", "supply..", "row..", "form", "stack..",
             "tag..");
     @ArchTest
-    static final ArchRule nextGuRowsSitOnTheFormBase = nextGuDependsOnlyOn("row..", "row..", "form", "stack..",
-            "tag..");
-    @ArchTest
-    static final ArchRule nextGuSupplySitsOnTheRows = nextGuDependsOnlyOn("supply..", "supply..", "row..", "form",
-            "stack..", "tag..");
-    @ArchTest
-    static final ArchRule nextGuEnginesSitOnTheSupply = nextGuDependsOnlyOn("engine..", "engine..", "supply..",
+    static final ArchRule guEnginesSitOnTheSupply = guDependsOnlyOn("engine..", "engine..", "supply..",
             "row..", "form", "stack..", "tag..");
     @ArchTest
-    static final ArchRule nextGuEnginesFormNoCycle = slices().matching(NEXT + ".engine.(*)..").should()
-            .beFreeOfCycles()
+    static final ArchRule guEnginesFormNoCycle = slices().matching(GU + ".engine.(*)..").should().beFreeOfCycles()
             .because("an engine may call another engine, never one that calls it back");
     @ArchTest
-    static final ArchRule nextGuSharedEffectsSitOnTheEngines = nextGuDependsOnlyOn("form.shared..", "form.shared..",
+    static final ArchRule guSharedEffectsSitOnTheEngines = guDependsOnlyOn("form.shared..", "form.shared..",
             "engine..", "supply..", "row..", "form", "stack..", "tag..");
     @ArchTest
-    static final ArchRule nextGuCategoriesStayApart = slices().assignedFrom(NEXT_GU_CATEGORIES).should()
-            .notDependOnEachOther()
+    static final ArchRule guCategoriesStayApart = slices().assignedFrom(GU_CATEGORIES).should().notDependOnEachOther()
             .because("a category reaches another Gu only through GuRow.of(ItemStack) and the shared pipelines");
     @ArchTest
-    static final ArchRule nextGuFormsNeverReachTheHost = noClasses()
-            .that().resideInAnyPackage(NEXT + ".form..", NEXT + ".wild..").should().dependOnClassesThat()
-            .resideInAPackage(NEXT)
+    static final ArchRule guFormsNeverReachTheHost = noClasses()
+            .that().resideInAnyPackage(GU + ".form..", GU + ".wild..").should().dependOnClassesThat()
+            .resideInAPackage(GU)
             .because("a form takes its Gu through GuRow.of(ItemStack), never through the host class");
     @ArchTest
-    static final ArchRule nextGuHostNeverNamesACategory = noClasses()
-            .that().resideInAPackage(NEXT).should().dependOnClassesThat(NEXT_GU_CATEGORY)
+    static final ArchRule guHostNeverNamesACategory = noClasses()
+            .that().resideInAPackage(GU).should().dependOnClassesThat(GU_CATEGORY)
             .because("the host dispatches through the row's sub-form, never by naming a category class");
     @ArchTest
-    static final ArchRule nextGuHostLeavesTheSharedEffectsToTheForms = noClasses()
-            .that().resideInAPackage(NEXT).should().dependOnClassesThat().resideInAPackage(NEXT + ".form.shared..")
+    static final ArchRule guHostLeavesTheSharedEffectsToTheForms = noClasses()
+            .that().resideInAPackage(GU).should().dependOnClassesThat().resideInAPackage(GU + ".form.shared..")
             .because("the host only dispatches; granting path effects is a form's work");
+    @ArchTest
+    static final ArchRule guEventListenersSubscribeThemselves = classes()
+            .that().resideInAPackage(GU + "..").and(EVENT_LISTENERS).should().beAnnotatedWith(EventBusSubscriber.class)
+            .because("nothing registers a Gu class on the event bus by hand, so a listener without the annotation "
+                    + "never hears a thing");
     @ArchTest
     static final ArchRule lifecycleStaysBelowIntegrations = staysBelow("lifecycle");
     @ArchTest
@@ -312,20 +282,20 @@ class ArchitectureTest {
                         .toArray(String[]::new));
     }
 
-    private static ArchRule nextGuDependsOnlyOn(String layer, String... allowed) {
-        return noClasses().that().resideInAPackage(NEXT + "." + layer).should().dependOnClassesThat(
-                        resideInAPackage(NEXT + "..").and(not(resideInAnyPackage(Arrays.stream(allowed)
-                                .map(below -> NEXT + "." + below).toArray(String[]::new)))))
-                .because("the rebuilt Gu packages call only down: tag, stack, the form base, rows, supply, the "
+    private static ArchRule guDependsOnlyOn(String layer, String... allowed) {
+        return noClasses().that().resideInAPackage(GU + "." + layer).should().dependOnClassesThat(
+                        resideInAPackage(GU + "..").and(not(resideInAnyPackage(Arrays.stream(allowed)
+                                .map(below -> GU + "." + below).toArray(String[]::new)))))
+                .because("the Gu packages call only down: tag, stack, the form base, rows, supply, the "
                         + "engines, then the shared effects");
     }
 
-    /** 新框架分类包名（{@code form.<分类>} 或 {@code wild}），不是分类包为空串。 */
-    private static String getNextGuCategory(String packageName) {
-        String wild = NEXT + ".wild";
+    /** 蛊框架分类包名（{@code form.<分类>} 或 {@code wild}），不是分类包为空串。 */
+    private static String getGuCategory(String packageName) {
+        String wild = GU + ".wild";
         if (packageName.equals(wild) || packageName.startsWith(wild + ".")) return "wild";
 
-        String form = NEXT + ".form.";
+        String form = GU + ".form.";
         if (!packageName.startsWith(form)) return "";
         String category = packageName.substring(form.length()).split("\\.")[0];
         return category.equals("shared") ? "" : category;

@@ -16,8 +16,7 @@ import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.mortal.path.strength.BigStrengthBehavior;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.form.effect.TemporaryStrength;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -67,7 +66,7 @@ public final class BigStrengthGameTests {
     public static void aBodyWithNoStrengthGainsThePointsAndNoCapacity(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ItemStack gu = hold(player, ModItems.BIG_STRENGTH_GU_2.get(), GU_HUNGER);
-        TendedGuItem item = (TendedGuItem) gu.getItem();
+        GameTestGu.formOf(gu.getItem(), TemporaryStrength.class);
         assertEquals(CAPACITY, StrengthService.snapshot(player).capacity(), "the bare capacity is not 72");
 
         click(helper, player, gu);
@@ -82,7 +81,7 @@ public final class BigStrengthGameTests {
 
         long essence = ApertureEssenceService.getSpendable(player);
         int used = used(gu);
-        GuItem.Refusal active = assertNotNull(item.getBehavior(BigStrengthBehavior.class).checkEffect(item, player, gu),
+        GuItem.Refusal active = assertNotNull(GameTestGu.checkForm(player, gu),
                 () -> "no refusal while the big strength runs");
         assertEquals(GuItem.Refusal.EFFECT_ACTIVE, active.key());
         click(helper, player, gu);

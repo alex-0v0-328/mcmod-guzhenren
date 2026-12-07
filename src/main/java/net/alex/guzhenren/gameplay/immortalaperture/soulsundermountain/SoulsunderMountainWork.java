@@ -54,8 +54,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@link #collectDrops}：有主福地里被荡魂山震死（{@code SOULSUNDER} 伤害）的可支使生物（{@link LandRules#wasManaged}），
  *       掉落物（含装备）直进库藏，库藏不收的照常落地；经验按原版死亡经验直接加给主人（不在线作废）。死前 5 秒内被玩家
  *       打过的，原版已在山上掉经验球，就不再给主人。</li>
- *   <li>催动有意不走胆识蛊物品的 {@code OneShotGuItem#checkUse}（真元门槛 {@code checkEssenceGate}）：认主即可一键催
- *       动，没开窍的主人也能拿到魂魄上限（Alex 定）。</li>
+ *   <li>催动有意不走胆识蛊的催动流程 CastFlow（真元门槛）：认主即可一键催动，没开窍的主人也能拿到魂魄上限
+ *       （Alex 定）。</li>
  *   <li>两个操作都接受显式范围，挪生物另可传入候选实体；GameTest 用小范围与测试区内的实体调用，不碰别的测试。</li>
  * </ul>
  */

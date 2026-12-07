@@ -17,9 +17,11 @@ import java.util.stream.LongStream;
  *       冒号后为空的字段行收下其后各行，直到下一标签。</li>
  *   <li>“流派”列即去掉末尾“道”的道[Path]字段，同转置属性表；“CD”即“冷却”；斜杠列（如“真元
  *       炼化/使用”）按 {@code " / "} 把值拆进所列字段，整格单个 N/A 时全为 N/A，整格都是字段行时不拆。</li>
- *   <li>无“转”列时，以转数开头的名称（如“一转玉皮蛊”）同时给出两字段；无“功能”列时由功能标题（“攻伐”至“纯增益”，
- *       见 {@link #FUNCTION_HEADINGS}）给出，因玩家表按功能标签分节，功能列只会重复标题；单族专用节的标题不是功能，其表
- *       自带“功能”列；标题行带元数据时功能取自元数据里以“ · ”隔开的词，没有就是“纯增益”。</li>
+ *   <li>无“转”列时，以转数开头的名称（如“一转玉皮蛊”）同时给出两字段；无“分类”列时由分类标题（八类加六种专属形态，见
+ *       {@link #CATEGORY_HEADINGS}）给出，因玩家大表按分类分节，分类列只会重复标题；标题行带元数据时分类取自元数据里以
+ *       “ · ”隔开、属于分类名的词，没有就不给。</li>
+ *   <li>无“养蛊”列时由表前引导句给出：表上方最近一行以「词：」开头的正文（如“按天计：喂一份撑一天……”），取冒号前的词；
+ *       列表项、粗体字段行与标题不算引导句，标题之后、引导句之前的表不带。</li>
  * </ul>
  */
 
@@ -27,18 +29,12 @@ final class WikiTable {
 
     private static final String GU_PATH = "(冰雪|变化|[天律宇宙人金木水火土雷云气音光暗月毒力梦炼智信偷运杀血魂奴食阵画])道";
 
-    /** 玩家表的功能分节名，与功能标签的简体中文名一一对应（只含通用功能与空窍、念头，不含单族专用的五种）。 */
-    static final List<String> FUNCTION_HEADINGS = List.of(
-            "攻伐", "防御", "治疗", "移动", "改地形", "资源", "存放", "变身", "照明", "功倍", "空窍", "念头");
-
-    /** 不带功能标签的纯增益蛊所在节的名字，也是它们在“功能”字段里的取值。 */
-    static final String PURE_BUFF = "纯增益";
-
-    /** 单族专用功能的简体中文名；这些蛊不分节，由表里的“功能”列给出。 */
-    static final List<String> SINGLE_FAMILY_FUNCTIONS = List.of("寿蛊", "舍利蛊", "希望蛊", "第二空窍蛊", "胆识蛊");
+    /** 玩家大表的分类分节名，按 {@code GuCategory} 声明顺序，与分类标签的简体中文名一一对应。 */
+    static final List<String> CATEGORY_HEADINGS = List.of("攻伐类", "防御类", "移动类", "恢复类", "效果类", "增幅类",
+            "道痕蚀刻类", "资源类", "希望蛊", "第二空窍蛊", "寿蛊", "舍利蛊", "胆识蛊", "石窍蛊");
 
     private static final java.util.Set<String> GU_FIELDS = java.util.Set.of(
-            "蛊虫", "转", "道", "功能", "饱食类别", "炼化真元", "使用真元", "真元 / 轮", "满条份数", "每轮份数",
+            "蛊虫", "转", "道", "分类", "养蛊", "炼化真元", "使用真元", "真元 / 轮", "满条份数", "每轮份数",
             "维持天数", "每日最多次数", "最多透支次数", "食物", "冷却", "堆叠", "拒绝");
 
     private static final Map<String, String> GU_COLUMNS = Map.of("流派", "道", "CD", "冷却");
@@ -47,8 +43,9 @@ final class WikiTable {
             "真元<br>炼化/使用", List.of("炼化真元", "使用真元"));
 
     private static final Pattern RANKED_GU = Pattern.compile("([一二三四五])转(.+)");
-    private static final Pattern GU_FUNCTION_HEADING = Pattern.compile(
-            "#+ (" + String.join("|", FUNCTION_HEADINGS) + "|" + PURE_BUFF + ")");
+    private static final Pattern GU_CATEGORY_HEADING = Pattern.compile(
+            "#+ (" + String.join("|", CATEGORY_HEADINGS) + ")");
+    private static final Pattern LEAD = Pattern.compile("([^-*#|>`][^：]*)：.*");
 
     private final String source;
     private final String text;
@@ -66,12 +63,17 @@ final class WikiTable {
         List<String> previous = List.of();
         String section = "";
         String parent = "";
+        String lead = "";
         int headerLine = 0;
         String[] lines = text.split("\\R", -1);
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i].strip();
             if (!line.startsWith("|")) {
                 if (line.startsWith("## ")) parent = line;
+                if (!line.isEmpty()) {
+                    Matcher leading = LEAD.matcher(line);
+                    lead = leading.matches() ? leading.group(1).strip() : "";
+                }
                 if (line.startsWith("#")) {
                     section = line;
                     String location = source + ":" + (i + 1);
@@ -123,14 +125,14 @@ final class WikiTable {
                             + " columns, found " + cells.size());
                 }
                 Row row = new Row(source + ":" + (i + 1), source + ":" + headerLine, section, headers, cells);
-                rows.add(headers.getFirst().equals("蛊虫") ? expandGuCells(row) : row);
+                rows.add(headers.getFirst().equals("蛊虫") ? expandGuCells(row, lead) : row);
             }
             previous = cells;
         }
         return new WikiTable(source, text, transposeGuAttributes(rows));
     }
 
-    private static Row expandGuCells(Row row) {
+    private static Row expandGuCells(Row row, String lead) {
         List<String> fields = new ArrayList<>();
         List<String> values = new ArrayList<>();
         for (int column = 0; column < row.headers().size(); column++) {
@@ -176,12 +178,16 @@ final class WikiTable {
             fields.addAll(slash);
             values.addAll(parts);
         }
-        if (!fields.contains("功能")) {
-            Matcher function = GU_FUNCTION_HEADING.matcher(row.section());
-            if (function.matches()) {
-                fields.add("功能");
-                values.add(function.group(1));
+        if (!fields.contains("分类")) {
+            Matcher category = GU_CATEGORY_HEADING.matcher(row.section());
+            if (category.matches()) {
+                fields.add("分类");
+                values.add(category.group(1));
             }
+        }
+        if (!fields.contains("养蛊") && !lead.isEmpty()) {
+            fields.add("养蛊");
+            values.add(lead);
         }
         if (new HashSet<>(fields).size() != fields.size()) {
             throw new AssertionError(row.location() + ": duplicate Gu field in " + fields);
@@ -328,11 +334,10 @@ final class WikiTable {
         List<String> paths = Pattern.compile(GU_PATH)
                 .matcher(metadata).results().map(match -> match.group(1)).distinct().toList();
         if (paths.size() == 1) facts.put("道", paths.getFirst());
-        facts.put("功能", Arrays.stream(metadata.split(" · ")).map(String::strip)
-                .filter(token -> FUNCTION_HEADINGS.contains(token) || SINGLE_FAMILY_FUNCTIONS.contains(token))
-                .findFirst().orElse(PURE_BUFF));
-        if (metadata.contains("一次性") || parent.equals("## 一次性蛊虫")) facts.put("饱食类别", "一次性蛊");
-        else if (parent.equals("## 道痕蚀刻类蛊虫")) facts.put("饱食类别", "道痕蚀刻类");
+        Arrays.stream(metadata.split(" · ")).map(String::strip).filter(CATEGORY_HEADINGS::contains).findFirst()
+                .ifPresent(category -> facts.put("分类", category));
+        if (metadata.contains("一次性") || parent.equals("## 一次性蛊虫")) facts.put("养蛊", "一次性");
+        else if (parent.equals("## 道痕蚀刻类蛊虫")) facts.put("养蛊", "按用计");
         return facts;
     }
 
@@ -354,6 +359,13 @@ final class WikiTable {
                     + "], found " + found.stream().map(Row::location).toList());
         }
         return found.getFirst();
+    }
+
+    /** 列名恰为 {@code headers} 的各表全部行，按页面顺序；没有这样的表即失败。 */
+    List<Row> rows(List<String> headers) {
+        List<Row> found = rows.stream().filter(r -> r.headers().equals(headers)).toList();
+        if (found.isEmpty()) throw new AssertionError(source + ": missing table [" + headers + "]");
+        return found;
     }
 
     void requireExactRows(List<String> headers, List<String> expectedLabels) {

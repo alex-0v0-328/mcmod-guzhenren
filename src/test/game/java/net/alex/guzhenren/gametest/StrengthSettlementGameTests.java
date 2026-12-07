@@ -17,9 +17,9 @@ import net.alex.guzhenren.gameplay.body.Tendon;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.strength.AttackDamageService;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
-import net.alex.guzhenren.gameplay.path.strength.ComboRound;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrengthFamily;
 import net.alex.guzhenren.gameplay.path.strength.BodyOverload;
+import net.alex.guzhenren.gameplay.path.strength.ComboRound;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
@@ -29,14 +29,7 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
 import net.alex.guzhenren.item.GuItem.Refusal;
-import net.alex.guzhenren.item.gu.GuBehavior;
-import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.strength.AllOutEffortBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.strength.BeastStrengthBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.strength.HumanStrengthBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.strength.StoreStrengthBehavior;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.form.carving.BeastStrengthCarving;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
@@ -67,6 +60,7 @@ import org.jetbrains.annotations.Nullable;
 import yesman.epicfight.registry.entries.EpicFightItems;
 import static net.alex.guzhenren.gametest.GameTestApertures.awakenedMortal;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
+import static net.alex.guzhenren.gametest.GameTestGu.formOf;
 import static net.alex.guzhenren.gametest.GameTestGu.hunger;
 import static net.alex.guzhenren.gametest.GameTestGu.refined;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
@@ -235,22 +229,22 @@ public final class StrengthSettlementGameTests {
         ServerPlayer player = awakenedMortal(helper);
         ApertureService.setRank(player, Rank.ONE);
         List<Refusal> bare = List.of(
-                assertNotNull(check(player, ModItems.ALL_OUT_EFFORT_GU_3.get(), AllOutEffortBehavior.class),
+                assertNotNull(check(player, ModItems.ALL_OUT_EFFORT_GU_3.get()),
                         () -> "All-Out Effort took a body with no branch"),
-                assertNotNull(check(player, ModItems.STORE_STRENGTH_GU_3.get(), StoreStrengthBehavior.class),
+                assertNotNull(check(player, ModItems.STORE_STRENGTH_GU_3.get()),
                         () -> "Store Strength took a body with no branch"),
-                assertNotNull(check(player, ModItems.HABITUAL_STRENGTH_GU_4.get(), StoreStrengthBehavior.class),
+                assertNotNull(check(player, ModItems.HABITUAL_STRENGTH_GU_4.get()),
                         () -> "Habitual Strength took a body with no branch"));
         for (Refusal refusal : bare) assertEquals(NEEDS_BRANCH, refusal.key());
         assertSame(StrengthPathBranch.NORMAL, PathStrengthService.getHeldBranch(player));
 
-        TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
+        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
                 EFFECT_TICKS);
         assertSame(StrengthPathBranch.BEAST_STRENGTH_PHANTOM, PathStrengthService.getHeldBranch(player));
         assertEquals(0, StrengthService.getPermanentPoints(player), "the timed boar counted as permanent");
-        assertNull(check(player, ModItems.ALL_OUT_EFFORT_GU_3.get(), AllOutEffortBehavior.class));
-        assertNull(check(player, ModItems.STORE_STRENGTH_GU_3.get(), StoreStrengthBehavior.class));
-        assertNull(check(player, ModItems.HABITUAL_STRENGTH_GU_4.get(), StoreStrengthBehavior.class));
+        assertNull(check(player, ModItems.ALL_OUT_EFFORT_GU_3.get()));
+        assertNull(check(player, ModItems.STORE_STRENGTH_GU_3.get()));
+        assertNull(check(player, ModItems.HABITUAL_STRENGTH_GU_4.get()));
 
         assertEquals(24, StrengthService.getCapacity(player), "the timed boar moved the capacity");
         GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
@@ -317,7 +311,7 @@ public final class StrengthSettlementGameTests {
         assertTrue(StrengthService.canAdmit(player, BeastStrength.WHITE_BOAR), "rank one refused its boar");
         assertFalse(StrengthService.canAdmit(player, BeastStrength.BEAR), "rank one admitted a bear");
 
-        TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
+        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
                 EFFECT_TICKS);
         assertTrue(StrengthService.canAdmit(player, BeastStrength.WHITE_BOAR), "a timed boar took a permanent seat");
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
@@ -345,13 +339,13 @@ public final class StrengthSettlementGameTests {
         assertTrue(PathStrengthService.setHumanStrength(player, HumanStrength.TEN_JIN, 2), "the ten jin was refused");
         assertTrue(PathStrengthService.setHumanStrength(player, HumanStrength.JIN, 3), "the jin was refused");
         assertEquals(23, StrengthService.getPermanentPoints(player));
-        assertNull(check(player, ModItems.JIN_STRENGTH_GU_1.get(), HumanStrengthBehavior.class));
+        assertNull(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
         assertTrue(StrengthService.canAdmit(player, HumanStrength.JIN), "23 + 1 did not fit 24");
-        assertHumanCapacity(check(player, ModItems.TENS_JIN_STRENGTH_GU_2.get(), HumanStrengthBehavior.class));
+        assertHumanCapacity(check(player, ModItems.TENS_JIN_STRENGTH_GU_2.get()));
 
         assertTrue(PathStrengthService.addHumanStrength(player, HumanStrength.JIN, 1), "the last jin was refused");
         assertFalse(StrengthService.canAdmit(player, HumanStrength.JIN), "24 + 1 passed 24");
-        assertHumanCapacity(check(player, ModItems.JIN_STRENGTH_GU_1.get(), HumanStrengthBehavior.class));
+        assertHumanCapacity(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
 
         ItemStack stack = refined(ModItems.JIN_STRENGTH_GU_1.get(), GU_HUNGER);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -365,14 +359,14 @@ public final class StrengthSettlementGameTests {
 
         GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         assertEquals(24, StrengthService.getCapacity(player), "All-Out Effort lifted the capacity");
-        assertHumanCapacity(check(player, ModItems.JIN_STRENGTH_GU_1.get(), HumanStrengthBehavior.class));
+        assertHumanCapacity(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
         GameTestBuffs.end(player, ModEffects.ALL_OUT_EFFORT_GU);
 
         BodyService.wearSkin(player, Skin.IRON_SKIN_3, 0);
-        assertNull(check(player, ModItems.JIN_STRENGTH_GU_1.get(), HumanStrengthBehavior.class));
-        assertNull(check(player, ModItems.TENS_JIN_STRENGTH_GU_2.get(), HumanStrengthBehavior.class));
-        assertNull(check(player, ModItems.JUN_STRENGTH_GU_3.get(), HumanStrengthBehavior.class));
-        assertHumanCapacity(check(player, ModItems.TENS_JUN_STRENGTH_GU_4.get(), HumanStrengthBehavior.class));
+        assertNull(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
+        assertNull(check(player, ModItems.TENS_JIN_STRENGTH_GU_2.get()));
+        assertNull(check(player, ModItems.JUN_STRENGTH_GU_3.get()));
+        assertHumanCapacity(check(player, ModItems.TENS_JUN_STRENGTH_GU_4.get()));
 
         assertTrue(PathStrengthService.setHumanStrength(player, HumanStrength.TEN_JIN, 9),
                 "a command was held to the admission");
@@ -386,16 +380,16 @@ public final class StrengthSettlementGameTests {
     public static void aHundredJunFitsNoMortalBody(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
         ApertureService.setRank(player, Rank.FIVE);
-        assertHumanCapacity(check(player, ModItems.TENS_JUN_STRENGTH_GU_4.get(), HumanStrengthBehavior.class));
-        assertHumanCapacity(check(player, ModItems.HUNDREDS_JUN_STRENGTH_GU_5.get(), HumanStrengthBehavior.class));
+        assertHumanCapacity(check(player, ModItems.TENS_JUN_STRENGTH_GU_4.get()));
+        assertHumanCapacity(check(player, ModItems.HUNDREDS_JUN_STRENGTH_GU_5.get()));
 
         BodyService.setExtremePhysique(player, ExtremePhysique.GREAT_STRENGTH_TRUE_MARTIAL);
         BodyService.wearSkin(player, Skin.IRON_SKIN_4, 0);
         BodyService.temperTendon(player, Tendon.STEEL_TENDON_4);
         BodyService.temperBone(player, Bone.IRON_BONE_4);
         assertEquals(872, StrengthService.getCapacity(player), "the largest mortal body is not 872");
-        assertNull(check(player, ModItems.TENS_JUN_STRENGTH_GU_4.get(), HumanStrengthBehavior.class));
-        assertHumanCapacity(check(player, ModItems.HUNDREDS_JUN_STRENGTH_GU_5.get(), HumanStrengthBehavior.class));
+        assertNull(check(player, ModItems.TENS_JUN_STRENGTH_GU_4.get()));
+        assertHumanCapacity(check(player, ModItems.HUNDREDS_JUN_STRENGTH_GU_5.get()));
         assertFalse(StrengthService.canAdmit(player, HumanStrength.HUNDRED_JUN), "a mortal admitted a hundred jun");
 
         assertTrue(PathStrengthService.setHumanStrength(player, HumanStrength.HUNDRED_JUN, 1),
@@ -440,16 +434,13 @@ public final class StrengthSettlementGameTests {
     }
 
     private static @Nullable Refusal checkBeast(ServerPlayer player, Item item) {
-        MortalGuItem gu = (MortalGuItem) item;
-        BeastStrengthBehavior behavior = assertNotNull(gu.getBehavior(BeastStrengthBehavior.class),
-                () -> item + " lacks its beast strength");
-        return behavior.checkEffect(gu, player, new ItemStack(item));
+        formOf(item, BeastStrengthCarving.class);
+        return check(player, item);
     }
 
     private static void applyBeast(ServerPlayer player, Item item) {
-        MortalGuItem gu = (MortalGuItem) item;
-        assertNotNull(gu.getBehavior(BeastStrengthBehavior.class), () -> item + " lacks its beast strength")
-                .applyEffect(gu, player, new ItemStack(item));
+        formOf(item, BeastStrengthCarving.class);
+        GameTestGu.applyForm(player, new ItemStack(item));
     }
 
     private static void assertHeld(@Nullable Refusal refusal) {
@@ -461,10 +452,9 @@ public final class StrengthSettlementGameTests {
         assertEquals(HUMAN_CAPACITY, assertNotNull(refusal, () -> "a layer past the capacity was allowed").key());
     }
 
-    private static <M extends GuBehavior> @Nullable Refusal check(ServerPlayer player, Item item, Class<M> type) {
-        MortalGuItem gu = (MortalGuItem) item;
-        M behavior = assertNotNull(gu.getBehavior(type), () -> item + " lacks its " + type.getSimpleName());
-        return behavior.checkEffect(gu, player, new ItemStack(item));
+    /** 只问 {@code item} 下属形态自己的门槛（不看真元、冷却与养蛊）。 */
+    private static @Nullable Refusal check(ServerPlayer player, Item item) {
+        return GameTestGu.checkForm(player, new ItemStack(item));
     }
 
     @GameTest(template = "empty9x9x9")
@@ -572,7 +562,7 @@ public final class StrengthSettlementGameTests {
         ApertureService.awaken(player, 80);
         ApertureService.setRank(player, Rank.FOUR);
         PathStrengthService.grant(player, BeastStrength.BEAR);
-        TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
+        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
                 EFFECT_TICKS);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
@@ -818,7 +808,7 @@ public final class StrengthSettlementGameTests {
         PathStrengthService.grant(player, BeastStrength.BEAR);
         assertTrue(bodyRows(player).contains(new InfoModel.CapacityRow(40, 60, 0)), () -> "" + bodyRows(player));
 
-        TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
+        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
                 EFFECT_TICKS);
         assertTrue(bodyRows(player).contains(new InfoModel.CapacityRow(64, 60, 4)), () -> "" + bodyRows(player));
 

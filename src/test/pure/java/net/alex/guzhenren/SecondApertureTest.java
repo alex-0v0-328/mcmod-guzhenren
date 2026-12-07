@@ -12,7 +12,6 @@ import net.alex.guzhenren.gameplay.aperture.ApertureStatus;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.aperture.Stage;
 import net.alex.guzhenren.gameplay.aperture.Talent;
-import net.alex.guzhenren.item.gu.mortal.path.earth.PetrifyBehavior;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -119,16 +118,5 @@ class SecondApertureTest {
         long[][] plan = ApertureEssenceService.cascadeTake(30L, List.of(pool(100L, 0L), pool(100L, 0L)));
         assertArrayEquals(new long[] { 0L, 30L }, plan[0]);
         assertArrayEquals(new long[] { 0L, 0L }, plan[1]);
-    }
-
-    @Test
-    @DisplayName("石窍蛊 target: PRIMARY wins while NORMAL; only DEAD passes it on")
-    void stoneTargetTable() {
-        assertSame(ApertureData.PRIMARY, PetrifyBehavior.getStoneTarget(
-                ApertureStatus.NORMAL, ApertureStatus.NORMAL));
-        assertSame(ApertureData.SECOND, PetrifyBehavior.getStoneTarget(
-                ApertureStatus.DEAD, ApertureStatus.NORMAL));
-        assertSame(PetrifyBehavior.NO_TARGET, PetrifyBehavior.getStoneTarget(
-                ApertureStatus.DEAD, ApertureStatus.DEAD));
     }
 }

@@ -76,8 +76,8 @@ public final class RegistrySnapshotGameTests {
     public static void theRenamedItemsKeepTheirClassAndRank(GameTestHelper helper) {
         MortalGuItem iron = (MortalGuItem) ModItems.ESSENCE_IRON_SKIN_GU_4.get();
         MortalGuItem bronze = (MortalGuItem) ModItems.ANCIENT_BRONZE_SKIN_GU_4.get();
-        assertEquals(Rank.FOUR, iron.getGuProperties().getRank());
-        assertEquals(Rank.FOUR, bronze.getGuProperties().getRank());
+        assertEquals(Rank.FOUR, iron.getRow().getRank());
+        assertEquals(Rank.FOUR, bronze.getRow().getRank());
         assertEquals(GuPath.METAL, iron.getPath());
         assertEquals(GuPath.METAL, bronze.getPath());
         helper.succeed();

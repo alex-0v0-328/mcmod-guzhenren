@@ -25,9 +25,8 @@ import net.alex.guzhenren.gameplay.path.PathMarks;
 import net.alex.guzhenren.gameplay.path.PathService;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
 import net.alex.guzhenren.item.GuItem.Refusal;
-import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.StateEffects;
-import net.alex.guzhenren.item.gu.mortal.path.food.DistillBehavior;
+import net.alex.guzhenren.item.gu.form.CastContext;
+import net.alex.guzhenren.item.gu.form.shared.StateEffects;
 import net.alex.guzhenren.lifecycle.Heartbeat;
 import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.alex.guzhenren.registry.effect.ModEffects;
@@ -35,8 +34,11 @@ import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Unit;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestPlayers.command;
@@ -50,7 +52,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 在线玩家状态蛊效果测试。
  * <ul>
- *   <li>临时僵尸化与僵尸是有害肉体效果，经蛊、体质命令、恢复、点被削都随形态。</li>
+ *   <li>临时僵尸化与僵尸是有害肉体效果，经蛊、体质命令、恢复、点被削都随形态；六只五转尸蛊同档，各按尸种名挂以自己为
+ *       来源的效果。</li>
  *   <li>酒虫[Liquor Worm]精炼真元以该效果为状态真相；石化空窍[Aperture]是空窍效果；随意蛊[Casual Gu]、
  *       恶念蛊[Malicious Thought Gu]的念头是脑海效果。</li>
  *   <li>各效果按时到期，喝奶不掉，死亡清空；力量不读这些道痕[Path Marks]。</li>
@@ -111,6 +114,23 @@ public final class StateEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
+    public static void eachFifthRankCorpseGuLaysTheZombieEffectUnderItsOwnName(GameTestHelper helper) {
+        ServerPlayer player = survival(helper);
+        for (Item gu : List.of(ModItems.HEAVENLY_DEMON_ZOMBIE_GU_5.get(), ModItems.NIGHTMARE_ZOMBIE_GU_5.get(),
+                ModItems.ASURA_ZOMBIE_GU_5.get(), ModItems.EARTH_CHIEF_ZOMBIE_GU_5.get(),
+                ModItems.PLAGUE_ZOMBIE_GU_5.get(), ModItems.BLOOD_WIGHT_GU_5.get())) {
+            PlayerDataService.resetAll(player);
+            GameTestGu.applyForm(player, new ItemStack(gu));
+
+            assertTrue(BodyService.isTemporaryZombie(player), () -> gu + " turned no temp zombie");
+            PathEffect<Unit> zombie = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.ZOMBIE),
+                    () -> gu + " laid no zombie effect");
+            assertEquals(BuiltInRegistries.ITEM.getKey(gu), zombie.source(), gu + " laid another Gu's effect");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
     public static void theBodyCommandLaysTheEffectForATemporaryZombieOnly(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
 
@@ -147,13 +167,14 @@ public final class StateEffectGameTests {
         ServerPlayer player = survival(helper);
         long now = player.level().getGameTime();
         PlayerData.get(player).setBody(BodyService.get(player).with(Physique.TEMPORARY_ZOMBIE)
-                .withTemporaryZombieEndTick(now + 1_200L).withZombieTier(3));
+                .withTemporaryZombieEndTick(now + 1_200L).withZombie(3, "heavenly_demon"));
         assertNull(PathEffectService.find(player, ModPathEffectTypes.ZOMBIE));
 
         player = GameTestPlayers.relog(helper, player);
 
         PathEffect<Unit> zombie = PathEffectService.find(player, ModPathEffectTypes.ZOMBIE);
         assertNotNull(zombie, () -> "login lost the temp zombie effect");
+        assertEquals(Guzhenren.id("heavenly_demon_zombie_gu_5"), zombie.source());
         assertEquals(PathMarks.ofPoints(3_072L), zombie.getMarks(GuPath.TRANSFORMATION));
         helper.succeed();
     }
@@ -177,11 +198,10 @@ public final class StateEffectGameTests {
     @GameTest(template = "empty9x9x9")
     public static void distillingIsABodyEffectOfADayThatMilkCannotEnd(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
-        MortalGuItem gu = (MortalGuItem) ModItems.LIQUOR_WORM_1.get();
         long now = player.level().getGameTime();
 
         ApertureEssenceService.beginDistilling(player);
-        StateEffects.grantDistilling(player, gu, 1, Ticks.DAY);
+        StateEffects.grantDistilling(cast(player, ModItems.LIQUOR_WORM_1.get()), 0, Ticks.DAY);
 
         PathEffect<Integer> distilling = PathEffectService.find(player, ModPathEffectTypes.LIQUOR_DISTILLING);
         assertNotNull(distilling, () -> "distilling laid no effect");
@@ -201,9 +221,8 @@ public final class StateEffectGameTests {
     @GameTest(template = "empty9x9x9")
     public static void distillingEndsWithItsEffectAndTheEssenceComesBack(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
-        MortalGuItem gu = (MortalGuItem) ModItems.LIQUOR_WORM_1.get();
         ApertureEssenceService.beginDistilling(player);
-        StateEffects.grantDistilling(player, gu, 1, 0L);
+        StateEffects.grantDistilling(cast(player, ModItems.LIQUOR_WORM_1.get()), 0, 0L);
 
         player.tickCount = Heartbeat.HEARTBEAT_TICKS;
         Heartbeat.beat(player);
@@ -233,9 +252,8 @@ public final class StateEffectGameTests {
     public static void aPeakApertureCannotBeDistilled(GameTestHelper helper) {
         ServerPlayer player = GameTestGu.awakened(survival(helper), Rank.ONE);
         ApertureService.setStage(player, Stage.PEAK);
-        MortalGuItem gu = (MortalGuItem) ModItems.LIQUOR_WORM_1.get();
 
-        Refusal refusal = assertNotNull(new DistillBehavior().checkEffect(gu, player, gu.getDefaultInstance()),
+        Refusal refusal = assertNotNull(GameTestGu.checkForm(player, new ItemStack(ModItems.LIQUOR_WORM_1.get())),
                 () -> "the Liquor Worm worked on a peak aperture");
         assertEquals(Refusal.CANNOT_USE, refusal.key());
         ApertureEssenceService.beginDistilling(player);
@@ -273,10 +291,10 @@ public final class StateEffectGameTests {
     @GameTest(template = "empty9x9x9")
     public static void casualThoughtsAreAMindEffectOfTenSecondsThatRunsOut(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
-        MortalGuItem gu = (MortalGuItem) ModItems.CASUAL_GU_2.get();
+        Item gu = ModItems.CASUAL_GU_2.get();
         long now = player.level().getGameTime();
 
-        StateEffects.grantThought(player, gu, ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 200L);
+        StateEffects.grantThought(cast(player, gu), ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 200L);
 
         PathEffect<TimedBuff> casual = PathEffectService.find(player, ModPathEffectTypes.CASUAL_THOUGHT);
         assertNotNull(casual, () -> "casual thoughts laid no effect");
@@ -295,7 +313,7 @@ public final class StateEffectGameTests {
         GameTestWorld.whileListening(PathEffectEndedEvent.class, event -> {
             if (event.getPlayer() == player) ended.add(event);
         }, () -> {
-            StateEffects.grantThought(player, gu, ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 0L);
+            StateEffects.grantThought(cast(player, gu), ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 0L);
             player.tickCount = Heartbeat.HEARTBEAT_TICKS;
             Heartbeat.beat(player);
         });
@@ -309,12 +327,12 @@ public final class StateEffectGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aMaliciousGuOfAnotherRankReplacesTheRunningOneAndListsUnderDebuffs(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
-        MortalGuItem low = (MortalGuItem) ModItems.MALICIOUS_THOUGHT_GU_2.get();
-        MortalGuItem high = (MortalGuItem) ModItems.MALICIOUS_THOUGHT_GU_4.get();
+        Item low = ModItems.MALICIOUS_THOUGHT_GU_2.get();
+        Item high = ModItems.MALICIOUS_THOUGHT_GU_4.get();
 
-        StateEffects.grantThought(player, low, ModPathEffectTypes.MALICIOUS_THOUGHT,
+        StateEffects.grantThought(cast(player, low), ModPathEffectTypes.MALICIOUS_THOUGHT,
                 ModEffects.MALICIOUS_THOUGHT_GU, 1, 240L);
-        StateEffects.grantThought(player, high, ModPathEffectTypes.MALICIOUS_THOUGHT,
+        StateEffects.grantThought(cast(player, high), ModPathEffectTypes.MALICIOUS_THOUGHT,
                 ModEffects.MALICIOUS_THOUGHT_GU, 3, 240L);
 
         PathEffect<TimedBuff> malicious = PathEffectService.find(player, ModPathEffectTypes.MALICIOUS_THOUGHT);
@@ -333,11 +351,11 @@ public final class StateEffectGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aThoughtRecastTakesTheLaterEndAndNeverStacks(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
-        MortalGuItem gu = (MortalGuItem) ModItems.CASUAL_GU_2.get();
+        Item gu = ModItems.CASUAL_GU_2.get();
         long now = player.level().getGameTime();
 
-        StateEffects.grantThought(player, gu, ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 400L);
-        StateEffects.grantThought(player, gu, ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 200L);
+        StateEffects.grantThought(cast(player, gu), ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 400L);
+        StateEffects.grantThought(cast(player, gu), ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 200L);
 
         PathEffect<TimedBuff> casual = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.CASUAL_THOUGHT),
                 () -> "casual thoughts laid no effect");
@@ -345,7 +363,7 @@ public final class StateEffectGameTests {
         assertEquals(1L, PathEffectService.getEffects(player).size());
         assertEquals(PathMarks.ofPoints(48L), casual.getMarks(GuPath.WISDOM), "a recast stacked the points");
 
-        StateEffects.grantThought(player, gu, ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 600L);
+        StateEffects.grantThought(cast(player, gu), ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 1, 600L);
 
         assertEquals(now + 600L, PathEffectService.find(player, ModPathEffectTypes.CASUAL_THOUGHT).endTick());
         assertEquals(PathMarks.ofPoints(48L), PathService.getMarks(player, GuPath.WISDOM));
@@ -356,7 +374,7 @@ public final class StateEffectGameTests {
     public static void aWipingDeathClearsEveryStateEffect(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         BodyService.enterTemporaryZombie(player, 0, 1_200);
-        StateEffects.grantThought(player, (MortalGuItem) ModItems.CASUAL_GU_1.get(),
+        StateEffects.grantThought(cast(player, ModItems.CASUAL_GU_1.get()),
                 ModPathEffectTypes.CASUAL_THOUGHT, ModEffects.CASUAL_GU, 0, 200L);
         assertEquals(2L, PathEffectService.getEffects(player).size());
 
@@ -365,6 +383,10 @@ public final class StateEffectGameTests {
         assertTrue(PathEffectService.getEffects(player).isEmpty(), "a wiping death kept a state effect");
         assertFalse(BodyService.isTemporaryZombie(player), "a wiping death kept the form");
         helper.succeed();
+    }
+
+    private static CastContext cast(ServerPlayer player, Item gu) {
+        return GameTestGu.context(player, new ItemStack(gu));
     }
 
     private static ServerPlayer survival(GameTestHelper helper) {

@@ -3,11 +3,11 @@ package net.alex.guzhenren.gametest;
 import java.util.ArrayList;
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.entity.projectile.BeastChargeEntity;
 import net.alex.guzhenren.entity.projectile.ProjectileHits;
 import net.alex.guzhenren.entity.projectile.QiBurst;
 import net.alex.guzhenren.entity.projectile.QiWaveEntity;
-import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.strength.AreaDamage;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
@@ -18,10 +18,9 @@ import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
-import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.qi.QiWaveService;
-import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
+import net.alex.guzhenren.item.gu.form.effect.punch.QiWaveService;
+import net.alex.guzhenren.item.gu.form.shared.TimedEffects;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
@@ -377,7 +376,7 @@ public final class QiWaveGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aFlowerBoarAloneThrowsAnOrb(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, STAND);
-        TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
+        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
                 600L);
         Villager villager = target(helper, AHEAD);
 
@@ -943,7 +942,7 @@ public final class QiWaveGameTests {
     private static void hardship(ServerPlayer player) {
         inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         player.setHealth(player.getMaxHealth() * 0.7F);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
     }
 

@@ -7,7 +7,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
- * 落地本命蛊的事件订阅类：本命蛊可照常丢弃（Q 键、容器界面外拖出），落地后保留本命绑定，掉落物永不自然消失（Alex 定）。
+ * 落地本命蛊的事件处理类：本命蛊可照常丢弃（Q 键、容器界面外拖出），落地后保留本命绑定，掉落物永不自然消失（Alex 定）。
  * <ul>
  *   <li>在掉落物进入世界时（{@link EntityJoinLevelEvent}）统一设 {@link ItemEntity#setUnlimitedLifetime}，丢弃、离开
  *       宝黄天[Treasure Yellow Heaven]吐出暂存、容器破坏等来源一并覆盖。</li>

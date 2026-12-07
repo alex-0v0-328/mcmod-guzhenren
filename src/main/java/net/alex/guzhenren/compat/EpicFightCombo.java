@@ -8,7 +8,7 @@ import net.alex.guzhenren.gameplay.path.strength.AreaDamage;
 import net.alex.guzhenren.gameplay.path.strength.AttackDamageService;
 import net.alex.guzhenren.gameplay.path.strength.ComboRound;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrength;
-import net.alex.guzhenren.item.gu.mortal.path.qi.QiWaveService;
+import net.alex.guzhenren.item.gu.form.effect.punch.QiWaveService;
 import net.alex.guzhenren.particle.RingConeEmitter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

@@ -1,0 +1,15 @@
+{
+  "values": [
+    "#guzhenren:type/effect/temp_beast_strength",
+    "#guzhenren:type/effect/temp_strength",
+    "#guzhenren:type/effect/crit_boost",
+    "#guzhenren:type/effect/hardship_strength",
+    "#guzhenren:type/effect/charged_punch",
+    "#guzhenren:type/effect/ranged_punch",
+    "#guzhenren:type/effect/time_accel",
+    "#guzhenren:type/effect/thought_gen",
+    "#guzhenren:type/effect/essence_refine",
+    "#guzhenren:type/effect/light",
+    "#guzhenren:type/effect/temp_zombie"
+  ]
+}

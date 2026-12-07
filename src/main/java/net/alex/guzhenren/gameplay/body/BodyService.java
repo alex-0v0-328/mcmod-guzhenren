@@ -33,7 +33,7 @@ import org.jetbrains.annotations.NotNull;
  *       记账提供「今天」；{@link #tickLifespan} 锚定 {@code lastBilledTick}（{@link #skipOfflineLifespan} 在登录时解锚
  *       以跳过离线时长，而日钟照常计入离线跨日）。</li>
  *   <li>⚠ {@link #tickAging} 返回的跨日天数在长离线或 {@code /time add} 后可能远大于 {@code 1}；蛊虫饱食度无论跨了几天
- *       都只结算 1 天（{@code GuUpkeep}），调用方只看它是否大于 0，吞掉返回值会让蛊虫漏掉日切。</li>
+ *       都只结算 1 天（{@code UpkeepEngine}），调用方只看它是否大于 0，吞掉返回值会让蛊虫漏掉日切。</li>
  *   <li>⚠ 寿元消耗经 {@link Beat#scale}（底层 {@link TimeFlow#scale}）按自身时间倍率放大，切勿反写除法或负号以免变成
  *       倒流延寿。</li>
  *   <li>⚠ 两个时间锚点均取主世界 {@code dayTime}（而非 {@code gameTime}，使 {@code /time add} 同样推算年龄与寿元）；当
@@ -46,7 +46,7 @@ import org.jetbrains.annotations.NotNull;
  *   <li>⚠ 临时僵尸化到期摘除 {@link Physique#TEMPORARY_ZOMBIE} 时仍保留 {@code temporaryZombieEndTick} 供
  *       {@link #isWithinRelapseWindow} 判定复发；该时间戳仅在 {@link #revive} 时清除。</li>
  *   <li>僵尸化入口（{@link #enterTemporaryZombie}、{@link #turnZombie}、{@link #restoreTemporaryZombie}）带尸种名时一并
- *       记下来源蛊（{@code BodyData.zombieStrain}）；不带尸种名的重载（旧框架与测试）记为无来源。</li>
+ *       记下来源蛊（{@code BodyData.zombieStrain}）；不带尸种名的重载（测试用）记为无来源。</li>
  *   <li>限时皮肤的到期时刻按 {@code gameTime} 计，由 {@link SkinService} 在心跳中检查脱下。</li>
  *   <li>肢体与七窍伤势及附加部位暂不发布事件。</li>
  *   <li>⚠ {@link #setRace} 是现有两处跨领域授予之一（另一处为 {@code ApertureService.reconcileTalentPaths}）：

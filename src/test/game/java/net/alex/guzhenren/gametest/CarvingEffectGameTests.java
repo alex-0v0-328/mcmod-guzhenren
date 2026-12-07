@@ -21,7 +21,8 @@ import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
-import net.alex.guzhenren.item.gu.MortalGuItem;
+import net.alex.guzhenren.item.gu.form.shared.EffectStamp;
+import net.alex.guzhenren.item.gu.row.GuRow;
 import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -29,6 +30,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestPlayers.command;
@@ -212,11 +214,10 @@ public final class CarvingEffectGameTests {
             assertNotNull(effect, () -> beast + " laid no effect");
             assertSame(beast, effect.payload());
         }
-        MortalGuItem turtle = (MortalGuItem) ModItems.STONE_TURTLE_STRENGTH_GU_3.get();
-        assertEquals(Rank.THREE, turtle.getGuProperties().getRank());
-        assertEquals(turtle.getGuProperties().getEffectPaths().get(GuPath.STRENGTH).add(
-                ((MortalGuItem) ModItems.GALLOPING_HORSE_STRENGTH_GU_3.get()).getGuProperties().getEffectPaths()
-                        .get(GuPath.STRENGTH)), PathService.getMarks(player, GuPath.STRENGTH));
+        assertEquals(Rank.THREE, ((GuRow.Holder) ModItems.STONE_TURTLE_STRENGTH_GU_3.get()).getRow().getRank());
+        assertEquals(stamp(ModItems.STONE_TURTLE_STRENGTH_GU_3.get()).paths().get(GuPath.STRENGTH).add(
+                stamp(ModItems.GALLOPING_HORSE_STRENGTH_GU_3.get()).paths().get(GuPath.STRENGTH)),
+                PathService.getMarks(player, GuPath.STRENGTH));
         assertEquals(96, StrengthService.getStrengthPoints(player));
         helper.succeed();
     }
@@ -325,5 +326,9 @@ public final class CarvingEffectGameTests {
 
     private static ServerPlayer survival(GameTestHelper helper) {
         return GameTestPlayers.survival(helper, "gzr-carving-effect-gametest").onGround();
+    }
+
+    private static EffectStamp stamp(Item gu) {
+        return assertNotNull(EffectStamp.of(gu), () -> gu + " declares no path effect");
     }
 }

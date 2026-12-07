@@ -12,7 +12,6 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
-import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
@@ -51,10 +50,9 @@ public final class PathEffectProjectionGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void littleLightShowsItsOwnIconAndTheAmplifyBoostShowsNone(GameTestHelper helper) {
+    public static void littleLightAndTheVitalityLeafShowTheirOwnIcons(GameTestHelper helper) {
         assertTrue(ModPathEffectTypes.LITTLE_LIGHT.projects(), "the little light shows no icon");
         assertEquals(ModEffects.LITTLE_LIGHT_GU, ModPathEffectTypes.LITTLE_LIGHT.getIcon());
-        assertFalse(ModPathEffectTypes.AMPLIFY_BOOST.projects(), "the amplify boost shows an icon");
         assertEquals(ModEffects.VITALITY_LEAF_GU, ModPathEffectTypes.VITALITY_LEAF.getIcon());
         helper.succeed();
     }

@@ -1,24 +1,25 @@
 package net.alex.guzhenren.item.gu.tag;
 
 import java.util.Locale;
-import net.alex.guzhenren.core.NamedEnum;
 
 /**
- * 蛊虫的用法标签（推导列）：用后即毁的一次性蛊为 {@link #ONCE}，其余可反复催动的为 {@link #CONTINUOUS}。
- * 提示框只对 {@link #ONCE} 显示「一次性」，占频率的位置。
+ * 用蛊方式：设计表「用蛊」列，一只蛊可多选，标签路径为 {@code use/<方式>}。
+ * <ul>
+ *   <li>{@link #PASSIVE} 在背包、空窍存储与本命槽均生效；{@link #INFUSE} 只配按用计养蛊，{@link #CONSUMABLE} 只配一次性
+ *       养蛊，搭配由行声明的启动校验把关。</li>
+ * </ul>
  */
 
-public enum GuUse implements GuTag, NamedEnum {
+public enum GuUse {
 
-    CONTINUOUS,
-    ONCE;
+    ACTIVE,
+    PASSIVE,
+    INFUSE,
+    CONSUMABLE;
 
-    @Override
-    public String getTagName() { return "use_" + name().toLowerCase(Locale.ROOT); }
+    private static final String ROOT = "use";
 
-    @Override
-    public long getBit() { return 1L << (GuTags.USE_SHIFT + ordinal()); }
+    public String getTagPath() { return ROOT + TagPaths.SEPARATOR + name().toLowerCase(Locale.ROOT); }
 
-    @Override
-    public String getTranslationPrefix() { return "guzhenren.enum.gu.use."; }
+    public String getTranslationKey() { return TagPaths.toTranslationKey(getTagPath()); }
 }

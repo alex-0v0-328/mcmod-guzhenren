@@ -6,8 +6,10 @@ import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.mortal.path.wood.LeafGrowth;
-import net.alex.guzhenren.item.gu.mortal.path.wood.NineLeafVitalityGrassItem;
+import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
+import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
+import net.alex.guzhenren.item.gu.form.resource.LeafGrowth;
+import net.alex.guzhenren.item.gu.form.resource.LeafYield;
 import net.alex.guzhenren.registry.block.ModBlocks;
 import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -34,9 +36,10 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
  *   <li>点按走真实 {@code use} → {@code releaseUsingItem}，长按走 {@code use} → 蓄满后 {@code finishUsingItem}。</li>
  *   <li>经夹具设为已炼化，不走 {@code refineAtBirth}，免炼化保护冷却拒首次点击；测试体同一 tick 内运行，
  *       靠把叶子时间戳设到过去固定重新生长。</li>
- *   <li>⚠ 每次摘叶或长叶都写 20 刻冷却到期刻，同一 tick 内连续按下前先清掉到期刻与原版镜像
+ *   <li>⚠ 每次摘叶或长叶都记「玩家 × 产出型」1 秒冷却，同一 tick 内连续按下前先清掉该形态冷却与原版镜像
  *       （{@link GameTestGu#clearCooldown}），否则后一次按下被冷却挡住，拒绝原因也会盖过要验的满叶、无叶或真元
  *       不足。</li>
+ *   <li>叶片按世界时钟惰性生长，被动心跳从不替它结算：握在手里跑每秒被动既不付真元也不长叶。</li>
  * </ul>
  */
 
@@ -52,7 +55,7 @@ public final class NineLeafVitalityGrassGameTests {
     public static void pickingTakesOneLeafUntilTheGrassIsBare(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack grass = hold(player, ModItems.NINE_LEAF_VITALITY_GRASS_3.get(), 0);
-        NineLeafVitalityGrassItem item = item(grass);
+        LeafYield item = item(grass);
         long now = helper.getLevel().getGameTime();
 
         for (int picked = 1; picked <= LeafGrowth.MAX_LEAVES; picked++) {
@@ -159,10 +162,25 @@ public final class NineLeafVitalityGrassGameTests {
             ItemStack stack = drop.getItem();
             if (!stack.is(ModItems.NINE_LEAF_VITALITY_GRASS_3.get())) continue;
 
-            helper.assertTrue(!item(stack).isRefined(stack), "the dropped grass is wild");
+            helper.assertTrue(!CastFlow.isReady(stack), "the dropped grass is wild");
             helper.assertValueEqual(item(stack).getLeaves(stack, helper.getLevel().getGameTime()),
                     LeafGrowth.MAX_LEAVES, "the dropped grass is full");
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aHeldGrassPaysNothingEverySecond(GameTestHelper helper) {
+        ServerPlayer player = holder(helper);
+        ItemStack grass = hold(player, ModItems.NINE_LEAF_VITALITY_GRASS_3.get(), 0);
+        long now = helper.getLevel().getGameTime();
+        grass.set(ModDataComponents.LEAF_GROWTH, new LeafGrowth(4, now));
+        long before = ApertureEssenceService.getSpendable(player);
+
+        for (int second = 0; second < 20; second++) GuHeartbeat.tickPassive(player);
+        helper.assertValueEqual(ApertureEssenceService.getSpendable(player), before,
+                "twenty passive beats cost no essence");
+        helper.assertValueEqual(item(grass).getLeaves(grass, now), 4, "twenty passive beats grow no leaf");
         helper.succeed();
     }
 
@@ -177,7 +195,7 @@ public final class NineLeafVitalityGrassGameTests {
         return GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-nine-leaf-mock").build(), Rank.THREE);
     }
 
-    private static NineLeafVitalityGrassItem item(ItemStack stack) {
-        return (NineLeafVitalityGrassItem) stack.getItem();
+    private static LeafYield item(ItemStack stack) {
+        return UnitAsserts.assertNotNull(LeafYield.of(stack), () -> stack + " is no leaf grass");
     }
 }

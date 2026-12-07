@@ -26,8 +26,6 @@ import net.alex.guzhenren.gameplay.path.strength.BeastStrengthFamily;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
-import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.lifecycle.Heartbeat;
 import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.alex.guzhenren.registry.effect.ModEffects;
@@ -240,9 +238,9 @@ public final class PathEffectGameTests {
         PathStrengthService.grant(beast, BeastStrength.WHITE_BOAR);
         PathStrengthService.grant(beast, BeastStrength.BLACK_BOAR);
         PathStrengthService.grant(beast, BeastStrength.BEAR);
-        TimedEffects.grantBuff(beast, (TendedGuItem) ModItems.BRUTE_FORCE_LONGHORN_BEETLE_GU_1.get(),
+        GameTestGu.grantBuff(beast, ModItems.BRUTE_FORCE_LONGHORN_BEETLE_GU_1.get(),
                 ModEffects.BRUTE_FORCE_LONGHORN_BEETLE_GU, 0, 40L * Ticks.SECOND);
-        TimedEffects.grantBuff(beast, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
+        GameTestGu.grantBuff(beast, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
                 18L * Ticks.SECOND);
         assertStrengthRows(beast, List.of(new InfoModel.StrengthPathAchieveHeader(),
                 new InfoModel.StrengthPathBranchRow(StrengthPathBranch.BEAST_STRENGTH_PHANTOM, 0),

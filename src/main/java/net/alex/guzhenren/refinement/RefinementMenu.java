@@ -3,12 +3,12 @@ package net.alex.guzhenren.refinement;
 import java.util.List;
 import net.alex.guzhenren.core.ActionBar;
 import net.alex.guzhenren.core.MenuSlots;
+import net.alex.guzhenren.core.StoneVault;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.clock.TimeFlow;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.space.PrimevalElderGuItem;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.item.material.PrimevalStoneItem;
 import net.alex.guzhenren.refinement.recipe.GuRecipe;
@@ -319,7 +319,7 @@ public class RefinementMenu extends AbstractContainerMenu {
         @Override
         public boolean mayPlace(@NotNull ItemStack stack) {
             boolean fuel = stack.getItem() instanceof PrimevalStoneItem
-                    || stack.getItem() instanceof PrimevalElderGuItem;
+                    || stack.getCapability(StoneVault.CAPABILITY) != null;
             return fuel && !VitalGuState.isForeignVital(stack, player);
         }
     }

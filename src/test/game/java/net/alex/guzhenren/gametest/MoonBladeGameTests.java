@@ -2,6 +2,7 @@ package net.alex.guzhenren.gametest;
 
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Set;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.effect.BleedingEffect;
@@ -10,25 +11,27 @@ import net.alex.guzhenren.entity.projectile.ProjectileHits;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.GuPath;
-import net.alex.guzhenren.item.gu.GuProperties;
-import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.moon.MoonBladeDrive;
-import net.alex.guzhenren.item.gu.stack.SatietySpec;
+import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
+import net.alex.guzhenren.item.gu.form.InputProfile;
+import net.alex.guzhenren.item.gu.form.attack.MoonBlade;
+import net.alex.guzhenren.item.gu.form.attack.moonblade.MoonBladeDrive;
+import net.alex.guzhenren.item.gu.row.GuRow;
+import net.alex.guzhenren.item.gu.stack.AmplifyCharge;
 import net.alex.guzhenren.item.gu.tag.GuAmplify;
-import net.alex.guzhenren.item.gu.tag.GuForm;
-import net.alex.guzhenren.item.gu.tag.GuFrequency;
-import net.alex.guzhenren.item.gu.tag.GuFunction;
-import net.alex.guzhenren.item.gu.tag.GuTags;
+import net.alex.guzhenren.item.gu.tag.GuRaise;
+import net.alex.guzhenren.item.gu.tag.GuTagSet;
 import net.alex.guzhenren.item.gu.tag.GuTarget;
+import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.item.gu.tag.GuUse;
 import net.alex.guzhenren.network.ClientIntents;
 import net.alex.guzhenren.network.payload.MoonBladePayload;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
+import net.alex.guzhenren.registry.item.ModDataComponents;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
@@ -48,7 +51,10 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.EffectCures;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.applyForm;
 import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
+import static net.alex.guzhenren.gametest.GameTestGu.cooldownLeft;
+import static net.alex.guzhenren.gametest.GameTestGu.formOf;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
@@ -69,12 +75,16 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>服务端校验客户端目标（{@code MoonBladeDrive.resolveTarget}）：收前方活体；拒身后、本人、无实体 id。</li>
  *   <li>命中规则（{@link ProjectileHits}，气波共用）：月刃打射手自己的宠物；两道月刃相继打碎盔甲架；穿过旁观者打到身后的
  *       目标；射手不被选作锁定目标，刚发射离手时也不挨打；伤到射手自己的伤害减半、伤到别人的不减半。</li>
- *   <li>功倍[Amplify Effect]修饰乘月刃的直接伤害、不乘血月刃的流血（流血仍是 1 级、{@link MoonBladeEntity#BLEEDING_TICKS}）；
- *       三只月刃蛊按规格声明标签（攻伐、单体、主数值、瞬发、高频）、单次真元 10 / 80 / 640、冷却 2 刻与饱食度规格。</li>
+ *   <li>功倍增幅（挂在蛊上的 {@link AmplifyCharge}）乘月刃的直接伤害、不乘血月刃的流血（流血仍是 1 级、
+ *       {@link MoonBladeEntity#BLEEDING_TICKS}）；每发一刃扣 1 次，落空也扣，扣完即移除、下一刃打原伤害。三只月刃蛊按设计表
+ *       声明标签（月刃、主动、按天计高频、单体、攻击增幅）、单次真元 10 / 80 / 640、冷却 0.5 秒（三只共享「玩家 × 月刃」
+ *       一条）与饱食度。</li>
  *   <li>右键轻点经 {@link MoonBladePayload} 编解码后交 {@code ClientIntents.moonBlade}：一发月刃、扣 10 真元、记 1 次饱食
  *       度并进冷却；带复验通过的目标弯飞命中视线外目标，目标在身后被服务端拒绝或不带目标都直飞；真元差 1 点即拒、不扣不
- *       记不冷却，补足即射；零真元生存玩家被拒；创造模式不看真元也不扣；野生月刃蛊什么也不发。</li>
- *   <li>目标为射手南方 3 格的无意识村民；射手朝南（yaw 0），经真实 {@link MoonBladeBehavior} 发射；月刃每 tick 飞 1.5
+ *       记不冷却，补足即射；零真元生存玩家被拒；创造模式不看真元也不扣；野生月刃蛊什么也不发；另一只月刃蛊在冷却内被静默
+ *       放过（原版冷却镜像挡下）。</li>
+ *   <li>⚠ 模拟玩家的连接不逐刻推进，原版物品冷却不会自己走完；等过冷却后要手动推进 {@code getCooldowns().tick()}。</li>
+ *   <li>目标为射手南方 3 格的无意识村民；射手朝南（yaw 0），经真实的月刃形态 {@link MoonBlade} 发射；月刃每 tick 飞 1.5
  *       格，数 tick 内命中，检查前先等 {@link #FLIGHT_TICKS}。</li>
  * </ul>
  */
@@ -110,12 +120,15 @@ public final class MoonBladeGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void anAmplifyBoostMultipliesTheBladeDamageButNotTheBleeding(GameTestHelper helper) {
+    public static void anAmplifyChargeMultipliesTheBladeDamageButNotTheBleeding(GameTestHelper helper) {
         ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
         Villager villager = target(helper);
-        GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(), ModItems.BLOOD_MOON_GU_3.get());
+        ItemStack gu = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
+                ModItems.BLOOD_MOON_GU_3.get());
+        assertEquals(20, charge(gu).usesLeft(), "an attack charge on a high-frequency Gu is not 20 uses");
 
         tap(player, MoonBladeDrive.NO_TARGET);
+        assertEquals(19, charge(gu).usesLeft(), "a blade did not spend one charge");
 
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertEquals(3 * 54.0F, TARGET_HEALTH - villager.getHealth(), 0.0001);
@@ -157,6 +170,10 @@ public final class MoonBladeGameTests {
         assertEquals(essence - MOONLIGHT_ESSENCE, ApertureEssenceService.getSpendable(player));
         assertEquals(1, used(moonlight), "a tap did not count one use");
         assertTrue(player.getCooldowns().isOnCooldown(moonlight.getItem()), "a tap took no cooldown");
+        assertEquals(10, cooldownLeft(player, GuType.MOON_BLADE), "the moon blade cooldown is not half a second");
+        assertTrue(player.getCooldowns().isOnCooldown(ModItems.MOONGLOW_GU_2.get()), "the Moonglow Gu was not masked");
+        assertTrue(player.getCooldowns().isOnCooldown(ModItems.BLOOD_MOON_GU_3.get()),
+                "the Blood Moon Gu was not masked");
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertEquals(6.0, TARGET_HEALTH - villager.getHealth(), 0.0001);
             helper.succeed();
@@ -288,8 +305,65 @@ public final class MoonBladeGameTests {
 
         assertTrue(blades(helper, player).isEmpty());
         assertEquals(essence, ApertureEssenceService.getSpendable(player));
-        assertNull(MoonBladeDrive.asBladeGu(player.getMainHandItem()), "a wild Moonlight Gu was taken");
+        assertFalse(MoonBladeDrive.isBladeGu(player.getMainHandItem()), "a wild Moonlight Gu was taken");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aSecondBladeGuSharesTheHalfSecondCooldown(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        hold(player, ModItems.MOONLIGHT_GU_1.get());
+        tap(player, MoonBladeDrive.NO_TARGET);
+        ItemStack moonglow = hold(player, ModItems.MOONGLOW_GU_2.get());
+        long essence = ApertureEssenceService.getSpendable(player);
+
+        tap(player, MoonBladeDrive.NO_TARGET);
+
+        assertEquals(1, blades(helper, player).size(), "the Moonglow Gu fired through the shared cooldown");
+        assertEquals(essence, ApertureEssenceService.getSpendable(player), "the cooled Moonglow Gu took 80 essence");
+        assertEquals(0, used(moonglow), "the cooled Moonglow Gu counted a use");
+        helper.runAfterDelay(10L, () -> {
+            assertEquals(0, cooldownLeft(player, GuType.MOON_BLADE), "the shared cooldown outlived half a second");
+            for (int tick = 0; tick < 10; tick++) player.getCooldowns().tick();
+            tap(player, MoonBladeDrive.NO_TARGET);
+            assertEquals(1, used(moonglow), "the Moonglow Gu did not fire once the cooldown ran out");
+            helper.succeed();
+        });
+    }
+    //endregion
+
+    //region the amplify charge [功倍增幅]
+    @GameTest(template = "empty9x9x9")
+    public static void aMissedBladeStillSpendsOneAmplifyCharge(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        ItemStack gu = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
+                ModItems.MOONLIGHT_GU_1.get());
+
+        tap(player, MoonBladeDrive.NO_TARGET);
+
+        assertEquals(1, blades(helper, player).size(), "no blade flew");
+        assertEquals(19, charge(gu).usesLeft(), "a blade that hits nothing still spends one charge");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void anAmplifiedBladeSpendsItsLastChargeAndThenHitsPlain(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
+        Villager villager = target(helper);
+        ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get());
+        moonlight.set(ModDataComponents.AMPLIFY_CHARGE, new AmplifyCharge(3, 1,
+                BuiltInRegistries.ITEM.getKey(ModItems.AMPLIFY_EFFECT_GU_3.get())));
+
+        tap(player, MoonBladeDrive.NO_TARGET);
+        assertNull(AmplifyCharge.get(moonlight), "the last charge stayed on the Gu");
+
+        helper.runAfterDelay(FLIGHT_TICKS, () -> {
+            assertEquals(18.0, TARGET_HEALTH - villager.getHealth(), 0.0001);
+            villager.invulnerableTime = 0;
+            clearCooldown(player, moonlight);
+            tap(player, MoonBladeDrive.NO_TARGET);
+            helper.succeedWhen(() -> assertEquals(24.0, TARGET_HEALTH - villager.getHealth(), 0.0001));
+        });
     }
     //endregion
 
@@ -301,23 +375,23 @@ public final class MoonBladeGameTests {
         int[] days = {2, 5, 9};
 
         for (int at = 0; at < gus.length; at++) {
-            MortalGuItem gu = (MortalGuItem) gus[at];
-            GuTags tags = gu.getTags();
-            assertEquals(paths[at], tags.getPath(), gu + " path");
-            assertEquals(GuFunction.ATTACK, tags.getFunction());
-            assertEquals(GuTarget.SINGLE, tags.getTarget());
-            assertEquals(GuAmplify.VALUE, tags.getAmplify());
-            assertEquals(GuForm.INSTANT, tags.getForm());
-            assertEquals(GuUse.CONTINUOUS, tags.getUse());
-            assertEquals(GuFrequency.HIGH, tags.getFrequency());
-            GuProperties properties = gu.getGuProperties();
-            assertEquals(essence[at], properties.getEssenceCost(), gu + " essence");
-            assertEquals(2, properties.getCooldownTicks(), gu + " cooldown");
-            SatietySpec spec = properties.getSatiety();
-            assertEquals(days[at], spec.cap(), gu + " days");
-            assertEquals(40, spec.usesPerShare(), gu + " uses a day");
-            assertEquals(5, spec.overdraft(), gu + " overdraft");
-            assertEquals(1, spec.hungryDaysPerOverdraft(), gu + " hungry days per overdraft");
+            Item gu = gus[at];
+            GuRow row = GameTestGu.row(gu);
+            GuTagSet tags = row.getTags();
+            assertEquals(paths[at], tags.path(), gu + " path");
+            assertEquals(GuType.MOON_BLADE, tags.type());
+            assertEquals(Set.of(GuUse.ACTIVE), tags.uses());
+            assertEquals(GuRaise.DAILY_HIGH, tags.raise());
+            assertEquals(GuTarget.SINGLE, tags.target());
+            assertEquals(GuAmplify.ATTACK, tags.amplify());
+            assertEquals(InputProfile.OWN_CHAIN, row.getForm().getInput());
+            assertEquals(essence[at], CastFlow.getUseEssence(row), gu + " essence");
+            assertEquals(10, row.getCooldownTicks(), gu + " cooldown");
+            GuRaise raise = row.getRaise();
+            assertEquals(days[at], raise.getSatietyCap(row.getRank()), gu + " days");
+            assertEquals(40, raise.getUsesPerDay(), gu + " uses a day");
+            assertEquals(5, raise.getOverdraft(), gu + " overdraft");
+            assertEquals(1, raise.getHungryDaysPerOverdraft(), gu + " hungry days per overdraft");
         }
         helper.succeed();
     }
@@ -577,13 +651,11 @@ public final class MoonBladeGameTests {
                                       boolean bleeds) {
         ServerPlayer player = shooter(helper);
         Villager villager = target(helper);
-        MortalGuItem gu = (MortalGuItem) item;
-        MoonBladeBehavior behavior = gu.getBehavior(MoonBladeBehavior.class);
-        assertNotNull(behavior, () -> item + " carries no moon blade behavior");
-        assertEquals(bleeds, behavior.variant().bleeds(), "the variant matches the Gu");
-        assertEquals(damage, behavior.damage(), 0.0);
+        MoonBlade form = formOf(item, MoonBlade.class);
+        assertEquals(bleeds, form.getVariant().bleeds(), "the variant matches the Gu");
+        assertEquals(damage, form.getDamage(), 0.0);
 
-        behavior.applyEffect(gu, player, new ItemStack(item));
+        applyForm(player, new ItemStack(item));
 
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertEquals(damage, TARGET_HEALTH - villager.getHealth(), 0.0001);
@@ -614,6 +686,10 @@ public final class MoonBladeGameTests {
         } finally {
             buffer.release();
         }
+    }
+
+    private static AmplifyCharge charge(ItemStack gu) {
+        return assertNotNull(AmplifyCharge.get(gu), () -> gu + " carries no amplify charge");
     }
 
     private static List<MoonBladeEntity> blades(GameTestHelper helper, ServerPlayer player) {

@@ -23,11 +23,10 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.strength.AutoUse;
-import net.alex.guzhenren.item.gu.mortal.path.strength.ChargedPunch;
-import net.alex.guzhenren.item.gu.mortal.path.strength.StoreStrengthBehavior;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
+import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
+import net.alex.guzhenren.item.gu.form.effect.punch.ChargedPunchStrike;
+import net.alex.guzhenren.item.gu.form.shared.TimedEffects;
+import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
@@ -136,23 +135,22 @@ public final class StoreStrengthGameTests {
     public static void theGuIsRefusedWithoutABranchAndLaysItsBuffWithOne(GameTestHelper helper) {
         ServerPlayer player = player(helper, NEAR_STAND);
         ItemStack gu = hold(player, ModItems.STORE_STRENGTH_GU_3.get(), GU_HUNGER);
-        TendedGuItem item = (TendedGuItem) gu.getItem();
         long essence = ApertureEssenceService.getSpendable(player);
 
         click(helper, player, gu);
         assertFalse(TimedEffects.hasBuff(player, ModEffects.STORE_STRENGTH_GU), "a body with no branch got the buff");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "the refused use paid essence");
         assertEquals(0, used(gu), "the refused use paid hunger");
-        GuItem.Refusal none = assertNotNull(refusal(item, player, gu), () -> "no refusal without a branch");
+        GuItem.Refusal none = assertNotNull(refusal(player, gu), () -> "no refusal without a branch");
         assertEquals("guzhenren.item.failed.all_out_needs_branch", none.key());
 
         PathStrengthService.setHumanStrength(player, HumanStrength.JIN, 1);
-        assertTrue(refusal(item, player, gu) == null, "one jin is a branch enough, yet the Gu refused");
+        assertTrue(refusal(player, gu) == null, "one jin is a branch enough, yet the Gu refused");
         click(helper, player, gu);
         assertTrue(TimedEffects.hasBuff(player, ModEffects.STORE_STRENGTH_GU), "a body with a branch got no buff");
         assertTrue(ApertureEssenceService.getSpendable(player) < essence, "the use paid no essence");
         assertTrue(used(gu) > 0, "the use paid no hunger");
-        GuItem.Refusal active = assertNotNull(refusal(item, player, gu), () -> "no refusal while the buff runs");
+        GuItem.Refusal active = assertNotNull(refusal(player, gu), () -> "no refusal while the buff runs");
         assertEquals(GuItem.Refusal.EFFECT_ACTIVE, active.key());
         helper.succeed();
     }
@@ -161,12 +159,11 @@ public final class StoreStrengthGameTests {
     public static void aTimedBeastIsBranchEnoughToChargeAndNeverCrits(GameTestHelper helper) {
         ServerPlayer player = player(helper, NEAR_STAND);
         ItemStack gu = hold(player, ModItems.STORE_STRENGTH_GU_3.get(), GU_HUNGER);
-        TendedGuItem item = (TendedGuItem) gu.getItem();
-        assertNotNull(refusal(item, player, gu), () -> "no refusal without a branch");
+        assertNotNull(refusal(player, gu), () -> "no refusal without a branch");
 
-        TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
+        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
                 EFFECT_TICKS);
-        assertTrue(refusal(item, player, gu) == null, "a running timed beast is a branch, yet the Gu refused");
+        assertTrue(refusal(player, gu) == null, "a running timed beast is a branch, yet the Gu refused");
         useGu(helper, player);
         int total = StrengthService.getStrengthPoints(player);
         assertTrue(total > 0, "the timed boar added no points");
@@ -174,7 +171,7 @@ public final class StoreStrengthGameTests {
 
         fillCharge(player);
         float expected = fist(player, total * 3);
-        assertTrue(ChargedPunch.release(player, locked.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
         assertEquals(expected, TARGET_HEALTH - locked.getHealth(), DELTA);
         assertTrue(BeastPhantomEntity.findOwned(player).isEmpty(), "a timed beast showed a phantom");
         helper.succeed();
@@ -192,7 +189,7 @@ public final class StoreStrengthGameTests {
         float progress = StoreStrength.getProgress(player);
         assertTrue(progress > 0.0F && progress < StoreStrength.MIN_PROGRESS, "the charge is not short: " + progress);
 
-        assertFalse(ChargedPunch.release(player, locked.getId()), "half a second of charge struck");
+        assertFalse(ChargedPunchStrike.release(player, locked.getId()), "half a second of charge struck");
         assertFalse(StoreStrength.isCharging(player), "a release left the charge standing");
         assertEquals(0.0F, StoreStrength.getProgress(player), DELTA);
         assertEquals(TARGET_HEALTH, locked.getHealth(), DELTA);
@@ -200,7 +197,7 @@ public final class StoreStrengthGameTests {
         assertTrue(player.getLastDamageSource() == null, "a short charge paid an overload");
 
         assertTrue(StoreStrength.start(player), "the second charge did not start");
-        assertFalse(ChargedPunch.release(player, locked.getId()), "an empty charge struck");
+        assertFalse(ChargedPunchStrike.release(player, locked.getId()), "an empty charge struck");
         assertEquals(TARGET_HEALTH, locked.getHealth(), DELTA);
         helper.succeed();
     }
@@ -235,13 +232,13 @@ public final class StoreStrengthGameTests {
 
         assertTrue(StoreStrength.start(player), "the charge did not start");
         GameTestPlayers.serverTicks(player, LEAST_TICKS);
-        assertTrue(ChargedPunch.release(player, locked.getId()), "one second of charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "one second of charge did not strike");
         assertEquals(fist(player, LEAST_POINTS), TARGET_HEALTH - locked.getHealth(), DELTA);
 
         locked.setHealth(TARGET_HEALTH);
         player.setHealth(player.getMaxHealth());
         fillCharge(player);
-        assertTrue(ChargedPunch.release(player, locked.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
         assertEquals(fist(player, FULL_POINTS), TARGET_HEALTH - locked.getHealth(), DELTA);
         helper.succeed();
     }
@@ -262,7 +259,7 @@ public final class StoreStrengthGameTests {
         assertEquals(RANK_FIVE, snapshot.capacity(), "the rank five capacity moved");
         float expected = fist(player, FULL_POINTS);
 
-        assertTrue(ChargedPunch.release(player, locked.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
 
         assertTrue(locked.isDeadOrDying(), "the locked target did not take the whole fist first");
         assertEquals(expected - LOW_HEALTH, TARGET_HEALTH - inFan.getHealth(), DELTA);
@@ -288,7 +285,7 @@ public final class StoreStrengthGameTests {
 
         fillCharge(player);
         float health = player.getHealth();
-        assertTrue(ChargedPunch.release(player, NO_TARGET), "the full charge did not swing");
+        assertTrue(ChargedPunchStrike.release(player, NO_TARGET), "the full charge did not swing");
         assertEquals(health, player.getHealth(), DELTA);
         assertTrue(player.getLastDamageSource() == null, "a swing that hit nothing paid an overload");
 
@@ -297,7 +294,7 @@ public final class StoreStrengthGameTests {
         fillCharge(player);
         health = player.getHealth();
         float expected = fist(player, points);
-        assertTrue(ChargedPunch.release(player, locked.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
         assertTrue(locked.isDeadOrDying(), "the locked target outlived the fist");
         assertEquals(expected - LOW_HEALTH / 2.0F, TARGET_HEALTH - inFan.getHealth(), DELTA);
         float recoil = (points - capacity) / (float) capacity * player.getMaxHealth() * 0.5F;
@@ -317,14 +314,14 @@ public final class StoreStrengthGameTests {
         float recoil = (BEAR_POINTS * 3 - RANK_FIVE) / (float) RANK_FIVE * health * 0.5F;
         assertTrue(recoil < health - 2.0F, "the plain charge already takes the body to two health");
 
-        ChargedPunch.strike(player, locked, StoreStrength.MAX_FACTOR, false);
+        ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, false);
         assertEquals(fist(player, BEAR_POINTS * 3), TARGET_HEALTH - locked.getHealth(), DELTA);
         assertTrue(BeastPhantomEntity.findOwned(player).isEmpty(), "a missed roll showed a phantom");
         assertOverload(player, health, BEAR_POINTS * 3, RANK_FIVE);
 
         locked.setHealth(TARGET_HEALTH);
         player.setHealth(health);
-        ChargedPunch.strike(player, locked, StoreStrength.MAX_FACTOR, true);
+        ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, true);
         assertEquals(fist(player, 2 * BEAR_POINTS * 3), TARGET_HEALTH - locked.getHealth(), DELTA);
         assertTrue(BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR) != null,
                 "the bear phantom did not show");
@@ -343,32 +340,32 @@ public final class StoreStrengthGameTests {
         Villager locked = villager(helper, LOCKED);
         int held = BEAR_POINTS + TIGER_POINTS + TURTLE_POINTS;
 
-        ChargedPunch.strike(player, locked, StoreStrength.MAX_FACTOR, true);
+        ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, true);
         int crit = phantomPoints(player);
         assertEquals(1, BeastPhantomEntity.findOwned(player).size(), "a crit off Hardship drew other than one family");
         assertEquals(fist(player, (held + crit) * 3), TARGET_HEALTH - locked.getHealth(), DELTA);
 
         inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         player.setHealth(player.getMaxHealth() * TIER_ONE_HEALTH);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
         assertEquals(1, HardshipStrength.getTier(player), "70% health is not tier one");
 
         locked.setHealth(TARGET_HEALTH);
-        ChargedPunch.strike(player, locked, StoreStrength.MAX_FACTOR, true);
+        ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, true);
         crit = phantomPoints(player);
         assertEquals(2, BeastPhantomEntity.findOwned(player).size(), "a tier one crit drew other than two families");
         assertEquals(fist(player, (held + crit) * 110 * 3 / 100), TARGET_HEALTH - locked.getHealth(), DELTA);
 
         locked.setHealth(TARGET_HEALTH);
         player.setHealth(player.getMaxHealth() * TIER_TWO_HEALTH);
-        ChargedPunch.strike(player, locked, StoreStrength.MAX_FACTOR, true);
+        ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, true);
         assertEquals(3, BeastPhantomEntity.findOwned(player).size(), "a tier two crit held a family back");
         assertEquals(fist(player, 2 * held * 120 * 3 / 100), TARGET_HEALTH - locked.getHealth(), DELTA);
 
         locked.setHealth(TARGET_HEALTH);
         player.setHealth(player.getMaxHealth() * TIER_TWO_HEALTH);
-        ChargedPunch.strike(player, locked, StoreStrength.MAX_FACTOR, false);
+        ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, false);
         assertEquals(fist(player, held * 120 * 3 / 100), TARGET_HEALTH - locked.getHealth(), DELTA);
         helper.succeed();
     }
@@ -385,7 +382,7 @@ public final class StoreStrengthGameTests {
         player.setHealth(player.getMaxHealth());
         float health = player.getHealth();
         int points = 2 * BEAR_POINTS * 3;
-        assertTrue(ChargedPunch.release(player, locked.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
         assertEquals(fist(player, points), TARGET_HEALTH - locked.getHealth(), DELTA);
         assertTrue(BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR) != null,
                 "a full charge at 5% did not crit");
@@ -397,7 +394,7 @@ public final class StoreStrengthGameTests {
         player.setHealth(player.getMaxHealth());
         health = player.getHealth();
         assertEquals(RANK_FIVE, StrengthService.getCapacity(player), "All-Out Effort lifted the capacity");
-        assertTrue(ChargedPunch.release(player, locked.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
         assertEquals(fist(player, points), TARGET_HEALTH - locked.getHealth(), DELTA);
         assertOverload(player, health, points, RANK_FIVE);
         helper.succeed();
@@ -413,7 +410,7 @@ public final class StoreStrengthGameTests {
         assertTrue(StoreStrength.start(player), "the charge did not start");
         GameTestPlayers.serverTicks(player, HALF_TICKS);
         AreaDamageGameTests.nextRoll(player.getRandom(), StrengthCrit.getChance(player), false);
-        assertTrue(ChargedPunch.release(player, locked.getId()), "half a charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "half a charge did not strike");
         assertEquals(fist(player, BEAR_POINTS * 2), TARGET_HEALTH - locked.getHealth(), DELTA);
         assertTrue(BeastPhantomEntity.findOwned(player).isEmpty(), "a missed roll on half a charge crit");
 
@@ -423,7 +420,7 @@ public final class StoreStrengthGameTests {
         player.setHealth(player.getMaxHealth());
         assertTrue(StoreStrength.start(player), "the second charge did not start");
         GameTestPlayers.serverTicks(player, HALF_TICKS);
-        assertTrue(ChargedPunch.release(player, locked.getId()), "half a charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "half a charge did not strike");
         assertEquals(fist(player, 2 * BEAR_POINTS * 2), TARGET_HEALTH - locked.getHealth(), DELTA);
         assertTrue(BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR) != null,
                 "half a charge at 100% did not crit");
@@ -440,11 +437,11 @@ public final class StoreStrengthGameTests {
         helper.setBlock(FAN_HEAD, Blocks.STONE);
         helper.setBlock(FAN_LEFT, Blocks.DEEPSLATE);
 
-        ChargedPunch.strike(player, locked, StoreStrength.MAX_FACTOR, false);
+        ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, false);
         assertBlock(helper, FAN_FEET, Blocks.AIR);
         assertBlock(helper, FAN_HEAD, Blocks.STONE);
 
-        ChargedPunch.strike(player, locked, StoreStrength.MAX_FACTOR, true);
+        ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, true);
         assertBlock(helper, FAN_HEAD, Blocks.AIR);
         assertBlock(helper, FAN_LEFT, Blocks.DEEPSLATE);
         assertBlock(helper, FAN_GROUND, Blocks.STONE);
@@ -461,7 +458,7 @@ public final class StoreStrengthGameTests {
         helper.setBlock(FAN_RIGHT, Blocks.OBSIDIAN);
 
         fillCharge(player);
-        assertTrue(ChargedPunch.release(player, locked.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
 
         assertBlock(helper, FAN_HEAD, Blocks.AIR);
         assertBlock(helper, FAN_FEET, Blocks.AIR);
@@ -480,7 +477,7 @@ public final class StoreStrengthGameTests {
 
         assertTrue(StoreStrength.start(player), "the charge did not start");
         GameTestPlayers.serverTicks(player, LEAST_TICKS);
-        assertTrue(ChargedPunch.release(player, locked.getId()), "one second of charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "one second of charge did not strike");
 
         assertBlock(helper, FAN_FEET, Blocks.AIR);
         assertBlock(helper, FAN_RIGHT, Blocks.DEEPSLATE);
@@ -501,13 +498,13 @@ public final class StoreStrengthGameTests {
 
         fillCharge(player);
         player.setHealth(player.getMaxHealth() * TIER_ONE_HEALTH);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
         player.setHealth(player.getMaxHealth() * TIER_FIVE_HEALTH);
         assertEquals(5, HardshipStrength.getTier(player), "10% health is not tier five");
         float expected = fist(player, JIN * 150 * 3 / 100);
 
-        assertTrue(ChargedPunch.release(player, locked.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
 
         assertTrue(locked.isDeadOrDying(), "the locked target outlived the fist");
         assertTrue(inFan.isDeadOrDying(), "the fan target outlived the spill");
@@ -528,7 +525,7 @@ public final class StoreStrengthGameTests {
         Villager flank = villager(helper, FLANK);
 
         fillCharge(player);
-        assertTrue(ChargedPunch.release(player, locked.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
 
         assertTrue(inFan.isDeadOrDying(), "the fan target outlived the spill");
         assertEquals(TARGET_HEALTH, flank.getHealth(), DELTA);
@@ -543,18 +540,18 @@ public final class StoreStrengthGameTests {
         fillCharge(player);
         float health = player.getHealth();
         assertFalse(HardshipStrength.isActive(player), "Hardship Strength runs without its Gu");
-        assertTrue(ChargedPunch.release(player, NO_TARGET), "the full charge did not swing");
+        assertTrue(ChargedPunchStrike.release(player, NO_TARGET), "the full charge did not swing");
         assertEquals(TARGET_HEALTH, far.getHealth(), DELTA);
         assertEquals(health, player.getHealth(), DELTA);
 
         inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         fillCharge(player);
         player.setHealth(player.getMaxHealth() * TIER_ONE_HEALTH);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
         assertEquals(1, HardshipStrength.getTier(player), "70% health is not tier one");
         float expected = fist(player, FEW_JIN * 110 * 3 / 100);
-        assertTrue(ChargedPunch.release(player, NO_TARGET), "the widened charge did not swing");
+        assertTrue(ChargedPunchStrike.release(player, NO_TARGET), "the widened charge did not swing");
         assertEquals(expected, TARGET_HEALTH - far.getHealth(), DELTA);
         helper.succeed();
     }
@@ -570,7 +567,7 @@ public final class StoreStrengthGameTests {
         GameTestPlayers.serverTicks(player, 1);
         assertFalse(StoreStrength.isCharging(player), "the charge outlived the fist");
         assertFalse(StoreStrength.start(player), "a charge started with a sword in hand");
-        assertFalse(ChargedPunch.release(player, locked.getId()), "a swordless-fist release struck");
+        assertFalse(ChargedPunchStrike.release(player, locked.getId()), "a swordless-fist release struck");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         assertTrue(StoreStrength.start(player), "the charge did not start bare-handed");
@@ -603,6 +600,9 @@ public final class StoreStrengthGameTests {
         StoreStrength.cancel(player);
 
         ItemStack gu = hold(player, InteractionHand.MAIN_HAND, ModItems.HABITUAL_STRENGTH_GU_4.get(), GU_HUNGER);
+        assertTrue(GameTestGu.cooldownLeft(player, GuType.CHARGED_PUNCH) > 0,
+                "the Store Strength Gu left the shared charged-punch cooldown unset");
+        GameTestGu.clearCooldown(player, GuType.CHARGED_PUNCH);
         click(helper, player, gu);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         assertTrue(TimedEffects.hasBuff(player, ModEffects.HABITUAL_STRENGTH_GU), "the Habitual Gu laid no buff");
@@ -622,7 +622,7 @@ public final class StoreStrengthGameTests {
         fillCharge(player);
         assertTrue(StoreStrength.isMobile(player), "the full charge lost its mobile mark");
         float expected = fist(player, FULL_POINTS);
-        assertTrue(ChargedPunch.release(player, locked.getId()), "the full mobile charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full mobile charge did not strike");
         assertEquals(expected, TARGET_HEALTH - locked.getHealth(), DELTA);
         assertFalse(StoreStrength.isMobile(player), "the mobile mark outlived the strike");
 
@@ -641,7 +641,7 @@ public final class StoreStrengthGameTests {
         Villager close = villager(helper, CLOSE);
 
         fillCharge(player);
-        assertTrue(ChargedPunch.release(player, far.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, far.getId()), "the full charge did not strike");
         assertTrue(waves(player).isEmpty(), "a Qi Wave flew without the Strength Qi Gu's buff");
         assertEquals(fist(player, FULL_POINTS), TARGET_HEALTH - far.getHealth(), DELTA);
         assertEquals(TARGET_HEALTH, close.getHealth(), DELTA);
@@ -652,7 +652,7 @@ public final class StoreStrengthGameTests {
         fillCharge(player);
         float health = player.getHealth();
         float expected = fist(player, FULL_POINTS) * 0.5F;
-        assertTrue(ChargedPunch.release(player, far.getId()), "the second full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, far.getId()), "the second full charge did not strike");
 
         List<QiWaveEntity> waves = waves(player);
         assertEquals(1, waves.size(), "the ranged strike did not throw one Qi Wave");
@@ -675,7 +675,7 @@ public final class StoreStrengthGameTests {
         fillCharge(player);
         float health = player.getHealth();
         float expected = fist(player, FULL_POINTS) * 0.5F;
-        assertTrue(ChargedPunch.release(player, far.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, far.getId()), "the full charge did not strike");
         List<QiWaveEntity> waves = waves(player);
         assertEquals(1, waves.size(), "the ranged strike did not throw one Qi Wave");
         assertEquals(health, player.getHealth(), DELTA);
@@ -700,14 +700,14 @@ public final class StoreStrengthGameTests {
         Villager close = villager(helper, CLOSE);
         int held = TIGER_POINTS + BEAR_POINTS;
 
-        ChargedPunch.strike(player, far, StoreStrength.MAX_FACTOR, false);
+        ChargedPunchStrike.strike(player, far, StoreStrength.MAX_FACTOR, false);
         List<BeastChargeEntity> one = charges(player);
         assertEquals(1, one.size(), "a missed roll did not throw one Beast Charge");
         assertEquals(fist(player, held * 3) * 0.5F, one.getFirst().getDamage(), DELTA);
         assertTrue(BeastPhantomEntity.findOwned(player).isEmpty(), "a missed roll showed a phantom");
         one.getFirst().discard();
 
-        ChargedPunch.strike(player, far, StoreStrength.MAX_FACTOR, true);
+        ChargedPunchStrike.strike(player, far, StoreStrength.MAX_FACTOR, true);
         List<BeastChargeEntity> lone = charges(player);
         assertEquals(1, lone.size(), "a crit off Hardship did not throw its one family");
         int crit = phantomPoints(player);
@@ -718,10 +718,10 @@ public final class StoreStrengthGameTests {
 
         inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         player.setHealth(player.getMaxHealth() * TIER_ONE_HEALTH);
-        AutoUse.tryStart(player);
+        GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
         float health = player.getHealth();
-        ChargedPunch.strike(player, far, StoreStrength.MAX_FACTOR, true);
+        ChargedPunchStrike.strike(player, far, StoreStrength.MAX_FACTOR, true);
         List<BeastChargeEntity> charges = charges(player);
         assertEquals(2, charges.size(), "the tier one crit families did not each throw a Beast Charge");
         float total = fist(player, 2 * held * 110 * 3 / 100) * 0.5F;
@@ -744,13 +744,15 @@ public final class StoreStrengthGameTests {
         Villager ahead = villager(helper, LOCKED);
         Villager behind = villager(helper, BEHIND);
 
-        assertTrue(ChargedPunch.getTarget(player, ahead.getId()) == ahead, "the target ahead was not kept");
-        assertTrue(ChargedPunch.getTarget(player, behind.getId()) == null, "a target behind the puncher was kept");
-        assertTrue(ChargedPunch.getTarget(player, player.getId()) == null, "the puncher was kept as its own target");
-        assertTrue(ChargedPunch.getTarget(player, NO_TARGET) == null, "no id kept a target");
+        assertTrue(ChargedPunchStrike.getTarget(player, ahead.getId()) == ahead, "the target ahead was not kept");
+        assertTrue(ChargedPunchStrike.getTarget(player, behind.getId()) == null,
+                "a target behind the puncher was kept");
+        assertTrue(ChargedPunchStrike.getTarget(player, player.getId()) == null,
+                "the puncher was kept as its own target");
+        assertTrue(ChargedPunchStrike.getTarget(player, NO_TARGET) == null, "no id kept a target");
 
         fillCharge(player);
-        assertTrue(ChargedPunch.release(player, behind.getId()), "the full charge did not strike");
+        assertTrue(ChargedPunchStrike.release(player, behind.getId()), "the full charge did not strike");
         assertEquals(TARGET_HEALTH, behind.getHealth(), DELTA);
         assertTrue(ahead.getHealth() < TARGET_HEALTH, "the swing along the look missed the mob ahead");
         helper.succeed();
@@ -775,8 +777,8 @@ public final class StoreStrengthGameTests {
         helper.succeed();
     }
 
-    private static GuItem.Refusal refusal(TendedGuItem item, ServerPlayer player, ItemStack gu) {
-        return item.getBehavior(StoreStrengthBehavior.class).checkEffect(item, player, gu);
+    private static GuItem.Refusal refusal(ServerPlayer player, ItemStack gu) {
+        return GameTestGu.checkForm(player, gu);
     }
 
     private static float fist(ServerPlayer player, int points) {

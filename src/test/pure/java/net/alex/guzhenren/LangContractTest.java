@@ -7,17 +7,21 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.alex.guzhenren.core.NamedEnum;
 import net.alex.guzhenren.datagen.lang.TraditionalGlyphs;
-import net.alex.guzhenren.item.gu.tag.GuFrequency;
-import net.alex.guzhenren.item.gu.tag.GuFunction;
+import net.alex.guzhenren.item.gu.tag.GuAmplify;
+import net.alex.guzhenren.item.gu.tag.GuCategory;
+import net.alex.guzhenren.item.gu.tag.GuRaise;
 import net.alex.guzhenren.item.gu.tag.GuTarget;
+import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.item.gu.tag.GuUse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -34,9 +39,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code TraditionalGlyphs.convert} 的结果，改字形表未跑 {@code runData} 即在此失败，不发过期文件；
  * {@link #HAND_WRITTEN_TRADITIONAL} 的键自有繁体措辞（换词非换字），只须异于 zh_cn。
  * <ul>
- *   <li>蛊虫框架大改造新增的键须在语言表里并逐字等于规格文案：提示框标签行的功能、对象、频率、用法四列名，饱食度提示与
- *       倒计，功倍[Amplify Effect]HUD；改名物品（两只四转皮蛊）的名称键换成新 ID；被拆的旧键（类型、力竭、强行催动、
- *       伤势）不得残留，杀招[Killing Move]已从代码删除，任何含 {@code killing_move} 的键都不得残留。</li>
+ *   <li>蛊虫标签各轴的显示词须在语言表里并逐字等于设计表《蛊虫一览》原文：分类与下属形态、用蛊、养蛊、作用对象（下属
+ *       形态读作「作用自身肉体」）、特殊标记；饱食度提示与倒计、目标蛊提示框的功倍行与功倍蛊的倍数行逐字等于规格
+ *       文案；改名物品（两只四转皮蛊）的名称键换成新 ID；被拆的旧键（类型、力竭、强行催动、伤势、旧功能与频率列、功倍
+ *       HUD 与功倍道效果）不得残留，任何含 {@code killing_move} 的键都不得残留。</li>
  * </ul>
  */
 
@@ -123,27 +129,68 @@ class LangContractTest {
     }
 
     @Test
-    @DisplayName("the tag line's four columns are written, one word per value, as the spec words them")
-    void tagLineWordsAreWritten() {
+    @DisplayName("every tag axis reads as the design table words it, one word per value")
+    void tagWordsAreWritten() {
         JsonObject zh = load("zh_cn");
-        assertWords(zh, GuFunction.values(), List.of("攻伐", "防御", "治疗", "移动", "改地形", "资源", "存放", "变身",
-                "照明", "功倍", "空窍", "念头", "寿蛊", "舍利蛊", "希望蛊", "第二空窍蛊", "胆识蛊"));
-        assertWords(zh, GuTarget.values(), List.of("自身", "单体", "范围", "地形", "蛊虫"));
-        assertWords(zh, GuFrequency.values(), List.of("高频", "中频", "低频"));
-        assertWords(zh, GuUse.values(), List.of("持续催动", "一次性"));
+        assertWords(zh, GuCategory.class, GuCategory::getTranslationKey, Map.ofEntries(
+                Map.entry(GuCategory.ATTACK, "攻伐类"), Map.entry(GuCategory.DEFENSE, "防御类"),
+                Map.entry(GuCategory.MOVEMENT, "移动类"), Map.entry(GuCategory.RESTORE, "恢复类"),
+                Map.entry(GuCategory.EFFECT, "效果类"), Map.entry(GuCategory.AMPLIFY, "增幅类"),
+                Map.entry(GuCategory.CARVING_MARKS, "道痕蚀刻类"), Map.entry(GuCategory.RESOURCE, "资源类"),
+                Map.entry(GuCategory.HOPE, "希望蛊"), Map.entry(GuCategory.SECOND_APERTURE, "第二空窍蛊"),
+                Map.entry(GuCategory.LIFESPAN, "寿蛊"), Map.entry(GuCategory.RELICS, "舍利蛊"),
+                Map.entry(GuCategory.GUTS, "胆识蛊"), Map.entry(GuCategory.STONE_APERTURE, "石窍蛊")));
+        assertWords(zh, GuType.class, GuType::getTranslationKey, Map.ofEntries(
+                Map.entry(GuType.MOON_BLADE, "月刃"),
+                Map.entry(GuType.SHIELD, "护盾"), Map.entry(GuType.SKIN_HARDENING, "临时换皮"),
+                Map.entry(GuType.CRASH, "冲撞"),
+                Map.entry(GuType.HEAL, "回血"), Map.entry(GuType.SELF_RELIANCE, "自力更生"),
+                Map.entry(GuType.TIME_REWIND, "时间回溯"), Map.entry(GuType.TERRAIN, "地形恢复"),
+                Map.entry(GuType.TEMPORARY_BEAST_STRENGTH, "临时兽力增幅"),
+                Map.entry(GuType.TEMPORARY_STRENGTH, "限时力量点增幅"), Map.entry(GuType.CRIT_BOOST, "限时暴击率提升"),
+                Map.entry(GuType.HARDSHIP_STRENGTH, "血量越低伤害越高"),
+                Map.entry(GuType.CHARGED_PUNCH, "蓄力一拳 / 可移动蓄力一拳"), Map.entry(GuType.RANGED_PUNCH, "空手远程气拳"),
+                Map.entry(GuType.TIME_ACCELERATION, "自身时间加速"), Map.entry(GuType.THOUGHT_GENERATION, "脑海念头增加"),
+                Map.entry(GuType.ESSENCE_REFINE, "精炼空窍真元"), Map.entry(GuType.LIGHT, "发光"),
+                Map.entry(GuType.TEMPORARY_ZOMBIE, "临时僵尸化"),
+                Map.entry(GuType.AMPLIFY, "增幅类"),
+                Map.entry(GuType.BEAST_STRENGTH, "兽力"), Map.entry(GuType.HUMAN_STRENGTH, "人力"),
+                Map.entry(GuType.SKIN_ENHANCEMENT, "皮肤强化"), Map.entry(GuType.TENDON_ENHANCEMENT, "筋脉强化"),
+                Map.entry(GuType.BONE_ENHANCEMENT, "骨骼强化"),
+                Map.entry(GuType.STORAGE, "存储型"), Map.entry(GuType.PRODUCE, "产出型"),
+                Map.entry(GuType.HOPE, "希望蛊"), Map.entry(GuType.SECOND_APERTURE, "第二空窍蛊"),
+                Map.entry(GuType.LIFESPAN, "寿蛊"), Map.entry(GuType.RELICS, "舍利蛊"), Map.entry(GuType.GUTS, "胆识蛊"),
+                Map.entry(GuType.STONE_APERTURE, "石窍蛊")));
+        assertWords(zh, GuUse.class, GuUse::getTranslationKey, Map.of(GuUse.ACTIVE, "主动", GuUse.PASSIVE, "被动",
+                GuUse.INFUSE, "持续灌注", GuUse.CONSUMABLE, "一次性消耗"));
+        assertWords(zh, GuRaise.class, GuRaise::getTranslationKey, Map.of(
+                GuRaise.DAILY_HIGH, "按天计 · 高频", GuRaise.DAILY_MID, "按天计 · 中频", GuRaise.DAILY_LOW, "按天计 · 低频",
+                GuRaise.BY_USAGE, "按用计", GuRaise.NO_NEED_DAILY, "无需喂养 · 每日限次", GuRaise.NO_NEED, "无需喂养",
+                GuRaise.SINGLE_USE, "一次性"));
+        assertWords(zh, GuTarget.class, GuTarget::getTranslationKey, Map.of(
+                GuTarget.SINGLE, "作用单一对象", GuTarget.SELF, "作用自身", GuTarget.SELF_BODY, "作用自身肉体",
+                GuTarget.SELF_APERTURE, "作用自身空窍", GuTarget.SELF_MIND, "作用自身脑海",
+                GuTarget.SELF_SOUL, "作用自身魂魄", GuTarget.TERRAIN, "作用地形", GuTarget.GU, "作用蛊虫"));
+        assertWords(zh, GuAmplify.class, GuAmplify::getTranslationKey, Map.of(GuAmplify.ATTACK, "功倍蛊增幅伤害",
+                GuAmplify.SHIELD, "功倍蛊增幅护盾", GuAmplify.DURATION, "功倍蛊增幅时长"));
+        assertNull(GuAmplify.NONE.getTranslationKey(), "no mark, no word");
     }
 
-    private static void assertWords(JsonObject zh, NamedEnum[] values, List<String> words) {
-        assertEquals(words.size(), values.length, "a value has no word to compare");
-        for (int i = 0; i < values.length; i++) {
-            String key = values[i].getTranslationKey();
-            assertTrue(zh.has(key), () -> "missing key " + key + " -- rerun runData");
-            assertEquals(words.get(i), zh.get(key).getAsString(), key);
+    /** {@code words} 须覆盖该枚举的全部取值（无标记的 {@link GuAmplify#NONE} 除外），每个取值的键逐字等于给定的词。 */
+    private static <E extends Enum<E>> void assertWords(JsonObject zh, Class<E> type, Function<E, String> key,
+                                                        Map<E, String> words) {
+        Set<E> expected = EnumSet.allOf(type);
+        expected.remove(GuAmplify.NONE);
+        assertEquals(expected, new EnumMap<>(words).keySet(), () -> type.getSimpleName() + " has a value with no word");
+        for (Map.Entry<E, String> entry : words.entrySet()) {
+            String translationKey = key.apply(entry.getKey());
+            assertTrue(zh.has(translationKey), () -> "missing key " + translationKey + " -- rerun runData");
+            assertEquals(entry.getValue(), zh.get(translationKey).getAsString(), translationKey);
         }
     }
 
     @Test
-    @DisplayName("the satiety notices, countdown lines and Amplify HUD read as the spec words them")
+    @DisplayName("the satiety notices, countdown lines and Amplify Effect lines read as the spec words them")
     void satietyAndAmplifyWordsAreWritten() {
         JsonObject zh = load("zh_cn");
         Map<String, String> expected = Map.ofEntries(
@@ -158,7 +205,8 @@ class LangContractTest {
                 Map.entry("guzhenren.item.gu.satiety.starved", "%s 饿死了"),
                 Map.entry("guzhenren.item.gu.satiety.starved_offline", "离开期间，%s饿死了"),
                 Map.entry("guzhenren.item.gu.satiety.exhausted", "%s 力竭今日需要恢复"),
-                Map.entry("guzhenren.hud.amplify_boost", "功倍 ×%s 余 %s 次"),
+                Map.entry("guzhenren.item.gu.amplify_charge", "功倍 ×%s 余 %s 次"),
+                Map.entry("guzhenren.item.gu.amplify_factor", "主手长按选择本转及以下、带功倍标记的蛊：效果 ×%s，挂到用完"),
                 Map.entry("item.guzhenren.essence_iron_skin_gu_4", "四转精铁皮蛊"),
                 Map.entry("item.guzhenren.ancient_bronze_skin_gu_4", "四转古铜皮蛊"),
                 Map.entry("guzhenren.enum.body.skin.iron_skin_4", "精铁皮"),
@@ -179,12 +227,16 @@ class LangContractTest {
                 "guzhenren.item.failed.vital_no_forced_use", "guzhenren.item.gu.injured", "guzhenren.item.gu.dying",
                 "guzhenren.item.gu.mended", "guzhenren.item.gu.invested", "guzhenren.command.failed.no_tended_gu",
                 "guzhenren.item.gu.amplifies", "guzhenren.item.gu.little_light_bright",
-                "item.guzhenren.iron_skin_gu_4", "item.guzhenren.bronze_skin_gu_4");
+                "item.guzhenren.iron_skin_gu_4", "item.guzhenren.bronze_skin_gu_4", "guzhenren.hud.amplify_boost",
+                "guzhenren.path_effect.amplify_boost", "guzhenren.enum.gu.target.area",
+                "guzhenren.enum.gu.use.continuous", "guzhenren.enum.gu.use.once");
         for (String language : List.of("zh_cn", "zh_tw", "en_us", "zh_hk")) {
             JsonObject lang = load(language);
             for (String key : lang.keySet()) {
                 assertFalse(removed.contains(key), () -> language + " still carries the removed key " + key);
                 boolean oldGroup = key.startsWith("guzhenren.enum.gu.gu_type.")
+                        || key.startsWith("guzhenren.enum.gu.function.")
+                        || key.startsWith("guzhenren.enum.gu.frequency.")
                         || key.startsWith("guzhenren.item.gu.condition.") || key.contains("killing_move");
                 assertFalse(oldGroup, () -> language + " still carries the removed key " + key);
             }

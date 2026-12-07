@@ -13,13 +13,6 @@ import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.item.GuItem.Refusal;
-import net.alex.guzhenren.item.gu.GuBehavior;
-import net.alex.guzhenren.item.gu.MortalGuItem;
-import net.alex.guzhenren.item.gu.mortal.behavior.TimedBuffBehavior;
-import net.alex.guzhenren.item.gu.mortal.behavior.TimedEffects;
-import net.alex.guzhenren.item.gu.mortal.path.strength.BeastStrengthBehavior;
-import net.alex.guzhenren.item.gu.mortal.path.strength.HumanStrengthBehavior;
-import net.alex.guzhenren.item.gu.tending.TendedGuItem;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -66,7 +59,7 @@ public final class MarkInterferenceGameTests {
         ServerPlayer player = awakened(helper);
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
 
-        for (Supplier<Item> item : HUMAN_GU) assertInterferes(check(player, item.get(), HumanStrengthBehavior.class));
+        for (Supplier<Item> item : HUMAN_GU) assertInterferes(check(player, item.get()));
         assertFalse(PathStrengthService.addHumanStrength(player, HumanStrength.JIN, 1), "the service wrote a layer");
         assertEquals(0, PathStrengthService.getHumanStrength(player, HumanStrength.JIN));
 
@@ -86,8 +79,8 @@ public final class MarkInterferenceGameTests {
         ServerPlayer player = awakened(helper);
         PathStrengthService.addHumanStrength(player, HumanStrength.JIN, 1);
 
-        for (Supplier<Item> item : BEAST_GU) assertInterferes(check(player, item.get(), BeastStrengthBehavior.class));
-        for (Supplier<Item> item : BEAST_BUFF_GU) assertInterferes(check(player, item.get(), TimedBuffBehavior.class));
+        for (Supplier<Item> item : BEAST_GU) assertInterferes(check(player, item.get()));
+        for (Supplier<Item> item : BEAST_BUFF_GU) assertInterferes(check(player, item.get()));
         assertFalse(PathStrengthService.grant(player, BeastStrength.BEAR), "the service granted a beast");
         assertTrue(PathStrengthService.get(player).beasts().isEmpty(), "a beast strength was stored");
         helper.succeed();
@@ -96,15 +89,14 @@ public final class MarkInterferenceGameTests {
     @GameTest(template = "empty9x9x9")
     public static void aRunningBeastBuffRefusesHumanStrengthUntilItEnds(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
-        TimedEffects.grantBuff(player, (TendedGuItem) ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                600L);
+        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0, 600L);
 
         assertSame(StrengthPathBranch.BEAST_STRENGTH_PHANTOM,
                 PathStrengthService.getInterference(player, StrengthPathBranch.HUMAN_JUN_STRENGTH));
-        assertInterferes(check(player, ModItems.JIN_STRENGTH_GU_1.get(), HumanStrengthBehavior.class));
+        assertInterferes(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
 
         PathEffectService.removeType(player, ModPathEffectTypes.BUFF);
-        assertNull(check(player, ModItems.JIN_STRENGTH_GU_1.get(), HumanStrengthBehavior.class));
+        assertNull(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
         assertTrue(PathStrengthService.addHumanStrength(player, HumanStrength.JIN, 1), "the ended buff still blocked");
         helper.succeed();
     }
@@ -137,26 +129,24 @@ public final class MarkInterferenceGameTests {
         ServerPlayer player = awakened(helper);
         BodyService.wearSkin(player, Skin.IRON_SKIN_4, 0);
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
-        assertNull(check(player, ModItems.BEAR_STRENGTH_GU_1.get(), BeastStrengthBehavior.class));
-        assertNull(check(player, ModItems.FLOWER_BOAR_GU_1.get(), TimedBuffBehavior.class));
+        assertNull(check(player, ModItems.BEAR_STRENGTH_GU_1.get()));
+        assertNull(check(player, ModItems.FLOWER_BOAR_GU_1.get()));
         assertEquals("guzhenren.item.failed.beast_strength_held",
-                check(player, ModItems.WHITE_BOAR_GU_1.get(), BeastStrengthBehavior.class).key());
-        assertNull(check(player, ModItems.HORIZONTAL_CRASH_GU_3.get(), TimedBuffBehavior.class));
+                check(player, ModItems.WHITE_BOAR_GU_1.get()).key());
+        assertNull(check(player, ModItems.HORIZONTAL_CRASH_GU_3.get()));
 
         PathStrengthService.clear(player);
         PathStrengthService.setHumanStrength(player, HumanStrength.JIN, HumanStrength.JIN.getMaxLayers());
-        assertNull(check(player, ModItems.TENS_JIN_STRENGTH_GU_2.get(), HumanStrengthBehavior.class));
+        assertNull(check(player, ModItems.TENS_JIN_STRENGTH_GU_2.get()));
         assertEquals("guzhenren.item.failed.human_strength_full",
-                check(player, ModItems.JIN_STRENGTH_GU_1.get(), HumanStrengthBehavior.class).key());
-        assertNull(check(player, ModItems.HORIZONTAL_CRASH_GU_3.get(), TimedBuffBehavior.class));
+                check(player, ModItems.JIN_STRENGTH_GU_1.get()).key());
+        assertNull(check(player, ModItems.HORIZONTAL_CRASH_GU_3.get()));
         helper.succeed();
     }
 
-    private static <M extends GuBehavior> @Nullable Refusal check(ServerPlayer player, Item item, Class<M> type) {
-        MortalGuItem gu = (MortalGuItem) item;
-        M behavior = gu.getBehavior(type);
-        assertNotNull(behavior, () -> item + " lacks its " + type.getSimpleName());
-        return behavior.checkEffect(gu, player, new ItemStack(item));
+    /** 只问 {@code item} 下属形态自己的门槛（不看真元、冷却与养蛊）。 */
+    private static @Nullable Refusal check(ServerPlayer player, Item item) {
+        return GameTestGu.checkForm(player, new ItemStack(item));
     }
 
     private static void assertInterferes(@Nullable Refusal refusal) {
