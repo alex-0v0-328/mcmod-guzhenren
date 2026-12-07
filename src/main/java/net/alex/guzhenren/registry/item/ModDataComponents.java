@@ -7,6 +7,7 @@ import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.item.gu.mortal.path.wood.LeafGrowth;
+import net.alex.guzhenren.item.gunext.stack.AmplifyCharge;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -55,6 +56,21 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<Long>> STORED_STONES = registerLong("stored_stones");
     public static final Supplier<DataComponentType<LeafGrowth>> LEAF_GROWTH =
             register("leaf_growth", LeafGrowth.CODEC, StreamCodec.of(LeafGrowth::encode, LeafGrowth::decode));
+    //endregion
+
+    //region Gu rebuild [蛊虫重建]
+    public static final Supplier<DataComponentType<AmplifyCharge>> AMPLIFY_CHARGE =
+            register("amplify_charge", AmplifyCharge.CODEC,
+                    StreamCodec.of(AmplifyCharge::encode, AmplifyCharge::decode));
+    public static final Supplier<DataComponentType<net.alex.guzhenren.item.gunext.stack.GuSatiety>> GU_SATIETY_NEXT =
+            register("gu_satiety_next", net.alex.guzhenren.item.gunext.stack.GuSatiety.CODEC,
+                    StreamCodec.of(net.alex.guzhenren.item.gunext.stack.GuSatiety::encode,
+                            net.alex.guzhenren.item.gunext.stack.GuSatiety::decode));
+    public static final Supplier<DataComponentType<net.alex.guzhenren.item.gunext.stack.RefinedGuState>>
+            REFINED_GU_STATE_NEXT = register("refined_gu_state_next",
+                    net.alex.guzhenren.item.gunext.stack.RefinedGuState.CODEC,
+                    StreamCodec.of(net.alex.guzhenren.item.gunext.stack.RefinedGuState::encode,
+                            net.alex.guzhenren.item.gunext.stack.RefinedGuState::decode));
     //endregion
 
     //region Gu recipe [蛊方]

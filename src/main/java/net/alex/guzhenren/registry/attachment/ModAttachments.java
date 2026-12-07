@@ -21,6 +21,7 @@ import net.alex.guzhenren.gameplay.path.PathData;
 import net.alex.guzhenren.gameplay.path.PathEffectData;
 import net.alex.guzhenren.gameplay.rewind.PlayerRewindData;
 import net.alex.guzhenren.gameplay.soul.SoulData;
+import net.alex.guzhenren.item.gunext.engine.cast.GuCooldownData;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -165,6 +166,12 @@ public final class ModAttachments {
             "mobile_charge_flag", () -> AttachmentType.builder(() -> Boolean.TRUE)
                     .sync(ByteBufCodecs.BOOL)
                     .build());
+    //endregion
+
+    //region Gu [蛊虫]
+    public static final Supplier<AttachmentType<GuCooldownData>> GU_COOLDOWN =
+            registerSynced("gu_cooldown_data", GuCooldownData.DEFAULT, GuCooldownData.CODEC,
+                    StreamCodec.of(GuCooldownData::encode, GuCooldownData::decode));
     //endregion
 
     //region Lifecycle [生命周期]

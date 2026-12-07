@@ -1,0 +1,258 @@
+package net.alex.guzhenren.item.gunext;
+
+import java.util.List;
+import net.alex.guzhenren.display.ModDisplayText;
+import net.alex.guzhenren.item.GuItem;
+import net.alex.guzhenren.item.gunext.engine.cast.CastFlow;
+import net.alex.guzhenren.item.gunext.engine.cast.ChannelFlow;
+import net.alex.guzhenren.item.gunext.engine.upkeep.UpkeepEngine;
+import net.alex.guzhenren.item.gunext.form.InputProfile;
+import net.alex.guzhenren.item.gunext.row.GuRow;
+import net.alex.guzhenren.item.gunext.stack.AmplifyCharge;
+import net.alex.guzhenren.item.gunext.stack.GuSatiety;
+import net.alex.guzhenren.item.gunext.stack.RefinedGuState;
+import net.alex.guzhenren.item.gunext.stack.VitalGuState;
+import net.alex.guzhenren.item.gunext.tag.GuTagLine;
+import net.alex.guzhenren.item.gunext.tag.GuTagSet;
+import net.alex.guzhenren.item.gunext.tag.GuUse;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 凡蛊的唯一宿主：一只蛊 = 一条行声明（{@link GuRow}），本类不含任何规则分支，只按行的用蛊方式与形态的操作方式
+ * （{@link InputProfile}）把 {@link GuItem} 的点击钩子分派给催动流程 {@link CastFlow} 与注入流程 {@link ChannelFlow}，
+ * 并给出提示框与物品条。
+ * <ul>
+ *   <li>⚠ 构造即调 {@code GuRow.validate}（注册期点名抛异常阻止启动）；{@code stacksTo(1)}：炼化、饱食、增幅与本命状态都挂在
+ *       物品栈组件上，可堆叠会让整组蛊共用一份。</li>
+ *   <li>分派：未就绪（野生、非一次性）按住炼化；含 {@code use/infuse} 按住灌注；只有 {@code use/passive} 的行手动右键回
+ *       「该蛊自动生效」；其余按操作方式：一按与原地轻点不蓄力，按住类按转数差蓄力，{@link InputProfile#TAP_AND_HOLD}
+ *       另有轻点。原地催动（{@code tryUseInPlace}）同走 {@link CastFlow}。</li>
+ *   <li>⚠ 冷却与一次性扣除都在 {@link CastFlow} 里做，{@link #getCooldownTicks} 恒为 0，钩子返回的扣栈数恒为 0，免得
+ *       {@link GuItem} 再挂一遍原版冷却或多扣。功倍轮盘与元老蛊不认副手；一次性与只被动的蛊不吞拒绝的点击。</li>
+ *   <li>提示框：蛊行（转数、流派）→ 标签行（{@link GuTagLine}）→ 养蛊行（野生为炼化进度）→ 挂着增幅时「功倍 ×N 余 K 次」
+ *       → 形态附加行。物品条：野生画炼化进度，其余画 {@code UpkeepEngine.getBarFraction}，只剩透支时转红。</li>
+ * </ul>
+ */
+
+public final class MortalGuItem extends GuItem implements GuRow.Holder {
+
+    private static final String KIND_KEY = "guzhenren.display.gu";
+    private static final String TOOLTIP_REFINE = "guzhenren.item.gu.refine_progress";
+    private static final String TOOLTIP_DAYS = "guzhenren.item.gu.satiety.days";
+    private static final String TOOLTIP_SHARES = "guzhenren.item.gu.satiety.shares";
+    private static final String TOOLTIP_DAILY = "guzhenren.item.gu.satiety.daily";
+    private static final String TOOLTIP_AMPLIFY = "guzhenren.hud.amplify_boost";
+    private static final String CAPTION_REFINING = "guzhenren.hud.refining";
+    private static final String CAPTION_REFINING_PLAIN = "guzhenren.hud.refining_plain";
+    private static final String CAPTION_CHANNELING = "guzhenren.hud.using";
+    private static final String CAPTION_USING_PLAIN = "guzhenren.hud.using_plain";
+    private static final float BAR_STEPS = 13.0F;
+    private static final float BAR_HUE_FULL = 1.0F / 3.0F;
+    private static final float BAR_HUE_EMPTY = 1.0F / 6.0F;
+    private static final float BAR_HUE_OVERDRAFT = 0.0F;
+    private final GuRow row;
+
+    public MortalGuItem(GuRow row) {
+        super(new Properties().stacksTo(1), row.getRank(), row.getPath());
+        row.validate(row.getRank() + " " + row.getPath().getSerializedName() + " Gu");
+        this.row = row;
+    }
+
+    @Override
+    public GuRow getRow() { return row; }
+
+    public GuTagSet getTags() { return row.getTags(); }
+
+    @Override
+    protected String getKindKey() { return KIND_KEY; }
+
+    private boolean isPassiveOnly() {
+        return row.has(GuUse.PASSIVE) && !row.has(GuUse.ACTIVE) && !row.has(GuUse.INFUSE);
+    }
+
+    private InputProfile getInput() { return row.getForm().getInput(); }
+
+    //region the clicks [点击]
+    @Override
+    protected boolean hasUse() { return true; }
+
+    @Override
+    protected @Nullable Refusal checkUse(Player player, ItemStack stack) {
+        if (!CastFlow.isReady(stack)) return ChannelFlow.checkRefine(player, stack);
+        if (isPassiveOnly()) return new Refusal(Refusal.AUTO_EFFECT);
+        return row.has(GuUse.INFUSE) ? ChannelFlow.checkPour(player, stack) : CastFlow.check(player, stack);
+    }
+
+    @Override
+    protected int performUse(ServerPlayer player, ItemStack stack) {
+        if (CastFlow.isReady(stack) && !row.has(GuUse.INFUSE) && !isPassiveOnly()) CastFlow.cast(player, stack);
+        return 0;
+    }
+
+    @Override
+    protected int useDurationTicks(Player player, ItemStack stack) {
+        if (!CastFlow.isReady(stack) || row.has(GuUse.INFUSE)) return ChannelFlow.CHANNEL_MAX_TICKS;
+        return switch (getInput()) {
+            case INSTANT, TAP_IN_PLACE -> 0;
+            case HOLD, TAP_AND_HOLD, WHEEL, OWN_CHAIN -> CastFlow.getChargeTicks(player, row);
+        };
+    }
+
+    @Override
+    protected boolean hasTapUse(Player player, ItemStack stack) {
+        return getInput() == InputProfile.TAP_AND_HOLD && CastFlow.isReady(stack);
+    }
+
+    @Override
+    protected @Nullable Refusal checkTapUse(Player player, ItemStack stack) { return CastFlow.checkTap(player, stack); }
+
+    @Override
+    protected int performTapUse(ServerPlayer player, ItemStack stack) {
+        CastFlow.tap(player, stack);
+        return 0;
+    }
+
+    @Override
+    protected @Nullable Refusal checkInPlaceUse(Player player, ItemStack stack) {
+        return isPassiveOnly() ? new Refusal(Refusal.AUTO_EFFECT) : CastFlow.checkInPlace(player, stack);
+    }
+
+    @Override
+    protected int performInPlaceUse(ServerPlayer player, ItemStack stack) {
+        CastFlow.cast(player, stack);
+        return 0;
+    }
+
+    @Override
+    protected boolean hasOffhandUse() {
+        return getInput() != InputProfile.WHEEL && getInput() != InputProfile.TAP_IN_PLACE;
+    }
+
+    @Override
+    protected boolean keepsRefusedClick() { return !row.has(GuUse.CONSUMABLE) && !isPassiveOnly(); }
+
+    @Override
+    protected int getCooldownTicks(ItemStack stack) { return 0; }
+
+    @Override
+    public void onUseTick(@NotNull Level level, @NotNull LivingEntity entity, @NotNull ItemStack stack,
+                          int remaining) {
+        if (entity instanceof ServerPlayer player) ChannelFlow.tick(player, stack, remaining);
+    }
+    //endregion
+
+    //region the form's item hooks [形态的物品钩子]
+    @Override
+    public boolean canFitInsideContainerItems(@NotNull ItemStack stack) { return row.getForm().fitsInContainerItems(); }
+
+    @Override
+    public boolean onEntityItemUpdate(@NotNull ItemStack stack, @NotNull ItemEntity entity) {
+        row.getForm().tickDropped(entity);
+        return entity.isRemoved();
+    }
+    //endregion
+
+    //region display [显示]
+    @Override
+    public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context,
+                                @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(GuTagLine.format(row.getTags()).withStyle(ChatFormatting.GRAY));
+        MutableComponent upkeep = formatUpkeepLine(stack);
+        if (upkeep != null) tooltip.add(upkeep.withStyle(ChatFormatting.GRAY));
+        AmplifyCharge charge = AmplifyCharge.get(stack);
+        if (charge != null) {
+            tooltip.add(Component.translatable(TOOLTIP_AMPLIFY, charge.factor(), charge.usesLeft())
+                    .withStyle(ChatFormatting.GRAY));
+        }
+        row.getForm().appendTooltip(stack, context, tooltip);
+    }
+
+    private @Nullable MutableComponent formatUpkeepLine(ItemStack stack) {
+        if (!CastFlow.isReady(stack)) {
+            return Component.translatable(TOOLTIP_REFINE, RefinedGuState.get(stack).refineProgress(),
+                    row.getRefineEssence());
+        }
+        GuSatiety satiety = UpkeepEngine.getShown(stack);
+        if (satiety == null) return null;
+
+        int usesLeft = UpkeepEngine.getShownUsesLeft(stack);
+        return switch (row.getRaise()) {
+            case DAILY_HIGH, DAILY_MID, DAILY_LOW ->
+                    Component.translatable(TOOLTIP_DAYS, satiety.stock(), usesLeft, satiety.overdraftLeft());
+            case BY_USAGE -> Component.translatable(TOOLTIP_SHARES, satiety.stock());
+            case NO_NEED_DAILY -> Component.translatable(TOOLTIP_DAILY, usesLeft, satiety.overdraftLeft());
+            case NO_NEED, SINGLE_USE -> null;
+        };
+    }
+
+    @Override
+    public @NotNull Component chargeCaption(ItemStack stack, int remainingTicks) {
+        RefinedGuState state = RefinedGuState.get(stack);
+        if (!CastFlow.isReady(stack)) {
+            return row.getRefineEssence() > 0L
+                    ? Component.translatable(CAPTION_REFINING, state.refineProgress(), row.getRefineEssence())
+                    : Component.translatable(CAPTION_REFINING_PLAIN);
+        }
+        return row.has(GuUse.INFUSE)
+                ? Component.translatable(CAPTION_CHANNELING, state.investedEssence(), row.getRoundEssence())
+                : Component.translatable(CAPTION_USING_PLAIN);
+    }
+
+    @Override
+    public @Nullable Float chargeFraction(ItemStack stack, int remainingTicks) {
+        if (!CastFlow.isReady(stack)) return getRefineFraction(stack);
+        if (!row.has(GuUse.INFUSE) || row.getRoundEssence() <= 0L) return null;
+        return RefinedGuState.get(stack).investedEssence() / (float) row.getRoundEssence();
+    }
+
+    @Override
+    public boolean isBarVisible(@NotNull ItemStack stack) {
+        if (!CastFlow.isReady(stack)) return RefinedGuState.get(stack).refineProgress() > 0;
+        return UpkeepEngine.getShown(stack) != null
+                && (UpkeepEngine.isOverdraftOnly(stack) || UpkeepEngine.getBarFraction(stack) < 1.0F);
+    }
+
+    @Override
+    public int getBarWidth(@NotNull ItemStack stack) { return Math.round(getBarFraction(stack) * BAR_STEPS); }
+
+    @Override
+    public int getBarColor(@NotNull ItemStack stack) {
+        if (CastFlow.isReady(stack) && UpkeepEngine.isOverdraftOnly(stack)) {
+            return Mth.hsvToRgb(BAR_HUE_OVERDRAFT, 1.0F, 1.0F);
+        }
+        return Mth.hsvToRgb(Mth.lerp(getBarFraction(stack), BAR_HUE_EMPTY, BAR_HUE_FULL), 1.0F, 1.0F);
+    }
+
+    private float getBarFraction(ItemStack stack) {
+        return CastFlow.isReady(stack) ? UpkeepEngine.getBarFraction(stack) : getRefineFraction(stack);
+    }
+
+    private float getRefineFraction(ItemStack stack) {
+        long cost = row.getRefineEssence();
+        return cost <= 0L ? 0.0F : RefinedGuState.get(stack).refineProgress() / (float) cost;
+    }
+
+    @Override
+    public @NotNull Component getName(@NotNull ItemStack stack) {
+        Component name = super.getName(stack);
+        if (VitalGuState.isVital(stack)) name = ModDisplayText.formatVital(name);
+        return CastFlow.isReady(stack) ? name : ModDisplayText.formatWild(name);
+    }
+
+    @Override
+    public boolean isFoil(@NotNull ItemStack stack) { return VitalGuState.isVital(stack) || super.isFoil(stack); }
+    //endregion
+}

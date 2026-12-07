@@ -1,0 +1,207 @@
+package net.alex.guzhenren.item.gunext.engine.cast;
+
+import java.util.List;
+import java.util.function.BiFunction;
+import net.alex.guzhenren.core.ActionBar;
+import net.alex.guzhenren.core.ModEvents;
+import net.alex.guzhenren.core.Ticks;
+import net.alex.guzhenren.display.ModDisplayText;
+import net.alex.guzhenren.gameplay.aperture.ApertureService;
+import net.alex.guzhenren.gameplay.clock.TimeFlow;
+import net.alex.guzhenren.item.GuItem.Refusal;
+import net.alex.guzhenren.item.gunext.engine.amplify.AmplifyEngine;
+import net.alex.guzhenren.item.gunext.engine.upkeep.UpkeepEngine;
+import net.alex.guzhenren.item.gunext.form.CastContext;
+import net.alex.guzhenren.item.gunext.form.PassiveContext;
+import net.alex.guzhenren.item.gunext.form.SubForm;
+import net.alex.guzhenren.item.gunext.row.GuRow;
+import net.alex.guzhenren.item.gunext.stack.GuSatiety;
+import net.alex.guzhenren.item.gunext.stack.RefinedGuState;
+import net.alex.guzhenren.item.gunext.supply.PrimevalStoneSupply;
+import net.alex.guzhenren.item.gunext.tag.GuRaise;
+import net.alex.guzhenren.item.gunext.tag.GuType;
+import net.alex.guzhenren.item.gunext.tag.GuUse;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 凡蛊催动流程的唯一入口：门槛、催动与收尾的先后都在这里，宿主、形态自带的输入链与被动引擎都经它催动；形态自己不扣费、
+ * 不记次、不扣增幅、不记冷却。
+ * <ul>
+ *   <li>门槛依次为 {@link #GATES}：真元 → 冷却 → 养蛊（{@code UpkeepEngine.checkSatiety}）→ 形态 {@code check}，首个拒绝即
+ *       返回。真元门槛经 {@code PrimevalStoneSupply.canAfford} 计入随身元石；原地催动与被动免创造模式的真元门槛，手持右键
+ *       不免（照搬旧框架）；轻点不付真元。</li>
+ *   <li>⚠ 形态 {@code check} 要服务端上下文（{@link CastContext} 带 {@link ServerPlayer}），客户端只判前三道；形态的拒绝
+ *       由服务端在动作栏提示，按住类的客户端此时可能已开始蓄力。</li>
+ *   <li>催动（门槛已过，{@link #cast}）：扣真元 → {@code UpkeepEngine.recordUse} 记 1 次 → 形态 {@code apply} → 行带功倍
+ *       标记则 {@code AmplifyEngine.consume} → 记过次数则 {@code UpkeepEngine.settleUse}（饿死即不再碰物品栈）→ 记冷却
+ *       （{@link GuCooldowns#start}）→ 一次性蛊挂输入防抖并扣 1 个（创造模式不扣）→ 发 {@link GuUsedEvent}。轻点
+ *       （{@link #tap}）同序，只是不付真元、改调 {@code applyTap}。</li>
+ *   <li>{@link #castInPlace} 供形态自带的输入链（月刃轻点、功倍轮盘、元老蛊存取意图）原地催动：该物品原版冷却在走即静默
+ *       不动，门槛拒绝在动作栏提示；宿主的 {@code tryUseInPlace} 走同一串。</li>
+ *   <li>被动（{@link #firePassive}）门槛只有真元、养蛊与（只启动最高转时的）冷却，生效改调形态 {@code tickPassive}，同样
+ *       记次与收尾；叠加与各算各的被动每秒结算，不读、不记冷却，也不发事件（产出型宝莲与九叶同属一个形态，冷却只属九叶
+ *       的主动）。被动的启动条件 {@code canStartPassive} 由被动引擎先问。</li>
+ *   <li>就绪 {@link #isReady}：已炼化，或一次性养蛊（免炼化）。蓄力 {@link #getChargeTicks} 按持有者与蛊的转数差取 0.25 /
+ *       0.5 / 1 秒（{@link #getChargeBase}），交形态 {@code getChargeTicks} 改写后再经时间流速缩短。</li>
+ * </ul>
+ */
+
+public final class CastFlow {
+
+    public static final String FAILED_COOLDOWN = "guzhenren.item.failed.gu_cooldown";
+    public static final List<Gate> GATES = List.of(Gate.ESSENCE, Gate.COOLDOWN, Gate.SATIETY, Gate.FORM);
+    private static final int CHARGE_FAST_TICKS = Ticks.SECOND / 4;
+    private static final int CHARGE_SAME_TICKS = Ticks.HALF_SECOND;
+    private static final int CHARGE_SLOW_TICKS = Ticks.SECOND;
+
+    /** 催动门槛，先后见 {@link #GATES}。 */
+    public enum Gate { ESSENCE, COOLDOWN, SATIETY, FORM }
+
+    private CastFlow() {}
+
+    //region readiness and pacing [就绪与节奏]
+    public static boolean isReady(ItemStack stack) {
+        GuRow row = GuRow.of(stack);
+        return row != null && isReady(row.getRaise(), RefinedGuState.isRefined(stack));
+    }
+
+    public static boolean isReady(GuRaise raise, boolean refined) { return refined || !needsRefining(raise); }
+
+    public static boolean needsRefining(GuRaise raise) { return raise != GuRaise.SINGLE_USE; }
+
+    public static long getUseEssence(GuRow row) { return row.getForm().getUseEssence(row.getRank(), row.getRaise()); }
+
+    public static int getChargeBase(int rankGap) {
+        if (rankGap > 0) return CHARGE_FAST_TICKS;
+        return rankGap == 0 ? CHARGE_SAME_TICKS : CHARGE_SLOW_TICKS;
+    }
+
+    public static int getChargeTicks(Player player, GuRow row) {
+        int gap = ApertureService.getRank(player).ordinal() - row.getRank().ordinal();
+        return TimeFlow.shortenWait(player, row.getForm().getChargeTicks(getChargeBase(gap)));
+    }
+
+    public static CastContext createContext(ServerPlayer player, ItemStack stack, GuRow row) {
+        return new CastContext(player, stack, row.getRank(), row.getTags());
+    }
+    //endregion
+
+    //region the gates [门槛]
+    public static @Nullable Refusal check(Player player, ItemStack stack) {
+        GuRow row = GuRow.of(stack);
+        return row == null ? null : checkGates(player, stack, row, getUseEssence(row), false, true, SubForm::check);
+    }
+
+    public static @Nullable Refusal checkInPlace(Player player, ItemStack stack) {
+        GuRow row = GuRow.of(stack);
+        if (row == null || !isReady(stack)) return new Refusal(Refusal.CANNOT_USE);
+        return checkGates(player, stack, row, getUseEssence(row), true, true, SubForm::check);
+    }
+
+    public static @Nullable Refusal checkTap(Player player, ItemStack stack) {
+        GuRow row = GuRow.of(stack);
+        return row == null ? null : checkGates(player, stack, row, 0L, false, true, SubForm::checkTap);
+    }
+
+    public static @Nullable Refusal checkPassive(Player player, ItemStack stack, boolean timed) {
+        GuRow row = GuRow.of(stack);
+        if (row == null || !isReady(stack)) return new Refusal(Refusal.CANNOT_USE);
+        return checkGates(player, stack, row, getUseEssence(row), true, timed, null);
+    }
+
+    static @Nullable Refusal checkGates(Player player, ItemStack stack, GuRow row, long essence, boolean freeInCreative,
+                                        boolean cooled, @Nullable BiFunction<SubForm, CastContext, Refusal> form) {
+        for (Gate gate : GATES) {
+            Refusal refusal = switch (gate) {
+                case ESSENCE -> checkEssence(player, essence, freeInCreative);
+                case COOLDOWN -> cooled ? checkCooldown(player, row.getType()) : null;
+                case SATIETY -> UpkeepEngine.checkSatiety(player, stack);
+                case FORM -> form != null && player instanceof ServerPlayer server
+                        ? form.apply(row.getForm(), createContext(server, stack, row)) : null;
+            };
+            if (refusal != null) return refusal;
+        }
+        return null;
+    }
+
+    private static @Nullable Refusal checkEssence(Player player, long essence, boolean freeInCreative) {
+        if (essence <= 0L || freeInCreative && player.getAbilities().instabuild) return null;
+        return PrimevalStoneSupply.canAfford(player, essence) ? null : new Refusal(Refusal.ESSENCE);
+    }
+
+    private static @Nullable Refusal checkCooldown(Player player, GuType type) {
+        int left = GuCooldowns.getLeft(player, type);
+        if (left <= 0) return null;
+
+        if (player instanceof ServerPlayer server) GuCooldowns.mirror(server, type, left);
+        String seconds = String.valueOf(ModDisplayText.getCountdownSeconds(left));
+        return new Refusal(FAILED_COOLDOWN, Component.literal(seconds));
+    }
+    //endregion
+
+    //region casting [催动]
+    public static boolean castInPlace(ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty() || player.getCooldowns().isOnCooldown(stack.getItem())) return false;
+
+        Refusal refusal = checkInPlace(player, stack);
+        if (refusal != null) {
+            ActionBar.refuse(player, refusal.key(), refusal.args());
+            return false;
+        }
+        cast(player, stack);
+        return true;
+    }
+
+    public static void cast(ServerPlayer player, ItemStack stack) { run(player, stack, false); }
+
+    public static void tap(ServerPlayer player, ItemStack stack) { run(player, stack, true); }
+
+    private static void run(ServerPlayer player, ItemStack stack, boolean tap) {
+        GuRow row = GuRow.of(stack);
+        if (row == null) return;
+
+        CastContext context = createContext(player, stack, row);
+        PrimevalStoneSupply.pay(player, tap ? 0L : getUseEssence(row));
+        GuSatiety before = UpkeepEngine.recordUse(player, stack);
+        if (tap) {
+            row.getForm().applyTap(context);
+        } else {
+            row.getForm().apply(context);
+        }
+        settle(player, stack, row, before, false, true);
+    }
+
+    public static boolean firePassive(ServerPlayer player, ItemStack stack, PassiveContext.Where where, boolean timed) {
+        GuRow row = GuRow.of(stack);
+        if (row == null || checkPassive(player, stack, timed) != null) return false;
+
+        PrimevalStoneSupply.pay(player, getUseEssence(row));
+        GuSatiety before = UpkeepEngine.recordUse(player, stack);
+        row.getForm().tickPassive(new PassiveContext(player, stack, row.getRank(), row.getTags(), where));
+        settle(player, stack, row, before, true, timed);
+        return true;
+    }
+
+    private static void settle(ServerPlayer player, ItemStack stack, GuRow row, @Nullable GuSatiety before,
+                               boolean passive, boolean cooled) {
+        Item item = stack.getItem();
+        if (row.getAmplify().isMarked()) AmplifyEngine.consume(stack);
+        ItemStack used = stack.copy();
+        boolean starved = before != null && UpkeepEngine.settleUse(player, stack, before);
+        if (!cooled) return;
+
+        int debounce = row.getForm().getInput().getDebounceTicks();
+        if (!passive && !starved && debounce > 0) {
+            player.getCooldowns().addCooldown(item, TimeFlow.shortenWait(player, debounce));
+        }
+        GuCooldowns.start(player, row.getType(), row.getRank());
+        if (!passive && !starved && row.has(GuUse.CONSUMABLE) && !player.getAbilities().instabuild) stack.shrink(1);
+        ModEvents.post(new GuUsedEvent(player, used, row.getType(), passive));
+    }
+    //endregion
+}
