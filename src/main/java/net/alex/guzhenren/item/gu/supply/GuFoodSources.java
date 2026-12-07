@@ -16,9 +16,11 @@ import net.minecraft.world.item.ItemStack;
  * <ul>
  *   <li>加来源只加一个 {@link Source} 实现并排进 {@link #inOrder}；认粮由调用方传入（蛊的行声明，
  *       {@code GuRow#eats}）。</li>
- *   <li>福地库藏只在人在自己当主人的福地里时可取（{@link BlissfulLands#storageHere}），只在服务端算；取食时整组取出、
- *       照背包规则吃、剩下放回，每组吃不动即停。</li>
- *   <li>⚠ 创造模式照常算吃下的件数但不消耗蛊粮；带容器的蛊粮（如瓶装）吃下后把空容器还进背包，背包满则掉在脚下。</li>
+ *   <li>福地库藏只在人在自己当主人的福地里时可取（{@link BlissfulLands#storageHere}），只在服务端算；吃多少取多少
+ *       （每次至多一组）、照背包规则吃，吃不动即停。⚠ 不整组取出再放回：条目取空会被删，放回即换流水号，库藏页那一行
+ *       会跳到末尾、按旧流水号的取物落空。</li>
+ *   <li>⚠ 创造模式照常算吃下的件数但不消耗蛊粮（库藏有粮即算吃够，不动库藏）；带容器的蛊粮（如瓶装）吃下后把空容器还进
+ *       背包，背包满则掉在脚下。</li>
  *   <li>{@link #inOrder} 可换掉库藏查找（返回 {@code null} 即此处不取），供 GameTest 在主世界验证顺序（GameTest 进不了
  *       福地维度）。</li>
  * </ul>
@@ -92,13 +94,14 @@ public final class GuFoodSources {
         public int take(ServerPlayer player, Predicate<ItemStack> isFood, int most) {
             BlissfulStorage storage = storageHere.apply(player);
             if (storage == null) return 0;
+            if (player.getAbilities().instabuild) return foodIndex(storage, isFood) < 0 ? 0 : most;
 
             int eaten = 0;
             while (eaten < most) {
                 int index = foodIndex(storage, isFood);
                 if (index < 0) return eaten;
 
-                ItemStack food = storage.extract(index, Integer.MAX_VALUE);
+                ItemStack food = storage.extract(index, most - eaten);
                 int ate = bite(player, food, isFood, most - eaten);
                 if (!food.isEmpty()) storage.insert(food);
                 if (ate <= 0) return eaten;

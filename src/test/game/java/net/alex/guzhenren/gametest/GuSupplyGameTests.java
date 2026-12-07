@@ -55,7 +55,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>补食只在三处：催动或灌注后天数类透支剩 1 次、道痕蚀刻类存粮落到停灌线（2 份）时从身上吃 1 份；道痕蚀刻类存粮不
  *       够灌时先吃到够灌 1 份再灌；日切先扣再补满（随身或在空窍[Aperture]里）。催动前与日内心跳都不吃。</li>
  *   <li>蛊粮来源先背包、后福地库藏：库藏查找换成自建福地存档（GameTest 进不了福地维度），背包有粮时库藏不动，背包吃空才
- *       从库藏整组取出、吃够放回。</li>
+ *       从库藏吃多少取多少（那一行的流水号不变）；创造模式算吃够但不动库藏。</li>
  *   <li>元石[Primeval Stone]：付费时主空窍可花真元[Essence]（精炼池计 1:2）低于一半补到 80%，余缺也烧元
  *       石；门槛计随身元石；散装先于元老蛊[Primeval Elder Gu]存量；只认已炼化的元老蛊，任意格可付，存储中的最后
  *       付；炼化逐步烧；无空窍时无用；创造模式不耗（炼蛊台供给格是手放的，照扣）。</li>
@@ -245,9 +245,16 @@ public final class GuSupplyGameTests {
         assertTrue(GuFoodSources.has(sources, player, isFood), "the land storage's food went uncounted");
         assertFalse(GuFoodSources.has(GuFoodSources.inOrder(owner -> null), player, isFood),
                 "food was counted with an empty bag and no land storage at hand");
+        long row = storage.entries().getFirst().serial();
         assertEquals(3, GuFoodSources.take(sources, player, isFood, 3), "the land storage did not make up the meal");
         assertEquals(27L, storage.count(isFood), "the land storage gave other than the three shares asked for");
-        assertEquals(1, storage.entries().size(), "the rest of the taken stack was not put back");
+        assertEquals(1, storage.entries().size(), "the eaten row was split");
+        assertEquals(row, storage.entries().getFirst().serial(), "the eaten row was dropped and listed anew");
+
+        player.getAbilities().instabuild = true;
+        long revision = storage.revision();
+        assertEquals(3, GuFoodSources.take(sources, player, isFood, 3), "a creative meal went uncounted");
+        assertEquals(revision, storage.revision(), "a creative meal touched the land storage");
         helper.succeed();
     }
     //endregion
