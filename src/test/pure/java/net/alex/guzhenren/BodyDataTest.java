@@ -36,15 +36,31 @@ class BodyDataTest {
     @DisplayName("physiques accumulate while zombie forms remain mutually exclusive")
     void physiquesAccumulateWithExclusiveZombieForms() {
         BodyData body = new BodyData(EnumSet.of(Physique.ZOMBIE, Physique.TEMPORARY_ZOMBIE, Physique.EXTREME),
-                ExtremePhysique.VERDANT_GREAT_SUN, Race.HUMAN, 1L, 2L, 3L, 5L, 6, 7L, Skin.NATIVE, 8L, Tendon.NATIVE,
-                Bone.NATIVE, Flesh.NATIVE, Anatomy.DEFAULT);
+                ExtremePhysique.VERDANT_GREAT_SUN, Race.HUMAN, 1L, 2L, 3L, 5L, 6, "hairy", 7L, Skin.NATIVE, 8L,
+                Tendon.NATIVE, Bone.NATIVE, Flesh.NATIVE, Anatomy.DEFAULT);
 
         assertTrue(body.hasPhysique(Physique.ZOMBIE));
         assertFalse(body.hasPhysique(Physique.TEMPORARY_ZOMBIE));
         assertTrue(body.hasPhysique(Physique.EXTREME));
         assertEquals(ExtremePhysique.VERDANT_GREAT_SUN, body.extremePhysique());
         assertEquals(6, body.zombieTier());
+        assertEquals("hairy", body.zombieStrain());
         assertEquals(5L, body.temporaryZombieEndTick());
+    }
+
+    @Test
+    @DisplayName("the zombie strain rides with the tier: a tier-only write or losing both zombie forms clears it")
+    void zombieStrainFollowsTheTier() {
+        BodyData hairy = BodyData.DEFAULT.with(Physique.TEMPORARY_ZOMBIE).withZombie(1, "hairy");
+        assertEquals(1, hairy.zombieTier());
+        assertEquals("hairy", hairy.zombieStrain());
+        assertEquals(BodyData.NO_ZOMBIE_STRAIN, hairy.withZombieTier(2).zombieStrain());
+        assertEquals("hairy", hairy.with(Physique.ZOMBIE).zombieStrain());
+
+        BodyData cleared = hairy.without(Physique.TEMPORARY_ZOMBIE);
+        assertEquals(BodyData.NO_ZOMBIE_TIER, cleared.zombieTier());
+        assertEquals(BodyData.NO_ZOMBIE_STRAIN, cleared.zombieStrain());
+        assertEquals(BodyData.NO_ZOMBIE_STRAIN, BodyData.DEFAULT.withZombie(3, "plague").zombieStrain());
     }
 
     @Test
@@ -53,8 +69,8 @@ class BodyDataTest {
         Anatomy anatomy = Anatomy.DEFAULT.withInjury(BodyPart.RIGHT_LEG, Injury.CRIPPLED)
                 .withInjury(Organ.EARS, Injury.LIGHT).withAppendage(Appendage.TAIL, true);
         BodyData body = new BodyData(EnumSet.of(Physique.ZOMBIE, Physique.EXTREME),
-                ExtremePhysique.GREAT_STRENGTH_TRUE_MARTIAL, Race.HUMAN, 1L, 2L, 3L, 5L, 6, 7L, Skin.JADE_SKIN, 8L,
-                Tendon.STEEL_TENDON_3, Bone.IRON_BONE_3, Flesh.NATIVE, anatomy);
+                ExtremePhysique.GREAT_STRENGTH_TRUE_MARTIAL, Race.HUMAN, 1L, 2L, 3L, 5L, 6, "plague", 7L,
+                Skin.JADE_SKIN, 8L, Tendon.STEEL_TENDON_3, Bone.IRON_BONE_3, Flesh.NATIVE, anatomy);
 
         BodyData revived = body.withRevived();
 
@@ -64,6 +80,7 @@ class BodyDataTest {
         assertEquals(ExtremePhysique.GREAT_STRENGTH_TRUE_MARTIAL, revived.extremePhysique());
         assertEquals(BodyData.UNTRACKED, revived.temporaryZombieEndTick());
         assertEquals(BodyData.NO_ZOMBIE_TIER, revived.zombieTier());
+        assertEquals(BodyData.NO_ZOMBIE_STRAIN, revived.zombieStrain());
         assertEquals(Skin.NATIVE, revived.skin());
         assertEquals(BodyData.UNTRACKED, revived.skinEndTick());
         assertEquals(Tendon.STEEL_TENDON_3, revived.tendon());

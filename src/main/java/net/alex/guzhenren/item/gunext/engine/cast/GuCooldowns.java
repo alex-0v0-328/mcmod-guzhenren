@@ -15,7 +15,9 @@ import net.minecraft.world.item.ItemCooldowns;
  * 不能把 0.5 秒减半，用完横冲蛊后直撞蛊也在冷却。
  * <ul>
  *   <li>真值是玩家附件 {@link GuCooldownData} 里的到期游戏刻（持久化、同步本人，重登与换容器照样生效）；原版物品冷却只是
- *       镜像，用来挡点击并画扇形转圈，{@link #start} 镜像到该形态的全部已注册物品（{@link GuRows#getItems}）。</li>
+ *       镜像，用来挡点击并画扇形转圈，{@link #start} 与 {@link #mirror} 只镜像到该形态实际记冷却的已注册物品
+ *       （{@link GuRows#getCooldownItems}）：自力更生蛊、苦力蛊的被动照旧在物品上画 60 秒转圈；天元宝莲、九叶的被动不读
+ *       不记冷却，宝莲不因九叶催动而显示冷却。</li>
  *   <li>时长取 {@code GuType.getCooldown().getTicks(rank)}（{@link #getTicks}），{@code Cooldown.NONE} 即 0、不记。</li>
  *   <li>⚠ 时间流速规则照搬旧框架：{@link #createUntil} 写入时按当时流速缩短等待（{@link TimeFlow#shortenWait}），读取时
  *       不再缩放，免得进行中的冷却随流速跳变；{@link #untilLeft} 只认最慢流速（{@link TimeFlow#MIN_RATE}）拉长后的窗口
@@ -66,14 +68,14 @@ public final class GuCooldowns {
         if (!next.equals(get(player))) player.setData(ModAttachments.GU_COOLDOWN, next);
 
         int left = (int) (until - now);
-        for (Item item : GuRows.getItems(type)) player.getCooldowns().addCooldown(item, left);
+        for (Item item : GuRows.getCooldownItems(type)) player.getCooldowns().addCooldown(item, left);
     }
 
     public static void mirror(ServerPlayer player, GuType type, int left) {
         if (left <= 0) return;
 
         ItemCooldowns cooldowns = player.getCooldowns();
-        for (Item item : GuRows.getItems(type)) {
+        for (Item item : GuRows.getCooldownItems(type)) {
             if (!cooldowns.isOnCooldown(item)) cooldowns.addCooldown(item, left);
         }
     }

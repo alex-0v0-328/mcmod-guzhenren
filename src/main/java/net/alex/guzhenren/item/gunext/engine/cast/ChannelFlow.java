@@ -7,6 +7,7 @@ import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.clock.TimeFlow;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gunext.engine.upkeep.UpkeepEngine;
+import net.alex.guzhenren.item.gunext.form.CastContext;
 import net.alex.guzhenren.item.gunext.form.SubForm;
 import net.alex.guzhenren.item.gunext.row.GuRow;
 import net.alex.guzhenren.item.gunext.stack.GuSatiety;
@@ -60,7 +61,8 @@ public final class ChannelFlow {
 
     public static @Nullable Refusal checkPour(Player player, ItemStack stack) {
         GuRow row = GuRow.of(stack);
-        return row == null ? null : CastFlow.checkGates(player, stack, row, ESSENCE_FLOOR, false, true, SubForm::check);
+        return row == null ? null : CastFlow.checkGates(player, stack, row, ESSENCE_FLOOR, false, true,
+                CastContext.NO_ARGUMENT, SubForm::check);
     }
 
     public static boolean isRefining(Player player) {

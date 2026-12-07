@@ -5,6 +5,7 @@ import net.alex.guzhenren.gameplay.aperture.ApertureChangedEvent;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
+import net.alex.guzhenren.gameplay.body.BodyData;
 import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.gameplay.body.Physique;
 import net.alex.guzhenren.gameplay.body.PhysiqueChangedEvent;
@@ -15,6 +16,9 @@ import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.PathEffectType;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
 import net.alex.guzhenren.item.gunext.form.CastContext;
+import net.alex.guzhenren.item.gunext.form.EffectNumbers;
+import net.alex.guzhenren.item.gunext.row.GuRow;
+import net.alex.guzhenren.item.gunext.row.GuRows;
 import net.alex.guzhenren.item.gunext.tag.GuType;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.minecraft.core.Holder;
@@ -22,8 +26,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Unit;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 状态类凡蛊（临时僵尸化、精炼空窍真元、石窍蛊[Stone Aperture Gu]石化空窍、随意蛊[Casual Gu]与恶念蛊[Malicious
@@ -35,9 +41,10 @@ import org.jetbrains.annotations.NotNull;
  *   <li>念头与精炼的流派效果即状态真值，原版药水效果只投影图标、倒计时与等级；同类念头效果只留一个来源，再催动取较晚的
  *       到期时刻（主会话补充裁定）。</li>
  *   <li>僵尸形态与石化空窍的真值分别在 {@code BodyData} 与 {@code Aperture}，命令改状态无需调本类：{@link #syncZombie}、
- *       {@link #syncStone} 在变更事件与玩家登录时由真值推出流派效果。找回写它的蛊按形态键反查：临时僵尸化键为档位
- *       （{@code Integer}，{@code BodyData.zombieTier}），石窍键为转数（{@link Rank}）；同形态内须唯一，重复时取先注册的。
- *       </li>
+ *       {@link #syncStone} 在变更事件与玩家登录时由真值推出流派效果。找回写它的蛊按形态键反查：临时僵尸化键为尸种名
+ *       （{@code BodyData.zombieStrain}，由催动的蛊记下）；无来源（命令、旧框架）或尸种已不在表上时，取该档位
+ *       （具名数值 {@link #ZOMBIE_TIER} 等于 {@code BodyData.zombieTier}）先注册的那只；石窍键为转数（{@link Rank}）。
+ *       同形态内键须唯一，重复时取先注册的。</li>
  *   <li>⚠ 只有临时僵尸化带变化道流派效果：转为永久僵尸化时 {@link #syncZombie} 把结束刻改为当下并立刻触发到期，按自然
  *       到期而非移除结束，{@link #onEnded} 才保留僵尸形态，此后登录或命令都不再补挂。</li>
  *   <li>⚠ 临时僵尸效果被显式移除（{@code Reason.REMOVED}）时 {@link #onEnded} 一并清僵尸体质，自然到期则交
@@ -46,6 +53,8 @@ import org.jetbrains.annotations.NotNull;
  */
 
 public final class StateEffects {
+
+    public static final String ZOMBIE_TIER = "zombie_tier";
 
     private StateEffects() {}
 
@@ -85,8 +94,8 @@ public final class StateEffects {
         }
         if (BodyService.hasTemporaryZombieRunOut(player)) return;
 
-        int rung = Math.max(0, BodyService.get(player).zombieTier());
-        EffectStamp stamp = EffectStamp.find(GuType.TEMPORARY_ZOMBIE, rung);
+        BodyData body = BodyService.get(player);
+        EffectStamp stamp = findZombieStamp(body.zombieStrain(), Math.max(0, body.zombieTier()));
         if (stamp == null) return;
 
         long endTick = player.level().getGameTime() + BodyService.getTemporaryZombieTicksLeft(player);
@@ -98,6 +107,20 @@ public final class StateEffects {
             return;
         }
         PathEffectService.apply(player, stamp.create(ModPathEffectTypes.ZOMBIE, endTick, Unit.INSTANCE));
+    }
+
+    private static @Nullable EffectStamp findZombieStamp(String strain, int tier) {
+        if (!strain.equals(BodyData.NO_ZOMBIE_STRAIN)) {
+            EffectStamp stamp = EffectStamp.find(GuType.TEMPORARY_ZOMBIE, strain);
+            if (stamp != null) return stamp;
+        }
+        Item first = GuRows.findRow(GuType.TEMPORARY_ZOMBIE, row -> isOfTier(row, tier));
+        return first == null ? null : EffectStamp.of(first);
+    }
+
+    private static boolean isOfTier(GuRow row, int tier) {
+        EffectNumbers numbers = row.getForm().getNumbers(row.getRank());
+        return numbers.has(ZOMBIE_TIER) && (int) numbers.get(ZOMBIE_TIER) == tier;
     }
 
     private static void dissipate(ServerPlayer player, PathEffect<Unit> current) {

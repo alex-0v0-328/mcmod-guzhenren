@@ -17,6 +17,7 @@ import net.alex.guzhenren.gameplay.body.Organ;
 import net.alex.guzhenren.gameplay.body.Physique;
 import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.Tendon;
+import net.alex.guzhenren.gameplay.rewind.PlayerSnapshot.TemporaryZombie;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import org.junit.jupiter.api.Test;
@@ -31,14 +32,45 @@ class SaveCodecTest {
         JsonObject encoded = BodyData.CODEC.encodeStart(JsonOps.INSTANCE, new BodyData(
                 SetHolder.EXTREME, ExtremePhysique.VERDANT_GREAT_SUN, BodyData.DEFAULT.race(),
                 BodyData.DEFAULT.ageParts(), BodyData.DEFAULT.lifespanParts(), BodyData.UNTRACKED,
-                BodyData.UNTRACKED, BodyData.NO_ZOMBIE_TIER, BodyData.UNTRACKED, Skin.NATIVE, BodyData.UNTRACKED,
-                Tendon.NATIVE, Bone.NATIVE, Flesh.NATIVE, Anatomy.DEFAULT))
+                BodyData.UNTRACKED, BodyData.NO_ZOMBIE_TIER, BodyData.NO_ZOMBIE_STRAIN, BodyData.UNTRACKED,
+                Skin.NATIVE, BodyData.UNTRACKED, Tendon.NATIVE, Bone.NATIVE, Flesh.NATIVE, Anatomy.DEFAULT))
                 .getOrThrow().getAsJsonObject();
 
         assertTrue(encoded.has("physiques"));
         assertTrue(encoded.has("extreme_physique"));
         assertFalse(encoded.has("life_form"));
         assertFalse(encoded.has("death_qi_lifespan_lost"));
+    }
+
+    @Test
+    void bodyCodecRoundTripsTheZombieStrainAndReadsItsAbsenceAsNoSource() {
+        BodyData hairy = BodyData.DEFAULT.with(Physique.TEMPORARY_ZOMBIE).withTemporaryZombieEndTick(2_400L)
+                .withZombie(1, "hairy");
+        JsonObject encoded = BodyData.CODEC.encodeStart(JsonOps.INSTANCE, hairy).getOrThrow().getAsJsonObject();
+        assertEquals("hairy", encoded.get("zombie_strain").getAsString());
+        assertEquals(hairy, BodyData.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+
+        encoded.remove("zombie_strain");
+        BodyData unknown = BodyData.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
+        assertEquals(1, unknown.zombieTier());
+        assertEquals(BodyData.NO_ZOMBIE_STRAIN, unknown.zombieStrain());
+    }
+
+    @Test
+    void snapshotZombieRoundTripsAndMissingFieldsReadAsNone() {
+        TemporaryZombie zombie = new TemporaryZombie(1_200L, 3, "plague");
+        JsonObject encoded = TemporaryZombie.CODEC.encodeStart(JsonOps.INSTANCE, zombie).getOrThrow()
+                .getAsJsonObject();
+        assertEquals(Set.of("ticks_left", "tier", "strain"), encoded.keySet());
+        assertEquals(zombie, TemporaryZombie.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+        assertEquals(TemporaryZombie.NONE, TemporaryZombie.CODEC.parse(JsonOps.INSTANCE, new JsonObject())
+                .getOrThrow());
+
+        BodyData hairy = BodyData.DEFAULT.with(Physique.TEMPORARY_ZOMBIE).withTemporaryZombieEndTick(2_400L)
+                .withZombie(1, "hairy");
+        assertEquals(new TemporaryZombie(400L, 1, "hairy"), TemporaryZombie.of(hairy, 2_000L));
+        assertEquals(TemporaryZombie.NONE, TemporaryZombie.of(hairy.with(Physique.ZOMBIE), 2_000L));
+        assertEquals(TemporaryZombie.NONE, TemporaryZombie.of(BodyData.DEFAULT, 2_000L));
     }
 
     @Test

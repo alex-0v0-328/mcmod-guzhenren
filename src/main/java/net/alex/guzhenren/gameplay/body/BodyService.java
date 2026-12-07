@@ -45,6 +45,8 @@ import org.jetbrains.annotations.NotNull;
  *       空窍再赋体质）。</li>
  *   <li>⚠ 临时僵尸化到期摘除 {@link Physique#TEMPORARY_ZOMBIE} 时仍保留 {@code temporaryZombieEndTick} 供
  *       {@link #isWithinRelapseWindow} 判定复发；该时间戳仅在 {@link #revive} 时清除。</li>
+ *   <li>僵尸化入口（{@link #enterTemporaryZombie}、{@link #turnZombie}、{@link #restoreTemporaryZombie}）带尸种名时一并
+ *       记下来源蛊（{@code BodyData.zombieStrain}）；不带尸种名的重载（旧框架与测试）记为无来源。</li>
  *   <li>限时皮肤的到期时刻按 {@code gameTime} 计，由 {@link SkinService} 在心跳中检查脱下。</li>
  *   <li>肢体与七窍伤势及附加部位暂不发布事件。</li>
  *   <li>⚠ {@link #setRace} 是现有两处跨领域授予之一（另一处为 {@code ApertureService.reconcileTalentPaths}）：
@@ -154,24 +156,35 @@ public final class BodyService {
     public static void revive(@NotNull ServerPlayer player) { storePhysique(player, get(player).withRevived()); }
 
     public static void enterTemporaryZombie(@NotNull ServerPlayer player, int tier, int durationTicks) {
+        enterTemporaryZombie(player, tier, BodyData.NO_ZOMBIE_STRAIN, durationTicks);
+    }
+
+    public static void enterTemporaryZombie(@NotNull ServerPlayer player, int tier, @NotNull String strain,
+                                            int durationTicks) {
         storePhysique(player, get(player).without(Physique.ZOMBIE).with(Physique.TEMPORARY_ZOMBIE)
                 .withTemporaryZombieEndTick(player.level().getGameTime() + durationTicks)
-                .withZombieTier(tier));
+                .withZombie(tier, strain));
     }
 
     public static void turnZombie(@NotNull ServerPlayer player, int tier) {
-        storePhysique(player, get(player).with(Physique.ZOMBIE)
-                .withLifespanParts(BodyData.toParts(BodyData.ZOMBIE_LIFESPAN))
-                .withZombieTier(tier));
+        turnZombie(player, tier, BodyData.NO_ZOMBIE_STRAIN);
     }
 
-    public static void restoreTemporaryZombie(@NotNull ServerPlayer player, long ticksLeft) {
+    public static void turnZombie(@NotNull ServerPlayer player, int tier, @NotNull String strain) {
+        storePhysique(player, get(player).with(Physique.ZOMBIE)
+                .withLifespanParts(BodyData.toParts(BodyData.ZOMBIE_LIFESPAN))
+                .withZombie(tier, strain));
+    }
+
+    public static void restoreTemporaryZombie(@NotNull ServerPlayer player, long ticksLeft, int tier,
+                                              @NotNull String strain) {
         BodyData body = get(player);
         if (body.isZombie()) return;
 
         BodyData next = ticksLeft > 0L
                 ? body.with(Physique.TEMPORARY_ZOMBIE)
                         .withTemporaryZombieEndTick(player.level().getGameTime() + ticksLeft)
+                        .withZombie(tier, strain)
                 : body.without(Physique.TEMPORARY_ZOMBIE).withTemporaryZombieEndTick(BodyData.UNTRACKED);
         if (!next.equals(body)) storePhysique(player, next);
     }

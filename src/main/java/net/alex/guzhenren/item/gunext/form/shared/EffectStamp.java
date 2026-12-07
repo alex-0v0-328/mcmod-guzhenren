@@ -9,6 +9,7 @@ import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathEffectType;
 import net.alex.guzhenren.gameplay.path.PathMarks;
 import net.alex.guzhenren.item.gunext.form.CastContext;
+import net.alex.guzhenren.item.gunext.form.PassiveContext;
 import net.alex.guzhenren.item.gunext.form.SubForm;
 import net.alex.guzhenren.item.gunext.row.GuRow;
 import net.alex.guzhenren.item.gunext.row.GuRows;
@@ -22,11 +23,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 一只蛊写流派效果时盖的戳：来源（蛊的物品注册 ID）、载体与按流派的道痕，取代旧框架挂在行上的 {@code createEffect}。
  * <ul>
- *   <li>{@link #of(CastContext)} 取被催动的蛊；{@link #of(Item)} 取任一已注册蛊；{@link #find} 按下属形态与形态键反查
- *       （{@code GuRows.find(type, form -> key.equals(form.getEffectKey()))}，草案 R6），供管线从玩家身上的状态找回写它
- *       的蛊。道痕只记在蛊自己的流派上。</li>
- *   <li>⚠ 形态须实现 {@link PathEffectForm}；{@link #of(CastContext)} 遇到没实现的形态当场抛异常（等同旧框架「未声明效果」），
- *       另两个返回 {@code null}。反查读注册表，只能在物品注册完成后调。</li>
+ *   <li>{@link #of(CastContext)} 取被催动的蛊，{@link #of(PassiveContext)} 取被动生效的蛊；{@link #of(Item)} 取任一
+ *       已注册蛊；{@link #find} 按下属形态与形态键反查（{@code GuRows.find(type, form -> key.equals(form.getEffectKey()))}，
+ *       草案 R6），供管线从玩家身上的状态找回写它的蛊。道痕只记在蛊自己的流派上。</li>
+ *   <li>⚠ 形态须实现 {@link PathEffectForm}；按上下文取的两个遇到没实现的形态当场抛异常（等同旧框架「未声明效果」），
+ *       按物品取与反查的返回 {@code null}。反查读注册表，只能在物品注册完成后调。</li>
  *   <li>默认道痕 {@link #getDefaultPoints} = {@code 12 × 4^(R-1)} 点（一至五转 12 / 48 / 192 / 768 / 3,072）。</li>
  * </ul>
  */
@@ -47,11 +48,13 @@ public record EffectStamp(ResourceLocation source, EffectCarrier carrier, Map<Gu
 
     public static PathMarks getDefaultMarks(Rank rank) { return PathMarks.ofPoints(getDefaultPoints(rank)); }
 
-    public static EffectStamp of(CastContext context) {
-        EffectStamp stamp = of(context.stack().getItem());
-        if (stamp == null) {
-            throw new IllegalStateException("the Gu " + context.stack().getItem() + " declares no path effect");
-        }
+    public static EffectStamp of(CastContext context) { return ofDeclared(context.stack().getItem()); }
+
+    public static EffectStamp of(PassiveContext context) { return ofDeclared(context.stack().getItem()); }
+
+    private static EffectStamp ofDeclared(Item item) {
+        EffectStamp stamp = of(item);
+        if (stamp == null) throw new IllegalStateException("the Gu " + item + " declares no path effect");
         return stamp;
     }
 

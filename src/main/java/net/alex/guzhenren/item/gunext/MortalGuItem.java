@@ -36,9 +36,9 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>⚠ 构造即调 {@code GuRow.validate}（注册期点名抛异常阻止启动）；{@code stacksTo(1)}：炼化、饱食、增幅与本命状态都挂在
  *       物品栈组件上，可堆叠会让整组蛊共用一份。</li>
- *   <li>分派：未就绪（野生、非一次性）按住炼化；含 {@code use/infuse} 按住灌注；只有 {@code use/passive} 的行手动右键回
- *       「该蛊自动生效」；其余按操作方式：一按与原地轻点不蓄力，按住类按转数差蓄力，{@link InputProfile#TAP_AND_HOLD}
- *       另有轻点。原地催动（{@code tryUseInPlace}）同走 {@link CastFlow}。</li>
+ *   <li>分派：未就绪（野生、非一次性）按住炼化；含 {@code use/infuse} 按住灌注；只被动的行
+ *       （{@code GuRow.isPassiveOnly}）手动右键回「该蛊自动生效」；其余按操作方式：一按与原地轻点不蓄力，按住类按转数差
+ *       蓄力，{@link InputProfile#TAP_AND_HOLD} 另有轻点。原地催动（{@code tryUseInPlace}）同走 {@link CastFlow}。</li>
  *   <li>⚠ 冷却与一次性扣除都在 {@link CastFlow} 里做，{@link #getCooldownTicks} 恒为 0，钩子返回的扣栈数恒为 0，免得
  *       {@link GuItem} 再挂一遍原版冷却或多扣。功倍轮盘与元老蛊不认副手；一次性与只被动的蛊不吞拒绝的点击。</li>
  *   <li>提示框：蛊行（转数、流派）→ 标签行（{@link GuTagLine}）→ 养蛊行（野生为炼化进度）→ 挂着增幅时「功倍 ×N 余 K 次」
@@ -78,10 +78,6 @@ public final class MortalGuItem extends GuItem implements GuRow.Holder {
     @Override
     protected String getKindKey() { return KIND_KEY; }
 
-    private boolean isPassiveOnly() {
-        return row.has(GuUse.PASSIVE) && !row.has(GuUse.ACTIVE) && !row.has(GuUse.INFUSE);
-    }
-
     private InputProfile getInput() { return row.getForm().getInput(); }
 
     //region the clicks [点击]
@@ -91,13 +87,13 @@ public final class MortalGuItem extends GuItem implements GuRow.Holder {
     @Override
     protected @Nullable Refusal checkUse(Player player, ItemStack stack) {
         if (!CastFlow.isReady(stack)) return ChannelFlow.checkRefine(player, stack);
-        if (isPassiveOnly()) return new Refusal(Refusal.AUTO_EFFECT);
+        if (row.isPassiveOnly()) return new Refusal(Refusal.AUTO_EFFECT);
         return row.has(GuUse.INFUSE) ? ChannelFlow.checkPour(player, stack) : CastFlow.check(player, stack);
     }
 
     @Override
     protected int performUse(ServerPlayer player, ItemStack stack) {
-        if (CastFlow.isReady(stack) && !row.has(GuUse.INFUSE) && !isPassiveOnly()) CastFlow.cast(player, stack);
+        if (CastFlow.isReady(stack) && !row.has(GuUse.INFUSE) && !row.isPassiveOnly()) CastFlow.cast(player, stack);
         return 0;
     }
 
@@ -126,7 +122,7 @@ public final class MortalGuItem extends GuItem implements GuRow.Holder {
 
     @Override
     protected @Nullable Refusal checkInPlaceUse(Player player, ItemStack stack) {
-        return isPassiveOnly() ? new Refusal(Refusal.AUTO_EFFECT) : CastFlow.checkInPlace(player, stack);
+        return row.isPassiveOnly() ? new Refusal(Refusal.AUTO_EFFECT) : CastFlow.checkInPlace(player, stack);
     }
 
     @Override
@@ -141,7 +137,7 @@ public final class MortalGuItem extends GuItem implements GuRow.Holder {
     }
 
     @Override
-    protected boolean keepsRefusedClick() { return !row.has(GuUse.CONSUMABLE) && !isPassiveOnly(); }
+    protected boolean keepsRefusedClick() { return !row.has(GuUse.CONSUMABLE) && !row.isPassiveOnly(); }
 
     @Override
     protected int getCooldownTicks(ItemStack stack) { return 0; }

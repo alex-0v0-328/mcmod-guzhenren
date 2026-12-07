@@ -53,7 +53,7 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
  *   <li>蛊虫重建过渡期（整合时删）：新框架 {@code item.gunext} 与旧框架 {@code item.gu} 互不依赖，本命绑定入口两边各一；
  *       新框架各包自下而上为标签、物品栈记录、形态基包、行声明、真元补给、各引擎（子包无环）、跨形态效果管线，只依赖
  *       更低的层；各分类包（{@code form.<分类>} 与 {@code wild}）彼此不依赖，形态各包不认根包宿主，根包宿主不点名分类包
- *       也不碰跨形态效果管线。分类包尚无类，其规则允许为空。</li>
+ *       也不碰跨形态效果管线。</li>
  * </ul>
  */
 @AnalyzeClasses(packages = "net.alex.guzhenren", importOptions = ArchitectureTest.MainOutputOnly.class)
@@ -196,8 +196,7 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule nextGuCategoriesStayApart = slices().assignedFrom(NEXT_GU_CATEGORIES).should()
             .notDependOnEachOther()
-            .because("a category reaches another Gu only through GuRow.of(ItemStack) and the shared pipelines")
-            .allowEmptyShould(true);
+            .because("a category reaches another Gu only through GuRow.of(ItemStack) and the shared pipelines");
     @ArchTest
     static final ArchRule nextGuFormsNeverReachTheHost = noClasses()
             .that().resideInAnyPackage(NEXT + ".form..", NEXT + ".wild..").should().dependOnClassesThat()

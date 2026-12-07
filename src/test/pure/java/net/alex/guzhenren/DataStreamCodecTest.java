@@ -112,13 +112,13 @@ class DataStreamCodecTest {
     }
 
     @Test
-    @DisplayName("BodyData stream codec preserves anchors, zombie tier and anatomy")
+    @DisplayName("BodyData stream codec preserves anchors, zombie tier and strain, and anatomy")
     void bodyRoundTrip() {
         Anatomy anatomy = Anatomy.DEFAULT.withInjury(BodyPart.TORSO, Injury.MODERATE)
                 .withInjury(Organ.MOUTH, Injury.SEVERE).withAppendage(Appendage.HORNS, true);
         BodyData expected = new BodyData(Set.of(Physique.TEMPORARY_ZOMBIE, Physique.EXTREME),
-                ExtremePhysique.GREAT_STRENGTH_TRUE_MARTIAL, Race.DRAGONMEN, 123L, 456L, 789L, 654L, 4, 987L,
-                Skin.JADE_SKIN, 1_234L, Tendon.STEEL_TENDON_4, Bone.IRON_BONE_3, Flesh.NATIVE, anatomy);
+                ExtremePhysique.GREAT_STRENGTH_TRUE_MARTIAL, Race.DRAGONMEN, 123L, 456L, 789L, 654L, 4, "blood_wight",
+                987L, Skin.JADE_SKIN, 1_234L, Tendon.STEEL_TENDON_4, Bone.IRON_BONE_3, Flesh.NATIVE, anatomy);
         withBuffer(buffer -> {
             BodyData.encode(buffer, expected);
             assertEquals(expected.physiques(), ModByteBufs.readEnumSet(buffer, Physique.class));
@@ -129,6 +129,7 @@ class DataStreamCodecTest {
             assertEquals(expected.lastDayIndex(), buffer.readVarLong());
             assertEquals(expected.temporaryZombieEndTick(), buffer.readVarLong());
             assertEquals(expected.zombieTier(), buffer.readVarInt());
+            assertEquals("blood_wight", buffer.readUtf(BodyData.MAX_STRAIN_LENGTH));
             assertEquals(expected.lastBilledTick(), buffer.readVarLong());
             assertEquals(expected.skin(), ModByteBufs.readEnum(buffer, Skin.class));
             assertEquals(expected.skinEndTick(), buffer.readVarLong());
@@ -152,6 +153,7 @@ class DataStreamCodecTest {
             buffer.writeVarLong(expected.lastDayIndex());
             buffer.writeVarLong(expected.temporaryZombieEndTick());
             buffer.writeVarInt(expected.zombieTier());
+            buffer.writeUtf(expected.zombieStrain(), BodyData.MAX_STRAIN_LENGTH);
             buffer.writeVarLong(expected.lastBilledTick());
             ModByteBufs.writeEnum(buffer, expected.skin());
             buffer.writeVarLong(expected.skinEndTick());

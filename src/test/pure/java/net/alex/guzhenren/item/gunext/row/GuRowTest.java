@@ -2,6 +2,7 @@ package net.alex.guzhenren.item.gunext.row;
 
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.GuPath;
+import net.alex.guzhenren.item.gunext.form.PassiveStacking;
 import net.alex.guzhenren.item.gunext.form.SubForm;
 import net.alex.guzhenren.item.gunext.tag.GuAmplify;
 import net.alex.guzhenren.item.gunext.tag.GuRaise;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -230,6 +232,39 @@ class GuRowTest {
         assertTrue(before.deniesVital());
         assertEquals(GuAmplify.NONE, row.amplify(GuAmplify.NONE).getTags().amplify());
         assertNull(GuRow.of(Rank.ONE, GuPath.SPACE).getFood());
+    }
+
+    @Test
+    @DisplayName("only a row with the passive use and neither active nor infuse is passive only")
+    void passiveOnly() {
+        GuRow hardship = GuRow.of(Rank.FOUR, GuPath.STRENGTH).type(form(GuType.HARDSHIP_STRENGTH))
+                .use(GuUse.PASSIVE).raise(GuRaise.DAILY_MID).food(FOOD);
+        assertTrue(hardship.isPassiveOnly());
+        assertFalse(hardship.use(GuUse.PASSIVE, GuUse.ACTIVE).isPassiveOnly());
+        assertFalse(bronzeSkin(Rank.ONE).isPassiveOnly());
+        assertFalse(moonlight().isPassiveOnly());
+    }
+
+    @Test
+    @DisplayName("every row but a passive-only one that stacks or runs each copy records a cooldown")
+    void recordsCooldown() {
+        GuRow hardship = GuRow.of(Rank.FOUR, GuPath.STRENGTH).type(form(GuType.HARDSHIP_STRENGTH))
+                .use(GuUse.PASSIVE).raise(GuRaise.DAILY_MID).food(FOOD);
+        assertTrue(hardship.recordsCooldown(), "a highest-only passive keeps its cooldown on the item");
+        assertFalse(passiveRow(GuType.PRODUCE, PassiveStacking.STACKS).recordsCooldown(), "the lotus");
+        assertFalse(passiveRow(GuType.PRODUCE, PassiveStacking.EACH).recordsCooldown(), "the grass's passive");
+        assertTrue(passiveRow(GuType.PRODUCE, PassiveStacking.EACH).use(GuUse.ACTIVE).recordsCooldown(),
+                "a row that is also cast records its cooldown");
+        assertTrue(moonlight().recordsCooldown());
+        assertTrue(bronzeSkin(Rank.ONE).recordsCooldown());
+    }
+
+    private static GuRow passiveRow(GuType type, PassiveStacking stacking) {
+        SubForm form = new SubForm(type) {
+            @Override
+            public PassiveStacking getStacking() { return stacking; }
+        };
+        return GuRow.of(Rank.THREE, GuPath.WOOD).type(form).use(GuUse.PASSIVE).raise(GuRaise.NO_NEED);
     }
     //endregion
 }

@@ -49,8 +49,9 @@ import org.jetbrains.annotations.Nullable;
  *       免得事件死循环或误清已切换的新状态。</li>
  *   <li>{@code grant*} 只写 {@link PathEffectService}；时长由形态先经 {@code CastContext.scaleDuration} 算好再传入，本类
  *       只在写入后经 {@link #markAmplified} 把本次催动挂着的功倍蛊的律道道痕补进效果（主会话裁定 Q7），扣次归催动流程。</li>
- *   <li>同一限时效果到期前再催动取较晚的到期时刻（{@link #getLaterEnd}），不累加（主会话补充裁定）；时间流速另有叠层
- *       规则。</li>
+ *   <li>同一限时效果到期前再催动取较晚的到期时刻（{@link #getLaterEnd}），不累加（主会话补充裁定）：{@link #grantBuff}
+ *       在同来源同载荷（同一增益、同一等级）时自己取较晚者，形态直接传本次时长即可；换了来源或等级则移除同一增益的旧效果、
+ *       按本次时长重挂（顶替与否由形态先判）。时间流速另有叠层规则。</li>
  * </ul>
  */
 
@@ -80,8 +81,8 @@ public final class TimedEffects {
         long endTick = player.level().getGameTime() + durationTicks;
         PathEffect<TimedBuff> own = PathEffectService.find(player, ModPathEffectTypes.BUFF, stamp.source());
         if (own != null && own.payload().equals(payload)) {
-            PathEffectService.update(player, ModPathEffectTypes.BUFF, stamp.source(),
-                    buff -> buff.withEndTick(endTick));
+            long later = getLaterEnd(own, endTick);
+            PathEffectService.update(player, ModPathEffectTypes.BUFF, stamp.source(), buff -> buff.withEndTick(later));
         } else {
             PathEffectService.remove(player, other -> other.type() == ModPathEffectTypes.BUFF
                     && other.payload() instanceof TimedBuff buff && buff.effect().equals(payload.effect()));

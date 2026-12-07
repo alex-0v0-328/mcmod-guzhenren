@@ -17,17 +17,20 @@ import org.jetbrains.annotations.Nullable;
  * {@link GuType} 上，不在这里。
  * <ul>
  *   <li>主动：{@link #check} 给出形态自己的拒绝（通用门槛归催动流程），{@link #apply} 让效果生效；数值增幅一律经
- *       {@link CastContext} 读。</li>
+ *       {@link CastContext} 读，原地催动的参数（轮盘目标格、锁定目标、取出组数）也在上下文里。</li>
  *   <li>被动：只有含 {@code use/passive} 的行会被调 {@link #canStartPassive} 与 {@link #tickPassive}；多只同形态的叠加
  *       方式见 {@link #getStacking}。</li>
  *   <li>声明：{@link #getMismatch} 为启动校验给出形态与行不搭的说明（行声明点名该蛊抛异常）；{@link #getNumbers} 为具名
- *       数值；{@link #getEffectKey} 是跨形态效果管线反查蛊时的键（皮肤、护盾种类、档位），同形态内须唯一；
+ *       数值；{@link #getEffectKey} 是跨形态效果管线反查蛊时的键（皮肤、护盾种类、档位、尸种），同形态内须唯一；
  *       {@link #getInput} 为操作方式。</li>
- *   <li>操作数值：{@link #getUseEssence} 为一次催动的真元（默认取养蛊方式的单次价），{@link #getChargeTicks} 为按住蓄满
- *       的刻数（默认取宿主按转数差给的节奏，未经时间流速缩短）；只有表点名例外的形态覆写（九叶生机草催生一片按一转低频
- *       单次计价、蓄力 2 秒）。</li>
+ *   <li>操作数值：{@link #getUseEssence} 为一次主动催动的真元（默认取养蛊方式的单次价），{@link #getPassiveEssence} 为
+ *       一次被动结算的真元（默认同样取养蛊方式的单次价，与主动计价分开覆写），{@link #getChargeTicks} 为按住蓄满的刻数
+ *       （默认取宿主按转数差给的节奏，未经时间流速缩短）；只有表点名例外的形态覆写（九叶生机草催生一片按一转低频单次
+ *       计价、蓄力 2 秒，只改主动）。</li>
  *   <li>轻点：只有操作方式为 {@link InputProfile#TAP_AND_HOLD} 的形态会被调 {@link #checkTap} 与 {@link #applyTap}；轻点
  *       不付真元，按住仍走 {@link #check} 与 {@link #apply}。</li>
+ *   <li>取出：{@link #checkWithdraw} 与 {@link #applyWithdraw} 只经催动流程的取出入口（{@code CastFlow.withdrawInPlace}）
+ *       调用，过同样的门槛但不付真元、不记次、不扣增幅、不发催动事件，只记冷却；默认拒绝（只有存储型用它取出元石）。</li>
  *   <li>其余钩子（提示框附加行、掉落物逐刻、能否放进容器物品）默认什么都不做。</li>
  * </ul>
  */
@@ -53,6 +56,8 @@ public abstract class SubForm {
 
     public long getUseEssence(Rank rank, GuRaise raise) { return raise.getUseEssence(rank); }
 
+    public long getPassiveEssence(Rank rank, GuRaise raise) { return raise.getUseEssence(rank); }
+
     public int getChargeTicks(int pacedTicks) { return pacedTicks; }
     //endregion
 
@@ -64,6 +69,10 @@ public abstract class SubForm {
     public @Nullable Refusal checkTap(CastContext context) { return null; }
 
     public void applyTap(CastContext context) {}
+
+    public @Nullable Refusal checkWithdraw(CastContext context) { return new Refusal(Refusal.CANNOT_USE); }
+
+    public void applyWithdraw(CastContext context) {}
     //endregion
 
     //region passive use [被动]

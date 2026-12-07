@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.Set;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.GuPath;
+import net.alex.guzhenren.item.gunext.form.PassiveStacking;
 import net.alex.guzhenren.item.gunext.form.SubForm;
 import net.alex.guzhenren.item.gunext.tag.GuAmplify;
 import net.alex.guzhenren.item.gunext.tag.GuRaise;
@@ -24,7 +25,9 @@ import org.jetbrains.annotations.Nullable;
  *       {@link #raise}、{@link #food}、{@link #target}、{@link #amplify}；没调 {@link #amplify} 即无功倍标记，没调
  *       {@link #target} 即无作用对象。下属形态与养蛊各只能声明一次，再声明当场抛异常。</li>
  *   <li>派生：{@link #getTags} 为整行标签（缓存，链再改即作废），真元费用与冷却刻数都按 {@link GuRaise}、{@link GuType}
- *       与本行转数算，不在行上另存。</li>
+ *       与本行转数算，不在行上另存；{@link #isPassiveOnly} 为只被动（含被动、无主动与灌注），宿主据此回「该蛊自动生效」；
+ *       {@link #recordsCooldown} 为实际记冷却的行：非只被动的，加上只被动但只启动最高一只（{@code HIGHEST_ONLY}，自力更生蛊、
+ *       苦力蛊）的；只被动且叠加或各自结算（{@code STACKS}、{@code EACH}，天元宝莲、九叶的被动）的不读不记冷却。</li>
  *   <li>⚠ {@link #validate} 是注册期启动校验的底线护栏（绝不可绕过），点名该蛊抛异常阻止启动：转数须为一至五转；下属
  *       形态、用蛊、养蛊须声明；吃食物的养蛊必有食物、其余不得有；灌注当且仅当按用计；一次性消耗当且仅当一次性养蛊；
  *       攻击增幅只许按天计三档；最后由形态模块 {@link SubForm#getMismatch} 查形态与行是否相配。</li>
@@ -115,6 +118,14 @@ public final class GuRow {
     public Set<GuUse> getUses() { return Collections.unmodifiableSet(uses); }
 
     public boolean has(GuUse use) { return uses.contains(use); }
+
+    public boolean isPassiveOnly() {
+        return uses.contains(GuUse.PASSIVE) && !uses.contains(GuUse.ACTIVE) && !uses.contains(GuUse.INFUSE);
+    }
+
+    public boolean recordsCooldown() {
+        return !isPassiveOnly() || getForm().getStacking() == PassiveStacking.HIGHEST_ONLY;
+    }
 
     public GuRaise getRaise() {
         if (raise == null) throw new IllegalStateException("the Gu row declares no raise");
