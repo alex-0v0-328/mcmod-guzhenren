@@ -97,5 +97,18 @@ class WikiGlossaryTest(unittest.TestCase):
                 run(['--write'], self.roots, self.wiki)
 
 
+class GuSectionTest(unittest.TestCase):
+
+    def test_the_gu_section_lists_the_five_tag_axes_in_the_design_table_order(self):
+        sections = {title: (mod, selectors) for title, mod, selectors in glossary.SECTIONS}
+        self.assertEqual(('guzhenren', (
+            'guzhenren.display.gu', 'guzhenren.display.gu_material',
+            'guzhenren.enum.gu.type.', 'guzhenren.enum.gu.use.', 'guzhenren.enum.gu.raise.',
+            'guzhenren.enum.gu.target.', 'guzhenren.enum.gu.amplify.')), sections['蛊'])
+        removed = ('guzhenren.enum.gu.function.', 'guzhenren.enum.gu.frequency.')
+        for _, _, selectors in glossary.SECTIONS:
+            self.assertFalse(set(selectors) & set(removed), selectors)
+
+
 if __name__ == '__main__':
     unittest.main()
