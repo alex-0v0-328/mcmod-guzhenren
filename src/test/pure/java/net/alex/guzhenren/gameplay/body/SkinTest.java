@@ -73,10 +73,11 @@ class SkinTest {
         assertFalse(Skin.JADE_SKIN.canReplace(Skin.BRONZE_SKIN_1));
         assertFalse(Skin.WHITE_JADE_SKIN.canReplace(Skin.IRON_SKIN_4));
         assertFalse(Skin.BRONZE_SKIN_3.canReplace(Skin.JADE_SKIN));
+        assertFalse(Skin.IRON_SKIN_4.canReplace(Skin.WHITE_JADE_SKIN));
     }
 
     @Test
-    @DisplayName("a permanent skin replaces only a lower rank of its own family")
+    @DisplayName("a permanent skin replaces a lower rank of its own family")
     void permanentSkinReplacesLowerRankOfItsFamily() {
         assertTrue(Skin.BRONZE_SKIN_2.canReplace(Skin.BRONZE_SKIN_1));
         assertTrue(Skin.BRONZE_SKIN_4.canReplace(Skin.BRONZE_SKIN_1));
@@ -85,10 +86,30 @@ class SkinTest {
         assertFalse(Skin.BRONZE_SKIN_1.canReplace(Skin.BRONZE_SKIN_1));
         assertFalse(Skin.BRONZE_SKIN_1.canReplace(Skin.BRONZE_SKIN_2));
         assertFalse(Skin.BRONZE_SKIN_3.canReplace(Skin.BRONZE_SKIN_4));
-        assertFalse(Skin.IRON_SKIN_1.canReplace(Skin.BRONZE_SKIN_1));
-        assertFalse(Skin.IRON_SKIN_3.canReplace(Skin.BRONZE_SKIN_1));
-        assertFalse(Skin.BRONZE_SKIN_3.canReplace(Skin.IRON_SKIN_1));
-        assertFalse(Skin.IRON_SKIN_4.canReplace(Skin.BRONZE_SKIN_4));
+        assertFalse(Skin.IRON_SKIN_2.canReplace(Skin.IRON_SKIN_2));
+        assertFalse(Skin.IRON_SKIN_2.canReplace(Skin.IRON_SKIN_3));
+    }
+
+    @Test
+    @DisplayName("an iron skin goes over a bronze one of the same or a lower rank, a bronze skin never over iron")
+    void ironGoesOverBronzeOfTheSameOrALowerRank() {
+        for (Skin iron : Skin.values()) {
+            if (iron.getFamily() != Skin.Family.IRON) continue;
+
+            for (Skin bronze : Skin.values()) {
+                if (bronze.getFamily() != Skin.Family.BRONZE) continue;
+
+                String pair = iron.name() + " over " + bronze.name();
+                assertEquals(bronze.getRank() <= iron.getRank(), iron.canReplace(bronze), pair);
+                assertFalse(bronze.canReplace(iron), bronze.name() + " over " + iron.name());
+            }
+        }
+        assertTrue(Skin.IRON_SKIN_1.canReplace(Skin.BRONZE_SKIN_1));
+        assertTrue(Skin.IRON_SKIN_3.canReplace(Skin.BRONZE_SKIN_1));
+        assertTrue(Skin.IRON_SKIN_4.canReplace(Skin.BRONZE_SKIN_4));
+        assertFalse(Skin.IRON_SKIN_1.canReplace(Skin.BRONZE_SKIN_2));
+        assertFalse(Skin.IRON_SKIN_3.canReplace(Skin.BRONZE_SKIN_4));
+        assertFalse(Skin.BRONZE_SKIN_4.canReplace(Skin.IRON_SKIN_1));
     }
 
     private static Skin lowerOfSameFamily(Skin skin) {

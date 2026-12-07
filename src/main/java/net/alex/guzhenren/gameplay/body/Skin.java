@@ -14,8 +14,9 @@ import org.jetbrains.annotations.NotNull;
  *       入）。</li>
  *   <li>玉皮系属于限时皮肤（{@link #isTimed}，持续时间由物品定义，到期由心跳脱下），不提供承受力加成（以免承受力在两次
  *       心跳之间残留最多 1 秒）；铜皮系与铁皮系为永久改造，死亡重生后保留。</li>
- *   <li>{@link #canReplace} 替换规则：任何皮肤均可替换原生皮；永久皮仅能替换同系更低转数的皮肤；限时玉皮仅能替换原生皮
- *       （玉皮与白玉皮互不叠加、替换或续期）。</li>
+ *   <li>{@link #canReplace} 替换规则：任何皮肤均可替换原生皮；永久皮能替换同系更低转数的皮肤，铁皮另能替换同转或更低转
+ *       的铜皮，反之不行（设计表《蛊虫一览》，Alex 定）；限时玉皮仅能替换原生皮（玉皮与白玉皮互不叠加、替换或续期），
+ *       永久皮也不能替换玉皮。</li>
  *   <li>⚠ 本枚举表示肉体防御档位而非玩家外观贴图，{@code SkinFlashPayload} 仅在受击或穿戴时叠加闪光染色。</li>
  * </ul>
  */
@@ -66,7 +67,9 @@ public enum Skin implements BodyGrade<Skin> {
     @Override
     public boolean canReplace(@NotNull Skin worn) {
         if (worn.isNative()) return true;
-        return !isTimed() && worn.family == family && worn.rank < rank;
+        if (isTimed() || worn.isTimed()) return false;
+        if (worn.family == family) return worn.rank < rank;
+        return family == Family.IRON && worn.family == Family.BRONZE && worn.rank <= rank;
     }
 
     public float reduce(float amount) { return Math.max(0.0F, amount - damageReduction); }

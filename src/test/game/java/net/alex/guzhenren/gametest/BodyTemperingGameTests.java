@@ -50,9 +50,10 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 活玩家的炼体：铜皮、铁皮永久生效，无计时无效果；门槛只放同家族更高转，其上拒玉皮；重生保留；钢筋、铁骨炼成即改承受、
- * 最大生命与击退抗性；灌注[Channel]一轮耗锭即永久炼成，创造模式无锭、存粮在停灌线亦可；{@code /gzr body} 按家族与
- * 转数列各部位，也写肢体与七窍伤势、附加部位。生效门槛为该蛊 {@code TemperingBehavior}，按右键方式直接询问。
+ * 活玩家的炼体：铜皮、铁皮永久生效，无计时无效果；门槛放同家族更高转与同转或更高转的铁皮盖铜皮，拒铜皮盖铁皮，玉皮只
+ * 上原生皮、永久皮不盖玉皮；重生保留；钢筋、铁骨炼成即改承受、最大生命与击退抗性；灌注[Channel]一轮耗锭即永久炼成，
+ * 创造模式无锭、存粮在停灌线亦可；{@code /gzr body} 按家族与转数列各部位，也写肢体与七窍伤势、附加部位。生效门槛为该蛊
+ * {@code TemperingBehavior}，按右键方式直接询问。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -80,11 +81,12 @@ public final class BodyTemperingGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void onlyAHigherRankOfTheSameFamilyReplacesAWornSkin(GameTestHelper helper) {
+    public static void aHigherRankOrAnIronSkinOverBronzeReplacesAWornSkin(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         MortalGuItem bronze1 = (MortalGuItem) ModItems.BRONZE_SKIN_GU_1.get();
         MortalGuItem bronze2 = (MortalGuItem) ModItems.BRONZE_SKIN_GU_2.get();
         MortalGuItem bronze4 = (MortalGuItem) ModItems.ANCIENT_BRONZE_SKIN_GU_4.get();
+        MortalGuItem iron1 = (MortalGuItem) ModItems.IRON_SKIN_GU_1.get();
         MortalGuItem iron3 = (MortalGuItem) ModItems.IRON_SKIN_GU_3.get();
         MortalGuItem jade = (MortalGuItem) ModItems.JADE_SKIN_GU_1.get();
 
@@ -94,10 +96,17 @@ public final class BodyTemperingGameTests {
         assertNotNull(payoutGate(bronze1, player), () -> "a lower bronze skin replaced a higher one");
         assertNotNull(payoutGate(bronze2, player), () -> "the same bronze skin was worn twice");
         assertNull(payoutGate(bronze4, player));
-        GuItem.Refusal crossFamily = payoutGate(iron3, player);
-        assertNotNull(crossFamily, () -> "an iron skin replaced a bronze skin");
-        assertEquals("guzhenren.item.failed.tempering_taken", crossFamily.key());
+        assertNull(payoutGate(iron3, player), "an iron skin of a higher rank goes over a bronze skin");
+        GuItem.Refusal lowerIron = payoutGate(iron1, player);
+        assertNotNull(lowerIron, () -> "a rank-one iron skin replaced a rank-two bronze skin");
+        assertEquals("guzhenren.item.failed.tempering_taken", lowerIron.key());
         assertNotNull(payoutGate(jade, player), () -> "a jade skin went over a bronze skin");
+
+        BodyService.wearSkin(player, Skin.IRON_SKIN_1, 0);
+        assertNotNull(payoutGate(bronze4, player), () -> "a bronze skin replaced an iron skin");
+
+        BodyService.wearSkin(player, Skin.JADE_SKIN, 60 * Ticks.SECOND);
+        assertNotNull(payoutGate(iron3, player), () -> "a permanent skin went over a jade skin");
         helper.succeed();
     }
 
