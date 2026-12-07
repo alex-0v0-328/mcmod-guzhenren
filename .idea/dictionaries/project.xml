@@ -6,32 +6,42 @@
       <w>aimable</w>
       <w>ambientocclusion</w>
       <w>architectury</w>
+      <w>aseprite</w>
       <w>asian</w>
       <w>bandlands</w>
       <w>bbmodel</w>
       <w>beardifier</w>
+      <w>bgtest</w>
       <w>blackstone</w>
       <w>blissfullandnoisebenchmark</w>
       <w>blissfullandsitebenchmark</w>
       <w>blockbench</w>
       <w>blockstates</w>
+      <w>bryce</w>
       <w>bufs</w>
       <w>continentalness</w>
       <w>cookingtime</w>
       <w>coord</w>
       <w>cullface</w>
+      <w>dachang</w>
       <w>datagen</w>
+      <w>debounces</w>
       <w>deepslate</w>
       <w>deepslate's</w>
       <w>disabledmcpjsonservers</w>
+      <w>distil</w>
       <w>dragonmen</w>
       <w>dripleaf</w>
+      <w>duanda</w>
       <w>easternseanoisebenchmark</w>
+      <w>ender</w>
       <w>enderman</w>
       <w>epicfight</w>
       <w>farmersdelight</w>
       <w>feathermen</w>
       <w>foojay</w>
+      <w>forceload</w>
+      <w>forgified</w>
       <w>frametime</w>
       <w>ftblibrary</w>
       <w>ftbultimine</w>
@@ -48,20 +58,26 @@
       <w>hant</w>
       <w>iconed</w>
       <w>infiniburn</w>
+      <w>interpolators</w>
       <w>jetbrains</w>
       <w>jvmargs</w>
+      <w>kotlinforforge</w>
       <w>lapis</w>
       <w>ldlib</w>
       <w>leawind</w>
+      <w>lithostitched</w>
       <w>livingmotion</w>
       <w>mainhand</w>
+      <w>mcpfabric</w>
       <w>mcpjson</w>
+      <w>memoizing</w>
       <w>minecraft</w>
       <w>minimen</w>
       <w>mobgriefing</w>
       <w>moddev</w>
       <w>modid</w>
       <w>mojang</w>
+      <w>mooshroom</w>
       <w>mulla</w>
       <w>mushroommen</w>
       <w>neoforge</w>
@@ -70,6 +86,7 @@
       <w>northernplainsnoisebenchmark</w>
       <w>nylium</w>
       <w>obsidians</w>
+      <w>patchgrowsongrassblocksonly</w>
       <w>pathed</w>
       <w>piglin</w>
       <w>porkchop</w>
@@ -83,18 +100,23 @@
       <w>repath</w>
       <w>roundtrip</w>
       <w>roundtrips</w>
+      <w>sakura</w>
+      <w>sculk</w>
       <w>shorn</w>
       <w>shulker</w>
+      <w>siberian</w>
       <w>skillbook</w>
       <w>soulsunder</w>
       <w>soulsundermountain</w>
       <w>southernbordernoisebenchmark</w>
       <w>terracottas</w>
+      <w>terrainnoisebenchmark</w>
       <w>terralith</w>
       <w>terratonic</w>
       <w>tfffffy</w>
       <w>tintindex</w>
       <w>tmafact</w>
+      <w>torchflower</w>
       <w>travelerstitles</w>
       <w>ultimine</w>
       <w>unpushed</w>
@@ -122,6 +144,7 @@
       <w>yffffft</w>
       <w>yfffffy</w>
       <w>ymaaacy</w>
+      <w>yosemite</w>
       <w>zhangshiyan</w>
     </words>
   </dictionary>

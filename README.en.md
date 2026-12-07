@@ -4,7 +4,7 @@
 
 A Chinese-style fantasy world mod for Minecraft 1.21.1 (NeoForge) centered on mortal Gu Master cultivation (Ranks 1–5), blending exploration, progression, and role-playing.
 
-> Currently in development. Gameplay mechanics and balance are not yet final; this document covers project structure, environment requirements, and dependencies only.
+> Still in development. Gameplay mechanics and balance are not yet final; this document covers project structure, environment requirements, and dependencies only.
 
 This is a translation of [README.md](README.md); where the versions differ, the Simplified Chinese one prevails.
 
