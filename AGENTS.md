@@ -20,7 +20,7 @@
 | 范围 | 仅凡人蛊师一至五转；宝黄天外观、四域地形原型、狐仙福地按 Wiki 范围 | 自行扩展升仙、仙蛊、六至九转 |
 | 双仓 | GUWORLD 后加载，跨仓只用 ID（`ModDimensions`/`GuzhenrenBlocks`）；<br>共用 ID 改名同任务双仓齐改 | 双仓编译依赖；GUWORLD 用 `net.alex.guzhenren` 命名空间 |
 | 文件 | 写前重读，保留 Alex 与他会话 WIP；删前核查，无 Git 文件删入回收站；<br>推送破坏存档的改动后，确认无客户端占用再把受影响 `run/saves` 删入回收站；<br>文件名与 public 类名同大小写（`git mv`） | 全仓清理、批量格式化、全项目 IDEA 清理；兼容旧存档；<br>动其余存档、测试证据、`run/mods`、资产源；Alex 客户端<br>运行时在主检出跑 `clean`/`--rerun-tasks`（改用临时副本） |
-| 数值与名称 | 数值以 `GuProperties`、枚举与服务为准；名词（回复与 memory 同）先查<br>`zh_cn.json` 或《中英对照表》，查不到写注册 ID；规模克制并写具体数值（格、秒） | 凭印象编数值或名称；英文 ID 直译中文 |
+| 数值与名称 | 数值以代码为准（行声明 `GuRow`、枚举与服务）；名词（回复与 memory 同）先查<br>`zh_cn.json` 或《中英对照表》，查不到写注册 ID；规模克制并写具体数值（格、秒） | 凭印象编数值或名称；英文 ID 直译中文 |
 | 排障 | 先查源码、日志并复现再改；能写回归先写；不能复现报证据与不确定项 | 让 Alex 重复已报现象；为过检擅改红色快照断言<br>（归 Alex 裁定） |
 | 提交 | 只经 `commit-push` 技能；自己推送后 CI 变红先 `git revert` 推回绿再修 | 手工提交、强推；AI 署名（harness 要求加也不加）；<br>提交 `.env.local`、`.mcp.json`、`*.local.*`、`AGENTS.override.md` |
 | 规则 | 规则按《维护说明#写作与来源》改对应载体；改常驻技能或 `.claude/hooks/session_start.py`<br>后跑 `tools/deploy_harness.py`，并验 `test_deploy_harness.py`、`test_session_start.py` | — |
