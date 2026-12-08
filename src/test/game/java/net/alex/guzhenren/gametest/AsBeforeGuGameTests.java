@@ -36,6 +36,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.registries.DeferredItem;
 import org.jetbrains.annotations.Nullable;
+import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.clickAgain;
 import static net.alex.guzhenren.gametest.GameTestGu.cooldownLeft;
@@ -90,7 +91,7 @@ public final class AsBeforeGuGameTests {
 
     //region the man Gu [人如故]
     @GameTest(template = "empty9x9x9")
-    public static void manGuRefusesWithoutAMemoryAndSpendsNothing(GameTestHelper helper) {
+    public static void manGuRefusesWithoutAMemoryOrWithOneYoungerThanADayAndSpendsNothing(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = refined(player, ModItems.MAN_AS_BEFORE_GU_5);
         long essence = ApertureEssenceService.getSpendable(player);
@@ -101,24 +102,16 @@ public final class AsBeforeGuGameTests {
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refusal spends no essence");
         assertEquals(PER_DAY, left(gu), "a refusal spends no use");
         assertEquals(0, cooldownLeft(player, gu), "a refusal starts no cooldown");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void manGuRefusesAMemoryYoungerThanADay(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        ItemStack gu = refined(player, ModItems.MAN_AS_BEFORE_GU_5);
         long now = helper.getLevel().getGameTime();
         PlayerData.get(player).setRewind(PlayerRewindData.DEFAULT.with(PlayerSnapshot.capture(player, now - 1_000L)));
-
         gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-
         assertFalse(player.isUsingItem(), "a memory younger than a day refuses");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void manGuRestoresTheBodyAndSpendsAPoint(GameTestHelper helper) {
+    public static void manGuRestoresTheBodyAndSpendsAPointThenRefusesARecastInsideTheCooldown(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = refined(player, ModItems.MAN_AS_BEFORE_GU_5);
         remember(helper, player);
@@ -131,32 +124,15 @@ public final class AsBeforeGuGameTests {
         assertEquals(PER_DAY - 1, left(gu), "a use counts one");
         assertEquals(essence - MAN_COST, ApertureEssenceService.getSpendable(player), "a use pays its essence");
         assertEquals(COOLDOWN_TICKS, cooldownLeft(player, gu), "the cooldown is not one second");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aSecondClickInsideTheCooldownIsRefused(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        ItemStack gu = refined(player, ModItems.MAN_AS_BEFORE_GU_5);
-        remember(helper, player);
-        click(helper, player, gu);
         player.setHealth(4.0F);
-        long essence = ApertureEssenceService.getSpendable(player);
+        essence = ApertureEssenceService.getSpendable(player);
 
         click(helper, player, gu);
 
         assertTrue(player.getHealth() == 4.0F, "a recast inside the cooldown restored the body");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "the refused recast paid essence");
         assertEquals(PER_DAY - 1, left(gu), "the refused recast spent a use");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theCooldownOfEveryAsBeforeGuIsOneSecond(GameTestHelper helper) {
-        for (DeferredItem<Item> item : List.of(ModItems.MAN_AS_BEFORE_GU_5, ModItems.MOUNTAIN_AS_BEFORE_GU_5,
-                ModItems.RIVER_AS_BEFORE_GU_5)) {
-            assertEquals(COOLDOWN_TICKS, row(item.get()).getCooldownTicks(), item.getId() + " cools another time");
-        }
         helper.succeed();
     }
     //endregion
@@ -186,36 +162,26 @@ public final class AsBeforeGuGameTests {
         assertEquals(1, messages(inbox, TIRED).size(), "only the first overdraft tires the Gu");
         assertEquals(1, messages(inbox, EXHAUSTED).size(), "the last overdraft did not exhaust the Gu");
 
-        clickAgain(helper, player, gu);
+        player.setHealth(4.0F);
+        ApertureEssenceService.refill(player);
+        long essence = ApertureEssenceService.getSpendable(player);
+        GuSatiety before = satiety(gu);
+        click(helper, player, clearCooldown(player, gu));
         assertEquals(PER_DAY, used(gu), "a third overdraft was counted as a use");
         assertEquals(OVERDRAFT, owed(gu), "a refused use ate an overdraft");
+        assertTrue(player.getHealth() == 4.0F, "an exhausted Gu still restored the body");
+        assertEquals(essence, ApertureEssenceService.getSpendable(player), "an exhausted Gu still paid essence");
+        assertEquals(before, satiety(gu), "an exhausted Gu still changed its satiety");
+        assertEquals(0, cooldownLeft(player, gu), "an exhausted Gu still started its cooldown");
         assertFalse(gu.isEmpty(), "an exhausted daily Gu starved");
         assertFalse(starved(inbox), "an exhausted daily Gu sent a starved message");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void anExhaustedGuRefusesTheClickAndPaysNothing(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        ItemStack gu = spent(refined(player, ModItems.MAN_AS_BEFORE_GU_5));
-        remember(helper, player);
-        player.setHealth(4.0F);
-        long essence = ApertureEssenceService.getSpendable(player);
-        GuSatiety before = satiety(gu);
-
-        click(helper, player, gu);
-
-        assertTrue(player.getHealth() == 4.0F, "an exhausted Gu still restored the body");
-        assertEquals(essence, ApertureEssenceService.getSpendable(player), "an exhausted Gu still paid essence");
-        assertEquals(before, satiety(gu), "an exhausted Gu still changed its satiety");
-        assertEquals(0, cooldownLeft(player, gu), "an exhausted Gu still started its cooldown");
-        assertFalse(gu.isEmpty(), "an exhausted Gu starved");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void anUnusedOrPartlyUsedDayIsFullAgainTheNextDay(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
+    public static void anUnusedPartlyUsedOrSpentDayIsFullAgainAndNeverStarves(GameTestHelper helper) {
+        List<Component> inbox = new ArrayList<>();
+        ServerPlayer player = holder(helper, inbox);
         ItemStack gu = refined(player, ModItems.MAN_AS_BEFORE_GU_5);
         remember(helper, player);
 
@@ -229,6 +195,14 @@ public final class AsBeforeGuGameTests {
 
         assertEquals(PER_DAY, left(gu), "a partly used day did not refresh");
         assertEquals(0, owed(gu), "a partly used day owed an overdraft");
+
+        spent(gu);
+        for (int day = 0; day < 6; day++) turnDay(player);
+
+        assertFalse(gu.isEmpty(), "a daily Gu starved over the days");
+        assertFalse(starved(inbox), "a daily Gu sent a starved message");
+        assertEquals(PER_DAY, left(gu), "the days did not bring the uses back");
+        assertEquals(0, owed(gu), "the days did not bring the overdraft back");
         helper.succeed();
     }
 
@@ -293,7 +267,7 @@ public final class AsBeforeGuGameTests {
     }
 
     @GameTest(template = "empty9x9x9", batch = CLOCK_BATCH)
-    public static void aChestNightGuShowsItsPenalizedDayOnceTheClientKnowsTheNewDay(GameTestHelper helper) {
+    public static void aChestNightGuShowsItsPenalizedDayAndABeatWithoutADayTurnWritesItBack(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ServerLevel overworld = player.server.overworld();
         long before = overworld.getDayTime();
@@ -318,24 +292,9 @@ public final class AsBeforeGuGameTests {
             UpkeepEngine.showOnClient(() -> today - 1L);
 
             assertEquals(List.of(0, 0), shownDaily(gu), "the share read full on the day it was spent");
-        } finally {
+
             UpkeepEngine.showOnClient(hooked);
-            overworld.setDayTime(before);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9", batch = CLOCK_BATCH)
-    public static void aBeatWithoutADayTurnWritesAChestNightGuOntoItsPenalizedDay(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        ServerLevel overworld = player.server.overworld();
-        long before = overworld.getDayTime();
-        try {
-            ItemStack gu = missTheDayTurn(player);
             player.setItemInHand(InteractionHand.MAIN_HAND, gu);
-
-            long today = BodyService.getSettledDay(player);
-
             GuHeartbeat.tickUpkeep(player, 0L, false);
 
             assertEquals(new GuSatiety(0, GuSatiety.NO_DAY, 0, 0, 0, today, OVERDRAFT), satiety(gu),
@@ -343,30 +302,16 @@ public final class AsBeforeGuGameTests {
             assertEquals(PER_DAY - OVERDRAFT, left(gu), "the beat left the uses spent");
             assertFalse(gu.isEmpty(), "a daily Gu starved on the beat");
         } finally {
+            UpkeepEngine.showOnClient(hooked);
             overworld.setDayTime(before);
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aDailyGuNeverStarvesHoweverLongItIsSpent(GameTestHelper helper) {
-        List<Component> inbox = new ArrayList<>();
-        ServerPlayer player = holder(helper, inbox);
-        ItemStack gu = spent(refined(player, ModItems.MAN_AS_BEFORE_GU_5));
-
-        for (int day = 0; day < 6; day++) turnDay(player);
-
-        assertFalse(gu.isEmpty(), "a daily Gu starved over the days");
-        assertFalse(starved(inbox), "a daily Gu sent a starved message");
-        assertEquals(PER_DAY, left(gu), "the days did not bring the uses back");
-        assertEquals(0, owed(gu), "the days did not bring the overdraft back");
         helper.succeed();
     }
     //endregion
 
     //region the terrain Gu [山如故与江如故]
     @GameTest(template = "empty9x9x9")
-    public static void riverGuRefusesOnLand(GameTestHelper helper) {
+    public static void riverGuRefusesOnLandAndMountainGuWithMobGriefingOff(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = refined(player, ModItems.RIVER_AS_BEFORE_GU_5);
         long essence = ApertureEssenceService.getSpendable(player);
@@ -375,21 +320,16 @@ public final class AsBeforeGuGameTests {
 
         assertFalse(player.isUsingItem(), "a land chunk is no river");
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refusal spends no essence");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void mountainGuRefusesWithMobGriefingOff(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        ItemStack gu = refined(player, ModItems.MOUNTAIN_AS_BEFORE_GU_5);
+        ItemStack mountain = refined(player, ModItems.MOUNTAIN_AS_BEFORE_GU_5);
         GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
         boolean was = griefing.get();
         try {
             griefing.set(false, helper.getLevel().getServer());
-            gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            mountain.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 
             assertFalse(player.isUsingItem(), "mobGriefing off refuses");
-            assertEquals(PER_DAY, left(gu), "a refusal spends nothing");
+            assertEquals(PER_DAY, left(mountain), "a refusal spends nothing");
         } finally {
             griefing.set(was, helper.getLevel().getServer());
         }
@@ -443,9 +383,10 @@ public final class AsBeforeGuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void noAmplifierTakesAnAsBeforeGu(GameTestHelper helper) {
+    public static void everyAsBeforeGuCoolsOneSecondAndNoAmplifierTakesIt(GameTestHelper helper) {
         for (DeferredItem<Item> target : List.of(ModItems.MAN_AS_BEFORE_GU_5, ModItems.MOUNTAIN_AS_BEFORE_GU_5,
                 ModItems.RIVER_AS_BEFORE_GU_5)) {
+            assertEquals(COOLDOWN_TICKS, row(target.get()).getCooldownTicks(), target.getId() + " cools another time");
             assertEquals(GuAmplify.NONE, row(target.get()).getAmplify(), target.getId() + " carries an amplify mark");
             for (DeferredItem<Item> amplifier : List.of(ModItems.AMPLIFY_EFFECT_GU_2, ModItems.AMPLIFY_EFFECT_GU_3,
                     ModItems.AMPLIFY_EFFECT_GU_4, ModItems.AMPLIFY_EFFECT_GU_5)) {

@@ -57,38 +57,25 @@ public final class GuRecipeGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void studyingToTheEndLearnsAndKeepsTheBook(GameTestHelper helper) {
+    public static void studyingByRankToTheEndLearnsKeepsTheBookAndNeverStudiesAgain(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
+        assertEquals(6 * 20, GuRecipeItem.of(ModItems.GU_RECIPE.get(), WHITE_JADE).getUseDuration(player),
+                "a rank II product's study time is not 6 seconds");
         ItemStack book = GuRecipeItem.of(ModItems.GU_RECIPE.get(), HABITUAL);
         player.setItemInHand(InteractionHand.MAIN_HAND, book);
 
         book.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         assertTrue(player.isUsingItem(), "an unlearned recipe did not start studying");
-        assertEquals(24 * 20, book.getUseDuration(player));
+        assertEquals(24 * 20, book.getUseDuration(player), "a rank IV product's study time is not 24 seconds");
 
         ItemStack left = book.finishUsingItem(helper.getLevel(), player);
         assertTrue(GuRecipeKnowledge.knows(player, HABITUAL), "studying to the end did not learn the recipe");
-        assertEquals(1, left.getCount());
-        assertTrue(left.is(ModItems.GU_RECIPE.get()));
-        helper.succeed();
-    }
+        assertEquals(1, left.getCount(), "studying used up the book");
+        assertTrue(left.is(ModItems.GU_RECIPE.get()), "studying turned the book into " + left);
 
-    @GameTest(template = "empty9x9x9")
-    public static void studyTimeDoublesWithTheProductsRank(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
-        assertEquals(6 * 20, GuRecipeItem.of(ModItems.GU_RECIPE.get(), WHITE_JADE).getUseDuration(player));
-        assertEquals(24 * 20, GuRecipeItem.of(ModItems.GU_RECIPE.get(), HABITUAL).getUseDuration(player));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aLearnedRecipeOpensWithoutStudying(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
-        GuRecipeKnowledge.learn(player, HABITUAL);
-        ItemStack book = GuRecipeItem.of(ModItems.GU_RECIPE.get(), HABITUAL);
-        player.setItemInHand(InteractionHand.MAIN_HAND, book);
-
-        book.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        player.stopUsingItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, left);
+        left.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         assertFalse(player.isUsingItem(), "a learned recipe started studying again");
         helper.succeed();
     }

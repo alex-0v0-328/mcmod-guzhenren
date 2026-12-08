@@ -37,16 +37,31 @@ public final class GuTooltipLayoutGameTests {
     private GuTooltipLayoutGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void theAmplifierReadsItsRankAndSatietyLines(GameTestHelper helper) {
+    public static void theAmplifierReadsItsRankAndSatietyLinesAndShiftEndsItWithItsFactor(GameTestHelper helper) {
+        ItemStack amplifier = refined(ModItems.AMPLIFY_EFFECT_GU_2.get());
         assertEquals(List.of("二转功倍蛊", "二转 律道 凡蛊", "饱食 剩 5 天 · 今日剩 10 次 · 透支剩 3 次（到 0 蛊死）"),
-                zhCn(refined(ModItems.AMPLIFY_EFFECT_GU_2.get())));
+                zhCn(amplifier), "the amplifier's always-shown lines");
+        assertEquals(AMPLIFY_FACTOR, keys(amplifier, GameTestTooltips.SHIFT).getLast(),
+                "the factor line is not last under Shift");
+        assertTrue(keys(amplifier, TooltipFlag.NORMAL).stream().noneMatch(AMPLIFY_FACTOR::equals),
+                "the factor line shows without Shift");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theWhiteBoarReadsItsBranchUnderTheRankLine(GameTestHelper helper) {
-        assertEquals(List.of("一转白豕蛊", "一转 力道 凡蛊", "力道 • 兽力虚影流", "饱食 剩 4 份"),
-                zhCn(refined(ModItems.WHITE_BOAR_GU_1.get())));
+    public static void theWhiteBoarReadsItsBranchUnderTheRankLineAndShiftAppendsTheTagLineOnly(
+            GameTestHelper helper) {
+        ItemStack boar = refined(ModItems.WHITE_BOAR_GU_1.get());
+        assertEquals(List.of("一转白豕蛊", "一转 力道 凡蛊", "力道 • 兽力虚影流", "饱食 剩 4 份"), zhCn(boar),
+                "the white boar's always-shown lines");
+        List<String> normal = keys(boar, TooltipFlag.NORMAL);
+        List<String> shift = keys(boar, GameTestTooltips.SHIFT);
+
+        assertEquals(normal, shift.subList(0, normal.size()), "Shift reorders the always-shown lines");
+        List<String> extra = shift.subList(normal.size(), shift.size());
+        assertEquals(1, extra.size(), "Shift adds other than the tag line: " + extra);
+        assertTrue(extra.getFirst().contains(TAG_LINE_RAISE), "the Shift line is not the tag line: " + extra);
+        assertTrue(normal.getLast().startsWith(SATIETY), "the satiety line does not show without Shift: " + normal);
         helper.succeed();
     }
 
@@ -65,29 +80,6 @@ public final class GuTooltipLayoutGameTests {
                 "the three-rank amplifier attached nothing to the moonlight Gu");
         assertEquals(List.of("一转月光蛊", "一转 月道 凡蛊", "「功倍蛊」 3 倍增幅余下 20 次",
                 "饱食 剩 2 天 · 今日剩 40 次 · 透支剩 5 次（到 0 蛊死）"), zhCn(blade));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void shiftAppendsTheTagLineOnly(GameTestHelper helper) {
-        ItemStack boar = refined(ModItems.WHITE_BOAR_GU_1.get());
-        List<String> normal = keys(boar, TooltipFlag.NORMAL);
-        List<String> shift = keys(boar, GameTestTooltips.SHIFT);
-
-        assertEquals(normal, shift.subList(0, normal.size()), "Shift reorders the always-shown lines");
-        List<String> extra = shift.subList(normal.size(), shift.size());
-        assertEquals(1, extra.size(), "Shift adds other than the tag line: " + extra);
-        assertTrue(extra.getFirst().contains(TAG_LINE_RAISE), "the Shift line is not the tag line: " + extra);
-        assertTrue(normal.getLast().startsWith(SATIETY), "the satiety line does not show without Shift: " + normal);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void shiftEndsTheAmplifierWithItsFactor(GameTestHelper helper) {
-        List<String> shift = keys(refined(ModItems.AMPLIFY_EFFECT_GU_2.get()), GameTestTooltips.SHIFT);
-        assertEquals(AMPLIFY_FACTOR, shift.getLast(), "the factor line is not last under Shift");
-        assertTrue(keys(refined(ModItems.AMPLIFY_EFFECT_GU_2.get()), TooltipFlag.NORMAL).stream()
-                .noneMatch(AMPLIFY_FACTOR::equals), "the factor line shows without Shift");
         helper.succeed();
     }
 

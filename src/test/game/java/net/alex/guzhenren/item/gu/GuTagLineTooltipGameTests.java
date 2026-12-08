@@ -44,25 +44,22 @@ public final class GuTagLineTooltipGameTests {
     private GuTagLineTooltipGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void everyGuShowsTheLineItsTagsDerive(GameTestHelper helper) {
+    public static void everyGuShowsTheLineItsTagsDeriveFirstOfTheShiftLinesAndNoOldLine(GameTestHelper helper) {
         for (var entry : ModItems.ITEMS.getEntries()) {
             if (!(entry.get() instanceof GuRow.Holder holder)) continue;
 
-            assertEquals(List.of(flatten(GuTagLine.format(holder.getRow().getTags()))), tagLines(entry.get()),
-                    entry.getId().toString());
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theLineOpensTheShiftLines(GameTestHelper helper) {
-        for (var entry : ModItems.ITEMS.getEntries()) {
-            if (!(entry.get() instanceof GuRow.Holder holder)) continue;
-
+            String derived = flatten(GuTagLine.format(holder.getRow().getTags()));
+            assertEquals(List.of(derived), tagLines(entry.get()), entry.getId().toString());
             ItemStack stack = new ItemStack(entry.get());
             int shown = GameTestTooltips.lines(stack, TooltipFlag.NORMAL).size();
-            assertEquals(flatten(GuTagLine.format(holder.getRow().getTags())), flatten(tooltip(stack).get(shown)),
-                    entry.getId() + " has its tag line elsewhere");
+            List<Component> lines = tooltip(stack);
+            assertEquals(derived, flatten(lines.get(shown)), entry.getId() + " has its tag line elsewhere");
+            for (Component component : lines) {
+                String flat = flatten(component);
+                assertFalse(flat.contains("gu_type"), entry.getId() + " still shows " + flat);
+                assertFalse(flat.contains("guzhenren.enum.gu.function."), entry.getId() + " still shows " + flat);
+                assertFalse(flat.contains("guzhenren.enum.gu.frequency."), entry.getId() + " still shows " + flat);
+            }
         }
         helper.succeed();
     }
@@ -117,21 +114,6 @@ public final class GuTagLineTooltipGameTests {
                 tagLines(ModItems.BRONZE_SKIN_GU_1.get()));
         assertEquals(List.of(line(TYPE + "effect.essence_refine", TARGET + "self.aperture", RAISE + "daily.mid")),
                 tagLines(ModItems.LIQUOR_WORM_1.get()));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theOldLinesAreGone(GameTestHelper helper) {
-        for (var entry : ModItems.ITEMS.getEntries()) {
-            if (!(entry.get() instanceof GuRow.Holder)) continue;
-
-            for (Component component : tooltip(new ItemStack(entry.get()))) {
-                String flat = flatten(component);
-                assertFalse(flat.contains("gu_type"), entry.getId() + " still shows " + flat);
-                assertFalse(flat.contains("guzhenren.enum.gu.function."), entry.getId() + " still shows " + flat);
-                assertFalse(flat.contains("guzhenren.enum.gu.frequency."), entry.getId() + " still shows " + flat);
-            }
-        }
         helper.succeed();
     }
 

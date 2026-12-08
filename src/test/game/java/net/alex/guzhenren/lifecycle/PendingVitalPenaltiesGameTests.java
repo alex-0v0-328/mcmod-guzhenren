@@ -19,7 +19,7 @@ public final class PendingVitalPenaltiesGameTests {
     private PendingVitalPenaltiesGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void firstInFirstOutPerOwner(GameTestHelper helper) {
+    public static void firstInFirstOutPerOwnerSkipsEmptiesAndRecordsACopy(GameTestHelper helper) {
         PendingVitalPenalties ledger = new PendingVitalPenalties();
         UUID owner = UUID.randomUUID();
         UUID other = UUID.randomUUID();
@@ -27,35 +27,23 @@ public final class PendingVitalPenaltiesGameTests {
         ledger.recordPenalty(owner, new ItemStack(Items.BONE));
         ledger.recordPenalty(other, new ItemStack(Items.APPLE));
 
-        assertEquals(2, ledger.count(owner));
-        assertTrue(ledger.poll(owner).is(Items.STICK));
-        assertTrue(ledger.poll(owner).is(Items.BONE));
-        assertNull(ledger.poll(owner));
-        assertEquals(0, ledger.count(owner));
-        assertEquals(1, ledger.count(other));
-        helper.succeed();
-    }
+        assertEquals(2, ledger.count(owner), "first in first out: owner count");
+        assertTrue(ledger.poll(owner).is(Items.STICK), "first in first out: first poll");
+        assertTrue(ledger.poll(owner).is(Items.BONE), "first in first out: second poll");
+        assertNull(ledger.poll(owner), "first in first out: drained poll");
+        assertEquals(0, ledger.count(owner), "first in first out: drained count");
+        assertEquals(1, ledger.count(other), "first in first out: other owner count");
 
-    @GameTest(template = "empty9x9x9")
-    public static void emptyAndUnknown(GameTestHelper helper) {
-        PendingVitalPenalties ledger = new PendingVitalPenalties();
-        UUID owner = UUID.randomUUID();
-        ledger.recordPenalty(owner, ItemStack.EMPTY);
+        UUID empty = UUID.randomUUID();
+        ledger.recordPenalty(empty, ItemStack.EMPTY);
+        assertEquals(0, ledger.count(empty), "an empty stack was recorded");
+        assertNull(ledger.poll(empty), "an empty stack was polled");
 
-        assertEquals(0, ledger.count(owner));
-        assertNull(ledger.poll(owner));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void recordsACopy(GameTestHelper helper) {
-        PendingVitalPenalties ledger = new PendingVitalPenalties();
-        UUID owner = UUID.randomUUID();
+        UUID copied = UUID.randomUUID();
         ItemStack stack = new ItemStack(Items.STICK);
-        ledger.recordPenalty(owner, stack);
+        ledger.recordPenalty(copied, stack);
         stack.setCount(0);
-
-        assertTrue(ledger.poll(owner).is(Items.STICK));
+        assertTrue(ledger.poll(copied).is(Items.STICK), "the ledger kept the caller's stack instead of a copy");
         helper.succeed();
     }
 }

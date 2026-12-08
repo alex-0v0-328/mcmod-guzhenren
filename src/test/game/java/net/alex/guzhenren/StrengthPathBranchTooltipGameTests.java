@@ -22,18 +22,13 @@ public final class StrengthPathBranchTooltipGameTests {
     private StrengthPathBranchTooltipGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void beastStrengthPhantomBranchIsShown(GameTestHelper helper) {
+    public static void beastStrengthPhantomAndHumanJunStrengthBranchesAreShown(GameTestHelper helper) {
         for (Item item : List.of(ModItems.WHITE_BOAR_GU_1.get(), ModItems.BLACK_BOAR_GU_1.get(),
                 ModItems.FLOWER_BOAR_GU_1.get(), ModItems.BEAR_STRENGTH_GU_1.get(), ModItems.TIGER_STRENGTH_GU_2.get(),
                 ModItems.STONE_TURTLE_STRENGTH_GU_3.get(), ModItems.GALLOPING_HORSE_STRENGTH_GU_3.get(),
                 ModItems.GREEN_BULL_LABOR_GU_3.get(), ModItems.BRUTE_FORCE_LONGHORN_BEETLE_GU_1.get())) {
             assertBranch(item, "guzhenren.enum.strength.strength_path_branch.beast_strength_phantom");
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void humanJunStrengthBranchIsShown(GameTestHelper helper) {
         for (Item item : List.of(ModItems.JIN_STRENGTH_GU_1.get(), ModItems.TENS_JIN_STRENGTH_GU_2.get(),
                 ModItems.JUN_STRENGTH_GU_3.get(), ModItems.TENS_JUN_STRENGTH_GU_4.get())) {
             assertBranch(item, "guzhenren.enum.strength.strength_path_branch.human_jun_strength");
@@ -42,14 +37,10 @@ public final class StrengthPathBranchTooltipGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void normalStrengthPathBranchIsHidden(GameTestHelper helper) {
-        assertFalse(hasStrengthPathBranch(ModItems.ALL_OUT_EFFORT_GU_3.get()));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void nonStrengthPathGuNeverShowStrengthPathBranch(GameTestHelper helper) {
-        assertFalse(hasStrengthPathBranch(ModItems.SECOND_WATCH_GU_4.get()));
+    public static void normalStrengthAndNonStrengthPathGuShowNoStrengthPathBranch(GameTestHelper helper) {
+        assertFalse(hasStrengthPathBranch(ModItems.ALL_OUT_EFFORT_GU_3.get()),
+                "a normal strength path Gu showed a branch");
+        assertFalse(hasStrengthPathBranch(ModItems.SECOND_WATCH_GU_4.get()), "a non-strength path Gu showed a branch");
         helper.succeed();
     }
 

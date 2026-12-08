@@ -30,7 +30,7 @@ public final class VitalGuTossGameTests {
     private VitalGuTossGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void vitalGuLeavesTheHotbarOnTheDropKey(GameTestHelper helper) {
+    public static void vitalGuLeavesTheHotbarOnTheDropKeyAndTheCursorOutsideAScreen(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
         player.getInventory().selected = 0;
         player.getInventory().setItem(0, boundVital(player));
@@ -38,20 +38,15 @@ public final class VitalGuTossGameTests {
         player.drop(false);
 
         helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "the drop key kept the vital gu in the hotbar");
-        assertDroppedVital(helper, player);
-        helper.succeed();
-    }
+        assertDroppedVital(helper, player, "drop key");
 
-    @GameTest(template = "empty9x9x9")
-    public static void vitalGuLeavesTheCursorOutsideAScreen(GameTestHelper helper) {
-        ServerPlayer player = awakenedMortal(helper);
         player.inventoryMenu.setCarried(boundVital(player));
 
         player.inventoryMenu.clicked(AbstractContainerMenu.SLOT_CLICKED_OUTSIDE, 0, ClickType.PICKUP, player);
 
         helper.assertTrue(player.inventoryMenu.getCarried().isEmpty() && player.getInventory().isEmpty(),
                 "a toss outside the screen put the vital gu back");
-        assertDroppedVital(helper, player);
+        assertDroppedVital(helper, player, "toss outside the screen");
         helper.succeed();
     }
 
@@ -62,14 +57,15 @@ public final class VitalGuTossGameTests {
         return vital;
     }
 
-    private static void assertDroppedVital(GameTestHelper helper, ServerPlayer player) {
+    private static void assertDroppedVital(GameTestHelper helper, ServerPlayer player, String how) {
         List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
                 player.getBoundingBox().inflate(4.0D), drop -> drop.getItem().is(ModItems.LIQUOR_WORM_1.get())
                         && VitalGuState.isCurrentVital(drop.getItem(), player));
-        helper.assertValueEqual(drops.size(), 1, "dropped vital gu");
+        helper.assertValueEqual(drops.size(), 1, how + ": dropped vital gu");
         ItemEntity drop = drops.getFirst();
-        helper.assertTrue(VitalGuState.isCurrentVital(drop.getItem(), player), "the dropped gu lost its vital binding");
-        helper.assertValueEqual(drop.getAge(), UNLIMITED_AGE, "the dropped vital gu can despawn");
+        helper.assertTrue(VitalGuState.isCurrentVital(drop.getItem(), player),
+                how + ": the dropped gu lost its vital binding");
+        helper.assertValueEqual(drop.getAge(), UNLIMITED_AGE, how + ": the dropped vital gu can despawn");
         drop.discard();
     }
 }

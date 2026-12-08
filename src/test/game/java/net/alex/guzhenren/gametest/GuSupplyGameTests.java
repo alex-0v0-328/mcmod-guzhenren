@@ -160,20 +160,6 @@ public final class GuSupplyGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aChannelStepAboveTheStopLineEatsNothing(GameTestHelper helper) {
-        ServerPlayer player = holder(helper, Rank.FIVE);
-        ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 4);
-        ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 10);
-
-        boar.getItem().onUseTick(helper.getLevel(), player, boar, boar.getUseDuration(player));
-
-        assertEquals(200, RefinedGuState.get(boar).investedEssence(), "a Gu-paced step pours one share of 200");
-        assertEquals(3, hunger(boar), "the share poured was not billed");
-        assertEquals(10, pork.getCount(), "a step that left the store above the stop line ate");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void aCarvingGuOnTheStopLineEatsUpToOneShareBeforePouring(GameTestHelper helper) {
         ServerPlayer player = holder(helper, Rank.FIVE);
         ItemStack boar = hold(player, ModItems.WHITE_BOAR_GU_1.get(), 2);
@@ -213,7 +199,12 @@ public final class GuSupplyGameTests {
         ItemStack pork = bag(player, BAG_SLOT, Items.PORKCHOP, 20);
         int start = boar.getUseDuration(player);
 
-        for (int elapsed = 0; elapsed < 14; elapsed++) {
+        boar.getItem().onUseTick(helper.getLevel(), player, boar, start);
+        assertEquals(200, RefinedGuState.get(boar).investedEssence(), "a Gu-paced step pours one share of 200");
+        assertEquals(3, hunger(boar), "the share poured was not billed");
+        assertEquals(20, pork.getCount(), "a step that left the store above the stop line ate");
+
+        for (int elapsed = 1; elapsed < 14; elapsed++) {
             boar.getItem().onUseTick(helper.getLevel(), player, boar, start - elapsed);
         }
         assertFalse(PathStrengthService.has(player, BeastStrength.WHITE_BOAR), "the round landed before its last step");
@@ -318,35 +309,13 @@ public final class GuSupplyGameTests {
         assertEquals(9, source.getCount(), "the source stack did not pay the top-up of 1 stone");
         assertEquals(10, bagStones.getCount(), "the bag paid for the source's top-up");
         assertEquals(80L, ApertureEssenceService.getSpendable(player), "the stone filled the pool of 80");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aSourceStackPaysEvenInCreative(GameTestHelper helper) {
-        ServerPlayer player = holder(helper, Rank.ONE);
         player.getAbilities().instabuild = true;
-        ItemStack source = new ItemStack(ModItems.PRIMEVAL_STONE.get(), 10);
+        ItemStack creativeSource = new ItemStack(ModItems.PRIMEVAL_STONE.get(), 10);
         drainTo(player, 10L);
-
-        PrimevalStoneSupply.topUpFrom(player, source);
-
-        assertEquals(9, source.getCount(), "a hand-placed supply stack went free in creative");
-        assertEquals(80L, ApertureEssenceService.getSpendable(player));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void anUnrefinedElderGuIsNoStoneSource(GameTestHelper helper) {
-        ServerPlayer player = holder(helper, Rank.ONE);
-        ItemStack wild = new ItemStack(ModItems.PRIMEVAL_ELDER_GU_1.get());
-        vault(wild).storeStones(wild, 10);
-        player.getInventory().setItem(BAG_SLOT, wild);
-        drainTo(player, 0L);
-
-        assertFalse(PrimevalStoneSupply.canAfford(player, 40L), "a wild Elder Gu counted as worth on hand");
-        assertFalse(PrimevalStoneSupply.pay(player, 40L), "a wild Elder Gu paid");
-
-        assertEquals(10L, Storage.getStored(wild), "stones left a wild Elder Gu");
+        PrimevalStoneSupply.topUpFrom(player, creativeSource);
+        assertEquals(9, creativeSource.getCount(), "a hand-placed supply stack went free in creative");
+        assertEquals(80L, ApertureEssenceService.getSpendable(player), "the creative top-up did not fill the pool of 80");
         helper.succeed();
     }
 
@@ -361,6 +330,8 @@ public final class GuSupplyGameTests {
         player.getInventory().setItem(BAG_SLOT, wild);
         drainTo(player, 0L);
         assertFalse(PrimevalStoneSupply.canAfford(player, 40L), "a wild Elder Gu counted as a source");
+        assertFalse(PrimevalStoneSupply.pay(player, 40L), "a wild Elder Gu paid");
+        assertEquals(10L, Storage.getStored(wild), "stones left a wild Elder Gu");
 
         player.getInventory().setItem(BAG_SLOT + 1, refined);
 
@@ -400,22 +371,6 @@ public final class GuSupplyGameTests {
 
         assertEquals(9, stones.getCount(), "the top-up of 64 did not start with the loose stones");
         assertEquals(10L, Storage.getStored(elder), "the Elder Gu paid before the loose stones ran out");
-        assertEquals(40L, ApertureEssenceService.getSpendable(player));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void anElderGuPaysFromAnySlot(GameTestHelper helper) {
-        ServerPlayer player = holder(helper, Rank.ONE);
-        ItemStack boar = hold(player, ModItems.FLOWER_BOAR_GU_1.get(), 12);
-        ItemStack elder = elder(10);
-        player.getInventory().setItem(BAG_SLOT + 3, elder);
-        drainTo(player, 0L);
-
-        charge(helper, player, boar);
-
-        assertTrue(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "an Elder Gu in the bag did not count");
-        assertEquals(9L, Storage.getStored(elder));
         assertEquals(40L, ApertureEssenceService.getSpendable(player));
         helper.succeed();
     }

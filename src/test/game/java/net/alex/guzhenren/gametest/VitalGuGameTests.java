@@ -73,29 +73,26 @@ public final class VitalGuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void refinedVitalInheritsTheFirstEatenAperture(GameTestHelper helper) {
-        ServerPlayer player = twoPathPlayer(helper);
-
-        int heir = ApertureService.inheritVital(player, List.of(ApertureData.SECOND, ApertureData.PRIMARY),
-                GuPath.FOOD);
-
-        helper.assertValueEqual(heir, 1, "the first eaten vital's aperture inherits");
-        helper.assertTrue(ApertureService.getAperture(player, 1).primaryPath() == GuPath.FOOD, "heir path");
-        helper.assertTrue(ApertureService.getAperture(player, 0).primaryPath() == null,
-                "the other eaten vital's aperture kept its path");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void refinedVitalReturnsToItsOwnAperture(GameTestHelper helper) {
+    public static void refinedVitalReturnsToItsOwnApertureOrInheritsTheFirstEatenOne(GameTestHelper helper) {
         ServerPlayer player = twoPathPlayer(helper);
 
         int heir = ApertureService.inheritVital(player, List.of(ApertureData.SECOND), GuPath.FOOD);
 
         helper.assertValueEqual(heir, 1, "a second-aperture vital's product binds back to the second");
-        helper.assertTrue(ApertureService.getAperture(player, 1).primaryPath() == GuPath.FOOD, "heir path");
+        helper.assertTrue(ApertureService.getAperture(player, 1).primaryPath() == GuPath.FOOD,
+                "own aperture: heir path");
         helper.assertTrue(ApertureService.getAperture(player, 0).primaryPath() == GuPath.WOOD,
                 "an aperture whose vital was not eaten lost its path");
+
+        ApertureService.setPrimaryPath(player, 1, GuPath.STRENGTH);
+        heir = ApertureService.inheritVital(player, List.of(ApertureData.SECOND, ApertureData.PRIMARY),
+                GuPath.FOOD);
+
+        helper.assertValueEqual(heir, 1, "the first eaten vital's aperture inherits");
+        helper.assertTrue(ApertureService.getAperture(player, 1).primaryPath() == GuPath.FOOD,
+                "first eaten aperture: heir path");
+        helper.assertTrue(ApertureService.getAperture(player, 0).primaryPath() == null,
+                "the other eaten vital's aperture kept its path");
         helper.succeed();
     }
 
@@ -225,8 +222,10 @@ public final class VitalGuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void offlineVitalPenaltyWaitsOutSpawnInvulnerability(GameTestHelper helper) {
-        ServerPlayer owner = mortal(helper);
+    public static void offlineVitalPenaltiesWaitOutSpawnInvulnerabilityThenSettleOnePerHeartbeat(
+            GameTestHelper helper) {
+        List<Component> inbox = new ArrayList<>();
+        ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-gametest-mock").inbox(inbox).build();
         ApertureService.awaken(owner, 80);
         PendingVitalPenalties ledger = PendingVitalPenalties.get(helper.getLevel().getServer());
         ledger.recordPenalty(owner.getUUID(), vitalOwnedBy(owner.getUUID(), ApertureData.PRIMARY));
@@ -238,15 +237,7 @@ public final class VitalGuGameTests {
         helper.assertValueEqual(ledger.count(owner.getUUID()), 1,
                 "nothing settles at login or on the heartbeats inside spawn invulnerability");
         ledger.poll(owner.getUUID());
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void offlineVitalPenaltiesSettleOnePerHeartbeat(GameTestHelper helper) {
-        List<Component> inbox = new ArrayList<>();
-        ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-gametest-mock").inbox(inbox).build();
-        ApertureService.awaken(owner, 80);
-        serverTicks(owner, VitalLossService.OFFLINE_VITAL_SETTLE_AFTER_TICKS);
         SoulService.setMax(owner, 1_000L);
         SoulService.setCurrent(owner, 1_000L);
         for (MindPoolType type : MindPoolType.values()) {
@@ -254,7 +245,6 @@ public final class VitalGuGameTests {
             MindService.setCurrent(owner, type, 1_000_000L);
         }
         ApertureService.setPrimaryPath(owner, ApertureData.PRIMARY, GuPath.TIME);
-        PendingVitalPenalties ledger = PendingVitalPenalties.get(helper.getLevel().getServer());
         ItemStack vital = boundVital(owner);
         ledger.recordPenalty(owner.getUUID(), vital.copy());
         ledger.recordPenalty(owner.getUUID(), vital.copy());

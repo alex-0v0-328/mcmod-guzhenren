@@ -54,7 +54,7 @@ public final class SaturationGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void soulAddCannotWrapIntoDeath(GameTestHelper helper) {
+    public static void soulMindAndPathAdditionsSaturate(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
         SoulService.addMax(player, Long.MAX_VALUE);
         helper.assertValueEqual(SoulService.get(player).maxSoul(), Long.MAX_VALUE,
@@ -68,12 +68,7 @@ public final class SaturationGameTests {
         GameTestPlayers.command(player, "gzr soul max sub -9223372036854775808");
         helper.assertValueEqual(SoulService.get(player).maxSoul(), Long.MAX_VALUE,
                 "subtraction cannot negate MIN");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void mindAddAndRegenerationSaturate(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
         var thoughts = MindPoolType.THOUGHTS;
         MindService.addMax(player, thoughts, Long.MAX_VALUE);
         helper.assertValueEqual(MindService.getMax(player, thoughts), Long.MAX_VALUE,
@@ -86,12 +81,7 @@ public final class SaturationGameTests {
         MindService.addCurrent(player, thoughts, 1L);
         helper.assertValueEqual(MindService.getCurrent(player, thoughts), Long.MAX_VALUE,
                 "mind current saturates");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void pathResourceAdditionSaturates(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
         PathService.setBarePoints(player, GuPath.STRENGTH, 1L);
         PathService.addBarePoints(player, GuPath.STRENGTH, Long.MAX_VALUE);
         helper.assertValueEqual(PathService.getBareMarks(player, GuPath.STRENGTH).points(), Long.MAX_VALUE,

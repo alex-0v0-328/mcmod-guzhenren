@@ -136,26 +136,7 @@ public final class PrimevalElderGuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aPickCoolsEveryRankOfElderGu(GameTestHelper helper) {
-        ServerPlayer player = holder(helper, "gzr-elder-shared-cooldown");
-        ItemStack elder = elder(500);
-        player.setItemInHand(InteractionHand.MAIN_HAND, elder);
-
-        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
-        assertEquals(20, cooldownLeft(player, GuType.STORAGE), "a pick is not one second of storage cooldown");
-        assertTrue(player.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_2.get()),
-                "a rank I pick left the rank II elder Gu uncooled");
-
-        ItemStack second = GameTestGu.refined(ModItems.PRIMEVAL_ELDER_GU_2.get());
-        storage(second).storeStones(second, 500);
-        player.setItemInHand(InteractionHand.MAIN_HAND, second);
-        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
-        assertEquals(500L, Storage.getStored(second), "a rank II elder Gu picked through the shared cooldown");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theCooldownMaskComesBackAfterARelog(GameTestHelper helper) {
+    public static void theCooldownMaskComesBackAfterARelogAndARespawn(GameTestHelper helper) {
         ServerPlayer player = holder(helper, "gzr-elder-relog");
         ItemStack elder = elder(500);
         player.setItemInHand(InteractionHand.MAIN_HAND, elder);
@@ -170,11 +151,19 @@ public final class PrimevalElderGuGameTests {
                 "the login did not put the vanilla cooldown mask back");
         assertTrue(back.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_2.get()),
                 "the login left a rank II elder Gu unmasked");
+
+        ServerPlayer reborn = GameTestPlayers.respawn(helper, back, true, true);
+
+        assertEquals(left, cooldownLeft(reborn, GuType.STORAGE), "the storage cooldown did not survive the death");
+        assertTrue(reborn.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_1.get()),
+                "the respawn did not put the vanilla cooldown mask back");
+        assertTrue(reborn.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_2.get()),
+                "the respawn left a rank II elder Gu unmasked");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aPickAndADepositEachPostAnActiveUseEvent(GameTestHelper helper) {
+    public static void aPickAndADepositEachPostAnActiveUseEventAndCoolEveryRank(GameTestHelper helper) {
         ServerPlayer player = holder(helper, "gzr-elder-use-event");
         ItemStack elder = elder(500);
         player.setItemInHand(InteractionHand.MAIN_HAND, elder);
@@ -187,6 +176,15 @@ public final class PrimevalElderGuGameTests {
         assertEquals(GuType.STORAGE, posted.getFirst().getType());
         assertTrue(posted.getFirst().getStack().is(ModItems.PRIMEVAL_ELDER_GU_1.get()),
                 () -> "the pick named " + posted.getFirst().getStack());
+        assertEquals(20, cooldownLeft(player, GuType.STORAGE), "a pick is not one second of storage cooldown");
+        assertTrue(player.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_2.get()),
+                "a rank I pick left the rank II elder Gu uncooled");
+        ItemStack second = GameTestGu.refined(ModItems.PRIMEVAL_ELDER_GU_2.get());
+        storage(second).storeStones(second, 500);
+        player.setItemInHand(InteractionHand.MAIN_HAND, second);
+        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
+        assertEquals(500L, Storage.getStored(second), "a rank II elder Gu picked through the shared cooldown");
+        player.setItemInHand(InteractionHand.MAIN_HAND, elder);
 
         clearCooldown(player, elder);
         posted.clear();
@@ -200,25 +198,6 @@ public final class PrimevalElderGuGameTests {
         listening(player, posted, () -> ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1));
         assertEquals(500L, Storage.getStored(elder), "the cooldown held the next pick back");
         assertTrue(posted.isEmpty(), "a refused pick posted a use event");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theCooldownMaskComesBackAfterARespawn(GameTestHelper helper) {
-        ServerPlayer player = holder(helper, "gzr-elder-respawn");
-        ItemStack elder = elder(500);
-        player.setItemInHand(InteractionHand.MAIN_HAND, elder);
-        ClientIntents.primevalElder(player, PrimevalElderAction.WITHDRAW, 1);
-        int left = cooldownLeft(player, GuType.STORAGE);
-        assertTrue(left > 0, "the pick recorded no storage cooldown");
-
-        ServerPlayer reborn = GameTestPlayers.respawn(helper, player, true, true);
-
-        assertEquals(left, cooldownLeft(reborn, GuType.STORAGE), "the storage cooldown did not survive the death");
-        assertTrue(reborn.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_1.get()),
-                "the respawn did not put the vanilla cooldown mask back");
-        assertTrue(reborn.getCooldowns().isOnCooldown(ModItems.PRIMEVAL_ELDER_GU_2.get()),
-                "the respawn left a rank II elder Gu unmasked");
         helper.succeed();
     }
 

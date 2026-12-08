@@ -19,23 +19,20 @@ public final class HopeGuUsedTriggerGameTests {
     private HopeGuUsedTriggerGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void codecRoundtripsEmptyConditions(GameTestHelper helper) {
+    public static void codecRoundtripsEmptyConditionsAndWiresTheCriterion(GameTestHelper helper) {
         HopeGuUsedTrigger.Instance instance = new HopeGuUsedTrigger.Instance(Optional.empty());
         var encoded = HopeGuUsedTrigger.Instance.CODEC.encodeStart(JsonOps.INSTANCE, instance).getOrThrow();
         assertTrue(encoded instanceof JsonObject json && json.isEmpty(),
                 "no business fields, the conditions map must serialize empty");
         HopeGuUsedTrigger.Instance back = HopeGuUsedTrigger.Instance.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
-        assertEquals(instance, back);
-        helper.succeed();
-    }
+        assertEquals(instance, back, "the empty conditions did not round-trip");
 
-    @GameTest(template = "empty9x9x9")
-    public static void codecAndCriterionWiring(GameTestHelper helper) {
         HopeGuUsedTrigger trigger = new HopeGuUsedTrigger();
         assertSame(HopeGuUsedTrigger.Instance.CODEC, trigger.codec());
         var criterion = trigger.createCriterion();
         assertSame(trigger, criterion.trigger());
-        assertEquals(new HopeGuUsedTrigger.Instance(Optional.empty()), criterion.triggerInstance());
+        assertEquals(new HopeGuUsedTrigger.Instance(Optional.empty()), criterion.triggerInstance(),
+                "the criterion carries conditions");
         helper.succeed();
     }
 }

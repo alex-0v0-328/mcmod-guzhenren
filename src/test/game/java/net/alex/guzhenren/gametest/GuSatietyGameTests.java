@@ -158,31 +158,22 @@ public final class GuSatietyGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aGuStarvingAtTheFirstHeartbeatAfterLoginDiedWhileAway(GameTestHelper helper) {
+    public static void theFirstHeartbeatAfterALongAbsenceSettlesOneDayAndReportsDeathsAsWhileAway(
+            GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
         ServerPlayer player = connected(helper, inbox);
         ItemStack moon = spent(inSlot(player, 0, ModItems.MOONLIGHT_GU_1.get(), 0));
-
-        turnDay(player, true);
-
-        assertTrue(moon.isEmpty(), "a high frequency Gu outlived a hungry day on its last overdraft");
-        assertEquals(1, messages(inbox, STARVED_OFFLINE).size(), "the death was not reported as while away");
-        assertFalse(starved(inbox), "the death was reported as just now");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aLongAbsenceSettlesOnlyOneDay(GameTestHelper helper) {
-        List<Component> inbox = new ArrayList<>();
-        ServerPlayer player = connected(helper, inbox);
-        ItemStack boar = spent(inSlot(player, 0, ModItems.FLOWER_BOAR_GU_1.get(), 0));
+        ItemStack boar = spent(inSlot(player, 1, ModItems.FLOWER_BOAR_GU_1.get(), 0));
 
         GuHeartbeat.tickUpkeep(player, 30L, true);
 
+        assertTrue(moon.isEmpty(), "a high frequency Gu outlived a hungry day on its last overdraft");
+        assertEquals(1, messages(inbox, STARVED_OFFLINE).size(),
+                "the high frequency death was not reported as while away, or the mid frequency Gu was reported dead");
+        assertFalse(starved(inbox), "the death was reported as just now");
         assertFalse(boar.isEmpty(), "thirty days away were settled as more than one");
         assertEquals(new GuSatiety(0, GuSatiety.NO_DAY, 0, 1, 1, GuSatiety.NO_DAY, 0), satiety(boar),
                 "one hungry day was not counted");
-        assertTrue(messages(inbox, STARVED_OFFLINE).isEmpty(), "a Gu was reported dead");
         helper.succeed();
     }
 

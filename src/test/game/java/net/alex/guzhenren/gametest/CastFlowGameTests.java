@@ -81,7 +81,7 @@ public final class CastFlowGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aUseCoolsForItsDurationAndAClickInsideIsRefused(GameTestHelper helper) {
+    public static void aUseCoolsForItsDurationAndAClickInsideIsRefusedAlsoAfterARelog(GameTestHelper helper) {
         ServerPlayer player = awakened(GameTestPlayers.survival(helper, "gzr-cast-flow-gametest").onGround(),
                 Rank.ONE);
         ItemStack stack = hold(player, ModItems.FLOWER_BOAR_GU_1.get());
@@ -99,26 +99,19 @@ public final class CastFlowGameTests {
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a click inside the cooldown paid");
         assertEquals(1, used(stack), "a click inside the cooldown took a use");
         assertTrue(player.getCooldowns().isOnCooldown(stack.getItem()), "the refusal did not restore the mirror");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theCooldownOutlivesARelogAndIsMirroredOnJoin(GameTestHelper helper) {
-        ServerPlayer player = awakened(GameTestPlayers.survival(helper, "gzr-gu-cooldown-relog").onGround(), Rank.ONE);
-        click(helper, player, hold(player, ModItems.FLOWER_BOAR_GU_1.get()));
 
         ServerPlayer back = GameTestPlayers.relog(helper, player);
-        ItemStack stack = back.getMainHandItem();
-        assertTrue(stack.is(ModItems.FLOWER_BOAR_GU_1.get()), "the Flower Boar Gu left the hand over the relog");
+        ItemStack relogged = back.getMainHandItem();
+        assertTrue(relogged.is(ModItems.FLOWER_BOAR_GU_1.get()), "the Flower Boar Gu left the hand over the relog");
         assertTrue(cooldownLeft(back, GuType.TEMPORARY_BEAST_STRENGTH) > 0,
                 "the cooldown did not come back with the player");
-        assertTrue(back.getCooldowns().isOnCooldown(stack.getItem()), "the join did not mirror the cooldown");
-        long essence = ApertureEssenceService.getSpendable(back);
+        assertTrue(back.getCooldowns().isOnCooldown(relogged.getItem()), "the join did not mirror the cooldown");
+        essence = ApertureEssenceService.getSpendable(back);
 
-        click(helper, back, stack);
+        click(helper, back, relogged);
 
         assertEquals(essence, ApertureEssenceService.getSpendable(back), "the relog let a use through the cooldown");
-        assertEquals(1, used(stack), "the relog let a use through the cooldown");
+        assertEquals(1, used(relogged), "the relog let a use through the cooldown");
         helper.succeed();
     }
 
@@ -168,29 +161,23 @@ public final class CastFlowGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aOneShotGuGuardsEveryOneShotGuForFiveTicks(GameTestHelper helper) {
-        ServerPlayer player = awakened(GameTestPlayers.survival(helper, "gzr-gu-one-shot").onGround(), Rank.ONE);
+    public static void aOneShotGuGuardsEveryOneShotGuForFiveTicksAlsoUnderASecondWatchLayer(GameTestHelper helper) {
+        ServerPlayer player = awakened(GameTestPlayers.survival(helper, "gzr-gu-one-shot").onGround(), Rank.FOUR);
         assertEquals(5, CastFlow.INPUT_GUARD_TICKS, "the input guard is not a quarter second");
 
-        assertGuardRuns(helper, player, CastFlow.INPUT_GUARD_TICKS);
-        helper.succeed();
-    }
+        assertGuardRuns(helper, player, CastFlow.INPUT_GUARD_TICKS, "without a watch layer");
 
-    @GameTest(template = "empty9x9x9")
-    public static void aSecondWatchLayerLeavesTheInputGuardAtFiveTicks(GameTestHelper helper) {
-        ServerPlayer player = awakened(GameTestPlayers.survival(helper, "gzr-gu-one-shot-watch").onGround(),
-                Rank.FOUR);
         ItemStack watch = new ItemStack(ModItems.SECOND_WATCH_GU_4.get());
         TimedEffects.grantWatch(GameTestGu.context(player, watch), ModEffects.SECOND_WATCH_GU, 600L);
         assertTrue(TimeFlow.getSelfRate(player) > TimeFlow.NORMAL_RATE, "the Second Watch layer sped nothing");
 
-        assertGuardRuns(helper, player, CastFlow.INPUT_GUARD_TICKS);
+        assertGuardRuns(helper, player, CastFlow.INPUT_GUARD_TICKS, "under a Second Watch layer");
         helper.succeed();
     }
 
     // Uses one Casual Gu and counts the vanilla cooldown down: every one-shot Gu waits, a Gu that is not one-shot does
     // not.
-    private static void assertGuardRuns(GameTestHelper helper, ServerPlayer player, int ticks) {
+    private static void assertGuardRuns(GameTestHelper helper, ServerPlayer player, int ticks, String when) {
         Item casual = ModItems.CASUAL_GU_1.get();
         Item hope = ModItems.HOPE_GU.get();
         Item boar = ModItems.FLOWER_BOAR_GU_1.get();
@@ -200,18 +187,19 @@ public final class CastFlowGameTests {
 
         click(helper, player, stack);
 
-        assertTrue(stack.isEmpty(), "the one-shot Gu outlived its use");
-        assertEquals(0, cooldownLeft(player, GuType.THOUGHT_GENERATION), "the one-shot Gu started a type cooldown");
+        assertTrue(stack.isEmpty(), when + ": the one-shot Gu outlived its use");
+        assertEquals(0, cooldownLeft(player, GuType.THOUGHT_GENERATION),
+                when + ": the one-shot Gu started a type cooldown");
         ItemCooldowns cooldowns = player.getCooldowns();
-        assertFalse(cooldowns.isOnCooldown(boar), "the input guard reached a Gu that is not one-shot");
+        assertFalse(cooldowns.isOnCooldown(boar), when + ": the input guard reached a Gu that is not one-shot");
         for (int tick = 1; tick < ticks; tick++) {
             cooldowns.tick();
-            assertTrue(cooldowns.isOnCooldown(casual), "the input guard ended at tick " + tick);
-            assertTrue(cooldowns.isOnCooldown(hope), "the shared input guard ended at tick " + tick);
+            assertTrue(cooldowns.isOnCooldown(casual), when + ": the input guard ended at tick " + tick);
+            assertTrue(cooldowns.isOnCooldown(hope), when + ": the shared input guard ended at tick " + tick);
         }
         cooldowns.tick();
-        assertFalse(cooldowns.isOnCooldown(casual), "the input guard ran past " + ticks + " ticks");
-        assertFalse(cooldowns.isOnCooldown(hope), "the shared input guard ran past " + ticks + " ticks");
+        assertFalse(cooldowns.isOnCooldown(casual), when + ": the input guard ran past " + ticks + " ticks");
+        assertFalse(cooldowns.isOnCooldown(hope), when + ": the shared input guard ran past " + ticks + " ticks");
     }
 
     @GameTest(template = "empty9x9x9")

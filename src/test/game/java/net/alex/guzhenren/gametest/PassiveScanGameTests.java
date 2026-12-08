@@ -56,12 +56,15 @@ public final class PassiveScanGameTests {
     private PassiveScanGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void aSelfRelianceGuInTheVitalSlotStartsAndIsWrittenBack(GameTestHelper helper) {
+    public static void aVitalSelfRelianceGuStartsIsWrittenBackAndPostsAPassiveUseEvent(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         vital(player, ModItems.SELF_RELIANCE_GU_2.get());
         player.setHealth(player.getMaxHealth() * 0.5F);
+        List<GuUsedEvent> posted = new ArrayList<>();
 
-        GuHeartbeat.tickPassive(player);
+        GameTestWorld.whileListening(GuUsedEvent.class, event -> {
+            if (event.getPlayer() == player) posted.add(event);
+        }, () -> GuHeartbeat.tickPassive(player));
 
         PathEffect<?> heal = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.SELF_RELIANCE),
                 () -> "a vital Self-Reliance Gu did not start");
@@ -69,6 +72,11 @@ public final class PassiveScanGameTests {
         assertEquals(1, used(ApertureStorageService.getVital(player, ApertureData.PRIMARY)),
                 "the vital copy's use was not written back");
         assertEquals(60 * Ticks.SECOND, cooldownLeft(player, GuType.SELF_RELIANCE));
+        assertEquals(1L, posted.size(), "a passive start posted no use event or more than one");
+        GuUsedEvent event = posted.getFirst();
+        assertTrue(event.isPassive(), "a passive start posted an active use");
+        assertEquals(GuType.SELF_RELIANCE, event.getType());
+        assertTrue(event.getStack().is(ModItems.SELF_RELIANCE_GU_2.get()), () -> "the event named " + event.getStack());
         helper.succeed();
     }
 
@@ -118,25 +126,6 @@ public final class PassiveScanGameTests {
                 "the rank II copy started inside the rank III copy's cooldown");
         assertEquals(0, used(second), "the rank II copy paid inside the cooldown");
         assertEquals(essence - RANK_THREE_ESSENCE, ApertureEssenceService.getSpendable(player));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aPassiveStartPostsAPassiveUseEvent(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        inSlot(player, BAG_SLOT, ModItems.SELF_RELIANCE_GU_2.get());
-        player.setHealth(player.getMaxHealth() * 0.5F);
-        List<GuUsedEvent> posted = new ArrayList<>();
-
-        GameTestWorld.whileListening(GuUsedEvent.class, event -> {
-            if (event.getPlayer() == player) posted.add(event);
-        }, () -> GuHeartbeat.tickPassive(player));
-
-        assertEquals(1L, posted.size(), "a passive start posted no use event or more than one");
-        GuUsedEvent event = posted.getFirst();
-        assertTrue(event.isPassive(), "a passive start posted an active use");
-        assertEquals(GuType.SELF_RELIANCE, event.getType());
-        assertTrue(event.getStack().is(ModItems.SELF_RELIANCE_GU_2.get()), () -> "the event named " + event.getStack());
         helper.succeed();
     }
 
