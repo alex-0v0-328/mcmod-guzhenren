@@ -47,7 +47,7 @@ logs/
 repo/
 !**/src/**/repo/
 
-### Agent config: the rules, skills, subagents, hooks, Codex and opencode configs and tools/ are tracked; ###
+### Agent config: the rules, skills, subagents, Codex and opencode configs and tools/ are tracked; ###
 ### only per-machine files stay out: personal overrides, local permissions, IDEA's .mcp.json and secrets ###
 /CLAUDE.local.md
 /.claude/settings.local.json
