@@ -37,8 +37,8 @@ import org.jetbrains.annotations.Nullable;
  *       不顶替主手蛊的拒绝；{@code keepsRefusedClick} 答 true 的叶类吞下拒绝，副手物品不被使用或放置：凡蛊除一次性消耗蛊
  *       与只被动且叠加或各算各的蛊（天元宝莲[Heavenly Essence Treasure Lotus Gu]）外都吞，自力更生蛊、苦力蛊照吞。</li>
  *   <li>拒绝只为境界不符、无法使用、效果未结束、自动生效、目标错误、背包已满、真元[Essence] 不足、尚未开窍
- *       [Awakening] 时，处处用 {@link Refusals} 的共用键（Alex 定；{@link Refusal} 转引同名常量供物品层写）；
- *       指引操作或给数值才用蛊自己的键。</li>
+ *       [Awakening]、身上有相斥效果时，处处用 {@link Refusals} 的共用键（Alex 定；{@link Refusal} 转引同名常量供物品层
+ *       写）；指引操作或给数值才用蛊自己的键。</li>
  * </ul>
  */
 
@@ -72,6 +72,7 @@ public abstract class GuItem extends Item {
         public static final String BAG_FULL = Refusals.BAG_FULL;
         public static final String ESSENCE = Refusals.ESSENCE;
         public static final String UNAWAKENED = Refusals.UNAWAKENED;
+        public static final String CONFLICTING_EFFECT = Refusals.CONFLICTING_EFFECT;
     }
 
     //region the hooks a leaf fills [叶类钩子]

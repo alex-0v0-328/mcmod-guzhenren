@@ -87,7 +87,6 @@ class AmplifyFormTest {
         AmplifyForm form = new AmplifyForm();
         assertSame(GuType.AMPLIFY, form.getType());
         assertSame(InputProfile.WHEEL, form.getInput());
-        assertEquals(0, form.getInput().getDebounceTicks());
         assertNull(form.getEffectKey());
         assertSame(EffectCarrier.BODY, form.getCarrier());
         long[] points = {48L, 192L, 768L, 3_072L};

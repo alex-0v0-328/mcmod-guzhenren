@@ -40,7 +40,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>模拟玩家不跑物理，手动代替下落：在 {@link #TOP} 发起（保留已有下落距离），移到 {@link #dirtFloor} 上的
  *       {@link #FEET}，标着地、清零下落距离，再调 {@link PlungeService#tick}，同原版收到客户端落地。</li>
  *   <li>最小坑每条射线都破泥土，必成坑；{@link #TOP} 带 2 格下落：共落 5 格，原版伤害 2，坠击 6，坑威力略大于 2。</li>
- *   <li>客户端部分（潜行加 Alt、本地保持、落地停止）与真实下落速度由客户端验收。</li>
+ *   <li>客户端部分（潜行加冲撞键、本地保持、落地停止）与真实下落速度由客户端验收。</li>
  * </ul>
  */
 

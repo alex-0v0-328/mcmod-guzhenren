@@ -9,8 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 形态具名数值与输入防抖：按写入先后保序、同名覆盖、副本不可变、读缺项抛异常；一次性蛊的防连点为 0.5 秒，其余操作方式
- * 不防抖。
+ * 形态具名数值：按写入先后保序、同名覆盖、副本不可变、读缺项抛异常。
  */
 
 class EffectNumbersTest {
@@ -32,13 +31,5 @@ class EffectNumbersTest {
     @DisplayName("reading a number the sub-form never named throws instead of reading zero")
     void missingNumberThrows() {
         assertThrows(IllegalArgumentException.class, () -> EffectNumbers.EMPTY.get("damage"));
-    }
-
-    @Test
-    @DisplayName("only the instant input debounces, for half a second")
-    void debounce() {
-        for (InputProfile input : InputProfile.values()) {
-            assertEquals(input == InputProfile.INSTANT ? 10 : 0, input.getDebounceTicks(), input.name());
-        }
     }
 }

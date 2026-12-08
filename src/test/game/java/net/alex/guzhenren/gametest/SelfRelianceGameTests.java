@@ -39,12 +39,12 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 在线玩家自力更生蛊[Self Reliance Gu]自动回复测试；曲线、力量系数与按转数值见 {@code SelfRelianceTest}。
+ * 在线玩家自力更生蛊[Self Reliance Gu]自动回复测试；力量系数与按转数值见 {@code SelfRelianceTest}。
  * <ul>
  *   <li>生命低于上限 75% 经被动心跳（{@code GuHeartbeat.tickPassive}）自行启动，只付一次催动代价；背包与空窍
  *       [Aperture]各一只算一份。存储的那只单独扣费写回、两种转数只高转付费、60 秒类型冷却与手动催动被拒都走被动引擎，见
  *       {@code PassiveScanGameTests}、{@code CastFlowGameTests}。</li>
- *   <li>回复脉冲向 75% 递减，末跳停在 75%，窗口继续（按转 15/20/25 秒，青牛兽力再加 10 秒）。</li>
+ *   <li>回复脉冲每跳等额（不随血量变），末跳钳在 75%，窗口继续（按转 15/20/25 秒，青牛兽力再加 10 秒）。</li>
  *   <li>每跳再乘力量倍率 clamp(0.5 + 总力量点 ÷ 200, 0.5, 1.5)：无力量 0.5（二转首跳 25% → 26.5%），100 点 1.0（→ 28%），
  *       200 点 1.5（→ 29.5%）。</li>
  *   <li>状态一开就与蛊脱钩：蛊被拿走后照常脉冲到窗口结束，放回也不重启、不再扣费；只有死亡即停；回复被取消时暂停。</li>
@@ -96,7 +96,7 @@ public final class SelfRelianceGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void thePulsePausesWhenCancelledTapersAndStopsAtThreeQuarters(GameTestHelper helper) {
+    public static void thePulsePausesWhenCancelledStaysEvenAndStopsAtThreeQuarters(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         inSlot(player, BAG_SLOT, ModItems.SELF_RELIANCE_GU_2.get(), 26);
         float max = player.getMaxHealth();
@@ -120,7 +120,7 @@ public final class SelfRelianceGameTests {
         assertEquals(max * 0.265F, player.getHealth(), HEALTH_DELTA);
         player.setHealth(max * 0.575F);
         pulse(player, 4);
-        assertEquals(max * 0.584375F, player.getHealth(), HEALTH_DELTA);
+        assertEquals(max * 0.59F, player.getHealth(), HEALTH_DELTA);
         pulseUntilHealed(player);
         assertEquals(max * 0.75F, player.getHealth(), HEALTH_DELTA);
         pulse(player, 401);

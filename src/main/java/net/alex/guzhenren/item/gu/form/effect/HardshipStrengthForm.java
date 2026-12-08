@@ -27,8 +27,8 @@ import org.jetbrains.annotations.Nullable;
  * 道分支时自动开启一段苦力窗口（流派效果 {@code HARDSHIP_STRENGTH}）；伤势档位与伤害倍率的结算仍在玩法层的规则类
  * {@link HardshipStrength}。
  * <ul>
- *   <li>本蛊参数经构造传入：窗口刻数（四转 25 秒，另加永久兽力时长加成 {@code PathStrengthService.getDurationBonus}）；
- *       冷却 60 秒在 {@link GuType} 上。</li>
+ *   <li>本蛊参数经构造传入：窗口刻数（四转 25 秒；行带 {@code bonus/duration} 的固定加时由
+ *       {@code PassiveContext.getWindowTicks} 统一加）；冷却 60 秒在 {@link GuType} 上。</li>
  *   <li>被动：{@link #getStacking} 取基类默认 {@link PassiveStacking#HIGHEST_ONLY}；{@link #canStartPassive} 要求活着、
  *       生命低于 75%、身上没有在走的苦力窗口，且持有力道分支（人力钧力流或兽力虚影流，含生效中的限时兽力，
  *       {@code PathStrengthService.getHeldBranch} 不为 {@code NORMAL}）。扫描、扣费、记次、冷却都归被动引擎。</li>
@@ -86,7 +86,7 @@ public final class HardshipStrengthForm extends SubForm implements PathEffectFor
         ServerPlayer player = context.player();
         EffectStamp stamp = EffectStamp.of(context);
 
-        long endTick = player.level().getGameTime() + durationTicks + PathStrengthService.getDurationBonus(player);
+        long endTick = player.level().getGameTime() + context.getWindowTicks(durationTicks);
         PathEffectService.apply(player, stamp.create(ModPathEffectTypes.HARDSHIP_STRENGTH, endTick,
                 HardshipStrength.State.INSTANCE));
     }

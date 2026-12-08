@@ -56,7 +56,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *       同值。</li>
  *   <li>单元格按页面原文比较：{@link #lines} 按 {@code <br>} 拆行，去掉行首的 {@code 标签：}；{@link #timeCell}
  *       写时长与冷却，0 为 N/A；冷却取下属形态的冷却（只被动且叠加或各自结算的行不记冷却，写 N/A），一次性蛊只有输入
- *       防抖、没有冷却，写 N/A；时长取形态具名数值 {@code duration_ticks}，没有为 N/A；{@link #categoryNames} 为分类的
+ *       保护、没有冷却，写 N/A；时长取形态具名数值 {@code duration_ticks}，没有为 N/A；{@link #categoryNames} 为分类的
  *       中文名；{@link #pathCell} 为道名去掉末尾“道”。</li>
  *   <li>按天计三档的透支规则（可透支次数与每饿满几天扣 1 次）、每日限次的次数、透支与罚期写在喂养表的养蛊行里，由
  *       {@link #checkRanksCostsSatiety} 逐档核对。</li>
@@ -377,7 +377,7 @@ public final class WikiItemsGameTests {
     }
 
     // The cooldown is the sub-form's, shared by every Gu of it; a passive-only row that stacks or settles each Gu on its
-    // own records none, and a one-shot Gu only debounces its input.
+    // own records none, and a one-shot Gu only guards its input.
     private static int cooldownTicks(GuRow row) { return row.recordsCooldown() ? row.getCooldownTicks() : 0; }
 
     private static int durationTicks(GuRow row) {

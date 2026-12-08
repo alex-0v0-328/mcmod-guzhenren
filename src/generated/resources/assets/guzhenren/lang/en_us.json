@@ -74,7 +74,7 @@
   "effect.guzhenren.malicious_thought_gu": "恶念蛊效果",
   "effect.guzhenren.malicious_thought_gu.description": "脑海持续产生恶念；念过多会危及性命。",
   "effect.guzhenren.second_watch_gu": "两更蛊效果",
-  "effect.guzhenren.second_watch_gu.description": "自身时间与寿元消耗加快：每层 ×2，最多 2 层，与三更蛊合计最高 ×13。",
+  "effect.guzhenren.second_watch_gu.description": "自身时间与寿元消耗加快：每层 ×2，最多 2 层（×4）；与三更蛊不能同时在身。",
   "effect.guzhenren.self_reliance_gu": "自力更生蛊效果",
   "effect.guzhenren.self_reliance_gu.description": "生命低于 75% 时自动按最大生命百分比快速回血，回到 75% 即停；力量点越高回血越快（0.5 到 1.5 倍）。",
   "effect.guzhenren.store_strength_gu": "蓄力蛊效果",
@@ -84,7 +84,7 @@
   "effect.guzhenren.temporary_zombie": "临时僵尸化效果",
   "effect.guzhenren.temporary_zombie.description": "暂时化为僵尸，攻击提高；期间或结束后 5 分钟内再催动僵尸蛊会永久变成僵尸。",
   "effect.guzhenren.third_watch_gu": "三更蛊效果",
-  "effect.guzhenren.third_watch_gu.description": "自身时间与寿元消耗加快：每层 ×3，最多 3 层，与两更蛊合计最高 ×13。",
+  "effect.guzhenren.third_watch_gu.description": "自身时间与寿元消耗加快：每层 ×3，最多 2 层（×9）；与两更蛊不能同时在身。",
   "effect.guzhenren.vertical_crash_gu": "直撞蛊效果",
   "effect.guzhenren.vertical_crash_gu.description": "可向前后冲刺；力量足够时冲刺会撞碎沿路方块，停下时对前方造成范围伤害。",
   "effect.guzhenren.vitality_leaf_gu": "生机叶蛊效果",
@@ -771,6 +771,7 @@
   "guzhenren.item.failed.beast_strength_capacity": "承受力不足",
   "guzhenren.item.failed.beast_strength_held": "已有%s",
   "guzhenren.item.failed.cannot_use": "无法使用该蛊",
+  "guzhenren.item.failed.conflicting_effect": "身上有%s",
   "guzhenren.item.failed.effect_active": "该蛊效果未结束",
   "guzhenren.item.failed.essence": "真元不足",
   "guzhenren.item.failed.essence_full": "真元已满",
@@ -1109,6 +1110,7 @@
   "itemGroup.guzhenren.mortal_gu": "凡蛊",
   "itemGroup.guzhenren.strength_mortal_gu": "力道蛊虫",
   "key.categories.guzhenren": "蛊真人",
+  "key.guzhenren.dash_plunge": "冲撞 / 坠击",
   "key.guzhenren.open_info": "打开信息面板",
   "tooltip.guzhenren.uniform_color": "颜色：%s"
 }

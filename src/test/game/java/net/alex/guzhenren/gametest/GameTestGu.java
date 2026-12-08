@@ -39,7 +39,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
  * GameTest 共用的蛊夹具：真元[Essence]满的已开窍空窍[Aperture]、写好蛊虫饱食度（{@code GU_SATIETY}）的已炼化蛊、仿按住
- * 右键跑完整次催动的主手点击与逐刻灌注、形态门槛与生效的直调，以及冷却与日切的手动推进；全部经新框架的公开入口
+ * 右键跑完整次催动的主手点击与逐刻灌注、形态门槛与生效的直调，以及冷却与每日结算的手动推进；全部经新框架的公开入口
  * （{@link CastFlow}、{@link ChannelFlow}、{@link UpkeepEngine}、{@link GuCooldowns}、{@link GuHeartbeat}、{@link GuRow}、
  * {@link GuRows}）。
  * <ul>
@@ -59,9 +59,9 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>{@link #checkForm}、{@link #applyForm} 绕过真元、冷却与养蛊门槛，只问形态自己的门槛或让效果生效（不付费、不记次、
  *       不扣增幅、不记冷却）；{@link #grantBuff} 以某只蛊的名义直接挂限时增益真值，不经功倍。</li>
  *   <li>冷却按「玩家 × {@link GuType}」记：{@link #cooldownLeft} 读玩家附件的剩余刻数；{@link #clearCooldown} 写回去掉该
- *       形态的附件并清掉该形态记冷却物品的原版冷却镜像，收物品栈的重载另清这只物品自己的原版冷却（一次性蛊的输入防抖、
- *       按住炼化的 0.5 秒防抖）。{@link #turnDay} 直调生产的 {@code GuHeartbeat.tickUpkeep}，按心跳顺序（本命槽、随身、空窍
- *       存储格）结算一次日切，不动世界时间。</li>
+ *       形态的附件并清掉该形态记冷却物品的原版冷却镜像，收物品栈的重载另清这只物品自己的原版冷却（一次性蛊与
+ *       按住炼化的 0.25 秒输入保护）。{@link #turnDay} 直调生产的 {@code GuHeartbeat.tickUpkeep}，按心跳顺序（本命槽、
+ *       随身、空窍存储格）做一次每日结算，不动世界时间。</li>
  *   <li>⚠ {@link #today} 取主世界实时日序号（{@code dayTime / Ticks.DAY}），生产记账用的是持有者日钟已结算到的那一
  *       天（{@code UpkeepEngine.getToday}）；两者只在日钟锚定后又改了 {@code dayTime} 时分叉，那样的用例自己写
  *       {@code GuSatiety}。{@link #used} 只认存值（开着份就算），不比对今天，免得测试跨过游戏日边界时抖动。</li>
@@ -191,7 +191,7 @@ final class GameTestGu {
         return satiety == null ? 0 : satiety.stock();
     }
 
-    /** 今天开着份时已记的催动次数，没开份（含日切之后）为 0。 */
+    /** 今天开着份时已记的催动次数，没开份（含每日结算之后）为 0。 */
     static int used(ItemStack stack) {
         GuSatiety satiety = UpkeepEngine.get(stack);
         return satiety == null || satiety.day() == GuSatiety.NO_DAY ? 0 : satiety.usedToday();
@@ -228,7 +228,7 @@ final class GameTestGu {
     }
     //endregion
 
-    //region the cooldown and the day turn [冷却与日切]
+    //region the cooldown and the day turn [冷却与每日结算]
     /** {@code type} 形态的冷却还剩的刻数（玩家附件），没记为 0。 */
     static int cooldownLeft(ServerPlayer player, GuType type) { return GuCooldowns.getLeft(player, type); }
 
@@ -244,8 +244,8 @@ final class GameTestGu {
     }
 
     /**
-     * 同 {@link #clearCooldown(ServerPlayer, GuType)}，取 {@code stack} 行的形态，另清这只物品自己的原版冷却（输入防抖），
-     * 下一次催动不再被冷却挡住；非凡蛊则测试失败。返回 {@code stack}。
+     * 同 {@link #clearCooldown(ServerPlayer, GuType)}，取 {@code stack} 行的形态，另清这只物品自己的原版冷却（输入保
+     * 护），下一次催动不再被冷却挡住；非凡蛊则测试失败。返回 {@code stack}。
      */
     static ItemStack clearCooldown(ServerPlayer player, ItemStack stack) {
         clearCooldown(player, row(stack).getType());
@@ -253,12 +253,12 @@ final class GameTestGu {
         return stack;
     }
 
-    /** 结算一次在线日切，同 {@link #turnDay(ServerPlayer, boolean)} 取 {@code away} 为假。 */
+    /** 做一次在线每日结算，同 {@link #turnDay(ServerPlayer, boolean)} 取 {@code away} 为假。 */
     static void turnDay(ServerPlayer player) { turnDay(player, false); }
 
     /**
-     * 经 {@code GuHeartbeat.tickUpkeep} 结算一次日切：本命槽、随身背包、空窍存储格里记饱食度的蛊各自先扣、再喂、后判死，
-     * 开着存储界面就刷新视图；{@code away} 为真即上线首拍的离线结算，死讯用「离开期间」文案。不动世界时间。
+     * 经 {@code GuHeartbeat.tickUpkeep} 做一次每日结算：本命槽、随身背包、空窍存储格里记饱食度的蛊各自先扣、再喂、后判
+     * 死，开着存储界面就刷新视图；{@code away} 为真即上线首拍的离线结算，死讯用「离开期间」文案。不动世界时间。
      */
     static void turnDay(ServerPlayer player, boolean away) {
         GuHeartbeat.tickUpkeep(player, 1L, away);

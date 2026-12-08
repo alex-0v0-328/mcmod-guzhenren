@@ -6,7 +6,6 @@ import net.alex.guzhenren.gameplay.path.EffectCarrier;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.path.PathMarks;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
-import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthPathBranch;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.form.CastContext;
@@ -32,8 +31,8 @@ import org.jetbrains.annotations.Nullable;
  *       所以行的流派必须是力道。</li>
  *   <li>与人力钧力流互斥（表）：催动前先过 {@link MarkInterference#check}，持有人力分支即拒绝；兽力虚影流道痕自己的互斥
  *       在写入端 {@code PathStrengthService} 强校验。</li>
- *   <li>时长 = {@code CastContext.scaleDuration} + 永久兽力的时长加成（{@code PathStrengthService.getDurationBonus}）；
- *       仍在身时再催取较晚的到期时刻、不累加，律道道痕也由 {@code TimedEffects.grantBuff} 补。增益等级恒为 0。</li>
+ *   <li>时长只经 {@code CastContext.scaleDuration}（功倍与 {@code bonus/duration} 的固定加时都在里面）；仍在身时再催取
+ *       较晚的到期时刻、不累加，律道道痕也由 {@code TimedEffects.grantBuff} 补。增益等级恒为 0。</li>
  *   <li>{@link #getMismatch}：行须主动用蛊、流派为力道、功倍标记只许无或 {@code duration}、点数与持续刻数须为正。</li>
  * </ul>
  */
@@ -85,8 +84,7 @@ public final class TemporaryBeastStrength extends SubForm implements PathEffectF
 
     @Override
     public void apply(CastContext context) {
-        int added = context.scaleDuration(durationTicks) + PathStrengthService.getDurationBonus(context.player());
-        TimedEffects.grantBuff(context, buff, 0, added);
+        TimedEffects.grantBuff(context, buff, 0, context.scaleDuration(durationTicks));
     }
     //endregion
 

@@ -28,14 +28,63 @@ class ShieldDataTest {
     private static final ShieldLayer FULL = new ShieldLayer(ShieldType.HEAVENLY_MUGWORT, 180.0F, 180.0F, 600L);
 
     @Test
-    @DisplayName("raising a kind puts it on top and replaces its older layer instead of stacking")
-    void raiseReplacesItsKind() {
-        ShieldData shield = ShieldData.DEFAULT.raise(FULL.withPoints(20.0F)).raise(FULL);
+    @DisplayName("each raise lays its own layer on top: three raises keep three layers with their own points and ends")
+    void eachRaiseAddsItsOwnLayer() {
+        ShieldLayer first = layer(180.0F, 2_400L);
+        ShieldLayer second = layer(270.0F, 3_000L);
+        ShieldLayer third = layer(540.0F, 4_800L);
+        ShieldData shield = ShieldData.DEFAULT.raise(first).raise(second).raise(third);
 
-        assertEquals(List.of(FULL), shield.layers());
-        assertEquals(FULL, shield.find(ShieldType.HEAVENLY_MUGWORT));
+        assertEquals(List.of(third, second, first), shield.layers());
+        assertEquals(third, shield.find(ShieldType.HEAVENLY_MUGWORT));
+        assertEquals(third, shield.findUp(ShieldType.HEAVENLY_MUGWORT, 0L));
+        assertEquals(3, shield.count(ShieldType.HEAVENLY_MUGWORT, 0L));
+        assertEquals(4_800L, shield.getTicksLeft(ShieldType.HEAVENLY_MUGWORT, 0L));
+        assertEquals(990.0F, shield.getPoints(0L));
         assertNull(ShieldData.DEFAULT.find(ShieldType.HEAVENLY_MUGWORT));
+        assertEquals(0, ShieldData.DEFAULT.count(ShieldType.HEAVENLY_MUGWORT, 0L));
+        assertEquals(0L, ShieldData.DEFAULT.getTicksLeft(ShieldType.HEAVENLY_MUGWORT, 0L));
         assertEquals(ShieldData.DEFAULT, shield.without(ShieldType.HEAVENLY_MUGWORT));
+    }
+
+    @Test
+    @DisplayName("the oldest layer running out leaves the newer ones as they were")
+    void theOldestRunningOutLeavesTheOthers() {
+        ShieldLayer oldest = layer(180.0F, 2_400L);
+        ShieldLayer middle = layer(180.0F, 3_000L);
+        ShieldLayer newest = layer(180.0F, 4_800L);
+        ShieldData shield = ShieldData.DEFAULT.raise(oldest).raise(middle).raise(newest);
+
+        assertEquals(List.of(newest, middle), shield.onlyUp(2_400L).layers());
+        assertEquals(2, shield.count(ShieldType.HEAVENLY_MUGWORT, 2_400L));
+        assertEquals(2_400L, shield.getTicksLeft(ShieldType.HEAVENLY_MUGWORT, 2_400L));
+        assertEquals(newest, shield.findUp(ShieldType.HEAVENLY_MUGWORT, 4_799L));
+        assertEquals(1, shield.count(ShieldType.HEAVENLY_MUGWORT, 3_000L));
+        assertNull(shield.findUp(ShieldType.HEAVENLY_MUGWORT, 4_800L));
+    }
+
+    @Test
+    @DisplayName("the newest layer spent while an older one is up: findUp skips it, find still sees it")
+    void findUpSkipsASpentNewestLayer() {
+        ShieldLayer older = layer(180.0F, 2_400L);
+        ShieldData shield = ShieldData.DEFAULT.raise(older).raise(layer(180.0F, 4_800L).withPoints(0.0F));
+
+        assertEquals(older, shield.findUp(ShieldType.HEAVENLY_MUGWORT, 0L));
+        assertEquals(0.0F, shield.find(ShieldType.HEAVENLY_MUGWORT).points());
+        assertEquals(1, shield.count(ShieldType.HEAVENLY_MUGWORT, 0L));
+        assertEquals(2_400L, shield.getTicksLeft(ShieldType.HEAVENLY_MUGWORT, 0L));
+    }
+
+    @Test
+    @DisplayName("there is no cap: ten raises keep ten layers")
+    void noCap() {
+        ShieldData shield = ShieldData.DEFAULT;
+        for (int raise = 1; raise <= 10; raise++) shield = shield.raise(layer(180.0F, 2_400L + raise));
+
+        assertEquals(10, shield.layers().size());
+        assertEquals(10, shield.count(ShieldType.HEAVENLY_MUGWORT, 0L));
+        assertEquals(1_800.0F, shield.getPoints(0L));
+        assertEquals(2_410L, shield.getTicksLeft(ShieldType.HEAVENLY_MUGWORT, 0L));
     }
 
     @Test
@@ -94,6 +143,10 @@ class ShieldDataTest {
         for (String kept : List.of("Root", "Torso", "Thigh_R", "Leg_R", "Thigh_L", "Leg_L")) {
             assertFalse(joints.contains(kept), kept + " stays with the base layer");
         }
+    }
+
+    private static ShieldLayer layer(float points, long endTick) {
+        return new ShieldLayer(ShieldType.HEAVENLY_MUGWORT, points, points, endTick);
     }
 
     private static JsonObject getJoint(JsonObject clip, String name) {

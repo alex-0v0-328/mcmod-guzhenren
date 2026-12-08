@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.Set;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.GuPath;
+import net.alex.guzhenren.item.gu.form.EffectNumbers;
 import net.alex.guzhenren.item.gu.form.PassiveStacking;
 import net.alex.guzhenren.item.gu.form.SubForm;
 import net.alex.guzhenren.item.gu.tag.GuAmplify;
@@ -22,8 +23,9 @@ import org.jetbrains.annotations.Nullable;
  * 蛊虫行声明：设计表的一行在某一转的实例，注册时经链声明，是该蛊身份、标签与费用的唯一来源；宿主经 {@link Holder} 交出。
  * <ul>
  *   <li>链：{@link #of(Rank, GuPath)} 起，{@link #type} 下属形态模块、{@link #use}（可多次、可多选）、
- *       {@link #raise}、{@link #food}、{@link #target}、{@link #amplify}；没调 {@link #amplify} 即无功倍标记，没调
- *       {@link #target} 即无作用对象。下属形态与养蛊各只能声明一次，再声明当场抛异常。</li>
+ *       {@link #raise}、{@link #food}、{@link #target}、{@link #amplify}、{@link #bonusDuration}；没调 {@link #amplify}
+ *       即无功倍标记，没调 {@link #target} 即无作用对象，没调 {@link #bonusDuration} 即不接收时长加成。下属形态与养蛊各
+ *       只能声明一次，再声明当场抛异常。</li>
  *   <li>派生：{@link #getTags} 为整行标签（缓存，链再改即作废），真元费用与冷却刻数都按 {@link GuRaise}、{@link GuType}
  *       与本行转数算，不在行上另存；{@link #isPassiveOnly} 为只被动（含被动、无主动与灌注），宿主据此回「该蛊自动生效」；
  *       {@link #recordsCooldown} 为实际记冷却的行：非只被动的，加上只被动但只启动最高一只（{@code HIGHEST_ONLY}，自力更生蛊、
@@ -31,7 +33,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>⚠ {@link #validate} 是注册期启动校验的底线护栏（绝不可绕过），点名该蛊抛异常阻止启动：转数须为一至五转；下属
  *       形态、用蛊、养蛊须声明；吃食物的养蛊必有食物、其余不得有；灌注当且仅当按用计；一次性消耗当且仅当一次性养蛊；
  *       攻击增幅只许按天计三档；灌注的行、只被动且叠加或各自结算（{@code STACKS}、{@code EACH}）的行不得带功倍标记；
- *       最后由形态模块 {@link SubForm#getMismatch} 查形态与行是否相配。</li>
+ *       时长加成只许有限时效果或被动触发窗口的形态（具名数值里有 {@code EffectNumbers.DURATION_TICKS}）；最后由形态模块
+ *       {@link SubForm#getMismatch} 查形态与行是否相配。</li>
  *   <li>{@link #of(ItemStack)} 从任意物品栈取行，非蛊为 {@code null}；跨形态反查已注册蛊经 {@link GuRows}。</li>
  * </ul>
  */
@@ -46,6 +49,7 @@ public final class GuRow {
     private @Nullable TagKey<Item> food;
     private @Nullable GuTarget target;
     private GuAmplify amplify = GuAmplify.NONE;
+    private boolean bonusDuration;
     private @Nullable GuTagSet tags;
 
     /** 交出行声明的蛊物品（凡蛊宿主）。 */
@@ -98,6 +102,11 @@ public final class GuRow {
         return changed();
     }
 
+    public GuRow bonusDuration() {
+        this.bonusDuration = true;
+        return changed();
+    }
+
     private GuRow changed() {
         tags = null;
         return this;
@@ -138,7 +147,7 @@ public final class GuRow {
     public GuAmplify getAmplify() { return amplify; }
 
     public GuTagSet getTags() {
-        if (tags == null) tags = new GuTagSet(path, getType(), uses, getRaise(), target, amplify);
+        if (tags == null) tags = new GuTagSet(path, getType(), uses, getRaise(), target, amplify, bonusDuration);
         return tags;
     }
     //endregion
@@ -167,6 +176,9 @@ public final class GuRow {
             throw fault(id, "amplifies attacks but is raised " + raise + ", not by the day");
         }
         validateAmplifiable(id, form);
+        if (bonusDuration && !form.getNumbers(rank).has(EffectNumbers.DURATION_TICKS)) {
+            throw fault(id, "takes the duration bonus but its sub-form runs for no set time");
+        }
         String mismatch = form.getMismatch(rank, getTags());
         if (mismatch != null) throw fault(id, mismatch);
     }

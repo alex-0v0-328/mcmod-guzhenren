@@ -269,6 +269,7 @@ public class ModLanguageProvider extends LanguageProvider {
     private void addScreenKeys() {
         add("key.categories.guzhenren",                     "蛊真人");
         add("key.guzhenren.open_info",                      "打开信息面板");
+        add("key.guzhenren.dash_plunge",                    "冲撞 / 坠击");
 
         add("guzhenren.screen.info.title",                  "信息");
         add("guzhenren.screen.tab.aperture",                "空窍");
@@ -385,6 +386,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add("guzhenren.item.failed.stage_peak",                      "已至%s巅峰");
         add(Refusals.CANNOT_USE,                                     "无法使用该蛊");
         add(Refusals.EFFECT_ACTIVE,                                  "该蛊效果未结束");
+        add(Refusals.CONFLICTING_EFFECT,                             "身上有%s");
         add("guzhenren.item.failed.beast_strength_held",             "已有%s");
         add("guzhenren.item.failed.beast_strength_capacity",         "承受力不足");
         add("guzhenren.item.failed.human_strength_full",             "已叠满%s层");

@@ -29,9 +29,9 @@ import org.jetbrains.annotations.NotNull;
  * <ul>
  *   <li>每个效果一条 {@link EffectRegistrar} 链：工厂、简体名称与描述（{@code lang}）、图标规格（{@code icon}，缺省为原
  *       版 {@code mob_effect/<id>} 贴图）写在同一处，语言 provider 与客户端 {@code EffectIcons} 只遍历这里的登记条目。</li>
- *   <li>互斥档位合并为同一个效果并通过 {@code amplifier} 区分等级，允许叠加生效的则各自独立注册
- *       （如两更蛊[Second Watch Gu]与三更蛊[Third Watch Gu]可并行相加）；各区段排序与 {@code GuPath}、{@code ModItems}
- *       保持一致，所有效果（含蛊材效果）统一向构造器传入白色 {@link #EFFECT_COLOR}。</li>
+ *   <li>互斥档位合并为同一个效果并通过 {@code amplifier} 区分等级，允许叠加生效的则各自独立注册（两更蛊[Second Watch
+ *       Gu]与三更蛊[Third Watch Gu]虽互斥，{@code amplifier} 已用作层数，仍各自注册）；各区段排序与 {@code GuPath}、
+ *       {@code ModItems} 保持一致，所有效果（含蛊材效果）统一向构造器传入白色 {@link #EFFECT_COLOR}。</li>
  *   <li>⚠ 任何 {@link MobEffectInstance} 必须经由 {@link #instance} 构建，统一关闭粒子并开启图标
  *       （{@code showParticles=false, showIcon=true}）；业务查询方应直接持有 {@code Holder<MobEffect>}（即本类
  *       {@code DeferredHolder} 或原版 {@code MobEffects}）检查实体。</li>
@@ -50,11 +50,11 @@ public final class ModEffects {
     //region Time Path [宙道]
     public static final DeferredHolder<MobEffect, WatchGuEffect> SECOND_WATCH_GU = EFFECTS.effect(
             "second_watch_gu", () -> new WatchGuEffect(MobEffectCategory.BENEFICIAL, EFFECT_COLOR, 2, 2))
-            .lang("两更蛊效果", "自身时间与寿元消耗加快：每层 ×2，最多 2 层，与三更蛊合计最高 ×13。")
+            .lang("两更蛊效果", "自身时间与寿元消耗加快：每层 ×2，最多 2 层（×4）；与三更蛊不能同时在身。")
             .icon(EffectIconSpec.item("second_watch_gu_4")).register();
     public static final DeferredHolder<MobEffect, WatchGuEffect> THIRD_WATCH_GU = EFFECTS.effect(
-            "third_watch_gu", () -> new WatchGuEffect(MobEffectCategory.BENEFICIAL, EFFECT_COLOR, 3, 3))
-            .lang("三更蛊效果", "自身时间与寿元消耗加快：每层 ×3，最多 3 层，与两更蛊合计最高 ×13。")
+            "third_watch_gu", () -> new WatchGuEffect(MobEffectCategory.BENEFICIAL, EFFECT_COLOR, 3, 2))
+            .lang("三更蛊效果", "自身时间与寿元消耗加快：每层 ×3，最多 2 层（×9）；与两更蛊不能同时在身。")
             .icon(EffectIconSpec.item("third_watch_gu_5")).register();
     //endregion
 

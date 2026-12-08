@@ -7,6 +7,7 @@ import net.alex.guzhenren.core.Refusals;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
+import net.alex.guzhenren.gameplay.clock.TimeFlow;
 import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
 import net.alex.guzhenren.item.gu.form.EffectNumbers;
 import net.alex.guzhenren.item.gu.form.InputProfile;
@@ -44,7 +45,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * 催动流程（{@code CastFlow}）的冷却：限时增益类下属形态的冷却等于效果时长（形态构造的时长与 {@code GuType} 的冷却阶梯
  * 各自声明，漏一行时其余测试仍全绿，故在此逐只钉住）；冷却按「玩家 × {@link GuType}」记在玩家附件上，冷却内再点被拒、
  * 不付真元、不记饱食度，并补回原版冷却镜像；重登时 {@code PlayerDataService.onJoin} 按附件把镜像补回；一次性蛊没有冷
- * 却，只有 10 刻输入防抖（{@link InputProfile#INSTANT}，挂在原版冷却上）。挂着功倍增幅的目标蛊照付它自己的单次真元
+ * 却，只有 5 刻系统级输入保护（{@link CastFlow#INPUT_GUARD_TICKS}）：用掉一只，全部一次性蛊的原版冷却一起挂上，其余蛊
+ * 不挂，两更蛊在身也不缩短。挂着功倍增幅的目标蛊照付它自己的单次真元
  * （{@link CastFlow#getUseEssence}），功倍蛊的价钱在挂增幅那次已付清。只被动的蛊手持右键被拒时，只启动最高一只的
  * （自力更生蛊、苦力蛊）吞下点击、不交副手，叠加的天元宝莲族放行；真元不足先报真元不足，补满后才报「该蛊自动生效」。
  * 被动蛊其余归 {@link SelfRelianceGameTests}、{@link HardshipStrengthGameTests}。
@@ -57,7 +59,6 @@ public final class CastFlowGameTests {
             GuType.TEMPORARY_STRENGTH, GuType.CRIT_BOOST, GuType.CHARGED_PUNCH, GuType.RANGED_PUNCH);
     private static final String DURATION_TICKS = "duration_ticks";
     private static final int FLOWER_BOAR_TICKS = 600;
-    private static final int ONE_SHOT_TICKS = 10;
     private static final long FLOWER_BOAR_ESSENCE = 40L;
 
     private CastFlowGameTests() {}
@@ -167,9 +168,32 @@ public final class CastFlowGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aOneShotGuDebouncesForTenTicks(GameTestHelper helper) {
+    public static void aOneShotGuGuardsEveryOneShotGuForFiveTicks(GameTestHelper helper) {
         ServerPlayer player = awakened(GameTestPlayers.survival(helper, "gzr-gu-one-shot").onGround(), Rank.ONE);
+        assertEquals(5, CastFlow.INPUT_GUARD_TICKS, "the input guard is not a quarter second");
+
+        assertGuardRuns(helper, player, CastFlow.INPUT_GUARD_TICKS);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aSecondWatchLayerLeavesTheInputGuardAtFiveTicks(GameTestHelper helper) {
+        ServerPlayer player = awakened(GameTestPlayers.survival(helper, "gzr-gu-one-shot-watch").onGround(),
+                Rank.FOUR);
+        ItemStack watch = new ItemStack(ModItems.SECOND_WATCH_GU_4.get());
+        TimedEffects.grantWatch(GameTestGu.context(player, watch), ModEffects.SECOND_WATCH_GU, 600L);
+        assertTrue(TimeFlow.getSelfRate(player) > TimeFlow.NORMAL_RATE, "the Second Watch layer sped nothing");
+
+        assertGuardRuns(helper, player, CastFlow.INPUT_GUARD_TICKS);
+        helper.succeed();
+    }
+
+    // Uses one Casual Gu and counts the vanilla cooldown down: every one-shot Gu waits, a Gu that is not one-shot does
+    // not.
+    private static void assertGuardRuns(GameTestHelper helper, ServerPlayer player, int ticks) {
         Item casual = ModItems.CASUAL_GU_1.get();
+        Item hope = ModItems.HOPE_GU.get();
+        Item boar = ModItems.FLOWER_BOAR_GU_1.get();
         assertEquals(InputProfile.INSTANT, row(casual).getForm().getInput(), "the Casual Gu is no one-press Gu");
         ItemStack stack = new ItemStack(casual);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -179,13 +203,15 @@ public final class CastFlowGameTests {
         assertTrue(stack.isEmpty(), "the one-shot Gu outlived its use");
         assertEquals(0, cooldownLeft(player, GuType.THOUGHT_GENERATION), "the one-shot Gu started a type cooldown");
         ItemCooldowns cooldowns = player.getCooldowns();
-        for (int tick = 1; tick < ONE_SHOT_TICKS; tick++) {
+        assertFalse(cooldowns.isOnCooldown(boar), "the input guard reached a Gu that is not one-shot");
+        for (int tick = 1; tick < ticks; tick++) {
             cooldowns.tick();
-            assertTrue(cooldowns.isOnCooldown(casual), "the one-shot debounce ended at tick " + tick);
+            assertTrue(cooldowns.isOnCooldown(casual), "the input guard ended at tick " + tick);
+            assertTrue(cooldowns.isOnCooldown(hope), "the shared input guard ended at tick " + tick);
         }
         cooldowns.tick();
-        assertFalse(cooldowns.isOnCooldown(casual), "the one-shot debounce ran past 10 ticks");
-        helper.succeed();
+        assertFalse(cooldowns.isOnCooldown(casual), "the input guard ran past " + ticks + " ticks");
+        assertFalse(cooldowns.isOnCooldown(hope), "the shared input guard ran past " + ticks + " ticks");
     }
 
     @GameTest(template = "empty9x9x9")

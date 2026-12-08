@@ -222,6 +222,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(ModKeyMappings.OPEN_INFO);
+        event.register(ModKeyMappings.DASH_PLUNGE);
     }
 
     @SubscribeEvent

@@ -30,8 +30,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>三 / 四 / 五转为 80% / 90% / 100%，直接取代平时的 5% 加兽力加成、不累加；档位即增益等级
  *       {@link #getTier}（转数 − 1），暴击率由 {@code StrengthCrit.getChance} 经 {@code StrengthService.getAllOutTier} 读，
  *       本类只写增益。对冲撞无效（冲撞不掷暴击）。</li>
- *   <li>本蛊参数经构造传入：持续刻数（三至五转 60 / 75 / 90 秒）。时长 = {@code CastContext.scaleDuration} + 永久兽力的
- *       时长加成（{@code PathStrengthService.getDurationBonus}）；生效后调 {@code AttackDamageService.refresh}。</li>
+ *   <li>本蛊参数经构造传入：持续刻数（三至五转 60 / 75 / 90 秒）。时长只经 {@code CastContext.scaleDuration}（功倍与
+ *       {@code bonus/duration} 的固定加时都在里面）；生效后调 {@code AttackDamageService.refresh}。</li>
  *   <li>拒绝：增益在身（{@link Refusal#EFFECT_ACTIVE}）；未入任何力道分支（既无永久兽力或人力、也无生效中的限时兽力，
  *       {@code all_out_needs_branch}，与蓄力一拳共用提示键）。</li>
  *   <li>⚠ 增益只作状态标记，绝不直接挂原版属性修饰，攻击力始终由 {@code AttackDamageService} 单一公式派生。</li>
@@ -91,8 +91,8 @@ public final class CritBoost extends SubForm implements PathEffectForm {
     @Override
     public void apply(CastContext context) {
         ServerPlayer player = context.player();
-        int ticks = context.scaleDuration(durationTicks) + PathStrengthService.getDurationBonus(player);
-        TimedEffects.grantBuff(context, ModEffects.ALL_OUT_EFFORT_GU, getTier(context.rank()), ticks);
+        TimedEffects.grantBuff(context, ModEffects.ALL_OUT_EFFORT_GU, getTier(context.rank()),
+                context.scaleDuration(durationTicks));
         AttackDamageService.refresh(player);
     }
     //endregion

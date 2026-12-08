@@ -41,8 +41,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>形态键：每个 {@link GuType} 下声明了形态键的蛊，键两两不同，{@link GuRows#find} 与 {@link EffectStamp#find} 按
  *       「下属形态 + 键」都恰好找回这一只（跨形态效果管线靠它从玩家身上的状态找回写它的蛊）；带键的下属形态恰是设计表
  *       的九种。同一检查照设计表手造行的版本见纯测试 {@code EffectKeyTest}。</li>
- *   <li>物品标签：每只凡蛊在 {@link GuTagSet} 能产生的全部 {@code guzhenren} 标签（各轴全部取值、{@code vital_gu/deny}
- *       与推出的父标签）里，所在的恰是行声明的叶标签及其各级父标签，即数据生成写出的标签与行声明一致。</li>
+ *   <li>物品标签：每只凡蛊在 {@link GuTagSet} 能产生的全部 {@code guzhenren} 标签（各轴全部取值、{@code bonus/duration}、
+ *       {@code vital_gu/deny} 与推出的父标签）里，所在的恰是行声明的叶标签及其各级父标签，即数据生成写出的标签与行声明一致。</li>
  * </ul>
  */
 
@@ -102,7 +102,7 @@ public final class GuRowRegistryGameTests {
         helper.succeed();
     }
 
-    /** {@link GuTagSet} 能产生的全部标签路径：各轴全部取值、下属形态的分类、禁本命与父标签。 */
+    /** {@link GuTagSet} 能产生的全部标签路径：各轴全部取值、下属形态的分类、时长加成、禁本命与父标签。 */
     private static Set<String> getTagUniverse() {
         Set<String> paths = new TreeSet<>();
         for (GuPath path : GuPath.values()) paths.add(GuTagSet.getPathTagPath(path));
@@ -115,6 +115,7 @@ public final class GuRowRegistryGameTests {
             String path = amplify.getTagPath();
             if (path != null) paths.add(path);
         }
+        paths.add(GuTagSet.BONUS_DURATION_PATH);
         paths.add(GuTagSet.VITAL_DENY_PATH);
         Map<String, List<String>> parents = new LinkedHashMap<>(GuTagSet.getParentTags());
         paths.addAll(parents.keySet());

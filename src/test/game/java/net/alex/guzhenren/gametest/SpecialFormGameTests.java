@@ -16,6 +16,7 @@ import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.PathMarks;
 import net.alex.guzhenren.item.GuItem.Refusal;
+import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
 import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
 import net.alex.guzhenren.registry.item.ModItems;
@@ -38,7 +39,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 /**
  * 「其他形态」一次性蛊经凡蛊宿主右键的行为：门槛拒绝时蛊留在手里，放行时生效并扣 1 个。
  * <ul>
- *   <li>希望蛊[Hope Gu]：一按后 0.5 秒输入防抖挂在原版物品冷却上，不记 {@code GuType} 冷却（已开窍拒、开仪式扣 1 见
+ *   <li>希望蛊[Hope Gu]：一按后 0.25 秒输入保护挂在原版物品冷却上，不记 {@code GuType} 冷却（已开窍拒、开仪式扣 1 见
  *       {@code AwakeningRitualGameTests}）。</li>
  *   <li>第二空窍蛊[Second Aperture Gu]：已有第二空窍且转数不低于本蛊拒「境界不符」；更高转覆盖并保留已绑定流派。</li>
  *   <li>舍利蛊[Relics Gu]：主空窍转数不符拒「境界不符」，已到巅峰拒「已至巅峰」，成功升 1 个小境界。</li>
@@ -54,7 +55,6 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 public final class SpecialFormGameTests {
 
     private static final String STAGE_PEAK = "guzhenren.item.failed.stage_peak";
-    private static final int DEBOUNCE_TICKS = 10;
     private static final int LIFESPAN_ROLLS = 8;
     private static final long START_YEARS = 50L;
 
@@ -62,7 +62,7 @@ public final class SpecialFormGameTests {
 
     //region Hope Gu [希望蛊]
     @GameTest(template = "empty9x9x9")
-    public static void hopeGuDebouncesTheNextClickForHalfASecond(GameTestHelper helper) {
+    public static void hopeGuGuardsTheNextClickForAQuarterSecond(GameTestHelper helper) {
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-special-hope-mock").at(GameTestPlayers.STAND);
         Item hope = ModItems.HOPE_GU.get();
         ItemStack gu = hold(player, hope);
@@ -70,13 +70,13 @@ public final class SpecialFormGameTests {
         GameTestGu.click(helper, player, gu);
         assertTrue(AwakeningRitualService.isInRitual(player), "the click started no ritual");
         assertTrue(gu.isEmpty(), "the click did not take the Hope Gu");
-        assertTrue(player.getCooldowns().isOnCooldown(hope), "the click left no input debounce");
-        assertEquals(0, GameTestGu.cooldownLeft(player, GuType.HOPE), "the debounce was booked as a Gu cooldown");
+        assertTrue(player.getCooldowns().isOnCooldown(hope), "the click left no input guard");
+        assertEquals(0, GameTestGu.cooldownLeft(player, GuType.HOPE), "the input guard was booked as a Gu cooldown");
 
-        for (int tick = 1; tick < DEBOUNCE_TICKS; tick++) player.getCooldowns().tick();
-        assertTrue(player.getCooldowns().isOnCooldown(hope), "the debounce ended before half a second");
+        for (int tick = 1; tick < CastFlow.INPUT_GUARD_TICKS; tick++) player.getCooldowns().tick();
+        assertTrue(player.getCooldowns().isOnCooldown(hope), "the input guard ended before a quarter second");
         player.getCooldowns().tick();
-        assertFalse(player.getCooldowns().isOnCooldown(hope), "the debounce outlived half a second");
+        assertFalse(player.getCooldowns().isOnCooldown(hope), "the input guard outlived a quarter second");
         helper.succeed();
     }
     //endregion

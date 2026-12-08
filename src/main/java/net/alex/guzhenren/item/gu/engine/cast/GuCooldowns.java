@@ -24,9 +24,9 @@ import net.minecraft.world.item.ItemCooldowns;
  *       刻，越过即判为跨存档的异世界时间戳、视为无冷却。窗口按该形态最高转（五转）的时长算，同形态不同转数共用一条也不
  *       会被误判。</li>
  *   <li>{@link #mirror} 只在原版冷却空着时补写（拒绝时顺手补回重登丢掉的镜像）；{@link #remirror} 供登录时一次补齐。</li>
- *   <li>⚠ 一次性蛊的 0.5 秒防连点是输入防抖（{@code InputProfile.getDebounceTicks}），只挂在那只物品的原版冷却上，不进
- *       本类。读收 {@link Player}，改收 {@link ServerPlayer}；附件不经 {@code PlayerData} 门面读写，因为那一层不认物品
- *       包。</li>
+ *   <li>⚠ 一次性蛊与炼化完成的 0.25 秒是系统级输入保护（{@code CastFlow.INPUT_GUARD_TICKS}），只挂在原版物品冷却上、
+ *       按真实时间计，不进本类。读收 {@link Player}，改收 {@link ServerPlayer}；附件不经 {@code PlayerData} 门面读写，
+ *       因为那一层不认物品包。</li>
  * </ul>
  */
 

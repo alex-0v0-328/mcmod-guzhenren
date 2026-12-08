@@ -9,10 +9,10 @@ import java.util.Set;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
-import net.alex.guzhenren.item.gu.engine.cast.ChannelFlow;
 import net.alex.guzhenren.item.gu.form.EffectNumbers;
 import net.alex.guzhenren.item.gu.form.InputProfile;
 import net.alex.guzhenren.item.gu.row.GuRow;
+import net.alex.guzhenren.item.gu.row.GuRows;
 import net.alex.guzhenren.item.gu.tag.GuCategory;
 import net.alex.guzhenren.item.gu.tag.GuRaise;
 import net.alex.guzhenren.item.gu.tag.GuType;
@@ -37,7 +37,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>冷却：下属形态共用的「玩家 × 形态」冷却（{@code GuRow.getCooldownTicks}，只被动且叠加或各自结算的天元宝莲不记）：
  *       月刃 0.5 秒；护盾与临时换皮 30 ×（R + 1）秒；冲撞与限时增益 15 ×（R + 1）秒；自力更生、苦力 60 秒；时间回溯、
  *       地形恢复、精炼、发光、临时僵尸、增幅、存储、九叶 1 秒；回血、时间加速、念头、道痕蚀刻类与其他形态无冷却；一次性
- *       蛊另有 0.5 秒输入防抖（不是冷却），按住炼化完成的 0.5 秒防抖只挂在原版冷却上。</li>
+ *       蛊与按住炼化完成另有 0.25 秒系统级输入保护（不是冷却），只挂在原版冷却上。</li>
  *   <li>真元：单次催动（{@code CastFlow.getUseEssence}）按天计高 / 中 / 低频 10 / 40 / 80 × 8^(R−1)，每日限次
  *       100 × 8^(R−1)，九叶生机草催生一片按一转低频单次 80，其余 0；炼化 800 × 8^(R−1)，一次性蛊 0；按用计一轮
  *       1,600 × 10^(R−1)、4R + 4 份。</li>
@@ -228,21 +228,16 @@ public final class GuNumbersGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aOneShotGuDebouncesHalfASecondAndNothingElseDebounces(GameTestHelper helper) {
+    public static void theInputGuardIsAQuarterSecondAndCoversExactlyTheOneShotGu(GameTestHelper helper) {
+        assertEquals(Ticks.SECOND / 4, CastFlow.INPUT_GUARD_TICKS);
+        List<Item> guarded = GuRows.getConsumableItems();
         for (Item gu : allGu()) {
             GuRow row = row(gu);
             boolean once = row.has(GuUse.CONSUMABLE);
             if (once) assertEquals(InputProfile.INSTANT, row.getForm().getInput(), gu + " input");
-            assertEquals(once ? Ticks.HALF_SECOND : 0, row.getForm().getInput().getDebounceTicks(), gu + " debounce");
+            assertEquals(once, guarded.contains(gu), gu + " shares the one-shot input guard");
             if (once) assertEquals(0, row.getCooldownTicks(), gu + " a one-shot Gu has no cooldown");
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theProtectionAfterRefiningByHandIsHalfASecond(GameTestHelper helper) {
-        assertEquals(10, ChannelFlow.REFINE_DEBOUNCE_TICKS);
-        assertEquals(10, InputProfile.INSTANT.getDebounceTicks());
         helper.succeed();
     }
     //endregion

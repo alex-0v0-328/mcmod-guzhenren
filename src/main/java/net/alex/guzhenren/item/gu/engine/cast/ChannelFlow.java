@@ -1,7 +1,6 @@
 package net.alex.guzhenren.item.gu.engine.cast;
 
 import net.alex.guzhenren.core.ActionBar;
-import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.aperture.ApertureEssenceService;
 import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.clock.TimeFlow;
@@ -27,11 +26,12 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>门槛：炼化只看真元（{@link #checkRefine}，下限 {@link #ESSENCE_FLOOR} 与炼化价取小）；灌注按催动的门槛先后
  *       （{@link #checkPour}，真元门槛为单步下限）。</li>
- *   <li>炼化：每步先补池到下限，注入 {@link #getRefineStep}；进度满即 {@link #completeRefine}、停手，并给这只物品挂
- *       0.5 秒原版冷却防松手前连催（输入防抖，不进形态冷却）。</li>
+ *   <li>炼化：每步先补池到下限，注入 {@link #getRefineStep}；进度满即 {@link #completeRefine}、停手，并给刚炼成的这只蛊
+ *       的物品挂 0.25 秒原版冷却防松手前连催（系统级输入保护 {@code CastFlow.INPUT_GUARD_TICKS}，不进形态冷却，按真实
+ *       时间计、不经时间流速缩短；原版冷却按物品种类算，Alex 定）。</li>
  *   <li>{@link #completeRefine} 是「炼化完成」的唯一写入口，按住炼化与炼蛊台出炉即炼化共用：写已炼化
  *       （{@code REFINED_GU_STATE}，进度记满、已投入清零）并 {@code UpkeepEngine.setFull} 写满饱食度；不写任何冷却
- *       （防抖只属按住炼化）。不是凡蛊、免炼化（一次性养蛊）或已炼化的物品栈原样返回。</li>
+ *       （输入保护只属按住炼化）。不是凡蛊、免炼化（一次性养蛊）或已炼化的物品栈原样返回。</li>
  *   <li>灌注（对接要求）：每步先 {@code UpkeepEngine.canPourOrEat}（false 即停并提示虚弱）；步长 =
  *       min(定额, {@code getPourLimit}, 本轮剩余)（{@link #getPourStep}）；付费后 {@code recordPour(投入前, 投入后)}、写回
  *       已投入；投满一轮让形态 {@code apply} 生效并清零投入；扣过格则 {@code settleUse}，饿死即停。一轮后形态
@@ -48,7 +48,6 @@ public final class ChannelFlow {
     public static final int CHANNEL_MAX_TICKS = 72_000;
     public static final int STEP_TICKS = 2;
     public static final int ESSENCE_FLOOR = 20;
-    public static final int REFINE_DEBOUNCE_TICKS = Ticks.HALF_SECOND;
     private static final int STEPS_PER_ROUND = 8;
     private static final int ROUND_TICKS = STEPS_PER_ROUND * STEP_TICKS;
 
@@ -116,7 +115,7 @@ public final class ChannelFlow {
             return;
         }
         completeRefine(stack);
-        player.getCooldowns().addCooldown(stack.getItem(), TimeFlow.shortenWait(player, REFINE_DEBOUNCE_TICKS));
+        player.getCooldowns().addCooldown(stack.getItem(), CastFlow.INPUT_GUARD_TICKS);
         player.stopUsingItem();
     }
 

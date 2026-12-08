@@ -8,14 +8,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PlungeInputTest {
 
     @Test
-    @DisplayName("an Alt press while sneak is held is the chord")
-    void altPressWhileSneaking() {
+    @DisplayName("a dash-key press while sneak is held is the chord")
+    void dashKeyPressWhileSneaking() {
         assertTrue(PlungeInput.isChord(true, false, true, true));
     }
 
     @Test
-    @DisplayName("a sneak press while Alt is held is the chord")
-    void sneakPressWhileAltIsHeld() {
+    @DisplayName("a sneak press while the dash key is held is the chord")
+    void sneakPressWhileDashKeyIsHeld() {
         assertTrue(PlungeInput.isChord(false, true, true, true));
     }
 

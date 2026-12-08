@@ -4,7 +4,6 @@ import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.EffectCarrier;
 import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathMarks;
-import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.form.CastContext;
@@ -25,13 +24,13 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 冲撞形态（{@link GuType#CRASH}）：横冲蛊[Horizontal Crash Gu]、直撞蛊[Vertical Crash Gu]与横冲直撞蛊[Charging Crash
- * Gu]限时放开 Alt + 移动键冲撞。
+ * Gu]限时放开冲撞键（默认左 Alt，可改键）+ 移动键冲撞。
  * <ul>
  *   <li>本蛊参数经构造传入：冲撞方向 {@link Axis}（横冲 = 左右、直撞 = 前后、横冲直撞 = 全向，按表）决定挂哪个限时增益；
  *       增益等级（横冲、直撞 0，横冲直撞四 / 五转 3 / 4，只定再催的优先级与图标）；持续刻数（三至五转 60 / 75 / 90 秒）。
  *       冲撞本身（距离、破块、终点打击）与按方向放行在 {@code CrashDash} 与 {@code ClientIntents.canDash}，不归本类。</li>
- *   <li>时长 = {@code CastContext.scaleDuration}（功倍只乘蛊自身时长）+ 永久兽力的时长加成
- *       （{@code PathStrengthService.getDurationBonus}，如青牛 10 秒），律道道痕由 {@code TimedEffects.grantBuff} 补。</li>
+ *   <li>时长只经 {@code CastContext.scaleDuration}：功倍只乘蛊自身时长，行带 {@code bonus/duration} 的固定加时（如青牛
+ *       10 秒）由它在之后统一加；律道道痕由 {@code TimedEffects.grantBuff} 补。</li>
  *   <li>再催：身上已有更高等级的同种增益时拒绝（{@link #isOutranked(int, int)}，{@link Refusal#EFFECT_ACTIVE}），免得
  *       低转蛊白扣费；同等级取剩余与新时长中较晚的到期、不累加，更高等级顶替，两者都由 {@code TimedEffects.grantBuff}
  *       按同来源同载荷判定。冷却 {@code 15 × (R + 1)} 秒在 {@link GuType#CRASH} 上，三只蛊共享。</li>
@@ -105,8 +104,7 @@ public final class Crash extends SubForm implements PathEffectForm {
         ServerPlayer player = context.player();
         if (isOutranked(player)) return;
 
-        int added = context.scaleDuration(durationTicks) + PathStrengthService.getDurationBonus(player);
-        TimedEffects.grantBuff(context, axis.getEffect(), amplifier, added);
+        TimedEffects.grantBuff(context, axis.getEffect(), amplifier, context.scaleDuration(durationTicks));
     }
 
     private boolean isOutranked(ServerPlayer player) {

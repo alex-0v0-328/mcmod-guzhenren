@@ -3,9 +3,13 @@ package net.alex.guzhenren.gameplay.body;
 import it.unimi.dsi.fastutil.doubles.DoubleDoubleImmutablePair;
 import net.alex.guzhenren.core.ModEvents;
 import net.alex.guzhenren.gameplay.data.PlayerData;
+import net.alex.guzhenren.registry.effect.ModEffects;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -20,13 +24,17 @@ import java.util.List;
 /**
  * 肉体分层护盾服务：管理各 {@link ShieldType} 护盾层的升起、到期清理与受击格挡结算。
  * <ul>
- *   <li>{@link #raise} 将新护盾层满额置顶并重置计时（同种旧层直接替换、不叠加）；初始点数先经
+ *   <li>{@link #raise} 每次满额加独立一层并置顶，各层各自计时，层数不设上限，不取代也不刷新同种旧层；本层初始点数先经
  *       {@link ShieldRaisingEvent} 供上层特性缩放（如石龟兽力[Beast Strength] ×1.5），落盘后发布
  *       {@link ShieldRaisedEvent}。</li>
+ *   <li>按种类查询：{@link #find} 取该种最外（最新）的仍在层，{@link #count} 数该种仍在的层，{@link #getTicksLeft} 取该
+ *       种最晚到期层的剩余刻数；{@link #dismiss} 一次撤掉该种全部层。</li>
  *   <li>{@link #tickShield} 在心跳中清理超时护盾层、同步状态栏标记效果，并为每个新到期的层发布
- *       {@link ShieldDownEvent}；真实状态唯一存于 {@link ShieldData}，防止 {@code /effect clear} 静默清掉护盾。</li>
- *   <li>{@link #guard} 在皮肤固定减伤之后、原版冰冻/头盔系数、无敌帧、护甲与抗性结算之前承接伤害，按由新到旧顺序扣减各
- *       层护盾；击穿所有层后将剩余伤害放行给原版后续结算。</li>
+ *       {@link ShieldDownEvent}；击碎层（{@link #guard}）同样每层发布一次。标记效果按种类投影：等级 = 该种仍在层数 −
+ *       1，倒计时取最晚到期的一层，层数变少或倒计时缩短时摘下重挂；真实状态唯一存于 {@link ShieldData}，防止
+ *       {@code /effect clear} 静默清掉护盾。</li>
+ *   <li>{@link #guard} 在皮肤固定减伤之后、原版冰冻/头盔系数、无敌帧、护甲与抗性结算之前承接伤害，按由新到旧顺序（先扣
+ *       最外层）扣减各层护盾；击穿所有层后将剩余伤害放行给原版后续结算。</li>
  *   <li>无敌帧窗口（{@link ShieldWindow}）内仅扣减超出该帧窗口已承受最大伤害的差额，使岩浆等每 tick 伤害在单次无敌帧内
  *       只扣一次护盾；窗口到期刻在无敌帧结束后多留 1 tick，以便先于玩家 tick 的实体能对齐同一无敌帧。</li>
  *   <li>全额挡下伤害时取消事件并模拟原版盾牌格挡表现：不闪红、不播受伤音，照常开启受击无敌帧；带空间来源的攻击播放格挡
@@ -51,13 +59,15 @@ public final class ShieldService {
     public static boolean isUp(@NotNull Player player) { return get(player).isUp(player.level().getGameTime()); }
 
     public static @Nullable ShieldLayer find(@NotNull Player player, @NotNull ShieldType type) {
-        ShieldLayer layer = get(player).find(type);
-        return layer != null && layer.isUp(player.level().getGameTime()) ? layer : null;
+        return get(player).findUp(type, player.level().getGameTime());
+    }
+
+    public static int count(@NotNull Player player, @NotNull ShieldType type) {
+        return get(player).count(type, player.level().getGameTime());
     }
 
     public static long getTicksLeft(@NotNull Player player, @NotNull ShieldType type) {
-        ShieldLayer layer = find(player, type);
-        return layer == null ? 0L : layer.getTicksLeft(player.level().getGameTime());
+        return get(player).getTicksLeft(type, player.level().getGameTime());
     }
 
     public static void raise(@NotNull ServerPlayer player, @NotNull ShieldType type, float points, int durationTicks) {
@@ -111,11 +121,7 @@ public final class ShieldService {
         ShieldData shield = get(player);
         ShieldData up = shield.onlyUp(now);
         PlayerData.get(player).setShield(up);
-        for (ShieldType type : ShieldType.values()) {
-            ShieldLayer layer = up.find(type);
-            BodyService.projectMarker(player, type.getEffect(), layer != null,
-                    layer == null ? 0L : layer.getTicksLeft(now));
-        }
+        for (ShieldType type : ShieldType.values()) project(player, type, up, now);
         for (ShieldLayer layer : shield.layers()) {
             if (!layer.isUp(now)) ModEvents.post(new ShieldDownEvent(player, layer.type()));
         }
@@ -143,12 +149,28 @@ public final class ShieldService {
                 ended.add(layer.type());
             }
         }
-        PlayerData.get(player).setShield(new ShieldData(kept));
-        for (ShieldType type : ended) {
-            player.removeEffect(type.getEffect());
-            ModEvents.post(new ShieldDownEvent(player, type));
+        ShieldData rest = new ShieldData(kept);
+        PlayerData.get(player).setShield(rest);
+        for (ShieldType type : ShieldType.values()) {
+            if (ended.contains(type)) project(player, type, rest, now);
         }
+        for (ShieldType type : ended) ModEvents.post(new ShieldDownEvent(player, type));
         return new Spent(amount - left, first);
+    }
+
+    private static void project(ServerPlayer player, ShieldType type, ShieldData shield, long now) {
+        Holder<MobEffect> effect = type.getEffect();
+        MobEffectInstance worn = player.getEffect(effect);
+        int count = shield.count(type, now);
+        if (count <= 0) {
+            if (worn != null) player.removeEffect(effect);
+            return;
+        }
+        int ticks = Math.clamp(shield.getTicksLeft(type, now), 1, Integer.MAX_VALUE);
+        if (worn != null && (worn.getAmplifier() != count - 1 || worn.getDuration() > ticks)) {
+            player.removeEffect(effect);
+        }
+        player.addEffect(ModEffects.instance(effect, ticks, count - 1));
     }
 
     private static void block(ServerPlayer player, DamageSource source, boolean framed, @Nullable ShieldType first,

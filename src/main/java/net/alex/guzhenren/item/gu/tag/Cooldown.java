@@ -9,8 +9,8 @@ import net.alex.guzhenren.gameplay.aperture.Rank;
  *   <li>三种写法：{@link #NONE} 无冷却，{@link #seconds} 固定秒数，{@link #ladder} 为 {@code perStep × (R + 1)} 秒；
  *       同一公式只取其一。</li>
  *   <li>放在标签包而非 {@code form}：{@link GuType} 带冷却，而标签包是蛊虫框架最底层，不得上引 {@code form}。</li>
- *   <li>⚠ 这里只有公式：冷却状态按「玩家 × {@link GuType}」记、经时间流速缩短，都归催动引擎；一次性蛊的防连点是输入
- *       防抖（{@code InputProfile}），不算冷却。</li>
+ *   <li>⚠ 这里只有公式：冷却状态按「玩家 × {@link GuType}」记、经时间流速缩短，都归催动引擎；一次性蛊与炼化完成的 0.25
+ *       秒是系统级输入保护（{@code CastFlow.INPUT_GUARD_TICKS}），不算冷却、不经时间流速缩短。</li>
  * </ul>
  */
 

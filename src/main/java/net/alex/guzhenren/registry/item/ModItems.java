@@ -95,7 +95,8 @@ import org.jetbrains.annotations.Nullable;
  * 本模组全部物品的 {@code DeferredRegister} 注册表，也是全仓每只蛊行声明（{@link GuRow}）的唯一来源。
  * <ul>
  *   <li>每只蛊一条
- *       {@code new MortalGuItem(GuRow.of(转数, 流派).type(形态).use(…).raise(…).food(…).target(…).amplify(…))}，对应设
+ *       {@code new MortalGuItem(GuRow.of(转数, 流派).type(形态).use(…).raise(…).food(…).target(…).amplify(…))}（吃永久
+ *       道痕时长加成的再接 {@code .bonusDuration()}），对应设
  *       计表一行；真元（炼化、单次、一轮）与饱食度由 {@code GuRaise} 推，冷却由形态的 {@code GuType} 推，不在这里另写。
  *       形态的本蛊参数（伤害、时长、点数、容量、档位）经形态构造传入，数值常量写在本类（故本类有意超过 300 行）。</li>
  *   <li>每件物品经 {@link ItemRegistrar} 链依次绑定工厂、简体中文名称、模型、标签与可选创造栏，注册顺序即创造栏展示顺
@@ -508,7 +509,7 @@ public final class ModItems {
         return new MortalGuItem(GuRow.of(Rank.ONE, GuPath.STRENGTH)
                 .type(new TemporaryBeastStrength(buff, points, getLadderTicks(Rank.ONE)))
                 .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(feed)
-                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION));
+                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION).bonusDuration());
     }
     //endregion
 
@@ -563,7 +564,7 @@ public final class ModItems {
             () -> new MortalGuItem(GuRow.of(Rank.FOUR, GuPath.STRENGTH)
                     .type(new HardshipStrengthForm(getAutoLadderTicks(Rank.FOUR)))
                     .use(GuUse.PASSIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.POTATO_FEED)
-                    .target(GuTarget.SELF_BODY)))
+                    .target(GuTarget.SELF_BODY).bonusDuration()))
             .lang("四转苦力蛊").register();
     public static final DeferredItem<Item> ALL_OUT_EFFORT_GU_3 = REGISTRAR.item("all_out_effort_gu_3",
             () -> createAllOutEffortGu(Rank.THREE))
@@ -584,7 +585,7 @@ public final class ModItems {
             () -> new MortalGuItem(GuRow.of(Rank.TWO, GuPath.STRENGTH)
                     .type(new TemporaryStrength(BigStrength.POINTS, getLadderTicks(Rank.TWO)))
                     .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.IRON_FEED)
-                    .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION)))
+                    .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION).bonusDuration()))
             .lang("二转大力蛊").register();
 
     private static MortalGuItem createChargedPunchGu(Rank rank, boolean mobile) {
@@ -598,21 +599,21 @@ public final class ModItems {
         return new MortalGuItem(GuRow.of(rank, GuPath.STRENGTH)
                 .type(new Crash(axis, amplifier, getLadderTicks(rank)))
                 .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.ANVIL_FEED)
-                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION));
+                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION).bonusDuration());
     }
 
     private static MortalGuItem createSelfRelianceGu(Rank rank, int grade, float pulseHeal) {
         return new MortalGuItem(GuRow.of(rank, GuPath.STRENGTH)
                 .type(new SelfReliance(grade, pulseHeal, getAutoLadderTicks(rank)))
                 .use(GuUse.PASSIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.COBBLESTONE_FEED)
-                .target(GuTarget.SELF_BODY));
+                .target(GuTarget.SELF_BODY).bonusDuration());
     }
 
     private static MortalGuItem createAllOutEffortGu(Rank rank) {
         return new MortalGuItem(GuRow.of(rank, GuPath.STRENGTH)
                 .type(new CritBoost(getLadderTicks(rank)))
                 .use(GuUse.ACTIVE).raise(GuRaise.DAILY_MID).food(ModItemTags.ALL_OUT_FEED)
-                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION));
+                .target(GuTarget.SELF_BODY).amplify(GuAmplify.DURATION).bonusDuration());
     }
     //endregion
     //endregion

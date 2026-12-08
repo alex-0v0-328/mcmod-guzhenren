@@ -15,6 +15,7 @@ import net.alex.guzhenren.item.gu.form.CastContext;
 import net.alex.guzhenren.item.gu.form.PassiveContext;
 import net.alex.guzhenren.item.gu.form.SubForm;
 import net.alex.guzhenren.item.gu.row.GuRow;
+import net.alex.guzhenren.item.gu.row.GuRows;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
 import net.alex.guzhenren.item.gu.stack.RefinedGuState;
 import net.alex.guzhenren.item.gu.supply.PrimevalStoneSupply;
@@ -39,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
  *       由服务端在动作栏提示，按住类的客户端此时可能已开始蓄力。</li>
  *   <li>催动（门槛已过，{@link #cast}）：扣真元 → {@code UpkeepEngine.recordUse} 记 1 次 → 形态 {@code apply} → 行带功倍
  *       标记则 {@code AmplifyEngine.consume} → 记过次数则 {@code UpkeepEngine.settleUse}（饿死即不再碰物品栈）→ 记冷却
- *       （{@link GuCooldowns#start}）→ 一次性蛊挂输入防抖并扣 1 个（创造模式不扣）→ 发 {@link GuUsedEvent}。轻点
+ *       （{@link GuCooldowns#start}）→ 一次性蛊挂输入保护并扣 1 个（创造模式不扣）→ 发 {@link GuUsedEvent}。轻点
  *       （{@link #tap}）同序，只是不付真元、改调 {@code applyTap}。⚠ 催动与被动扣真元失败（过门槛后真元被别处花掉）即
  *       返回：不生效、不记次、不记冷却；创造模式付不起时照常免费生效（原地催动与被动本就免它的真元门槛）。</li>
  *   <li>客户端意图的入口带下属形态与一个整数参数（{@link CastContext#argument()}，无参数为
@@ -55,6 +56,10 @@ import org.jetbrains.annotations.Nullable;
  *       （{@link #getPassiveEssence}，与主动的 {@link #getUseEssence} 分开），生效改调形态 {@code tickPassive}，同样记次与
  *       收尾；叠加与各算各的被动每秒结算，不读、不记冷却，也不发事件（产出型宝莲与九叶同属一个形态，冷却只属九叶的
  *       主动）。被动的启动条件 {@code canStartPassive} 由被动引擎先问。</li>
+ *   <li>系统级输入保护 {@link #INPUT_GUARD_TICKS}（0.25 秒 = 5 刻）只防按住右键时原版每 4 刻的重发误用，不算冷却：
+ *       一次性蛊（{@code use/consumable}）按玩家共享，用掉任意一只，全部一次性蛊（{@code GuRows.getConsumableItems}）都
+ *       挂 5 刻原版物品冷却（{@link #guardConsumables}）；炼化完成的那一份由 {@code ChannelFlow} 挂在刚炼成的蛊上。⚠ 两
+ *       者都按真实时间计，不经 {@code TimeFlow.shortenWait}，两更蛊、三更蛊在身也是 5 刻。</li>
  *   <li>就绪 {@link #isReady}：已炼化，或一次性养蛊（免炼化）。蓄力 {@link #getChargeTicks} 按持有者与蛊的转数差取 0.25 /
  *       0.5 / 1 秒（{@link #getChargeBase}），交形态 {@code getChargeTicks} 改写后再经时间流速缩短。</li>
  * </ul>
@@ -64,6 +69,7 @@ public final class CastFlow {
 
     public static final String FAILED_COOLDOWN = "guzhenren.item.failed.gu_cooldown";
     public static final List<Gate> GATES = List.of(Gate.ESSENCE, Gate.COOLDOWN, Gate.SATIETY, Gate.FORM);
+    public static final int INPUT_GUARD_TICKS = Ticks.SECOND / 4;
     private static final int CHARGE_FAST_TICKS = Ticks.SECOND / 4;
     private static final int CHARGE_SAME_TICKS = Ticks.HALF_SECOND;
     private static final int CHARGE_SLOW_TICKS = Ticks.SECOND;
@@ -248,19 +254,20 @@ public final class CastFlow {
 
     private static void settle(ServerPlayer player, ItemStack stack, GuRow row, @Nullable GuSatiety before,
                                boolean passive, boolean cooled) {
-        Item item = stack.getItem();
         if (row.getAmplify().isMarked()) AmplifyEngine.consume(stack);
         ItemStack used = stack.copy();
         boolean starved = before != null && UpkeepEngine.settleUse(player, stack, before);
         if (!cooled) return;
 
-        int debounce = row.getForm().getInput().getDebounceTicks();
-        if (!passive && !starved && debounce > 0) {
-            player.getCooldowns().addCooldown(item, TimeFlow.shortenWait(player, debounce));
-        }
+        boolean consumed = !passive && !starved && row.has(GuUse.CONSUMABLE);
+        if (consumed) guardConsumables(player);
         GuCooldowns.start(player, row.getType(), row.getRank());
-        if (!passive && !starved && row.has(GuUse.CONSUMABLE) && !player.getAbilities().instabuild) stack.shrink(1);
+        if (consumed && !player.getAbilities().instabuild) stack.shrink(1);
         ModEvents.post(new GuUsedEvent(player, used, row.getType(), passive));
+    }
+
+    public static void guardConsumables(ServerPlayer player) {
+        for (Item item : GuRows.getConsumableItems()) player.getCooldowns().addCooldown(item, INPUT_GUARD_TICKS);
     }
     //endregion
 }

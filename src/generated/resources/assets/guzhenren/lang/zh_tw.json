@@ -74,7 +74,7 @@
   "effect.guzhenren.malicious_thought_gu": "惡念蠱效果",
   "effect.guzhenren.malicious_thought_gu.description": "腦海持續產生惡念；念過多會危及性命。",
   "effect.guzhenren.second_watch_gu": "兩更蠱效果",
-  "effect.guzhenren.second_watch_gu.description": "自身時間與壽元消耗加快：每層 ×2，最多 2 層，與三更蠱合計最高 ×13。",
+  "effect.guzhenren.second_watch_gu.description": "自身時間與壽元消耗加快：每層 ×2，最多 2 層（×4）；與三更蠱不能同時在身。",
   "effect.guzhenren.self_reliance_gu": "自力更生蠱效果",
   "effect.guzhenren.self_reliance_gu.description": "生命低於 75% 時自動按最大生命百分比快速回血，回到 75% 即停；力量點越高回血越快（0.5 到 1.5 倍）。",
   "effect.guzhenren.store_strength_gu": "蓄力蠱效果",
@@ -84,7 +84,7 @@
   "effect.guzhenren.temporary_zombie": "臨時殭屍化效果",
   "effect.guzhenren.temporary_zombie.description": "暫時化為殭屍，攻擊提高；期間或結束後 5 分鐘內再催動殭屍蠱會永久變成殭屍。",
   "effect.guzhenren.third_watch_gu": "三更蠱效果",
-  "effect.guzhenren.third_watch_gu.description": "自身時間與壽元消耗加快：每層 ×3，最多 3 層，與兩更蠱合計最高 ×13。",
+  "effect.guzhenren.third_watch_gu.description": "自身時間與壽元消耗加快：每層 ×3，最多 2 層（×9）；與兩更蠱不能同時在身。",
   "effect.guzhenren.vertical_crash_gu": "直撞蠱效果",
   "effect.guzhenren.vertical_crash_gu.description": "可向前後衝刺；力量足夠時衝刺會撞碎沿路方塊，停下時對前方造成範圍傷害。",
   "effect.guzhenren.vitality_leaf_gu": "生機葉蠱效果",
@@ -771,6 +771,7 @@
   "guzhenren.item.failed.beast_strength_capacity": "承受力不足",
   "guzhenren.item.failed.beast_strength_held": "已有%s",
   "guzhenren.item.failed.cannot_use": "無法使用該蠱",
+  "guzhenren.item.failed.conflicting_effect": "身上有%s",
   "guzhenren.item.failed.effect_active": "該蠱效果未結束",
   "guzhenren.item.failed.essence": "真元不足",
   "guzhenren.item.failed.essence_full": "真元已滿",
@@ -1109,6 +1110,7 @@
   "itemGroup.guzhenren.mortal_gu": "凡蠱",
   "itemGroup.guzhenren.strength_mortal_gu": "力道蠱蟲",
   "key.categories.guzhenren": "蠱真人",
+  "key.guzhenren.dash_plunge": "衝撞 / 墜擊",
   "key.guzhenren.open_info": "打開信息面板",
   "tooltip.guzhenren.uniform_color": "顏色：%s"
 }

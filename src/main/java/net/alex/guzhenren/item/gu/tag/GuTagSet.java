@@ -18,10 +18,14 @@ import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 单只蛊在设计表上的整行标签：流派、下属形态、用蛊（可多选）、养蛊、作用对象（可空）、功倍标记，由行声明构造，此后不变。
+ * 单只蛊在设计表上的整行标签：流派、下属形态、用蛊（可多选）、养蛊、作用对象（可空）、功倍标记、时长加成标记，由行声明
+ * 构造，此后不变。
  * <ul>
  *   <li>{@link #getTagPaths} 是这只蛊的全部叶标签路径，依次为 {@code path/<流派>}、下属形态、每个用蛊、养蛊、作用对象、
- *       功倍标记与 {@code vital_gu/deny}；无对象、无功倍标记的省略该项。{@link #getTagKeys} 是同序的物品标签键。</li>
+ *       功倍标记、{@code bonus/duration} 与 {@code vital_gu/deny}；无对象、无功倍标记、不接收时长加成的省略该项。
+ *       {@link #getTagKeys} 是同序的物品标签键。</li>
+ *   <li>{@link #bonusDuration} 为真即带 {@code bonus/duration}：算时长时接收永久道痕的固定加时（现只有青牛劳力 +10
+ *       秒），由催动与被动上下文统一取一次、在功倍乘过之后再加；六参构造为不接收。</li>
  *   <li>父标签不手写：{@link #getParentTags} 由各轴全部取值的路径推出（去掉最后一段且剩至少两段），数据生成据此写出
  *       引用子标签的父标签文件，如 {@code type/attack} ← {@code #type/attack/moon_blade}。</li>
  *   <li>{@link #deniesVital} 为禁止作本命蛊：道痕蚀刻类、含一次性消耗、或存储型（元老蛊）。</li>
@@ -29,8 +33,9 @@ import org.jetbrains.annotations.Nullable;
  */
 
 public record GuTagSet(GuPath path, GuType type, Set<GuUse> uses, GuRaise raise, @Nullable GuTarget target,
-                       GuAmplify amplify) {
+                       GuAmplify amplify, boolean bonusDuration) {
 
+    public static final String BONUS_DURATION_PATH = "bonus/duration";
     public static final String VITAL_DENY_PATH = "vital_gu/deny";
     private static final String PATH_ROOT = "path";
 
@@ -42,6 +47,11 @@ public record GuTagSet(GuPath path, GuType type, Set<GuUse> uses, GuRaise raise,
         EnumSet<GuUse> copy = EnumSet.noneOf(GuUse.class);
         copy.addAll(uses);
         uses = Collections.unmodifiableSet(copy);
+    }
+
+    public GuTagSet(GuPath path, GuType type, Set<GuUse> uses, GuRaise raise, @Nullable GuTarget target,
+                    GuAmplify amplify) {
+        this(path, type, uses, raise, target, amplify, false);
     }
 
     public boolean has(GuUse use) { return uses.contains(use); }
@@ -64,6 +74,7 @@ public record GuTagSet(GuPath path, GuType type, Set<GuUse> uses, GuRaise raise,
         if (target != null) paths.add(target.getTagPath());
         String amplifyPath = amplify.getTagPath();
         if (amplifyPath != null) paths.add(amplifyPath);
+        if (bonusDuration) paths.add(BONUS_DURATION_PATH);
         if (deniesVital()) paths.add(VITAL_DENY_PATH);
         return paths;
     }

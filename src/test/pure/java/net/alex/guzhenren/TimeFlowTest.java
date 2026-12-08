@@ -12,12 +12,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * {@link TimeFlow} 算术：普通时钟恒等；加速倍率缩短催动阶梯；{@code scale}、{@code getSteps} 随倍率变；分数倍率取整后期
- * 望精确；{@link #RATES} 为两更蛊[Second Watch Gu]、三更蛊[Third Watch Gu]效果可组合的全部倍率。
+ * 望精确；{@link #RATES} 为两更蛊[Second Watch Gu]、三更蛊[Third Watch Gu]效果可有的全部倍率（两更 ×2 / ×4，三更
+ * ×3 / ×9，二者互斥不相加）。
  */
 
 class TimeFlowTest {
 
-    private static final int[] RATES = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13 };
+    private static final int[] RATES = { 1, 2, 3, 4, 9 };
     private static final int DRAWS = 100_000;
 
     @Test
@@ -61,7 +62,7 @@ class TimeFlowTest {
             assertEquals(rate, TimeFlow.getSteps(rate, random), "rate " + rate);
         }
         assertEquals(Long.MAX_VALUE, TimeFlow.scale(2, Long.MAX_VALUE, random));
-        assertEquals(Long.MAX_VALUE, TimeFlow.scale(13, Long.MAX_VALUE / 2, random));
+        assertEquals(Long.MAX_VALUE, TimeFlow.scale(9, Long.MAX_VALUE / 2, random));
     }
 
     @Test

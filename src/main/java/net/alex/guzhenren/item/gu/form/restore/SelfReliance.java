@@ -6,7 +6,6 @@ import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.PathMarks;
 import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
-import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.SelfRelianceHeal;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
 import net.alex.guzhenren.item.gu.form.EffectNumbers;
@@ -34,14 +33,13 @@ import org.jetbrains.annotations.Nullable;
  * 愈窗口（流派效果 {@code SELF_RELIANCE}，载荷记档位）。
  * <ul>
  *   <li>本蛊参数经构造传入：档位（二至四转 1 / 2 / 3）、每跳回血占最大生命的比例（0.03 / 0.04 / 0.05）、窗口
- *       刻数（15 / 20 / 25 秒，另加永久兽力时长加成 {@code PathStrengthService.getDurationBonus}）；冷却 60 秒在
- *       {@link GuType} 上。</li>
+ *       刻数（15 / 20 / 25 秒；行带 {@code bonus/duration} 的固定加时由 {@code PassiveContext.getWindowTicks} 统一
+ *       加）；冷却 60 秒在 {@link GuType} 上。</li>
  *   <li>被动：{@link #getStacking} 取基类默认 {@link PassiveStacking#HIGHEST_ONLY}；{@link #canStartPassive} 要求活着、
  *       生命低于 75%（{@code HardshipStrength.isHurt}）且身上没有在走的自力更生窗口；扫描、扣费、记次、冷却都归被动
  *       引擎。</li>
- *   <li>窗口内由 {@link #tick} 每 {@link #PULSE_TICKS} 刻回一次血：{@code 每跳比例 × 曲线 × 力量系数 × 最大生命}，
- *       截到 75% 为止。曲线 {@link #getCurve}：生命不高于 40% 为 1，40% 到 75% 线性降到 {@link #FLOOR}（0.25）；
- *       力量系数 {@link #getStrengthFactor} = {@code clamp(0.5 + 总力量点 ÷ 200, 0.5, 1.5)}，每跳现取。生命回到
+ *   <li>窗口内由 {@link #tick} 每 {@link #PULSE_TICKS} 刻回一次血：{@code 每跳比例 × 力量系数 × 最大生命}，截到 75%
+ *       为止。力量系数 {@link #getStrengthFactor} = {@code clamp(0.5 + 总力量点 ÷ 200, 0.5, 1.5)}，每跳现取。生命回到
  *       75% 以上只空转，窗口照常计时；单次治疗被外部取消不终止窗口。</li>
  *   <li>⚠ {@link #tick} 是逐刻入口（由 {@code lifecycle.PlayerTickEvents} 每刻调）：玩家死亡或濒死时当即移除窗口；写窗
  *       口的蛊已不是自力更生形态时也移除。窗口一经开启即与蛊脱钩，蛊被拿走或饿死照常走完。</li>
@@ -53,8 +51,6 @@ import org.jetbrains.annotations.Nullable;
 public final class SelfReliance extends SubForm implements PathEffectForm {
 
     public static final int PULSE_TICKS = 5;
-    public static final float FULL_PULSE_BELOW = 0.40F;
-    public static final float FLOOR = 0.25F;
     public static final float MIN_STRENGTH_FACTOR = 0.5F;
     public static final float MAX_STRENGTH_FACTOR = 1.5F;
     public static final float POINTS_PER_FACTOR = 200.0F;
@@ -103,7 +99,7 @@ public final class SelfReliance extends SubForm implements PathEffectForm {
         ServerPlayer player = context.player();
         EffectStamp stamp = EffectStamp.of(context);
 
-        long endTick = player.level().getGameTime() + durationTicks + PathStrengthService.getDurationBonus(player);
+        long endTick = player.level().getGameTime() + context.getWindowTicks(durationTicks);
         PathEffectService.apply(player, stamp.create(ModPathEffectTypes.SELF_RELIANCE, endTick,
                 new SelfRelianceHeal(grade)));
     }
@@ -128,14 +124,6 @@ public final class SelfReliance extends SubForm implements PathEffectForm {
         }
     }
 
-    public static float getCurve(float health, float maxHealth) {
-        float full = maxHealth * FULL_PULSE_BELOW;
-        if (health <= full) return 1.0F;
-
-        float fall = Math.min(1.0F, (health - full) / (maxHealth * HardshipStrength.START_BELOW - full));
-        return 1.0F - fall * (1.0F - FLOOR);
-    }
-
     public static float getStrengthFactor(int totalPoints) {
         return Mth.clamp(MIN_STRENGTH_FACTOR + totalPoints / POINTS_PER_FACTOR, MIN_STRENGTH_FACTOR,
                 MAX_STRENGTH_FACTOR);
@@ -154,8 +142,7 @@ public final class SelfReliance extends SubForm implements PathEffectForm {
         float max = player.getMaxHealth();
         float health = player.getHealth();
         float strength = getStrengthFactor(StrengthService.getStrengthPoints(player));
-        player.heal(Math.min(pulseHeal * getCurve(health, max) * strength * max,
-                max * HardshipStrength.START_BELOW - health));
+        player.heal(Math.min(pulseHeal * strength * max, max * HardshipStrength.START_BELOW - health));
     }
     //endregion
 }

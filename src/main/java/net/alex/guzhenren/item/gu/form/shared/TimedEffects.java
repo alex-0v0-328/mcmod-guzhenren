@@ -6,7 +6,6 @@ import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.effect.timed.WatchGuEffect;
 import net.alex.guzhenren.gameplay.body.BodyService;
 import net.alex.guzhenren.gameplay.body.ShieldDownEvent;
-import net.alex.guzhenren.gameplay.body.ShieldLayer;
 import net.alex.guzhenren.gameplay.body.ShieldRaisedEvent;
 import net.alex.guzhenren.gameplay.body.ShieldService;
 import net.alex.guzhenren.gameplay.body.ShieldType;
@@ -43,15 +42,20 @@ import org.jetbrains.annotations.Nullable;
  *   <li>限时增益、生机叶、时间流速与小光的 {@link PathEffect} 即状态真值，原版药水效果只投影图标、倒计时与等级；催动门槛
  *       与玩法规则查 {@link TimedBuffs#findBuff} 等真值入口（本类同名方法委托之）。</li>
  *   <li>临时换皮与护盾的真值分别在 {@code BodyData} 与 {@code ShieldData}，本类监听穿脱 / 升落事件同步流派效果，效果被
- *       移除或自然到期时反向清皮肤或护盾；找回写它的蛊按形态键反查（临时换皮键为 {@link Skin}、护盾键为
+ *       移除或自然到期时反向清皮肤或该种全部护盾层；找回写它的蛊按形态键反查（临时换皮键为 {@link Skin}、护盾键为
  *       {@link ShieldType}，同形态内须唯一）。</li>
+ *   <li>天蓬护盾每层各自升落，流派效果 {@code MUGWORT_SHIELD} 只挂一条：该种任一层仍在即保留，到期时刻跟着最晚到期的
+ *       一层（每次升落按剩余层重算），末层结束才移除；道痕不随层数叠加，{@link #markShieldAmplified} 把功倍蛊的律道道痕
+ *       补进这一条（只补一次），留到它移除。</li>
  *   <li>⚠ {@link #onEnded} 只在 {@code Reason.REPLACED} 以外的结束时反向清除，且仅当玩家当前皮肤或护盾仍归属该效果，
  *       免得事件死循环或误清已切换的新状态。</li>
  *   <li>{@code grant*} 只写 {@link PathEffectService}；时长由形态先经 {@code CastContext.scaleDuration} 算好再传入，本类
  *       只在写入后经 {@link #markAmplified} 把本次催动挂着的功倍蛊的律道道痕补进效果（主会话裁定 Q7），扣次归催动流程。</li>
  *   <li>同一限时效果到期前再催动取较晚的到期时刻（{@link #getLaterEnd}），不累加（主会话补充裁定）：{@link #grantBuff}
  *       在同来源同载荷（同一增益、同一等级）时自己取较晚者，形态直接传本次时长即可；换了来源或等级则移除同一增益的旧效果、
- *       按本次时长重挂（顶替与否由形态先判）。时间流速另有叠层规则。</li>
+ *       按本次时长重挂（顶替与否由形态先判）。时间流速另有叠层规则：{@link #grantWatch} 同一只蛊再催加一层（不过效果的
+ *       层数上限，两更、三更都至多 2 层），满层再催只取较晚到期；两更与三更互斥，另一种仍在时由形态门槛经
+ *       {@link #findOtherWatch} 拒绝，故不会并存。</li>
  * </ul>
  */
 
@@ -111,10 +115,11 @@ public final class TimedEffects {
         ServerPlayer player = context.player();
         EffectStamp stamp = EffectStamp.of(context);
         WatchGuEffect rate = (WatchGuEffect) form.value();
-        long endTick = player.level().getGameTime() + durationTicks;
+        long now = player.level().getGameTime();
+        long endTick = now + durationTicks;
         PathEffect<ResourceLocation> own =
                 PathEffectService.find(player, ModPathEffectTypes.WATCH_RATE, stamp.source());
-        if (own == null) {
+        if (own == null || own.hasRunOut(now)) {
             PathEffectService.apply(player, stamp.create(
                     ModPathEffectTypes.WATCH_RATE, endTick, form.unwrapKey().orElseThrow().location()));
         } else {
@@ -124,6 +129,19 @@ public final class TimedEffects {
                     : effect.withEndTick(Math.max(effect.endTick(), endTick)));
         }
         markAmplified(context, ModPathEffectTypes.WATCH_RATE);
+    }
+
+    /** 身上仍在的另一种时间流速（{@code form} 以外的更蛊效果）的原版效果 ID，没有为 {@code null}：两更与三更互斥。 */
+    public static @Nullable ResourceLocation findOtherWatch(@NotNull Player player, @NotNull Holder<MobEffect> form) {
+        ResourceLocation own = form.unwrapKey().orElseThrow().location();
+        long now = player.level().getGameTime();
+        for (PathEffect<?> effect : PathEffectService.getEffects(player)) {
+            if (effect.type() == ModPathEffectTypes.WATCH_RATE && !effect.hasRunOut(now)
+                    && effect.payload() instanceof ResourceLocation other && !other.equals(own)) {
+                return other;
+            }
+        }
+        return null;
     }
 
     public static void grantLight(@NotNull CastContext context, long durationTicks) {
@@ -200,30 +218,33 @@ public final class TimedEffects {
 
     //region shield [护盾]
     @SubscribeEvent
-    public static void onShieldRaised(ShieldRaisedEvent event) {
-        if (event.getType() != ShieldType.HEAVENLY_MUGWORT) return;
-        ServerPlayer player = event.getPlayer();
-        EffectStamp stamp = EffectStamp.find(GuType.SHIELD, ShieldType.HEAVENLY_MUGWORT);
-        ShieldLayer layer = ShieldService.find(player, ShieldType.HEAVENLY_MUGWORT);
-        if (stamp == null || layer == null) return;
-
-        long endTick = layer.endTick();
-        if (PathEffectService.find(player, ModPathEffectTypes.MUGWORT_SHIELD, stamp.source()) != null) {
-            PathEffectService.update(player, ModPathEffectTypes.MUGWORT_SHIELD, stamp.source(),
-                    effect -> effect.withEndTick(endTick));
-        } else {
-            PathEffectService.apply(player, stamp.create(ModPathEffectTypes.MUGWORT_SHIELD, endTick, Unit.INSTANCE));
-        }
-    }
+    public static void onShieldRaised(ShieldRaisedEvent event) { syncShield(event.getPlayer(), event.getType()); }
 
     @SubscribeEvent
-    public static void onShieldDown(ShieldDownEvent event) {
-        if (event.getType() != ShieldType.HEAVENLY_MUGWORT) return;
-        PathEffectService.removeType(event.getPlayer(), ModPathEffectTypes.MUGWORT_SHIELD);
-    }
+    public static void onShieldDown(ShieldDownEvent event) { syncShield(event.getPlayer(), event.getType()); }
 
     public static void markShieldAmplified(@NotNull CastContext context, @NotNull ShieldType type) {
         if (type == ShieldType.HEAVENLY_MUGWORT) markAmplified(context, ModPathEffectTypes.MUGWORT_SHIELD);
+    }
+
+    private static void syncShield(ServerPlayer player, ShieldType type) {
+        if (type != ShieldType.HEAVENLY_MUGWORT) return;
+        long ticksLeft = ShieldService.getTicksLeft(player, type);
+        if (ticksLeft <= 0L) {
+            PathEffectService.removeType(player, ModPathEffectTypes.MUGWORT_SHIELD);
+            return;
+        }
+        EffectStamp stamp = EffectStamp.find(GuType.SHIELD, type);
+        if (stamp == null) return;
+
+        long endTick = player.level().getGameTime() + ticksLeft;
+        PathEffect<Unit> worn = PathEffectService.find(player, ModPathEffectTypes.MUGWORT_SHIELD, stamp.source());
+        if (worn == null) {
+            PathEffectService.apply(player, stamp.create(ModPathEffectTypes.MUGWORT_SHIELD, endTick, Unit.INSTANCE));
+        } else if (worn.endTick() != endTick) {
+            PathEffectService.update(player, ModPathEffectTypes.MUGWORT_SHIELD, stamp.source(),
+                    effect -> effect.withEndTick(endTick));
+        }
     }
     //endregion
 

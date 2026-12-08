@@ -22,8 +22,8 @@ import org.jetbrains.annotations.Nullable;
  * {@code VITALITY_LEAF}，载荷为每跳回血量）。
  * <ul>
  *   <li>本蛊参数经构造传入：持续刻数（一转 32 秒）与每跳回血量（1.0 点，每 0.5 秒一跳由效果类
- *       {@code VitalityLeafGuEffect} 定）；操作方式 {@link InputProfile#INSTANT}，0.5 秒防连点与扣 1 个都归催动
- *       流程。</li>
+ *       {@code VitalityLeafGuEffect} 定）；操作方式 {@link InputProfile#INSTANT}，0.25 秒输入保护与扣 1 个都归
+ *       催动流程。</li>
  *   <li>功倍按表为 {@code #amplify/duration}：只经 {@code CastContext.scaleDuration} 延长持续时间，每跳回血量不再增幅
  *       （旧码增幅的是每跳回血量，规则落差）；律道道痕由 {@code TimedEffects.grantLeaf} 补。</li>
  *   <li>生机叶效果仍在身时拒绝再用（{@link Refusal#EFFECT_ACTIVE}），沿用现状，不刷新时长。</li>

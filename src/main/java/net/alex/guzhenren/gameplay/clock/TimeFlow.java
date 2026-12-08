@@ -13,8 +13,8 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 玩家时间流速服务：所有随自身时间缩放的数值均须经此类的三个入口换算。
  * <ul>
- *   <li>{@link #getSelfRate} 遍历玩家身上的更蛊流派效果（真值，不读原版药水图标），按层数累加
- *       {@link TimeRateContributor}。</li>
+ *   <li>{@link #getSelfRate} 遍历玩家身上的更蛊流派效果（真值，不读原版药水图标），按层数取
+ *       {@link TimeRateContributor} 的倍率；两更与三更互斥不并存，万一同在也只取最大者，倍率从不相加。</li>
  *   <li>⚠ 所在维度的时间倍率不进玩家换算：福地的倍率只让福地维度自己多跑（{@link LevelClocks}）。</li>
  *   <li>⚠ 业务调用处只允许按语义选用三个换算方法之一，切勿自行读取倍率手写乘除（仅界面 {@code InfoModel} 可直接读
  *       {@link #getSelfRate} 展示）：{@link #shortenWait} 缩短蓄力、冷却或仪式等等待时长；{@link #scale(Player, long)}
@@ -44,7 +44,7 @@ public final class TimeFlow {
 
             ResourceLocation form = (ResourceLocation) effect.payload();
             if (BuiltInRegistries.MOB_EFFECT.get(form) instanceof TimeRateContributor contributor) {
-                rate += contributor.timeRate(effect.layers() - 1);
+                rate = Math.max(rate, contributor.timeRate(effect.layers() - 1));
             }
         }
         //   TODO(宙道造诣): a grade term joins HERE, so that no caller has to learn about it.

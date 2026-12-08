@@ -10,7 +10,7 @@ import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
-import net.alex.guzhenren.item.gu.engine.cast.ChannelFlow;
+import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
 import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
 import net.alex.guzhenren.item.gu.engine.upkeep.UpkeepEngine;
 import net.alex.guzhenren.item.gu.stack.GuSatiety;
@@ -54,17 +54,17 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 活玩家身上的蛊虫饱食度（{@code GU_SATIETY}）：记账、提示、饿死与日切，按规格第六节逐条落到真实物品栈上。
+ * 活玩家身上的蛊虫饱食度（{@code GU_SATIETY}）：记账、提示、饿死与每日结算，按规格第六节逐条落到真实物品栈上。
  * <ul>
  *   <li>天数类每扣 1 次透支都提示（剩 1 次改发「下一次透支就会死亡」）；最后 1 次透支不限途径，当次效果照常生效，随后
  *       饿死。中频每饿满 2 天、低频每饿满 3 天才扣 1 次透支。</li>
- *   <li>日切（{@link GameTestGu#turnDay}，经 {@code GuHeartbeat.tickUpkeep}）先扣、再喂（身上的蛊粮先补透支、再加存粮）、后判
- *       死，本命槽先于随身进食；日切扣了透支、随后又吃回的，照常提示「十分饥饿」；上线首拍的离线结算死讯用「离开期间」
- *       文案，长离线也只结算 1 天。</li>
- *   <li>道痕蚀刻类每天扣 1 份，落到 1 份提示「撑不过明天」，归零饿死，未完的一轮灌注随物品栈作废；日切不发「虚弱无法
- *       继续使用」。</li>
+ *   <li>每日结算（{@link GameTestGu#turnDay}，经 {@code GuHeartbeat.tickUpkeep}）先扣、再喂（身上的蛊粮先补透支、再加存
+ *       粮）、后判死，本命槽先于随身进食；每日结算扣了透支、随后又吃回的，照常提示「十分饥饿」；上线首拍的离线结算死讯
+ *       用「离开期间」文案，长离线也只结算 1 天。</li>
+ *   <li>道痕蚀刻类每天扣 1 份，落到 1 份提示「撑不过明天」，归零饿死，未完的一轮灌注随物品栈作废；每日结算不发「虚弱无
+ *       法继续使用」。</li>
  *   <li>创造模式照常记账但不饿死，灌注让存粮在 1 → 0 → 1 间循环时不重复提示「撑不过明天」；仅余透支时物品条变红；
- *       手动炼化完成即写满饱食度，并在原版物品冷却上挂 10 刻防抖（不进「玩家 × 形态」冷却）；物品条读显示日，用例
+ *       手动炼化完成即写满饱食度，并在原版物品冷却上挂 5 刻输入保护（不进「玩家 × 形态」冷却）；物品条读显示日，用例
  *       临时换上持有者的已结算日。</li>
  * </ul>
  */
@@ -117,7 +117,7 @@ public final class GuSatietyGameTests {
     }
     //endregion
 
-    //region the day turn [日切]
+    //region the day turn [每日结算]
     @GameTest(template = "empty9x9x9")
     public static void theDayTurnDeductsThenFeedsThenChecksForDeath(GameTestHelper helper) {
         List<Component> inbox = new ArrayList<>();
@@ -300,7 +300,7 @@ public final class GuSatietyGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aGuRefinedByHandIsBornFullAndDebouncesTenTicks(GameTestHelper helper) {
+    public static void aGuRefinedByHandIsBornFullAndGuardedFiveTicks(GameTestHelper helper) {
         ServerPlayer player = GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-satiety-mock").at(STAND),
                 Rank.TWO);
         ItemStack boar = new ItemStack(ModItems.FLOWER_BOAR_GU_1.get());
@@ -311,19 +311,18 @@ public final class GuSatietyGameTests {
 
         assertTrue(RefinedGuState.isRefined(boar), "the held click did not refine it");
         assertEquals(full(boar), satiety(boar), "a Gu refined by hand was not born full");
-        assertEquals(10, ChannelFlow.REFINE_DEBOUNCE_TICKS, "the refine debounce is not ten ticks");
         ApertureEssenceService.refill(player);
         InteractionResult early = player.gameMode.useItem(player, helper.getLevel(), boar, InteractionHand.MAIN_HAND);
-        assertEquals(InteractionResult.PASS, early, "the Gu was used inside its refine debounce");
+        assertEquals(InteractionResult.PASS, early, "the Gu was used inside its refine guard");
         assertFalse(player.isUsingItem() || player.hasEffect(ModEffects.FLOWER_BOAR_GU),
-                "the Gu was used inside its refine debounce");
+                "the Gu was used inside its refine guard");
         ItemCooldowns cooldowns = player.getCooldowns();
-        for (int tick = 1; tick < ChannelFlow.REFINE_DEBOUNCE_TICKS; tick++) {
+        for (int tick = 1; tick < CastFlow.INPUT_GUARD_TICKS; tick++) {
             cooldowns.tick();
-            assertTrue(cooldowns.isOnCooldown(boar.getItem()), "the refine debounce ended at tick " + tick);
+            assertTrue(cooldowns.isOnCooldown(boar.getItem()), "the refine guard ended at tick " + tick);
         }
         cooldowns.tick();
-        assertFalse(cooldowns.isOnCooldown(boar.getItem()), "the refine debounce ran past ten ticks");
+        assertFalse(cooldowns.isOnCooldown(boar.getItem()), "the refine guard ran past five ticks");
         helper.succeed();
     }
     //endregion

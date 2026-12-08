@@ -8,7 +8,6 @@ import net.alex.guzhenren.gameplay.path.PathMarks;
 import net.alex.guzhenren.gameplay.path.strength.AttackDamageService;
 import net.alex.guzhenren.gameplay.path.strength.BigStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
-import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.item.GuItem.Refusal;
 import net.alex.guzhenren.item.gu.form.CastContext;
 import net.alex.guzhenren.item.gu.form.EffectNumbers;
@@ -32,9 +31,9 @@ import org.jetbrains.annotations.Nullable;
  *   <li>本蛊参数经构造传入：力量点数（二转 32，即 {@code BigStrength.POINTS}）与持续刻数（二转 45 秒）。点数按 1 点 = 2
  *       道痕点写进流派效果 {@code BIG_STRENGTH} 的力道道痕（{@link #getEffectMarks}），结算从道痕反推，所以行的流派必须是
  *       力道。</li>
- *   <li>大力状态未结束时拒绝再催（{@link Refusal#EFFECT_ACTIVE}）；时长 = {@code CastContext.scaleDuration} + 永久兽力的
- *       时长加成（{@code PathStrengthService.getDurationBonus}）；写入后经 {@code TimedEffects.markAmplified} 补律道道痕，
- *       再调 {@code AttackDamageService.refresh} 重算攻击力。</li>
+ *   <li>大力状态未结束时拒绝再催（{@link Refusal#EFFECT_ACTIVE}）；时长只经 {@code CastContext.scaleDuration}（功倍与
+ *       {@code bonus/duration} 的固定加时都在里面）；写入后经 {@code TimedEffects.markAmplified} 补律道道痕，再调
+ *       {@code AttackDamageService.refresh} 重算攻击力。</li>
  *   <li>{@link #getMismatch}：行须主动用蛊、流派为力道、功倍标记只许无或 {@code duration}、点数与持续刻数须为正。</li>
  * </ul>
  */
@@ -85,8 +84,7 @@ public final class TemporaryStrength extends SubForm implements PathEffectForm {
     @Override
     public void apply(CastContext context) {
         ServerPlayer player = context.player();
-        long endTick = player.level().getGameTime() + context.scaleDuration(durationTicks)
-                + PathStrengthService.getDurationBonus(player);
+        long endTick = player.level().getGameTime() + context.scaleDuration(durationTicks);
         PathEffectService.apply(player,
                 EffectStamp.of(context).create(ModPathEffectTypes.BIG_STRENGTH, endTick, BigStrength.State.INSTANCE));
         TimedEffects.markAmplified(context, ModPathEffectTypes.BIG_STRENGTH);

@@ -9,12 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DashInputTest {
 
     @Test
-    void altPressStartsDashWhileDirectionIsHeld() {
+    void dashKeyPressStartsDashWhileDirectionIsHeld() {
         assertTrue(DashInput.shouldStartDash(true, false, false));
     }
 
     @Test
-    void directionPressStartsDashWhileAltIsHeld() {
+    void directionPressStartsDashWhileDashKeyIsHeld() {
         assertTrue(DashInput.shouldStartDash(true, true, true));
     }
 

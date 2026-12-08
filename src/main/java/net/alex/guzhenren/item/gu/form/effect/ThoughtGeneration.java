@@ -32,7 +32,8 @@ import org.jetbrains.annotations.Nullable;
  *       自然念；恶念 {@code MALICIOUS_THOUGHT}，每秒 2 / 20 / 200 / 2,000 恶念（二至五转），每秒量在效果类里。效果等级 =
  *       转数减该种最低转（{@link #getLevel}）。</li>
  *   <li>本蛊参数经工厂传入：持续刻数（10 秒）；恶念另有催动瞬间的恶念量（二至五转 64 / 640 / 6,400 / 64,000，五转可当场
- *       爆脑致死），先灌瞬间量再挂效果。操作方式 {@link InputProfile#INSTANT}，0.5 秒防连点与扣 1 个归催动流程。</li>
+ *       爆脑致死），先灌瞬间量再挂效果。操作方式 {@link InputProfile#INSTANT}，0.25 秒输入保护与扣 1 个归催动流程。
+ *       </li>
  *   <li>功倍按表两者都是 {@code #amplify/duration}（旧码恶念拒绝功倍，规则落差）：只经 {@code CastContext.scaleDuration}
  *       延长时长，瞬间量与每秒量不增幅。再催动由 {@link StateEffects#grantThought} 处理：同种念头只留一个来源，同来源取
  *       较晚的结束时刻，不叠加。</li>

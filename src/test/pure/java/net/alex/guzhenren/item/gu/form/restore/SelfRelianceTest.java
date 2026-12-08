@@ -21,12 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 /**
  * 自力更生形态（自力更生蛊[Self Reliance Gu]）的声明与回血算术：二至四转档位 1 / 2 / 3、每跳 0.03 / 0.04 / 0.05、窗口
  * 15 / 20 / 25 秒、每 5 刻一跳；只启动最高转；冷却 60 秒；表上的行（只被动、无增幅）相配，带主动、灌注或增幅标记点名不搭；
- * 曲线 40% 以下为 1、到 75% 降到 0.25；力量系数 clamp(0.5 + 点数 ÷ 200, 0.5, 1.5)。启动与脉冲见 L2。
+ * 力量系数 clamp(0.5 + 点数 ÷ 200, 0.5, 1.5)。启动与脉冲见 L2。
  */
 
 class SelfRelianceTest {
 
-    private static final float MAX = 20.0F;
     private static final SelfReliance SECOND = new SelfReliance(1, 0.03F, 15 * 20);
     private static final SelfReliance THIRD = new SelfReliance(2, 0.04F, 20 * 20);
     private static final SelfReliance FOURTH = new SelfReliance(3, 0.05F, 25 * 20);
@@ -68,15 +67,6 @@ class SelfRelianceTest {
         assertNotNull(SECOND.getMismatch(Rank.TWO, tags(Set.of(GuUse.PASSIVE, GuUse.ACTIVE), GuAmplify.NONE)));
         assertNotNull(SECOND.getMismatch(Rank.TWO, tags(Set.of(GuUse.ACTIVE), GuAmplify.NONE)));
         assertNotNull(SECOND.getMismatch(Rank.TWO, tags(Set.of(GuUse.PASSIVE), GuAmplify.DURATION)));
-    }
-
-    @Test
-    @DisplayName("the curve is full to 40 percent and falls to a quarter at 75 percent")
-    void curve() {
-        assertEquals(1.0F, SelfReliance.getCurve(MAX * 0.10F, MAX));
-        assertEquals(1.0F, SelfReliance.getCurve(MAX * 0.40F, MAX));
-        assertEquals(0.625F, SelfReliance.getCurve(MAX * 0.575F, MAX), 1.0E-4F);
-        assertEquals(0.25F, SelfReliance.getCurve(MAX * 0.75F, MAX), 1.0E-4F);
     }
 
     @Test

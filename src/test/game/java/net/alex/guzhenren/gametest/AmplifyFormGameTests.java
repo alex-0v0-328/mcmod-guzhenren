@@ -13,6 +13,7 @@ import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
 import net.alex.guzhenren.gameplay.path.PathMarks;
+import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
@@ -84,8 +85,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>催动上下文的出口（{@link CastContext#scaleAttack}、{@link CastContext#scaleShield}、
  *       {@link CastContext#scaleDuration}）只在目标行的功倍标记等于所问那一项时乘倍数；倍增后的时长经真实催动落到限时
  *       增益、玉皮、全力以赴、生机叶与恶念几处。</li>
- *   <li>日切不扣没用过的天数，背包平滑石每块补 1 天；功倍蛊提示框写明倍数，目标蛊提示框另起一行写「功倍 ×N 余 K 次」；
- *       功倍蛊自身的标签、真元与冷却照设计表声明。</li>
+ *   <li>每日结算不扣没用过的天数，背包平滑石每块补 1 天；功倍蛊提示框写明倍数，目标蛊提示框另起一行写「功倍 ×N 余 K
+ *       次」；功倍蛊自身的标签、真元与冷却照设计表声明。</li>
  * </ul>
  */
 
@@ -306,6 +307,22 @@ public final class AmplifyFormGameTests {
         assertEquals(3L * base, TimedEffects.getBuffTicksLeft(player, ModEffects.ALL_OUT_EFFORT_GU),
                 "the buff does not last rank times its base");
         assertNull(AmplifyCharge.get(gu), "the one use was not spent");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void theGreenBullAddsItsTenSecondsAfterTheMultiplier(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper, null);
+        assertTrue(PathStrengthService.grant(player, BeastStrength.GREEN_BULL), "the bull was refused");
+        Item allOut = ModItems.ALL_OUT_EFFORT_GU_3.get();
+        ItemStack gu = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(), allOut);
+        int base = durationOf(allOut);
+
+        click(helper, player, gu);
+
+        assertEquals(3L * base + 10L * Ticks.SECOND,
+                TimedEffects.getBuffTicksLeft(player, ModEffects.ALL_OUT_EFFORT_GU),
+                "the bull's 10 seconds were multiplied or left out");
         helper.succeed();
     }
 

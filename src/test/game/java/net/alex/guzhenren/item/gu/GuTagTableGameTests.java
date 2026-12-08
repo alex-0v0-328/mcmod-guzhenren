@@ -39,6 +39,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * 蛊虫标签对照表：设计表《蛊虫一览》逐族抄成表，断言全部已注册凡蛊各自的流派、下属形态、用蛊（可多选）、养蛊、作用对象
  * （可无）、功倍标记与是否禁作本命蛊；表覆盖每只已注册凡蛊且不重复，不多出未注册的，不钉总数。
  * <ul>
+ *   <li>永久道痕时长加成 {@code bonus/duration} 恰由冲撞、临时兽力增幅、限时力量点增幅、限时暴击率提升、自力更生、
+ *       苦力六个下属形态的 14 只蛊带着，蓄力蛊、惯力蛊、力气蛊不带。</li>
  *   <li>行声明的派生与表一致：一次性蛊不炼化、免真元；只被动的行（自力更生、苦力、天元宝莲）宿主回「自动生效」，其中只有
  *       只启动最高一只的两种记冷却；灌注当且仅当按用计。</li>
  *   <li>每个标签取值都至少有一只蛊带着；数据生成写出的物品标签成员与 {@code GuTagSet#getTagKeys} 一致（在类物品栈上按
@@ -220,6 +222,23 @@ public final class GuTagTableGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
+    public static void theDurationBonusSitsOnExactlyTheSixListedSubForms(GameTestHelper helper) {
+        Set<GuType> listed = Set.of(GuType.CRASH, GuType.TEMPORARY_BEAST_STRENGTH, GuType.TEMPORARY_STRENGTH,
+                GuType.CRIT_BOOST, GuType.SELF_RELIANCE, GuType.HARDSHIP_STRENGTH);
+        int carriers = 0;
+        for (Row row : table()) {
+            GuTagSet tags = row(row.item().get()).getTags();
+            boolean expected = listed.contains(row.type());
+            assertEquals(expected, tags.bonusDuration(), row.item().getId() + " duration bonus");
+            assertEquals(expected, tags.getTagPaths().contains(GuTagSet.BONUS_DURATION_PATH),
+                    row.item().getId() + " bonus/duration tag");
+            if (expected) carriers++;
+        }
+        assertEquals(14, carriers, "the duration bonus sits on other than 14 Gu");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
     public static void theRowsDeriveWhatTheTableImplies(GameTestHelper helper) {
         for (Row row : table()) {
             MortalGuItem gu = (MortalGuItem) row.item().get();
@@ -335,7 +354,10 @@ public final class GuTagTableGameTests {
         helper.succeed();
     }
 
-    /** 蛊标签文件的全部路径：每个流派、每个下属形态与分类、用蛊、养蛊、作用对象、功倍标记各一个，加父标签与禁作本命。 */
+    /**
+     * 蛊标签文件的全部路径：每个流派、每个下属形态与分类、用蛊、养蛊、作用对象、功倍标记各一个，加父标签、时长加成与禁
+     * 作本命。
+     */
     private static Set<String> everyGuTagPath() {
         Set<String> paths = new LinkedHashSet<>();
         for (GuPath path : GuPath.values()) paths.add(GuTagSet.getPathTagPath(path));
@@ -348,6 +370,7 @@ public final class GuTagTableGameTests {
             if (amplify.isMarked()) paths.add(amplify.getTagPath());
         }
         paths.addAll(GuTagSet.getParentTags().keySet());
+        paths.add(GuTagSet.BONUS_DURATION_PATH);
         paths.add(GuTagSet.VITAL_DENY_PATH);
         return paths;
     }

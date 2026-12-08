@@ -26,9 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 「其他形态」六种一次性蛊对设计表末段各行：希望蛊、第二空窍蛊、寿蛊一族、舍利蛊一族、胆识蛊、石窍蛊按表的流派、转数与
- * 作用对象（主动 + 一次性消耗、一次性养蛊、无功倍标记）通过启动校验，换对象、带标记、多带被动的行点名拒绝；全部一按即用
- * （0.5 秒输入防抖）；寿蛊区间 1–9 / 10–19 / 100–199 / 1000–1999 年，胆识蛊魂魄上限 +10 且不能进容器物品，舍利蛊
- * 升 1 个小境界；石窍蛊形态键为本转、载体空窍，目标空窍主窍优先（由旧 {@code SecondApertureTest} 迁来）。
+ * 作用对象（主动 + 一次性消耗、一次性养蛊、无功倍标记）通过启动校验，换对象、带标记、多带被动的行点名拒绝；全部一按即
+ * 用；寿蛊区间 1–9 / 10–19 / 100–199 / 1000–1999 年，胆识蛊魂魄上限 +10 且不能进容器物品，舍利蛊升 1 个小境界；石窍蛊形
+ * 态键为本转、载体空窍，目标空窍主窍优先（由旧 {@code SecondApertureTest} 迁来）。
  */
 
 class SpecialFormsTest {
@@ -68,7 +68,6 @@ class SpecialFormsTest {
             assertDoesNotThrow(() -> row(declared.rank(), declared.path(), declared.form(), declared.target())
                     .validate(declared.id()));
             assertSame(InputProfile.INSTANT, declared.form().getInput(), declared.id());
-            assertEquals(10, declared.form().getInput().getDebounceTicks(), declared.id());
         }
     }
 

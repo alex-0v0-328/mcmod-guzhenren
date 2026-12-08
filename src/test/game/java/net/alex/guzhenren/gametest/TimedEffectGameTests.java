@@ -7,11 +7,13 @@ import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.effect.timed.BruteForceLonghornBeetleGuEffect;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.body.BodyService;
+import net.alex.guzhenren.gameplay.body.ShieldData;
 import net.alex.guzhenren.gameplay.body.ShieldLayer;
 import net.alex.guzhenren.gameplay.body.ShieldService;
 import net.alex.guzhenren.gameplay.body.ShieldType;
 import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.clock.TimeFlow;
+import net.alex.guzhenren.gameplay.data.PlayerData;
 import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.path.PathEffect;
 import net.alex.guzhenren.gameplay.path.PathEffectService;
@@ -63,9 +65,12 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * <ul>
  *   <li>时长与冷却按蛊虫行声明逐行核对：限时类时长为阶梯 {@code 15 × (r+1)} 秒（天蓬、玉皮、白玉 ×2，自动类 ÷3），
  *       小光、僵尸类、酒虫、更蛊、念头蛊、生机叶不进阶梯；限时类冷却等于时长，自力更生蛊与苦力蛊冷却 60 秒，小光、酒虫
- *       与僵尸类 1 秒，一次性蛊输入防抖 10 刻。</li>
+ *       与僵尸类 1 秒，一次性蛊输入保护 5 刻。</li>
  *   <li>功倍蛊[Amplify Effect Gu]修饰按目标的功倍标记分流：限时类与生机叶乘时长而不乘点数或每跳治疗量，天蓬乘护盾点
  *       而不乘时长；其律道点只并入效果一次。</li>
+ *   <li>天蓬护盾每层独立，流派效果只一条：任一层在即留、到期跟最晚一层、末层没了才移除，道痕不随层数叠。更蛊同种至多
+ *       2 层（两更 ×2 / ×4，三更 ×3 / ×9），满层再催只取较晚到期；另一种在身时拒绝且不扣蛊，到期后放行；倍率从不相加。
+ *       </li>
  * </ul>
  */
 
@@ -217,6 +222,8 @@ public final class TimedEffectGameTests {
             assertEquals(layers, effect.layers());
             assertEquals(PathMarks.ofPoints(768L * layers), PathService.getMarks(player, GuPath.TIME));
             assertEquals(layers - 1L, player.getEffect(ModEffects.SECOND_WATCH_GU).getAmplifier());
+            assertEquals(layers == 1L ? 2L : 4L, TimeFlow.getSelfRate(player),
+                    "use " + use + " runs at the wrong rate");
         }
         helper.succeed();
     }
@@ -344,6 +351,43 @@ public final class TimedEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
+    public static void theMugwortEffectStaysWhileAnyLayerIsUpAndEndsWithTheLatest(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper);
+        long now = player.level().getGameTime();
+        ShieldService.raise(player, ShieldType.HEAVENLY_MUGWORT, 30.0F, 30 * Ticks.SECOND);
+        ShieldService.raise(player, ShieldType.HEAVENLY_MUGWORT, 20.0F, 60 * Ticks.SECOND);
+        ShieldService.raise(player, ShieldType.HEAVENLY_MUGWORT, 10.0F, 120 * Ticks.SECOND);
+
+        PathEffect<?> three = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.MUGWORT_SHIELD),
+                () -> "no shield effect");
+        assertEquals(now + 120L * Ticks.SECOND, three.endTick(), "the effect does not end with the latest layer");
+        assertEquals(PathMarks.ofPoints(192L), PathService.getMarks(player, GuPath.WATER), "the layers stacked marks");
+        assertEquals(1L, PathEffectService.getEffects(player).size(), "each layer laid its own effect");
+
+        player.invulnerableTime = 0;
+        ShieldService.guard(player, new DamageContainer(player.damageSources().generic(), 10.0F));
+        PathEffect<?> two = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.MUGWORT_SHIELD),
+                () -> "the effect went with the newest layer");
+        assertEquals(now + 60L * Ticks.SECOND, two.endTick(), "the effect kept the broken layer's end");
+
+        List<ShieldLayer> layers = ShieldService.get(player).layers();
+        ShieldLayer oldest = layers.getLast();
+        PlayerData.get(player).setShield(new ShieldData(List.of(layers.getFirst(),
+                new ShieldLayer(oldest.type(), oldest.points(), oldest.max(), now))));
+        ShieldService.tickShield(player);
+        PathEffect<?> one = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.MUGWORT_SHIELD),
+                () -> "the effect went with the oldest layer");
+        assertEquals(now + 60L * Ticks.SECOND, one.endTick(), "the oldest layer's end moved the effect");
+
+        player.invulnerableTime = 0;
+        ShieldService.guard(player, new DamageContainer(player.damageSources().generic(), 1_000.0F));
+        assertNull(PathEffectService.find(player, ModPathEffectTypes.MUGWORT_SHIELD),
+                "the effect outlived the last layer");
+        assertEquals(PathMarks.NONE, PathService.getMarks(player, GuPath.WATER));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
     public static void aVitalityLeafCarriesWoodPointsForItsDuration(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         ItemStack leaf = new ItemStack(ModItems.VITALITY_LEAF_GU_1.get());
@@ -451,21 +495,80 @@ public final class TimedEffectGameTests {
         assertEquals(layer.add(layer), capped.getMarks(GuPath.TIME), "a capped use added marks");
         assertEquals(now + 10L * Ticks.MINUTE, capped.endTick(), "a shorter use cut the running watch short");
         assertEquals(1L, PathEffectService.getEffects(player).size(), "a stacked watch laid a second effect");
+
+        TimedEffects.grantWatch(GameTestGu.context(player, second), ModEffects.SECOND_WATCH_GU, 15L * Ticks.MINUTE);
+        PathEffect<?> renewed = PathEffectService.find(player, ModPathEffectTypes.WATCH_RATE);
+        assertEquals(2, renewed.layers(), "a capped use stacked a third layer");
+        assertEquals(now + 15L * Ticks.MINUTE, renewed.endTick(), "a longer capped use kept the earlier end");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theThirdWatchStacksThreeLayers(GameTestHelper helper) {
+    public static void theThirdWatchStacksTwoLayersForNinefoldTime(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         ItemStack third = new ItemStack(ModItems.THIRD_WATCH_GU_5.get());
 
-        for (int use = 0; use < 4; use++) {
+        TimedEffects.grantWatch(GameTestGu.context(player, third), ModEffects.THIRD_WATCH_GU, 5L * Ticks.MINUTE);
+        assertEquals(3L, TimeFlow.getSelfRate(player), "one third-watch layer is not ×3");
+        TimedEffects.grantWatch(GameTestGu.context(player, third), ModEffects.THIRD_WATCH_GU, 5L * Ticks.MINUTE);
+        assertEquals(9L, TimeFlow.getSelfRate(player), "two third-watch layers are not ×9");
+        for (int use = 0; use < 2; use++) {
             TimedEffects.grantWatch(GameTestGu.context(player, third), ModEffects.THIRD_WATCH_GU, 5L * Ticks.MINUTE);
         }
 
         PathEffect<?> effect = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.WATCH_RATE),
                 () -> "no watch effect");
-        assertEquals(3, effect.layers(), "the third watch is capped at three layers");
+        assertEquals(2, effect.layers(), "the third watch is capped at two layers");
+        assertEquals(9L, TimeFlow.getSelfRate(player), "a capped third watch left ×9");
+        assertEquals(1L, player.getEffect(ModEffects.THIRD_WATCH_GU).getAmplifier());
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aWatchIsRefusedWhileTheOtherKindIsOnAndKeepsItsGu(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper);
+        TimedEffects.grantWatch(cast(player, ModItems.SECOND_WATCH_GU_4.get()), ModEffects.SECOND_WATCH_GU,
+                5L * Ticks.MINUTE);
+        ItemStack third = hold(player, InteractionHand.MAIN_HAND, ModItems.THIRD_WATCH_GU_5.get());
+
+        Refusal refused = assertNotNull(GameTestGu.checkForm(player, third),
+                () -> "the third watch was let in beside the second");
+        assertEquals(Refusal.CONFLICTING_EFFECT, refused.key());
+        click(helper, player, third);
+        assertEquals(1L, third.getCount(), "a refused third watch was used up");
+        assertNull(PathEffectService.find(player, ModPathEffectTypes.WATCH_RATE, Guzhenren.id("third_watch_gu_5")));
+        assertEquals(2L, TimeFlow.getSelfRate(player), "the refused third watch changed the rate");
+
+        long now = player.level().getGameTime();
+        PathEffectService.update(player, ModPathEffectTypes.WATCH_RATE, Guzhenren.id("second_watch_gu_4"),
+                effect -> effect.withEndTick(now));
+        assertNull(GameTestGu.checkForm(player, third), "the third watch was refused after the second ran out");
+        click(helper, player, third);
+        assertTrue(third.isEmpty(), "the third watch let in was not used up");
+        assertEquals(3L, TimeFlow.getSelfRate(player), "the third watch let in does not run at ×3");
+
+        ItemStack second = GameTestGu.clearCooldown(player,
+                hold(player, InteractionHand.MAIN_HAND, ModItems.SECOND_WATCH_GU_4.get()));
+        Refusal back = assertNotNull(GameTestGu.checkForm(player, second),
+                () -> "the second watch was let in beside the third");
+        assertEquals(Refusal.CONFLICTING_EFFECT, back.key());
+        click(helper, player, second);
+        assertEquals(1L, second.getCount(), "a refused second watch was used up");
+        assertEquals(3L, TimeFlow.getSelfRate(player), "the refused second watch changed the rate");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void theSelfRateNeverAddsTheTwoKinds(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper);
+        for (int use = 0; use < 2; use++) {
+            TimedEffects.grantWatch(cast(player, ModItems.SECOND_WATCH_GU_4.get()), ModEffects.SECOND_WATCH_GU, 600L);
+        }
+        TimedEffects.grantWatch(cast(player, ModItems.THIRD_WATCH_GU_5.get()), ModEffects.THIRD_WATCH_GU, 600L);
+        assertEquals(4L, TimeFlow.getSelfRate(player), "×4 and ×3 were added");
+
+        TimedEffects.grantWatch(cast(player, ModItems.THIRD_WATCH_GU_5.get()), ModEffects.THIRD_WATCH_GU, 600L);
+        assertEquals(9L, TimeFlow.getSelfRate(player), "×4 and ×9 were added");
         helper.succeed();
     }
     //endregion

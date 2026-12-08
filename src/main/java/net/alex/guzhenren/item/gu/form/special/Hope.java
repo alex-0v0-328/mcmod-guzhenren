@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@link #check} 依次拒绝：已开窍、仪式中、温养空窍中、周围危险
  *       （{@link AwakeningRitualService#isInDanger}）。</li>
  *   <li>资质每次催动当场掷出（{@link Talent#randomTalent} 再 {@link Talent#randomPercent}），不存在物品栈上；扣 1 只与
- *       0.5 秒输入防抖归催动流程。</li>
+ *       0.25 秒输入保护归催动流程。</li>
  * </ul>
  */
 
