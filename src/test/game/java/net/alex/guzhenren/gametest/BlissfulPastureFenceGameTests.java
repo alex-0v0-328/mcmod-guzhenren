@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestPastures.pasture;
 
 /**
  * 福地牧场圈地后关得住动物：水塘贴着周界、坡地脊线横穿周界、周界上有玩家的整格方块、北边正中（原门位）四种周界，各让动物
@@ -36,10 +37,7 @@ public final class BlissfulPastureFenceGameTests {
 
     private static PastureWork.Pasture enclose(GameTestHelper helper, String profile) {
         ServerPlayer owner = GameTestPlayers.survival(helper, profile).onGround();
-        BlockPos low = helper.absolutePos(new BlockPos(1, 0, 1));
-        BlockPos high = helper.absolutePos(new BlockPos(7, 0, 7));
-        PastureWork.Pasture pasture = new PastureWork.Pasture(Math.min(low.getX(), high.getX()),
-                Math.min(low.getZ(), high.getZ()), Math.max(low.getX(), high.getX()), Math.max(low.getZ(), high.getZ()));
+        PastureWork.Pasture pasture = pasture(helper, 1, 7);
         helper.assertTrue(PastureWork.enclose(helper.getLevel(),
                 BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL), pasture, owner) != null, "the owner may enclose");
         return pasture;

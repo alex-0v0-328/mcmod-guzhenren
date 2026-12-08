@@ -202,28 +202,22 @@ public final class BlissfulMapGameTests {
     }
 
     @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void gutsStonesAreLeftOffTheMap(GameTestHelper helper) {
+    public static void gutsStonesAreLeftOffTheMapAndLeaveNoStripDownTheCliff(GameTestHelper helper) {
         GameTestPlayers.ground(helper);
-        for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(4, y, 4), ModBlocks.SOULSUNDER_STONE.get());
-        helper.setBlock(new BlockPos(4, 4, 4), ModBlocks.GUTS_STONE.get());
+        for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(2, y, 2), ModBlocks.SOULSUNDER_STONE.get());
+        helper.setBlock(new BlockPos(2, 4, 2), ModBlocks.GUTS_STONE.get());
+        for (int y = 1; y <= 6; y++) helper.setBlock(new BlockPos(6, y, 6), ModBlocks.SOULSUNDER_STONE.get());
+        helper.setBlock(new BlockPos(6, 7, 6), ModBlocks.GUTS_STONE.get());
 
-        BlockPos mountain = helper.absolutePos(new BlockPos(4, 3, 4));
-        MapTile tile = tileAt(helper, new BlockPos(4, 3, 4));
+        BlockPos mountain = helper.absolutePos(new BlockPos(2, 3, 2));
+        MapTile tile = tileAt(helper, new BlockPos(2, 3, 2));
         assertRun(helper, tile, mountain, 0, mountain.getY(), MapTerrain.SOULSUNDER_STONE,
                 "a guts stone lies flat, the mountain under it tops the column");
         helper.assertValueEqual(tile.groundAt(mountain.getX(), mountain.getZ()), mountain.getY(),
                 "a guts stone is not the ground");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void gutsStonesLeaveNoStripDownTheCliff(GameTestHelper helper) {
-        GameTestPlayers.ground(helper);
-        for (int y = 1; y <= 6; y++) helper.setBlock(new BlockPos(4, y, 4), ModBlocks.SOULSUNDER_STONE.get());
-        helper.setBlock(new BlockPos(4, 7, 4), ModBlocks.GUTS_STONE.get());
-
-        BlockPos top = helper.absolutePos(new BlockPos(4, 6, 4));
-        MapTile tile = tileAt(helper, new BlockPos(4, 6, 4));
+        BlockPos top = helper.absolutePos(new BlockPos(6, 6, 6));
+        tile = tileAt(helper, new BlockPos(6, 6, 6));
         assertRun(helper, tile, top, 0, top.getY(), MapTerrain.SOULSUNDER_STONE, "the cliff reads as mountain");
         int bottom = tile.runBottom(tile.run(index(top), 0));
         helper.assertTrue(tile.isOpen(tile.run(index(top), 0)) || bottom <= top.getY() - 5,
@@ -269,22 +263,18 @@ public final class BlissfulMapGameTests {
         MapTile tile = tileAt(helper, new BlockPos(1, 1, 7));
         assertRun(helper, tile, planks, 1, planks.getY() - 1, MapTerrain.STONE,
                 "a plank floor is a run of its own, its colour does not run down the floor under it");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void buildingPiecesReadAsTheirMaterial(GameTestHelper helper) {
-        GameTestPlayers.ground(helper);
-        Block[] blocks = { Blocks.STONE_BRICK_STAIRS, Blocks.POLISHED_ANDESITE, Blocks.SANDSTONE_SLAB,
+        Block[] pieces = { Blocks.STONE_BRICK_STAIRS, Blocks.POLISHED_ANDESITE, Blocks.SANDSTONE_SLAB,
                 Blocks.OAK_TRAPDOOR, Blocks.BAMBOO_MOSAIC, Blocks.OXIDIZED_COPPER_GRATE, Blocks.GLOWSTONE, Blocks.QUARTZ_STAIRS };
-        MapTerrain[] reads = { MapTerrain.STONE, MapTerrain.STONE, MapTerrain.SAND, MapTerrain.WOOD, MapTerrain.WOOD,
-                MapTerrain.OTHER, MapTerrain.OTHER, MapTerrain.OTHER };
-        for (int i = 0; i < blocks.length; i++) {
+        MapTerrain[] materials = { MapTerrain.STONE, MapTerrain.STONE, MapTerrain.SAND, MapTerrain.WOOD,
+                MapTerrain.WOOD, MapTerrain.OTHER, MapTerrain.OTHER, MapTerrain.OTHER };
+        for (int i = 0; i < pieces.length; i++) {
             BlockPos relative = new BlockPos(1 + i % 4 * 2, 1, 2 + i / 4 * 4);
-            helper.setBlock(relative, blocks[i]);
+            helper.setBlock(relative, pieces[i]);
             BlockPos at = helper.absolutePos(relative);
-            MapTile tile = tileAt(helper, relative);
-            assertRun(helper, tile, at, 0, at.getY(), reads[i], BuiltInRegistries.BLOCK.getKey(blocks[i]) + " reads");
+            tile = tileAt(helper, relative);
+            assertRun(helper, tile, at, 0, at.getY(), materials[i],
+                    BuiltInRegistries.BLOCK.getKey(pieces[i]) + " reads");
         }
         helper.succeed();
     }
@@ -323,12 +313,17 @@ public final class BlissfulMapGameTests {
     }
 
     @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void fluidAndBlockEntityColumnsAreFlagged(GameTestHelper helper) {
+    public static void fluidAndBlockEntityColumnsAreFlaggedAndBuriedOnesOnlyNearTheGround(GameTestHelper helper) {
         GameTestPlayers.ground(helper);
         helper.setBlock(new BlockPos(4, 1, 4), Blocks.WATER);
         helper.setBlock(new BlockPos(7, 1, 7), Blocks.CHEST);
         helper.setBlock(new BlockPos(7, 2, 7), Blocks.OAK_LEAVES.defaultBlockState()
                 .setValue(LeavesBlock.PERSISTENT, true));
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.CHEST);
+        helper.setBlock(new BlockPos(6, 1, 6), Blocks.CHEST);
+        int depth = MapScanner.BLOCK_ENTITY_BELOW;
+        for (int y = 2; y <= 2 + depth; y++) helper.setBlock(new BlockPos(2, y, 2), Blocks.STONE);
+        for (int y = 2; y <= 1 + depth; y++) helper.setBlock(new BlockPos(6, y, 6), Blocks.STONE);
 
         BlockPos water = helper.absolutePos(new BlockPos(4, 1, 4));
         MapTile tile = tileAt(helper, new BlockPos(4, 1, 4));
@@ -347,20 +342,9 @@ public final class BlissfulMapGameTests {
         tile = tileAt(helper, new BlockPos(0, 0, 0));
         helper.assertFalse(tile.hasFlag(plain.getX(), plain.getZ(), MapTile.FLAG_FLUID | MapTile.FLAG_BLOCK_ENTITY),
                 "bare stone carries no flag");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void buriedBlockEntitiesOnlyCountNearTheGround(GameTestHelper helper) {
-        GameTestPlayers.ground(helper);
-        helper.setBlock(new BlockPos(2, 1, 2), Blocks.CHEST);
-        helper.setBlock(new BlockPos(6, 1, 6), Blocks.CHEST);
-        int depth = MapScanner.BLOCK_ENTITY_BELOW;
-        for (int y = 2; y <= 2 + depth; y++) helper.setBlock(new BlockPos(2, y, 2), Blocks.STONE);
-        for (int y = 2; y <= 1 + depth; y++) helper.setBlock(new BlockPos(6, y, 6), Blocks.STONE);
 
         BlockPos deep = helper.absolutePos(new BlockPos(2, 1, 2));
-        MapTile tile = tileAt(helper, new BlockPos(2, 1, 2));
+        tile = tileAt(helper, new BlockPos(2, 1, 2));
         helper.assertValueEqual(tile.groundAt(deep.getX(), deep.getZ()), deep.getY() + depth + 1,
                 "the stone pillar is the ground");
         helper.assertFalse(tile.hasFlag(deep.getX(), deep.getZ(), MapTile.FLAG_BLOCK_ENTITY),

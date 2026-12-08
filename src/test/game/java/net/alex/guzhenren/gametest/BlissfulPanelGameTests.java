@@ -12,9 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.alex.guzhenren.Guzhenren;
-import net.alex.guzhenren.gameplay.immortalaperture.herd.HerdRules;
 import net.alex.guzhenren.gameplay.immortalaperture.herd.HerdState;
-import net.alex.guzhenren.gameplay.immortalaperture.herd.HerdWork;
 import net.alex.guzhenren.gameplay.immortalaperture.herd.PastureSettings;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.ActionContext;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.EarthSpiritMenu;
@@ -55,8 +53,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -68,7 +64,7 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
 /**
  * 福地经营面板的面板段化外壳：每种操作与每页多段快照的线上编解码往返（每页恰好是归到该页的面板段各一段）、面板默认停在地图
  * 页、只算正在看的页并记住它、库藏「存同类」、库藏服务端分页（5,000 种条目下开面板附加数据不超 NeoForge 的 32,600 字节，
- * 翻页、搜索、排序、按流水号取物、查询参数解码校验）、按名字只加在线玩家、宰杀预估与实际宰杀一致。
+ * 翻页、搜索、排序、按流水号取物、查询参数解码校验）；按名字加白名单与宰杀预估见 {@code BlissfulLandGameTests}。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -186,23 +182,6 @@ public final class BlissfulPanelGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void depositingMatchesStoresOnlyKnownKindsOutsideTheHotbar(GameTestHelper helper) {
-        ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-deposit-mock").onGround();
-        BlissfulStorage storage = BlissfulStorage.of(BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL));
-        storage.insert(new ItemStack(Items.WHEAT, 1));
-        owner.getInventory().setItem(0, new ItemStack(Items.WHEAT, 5));
-        owner.getInventory().setItem(9, new ItemStack(Items.WHEAT, 7));
-        owner.getInventory().setItem(10, new ItemStack(Items.DIRT, 3));
-
-        helper.assertValueEqual(StorageWork.depositMatching(owner, storage), 7, "seven wheat go in");
-        helper.assertTrue(owner.getInventory().getItem(9).isEmpty(), "the bag slot is emptied");
-        helper.assertValueEqual(owner.getInventory().getItem(0).getCount(), 5, "the hotbar is left alone");
-        helper.assertValueEqual(owner.getInventory().getItem(10).getCount(), 3, "a kind not in storage stays");
-        helper.assertValueEqual(storage.count(stack -> stack.is(Items.WHEAT)), 8L, "storage counts eight");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void storageBrowsingScrollsSearchesAndStaysUnderTheOpenLimit(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-browse-mock").onGround();
@@ -316,51 +295,33 @@ public final class BlissfulPanelGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void onlyAnOnlineNameJoinsTheWhitelist(GameTestHelper helper) {
-        BlissfulLandData data = BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL);
-        ServerPlayer guest = GameTestPlayers.survival(helper, "gzr-land-name-mock").onGround();
-
-        helper.assertTrue(LandMembership.addWhitelist(helper.getLevel().getServer(), data, "gzr-land-name-mock"),
-                "an online name is listed");
-        helper.assertTrue(data.isWhitelisted(guest.getUUID()), "by that player's UUID");
-        helper.assertFalse(LandMembership.addWhitelist(helper.getLevel().getServer(), data, "gzrNeverSeenMock"),
-                "a name nobody online carries is refused, with no lookup");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theStoneBarFillsAndEmptiesTheBiggestRefinedVault(GameTestHelper helper) {
+    public static void depositingMatchesKnownKindsOutsideTheHotbarAndTheStoneBarUsesTheBiggestVault(
+            GameTestHelper helper) {
         ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-vault-mock").onGround();
         BlissfulStorage storage = BlissfulStorage.of(BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL));
+        storage.insert(new ItemStack(Items.WHEAT, 1));
+        owner.getInventory().setItem(0, new ItemStack(Items.WHEAT, 5));
+        owner.getInventory().setItem(9, new ItemStack(Items.WHEAT, 7));
+        owner.getInventory().setItem(10, new ItemStack(Items.DIRT, 3));
+
+        helper.assertValueEqual(StorageWork.depositMatching(owner, storage), 7, "seven wheat go in");
+        helper.assertTrue(owner.getInventory().getItem(9).isEmpty(), "the bag slot is emptied");
+        helper.assertValueEqual(owner.getInventory().getItem(0).getCount(), 5, "the hotbar is left alone");
+        helper.assertValueEqual(owner.getInventory().getItem(10).getCount(), 3, "a kind not in storage stays");
+        helper.assertValueEqual(storage.count(stack -> stack.is(Items.WHEAT)), 8L, "storage counts eight");
+
         storage.insert(new ItemStack(ModItems.PRIMEVAL_STONE.get(), 1500));
         helper.assertTrue(StorageWork.vault(owner).isEmpty(), "no vault in the bag");
-        owner.getInventory().setItem(0, new ItemStack(ModItems.PRIMEVAL_ELDER_GU_2.get()));
+        owner.getInventory().setItem(2, new ItemStack(ModItems.PRIMEVAL_ELDER_GU_2.get()));
         helper.assertTrue(StorageWork.vault(owner).isEmpty(), "an unrefined vault does not count");
-        GameTestGu.inSlot(owner, 0, ModItems.PRIMEVAL_ELDER_GU_1.get(), 0);
-        ItemStack big = GameTestGu.inSlot(owner, 1, ModItems.PRIMEVAL_ELDER_GU_2.get(), 0);
+        GameTestGu.inSlot(owner, 2, ModItems.PRIMEVAL_ELDER_GU_1.get(), 0);
+        ItemStack big = GameTestGu.inSlot(owner, 3, ModItems.PRIMEVAL_ELDER_GU_2.get(), 0);
         helper.assertTrue(StorageWork.vault(owner) == big, "the bigger refined vault is chosen");
 
         helper.assertValueEqual(StorageWork.fillVault(owner, storage), 1500, "the bigger vault takes every stone");
         helper.assertValueEqual(storage.count(StorageWork::isStone), 0L, "the storage gave them all");
         helper.assertValueEqual(StorageWork.emptyVault(owner, storage), 1500, "emptying pours them all back");
         helper.assertValueEqual(storage.count(StorageWork::isStone), 1500L, "the storage has them again");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theSlaughterPreviewMatchesTheSlaughter(GameTestHelper helper) {
-        GameTestPlayers.ground(helper);
-        List<Animal> herd = new ArrayList<>();
-        for (int i = 0; i < 4; i++) herd.add(helper.spawn(EntityType.COW, CENTER_POS.offset(i - 2, 0, -2)));
-        Cow calf = helper.spawn(EntityType.COW, CENTER_POS.offset(0, 0, 2));
-        calf.setBaby(true);
-        herd.add(calf);
-        BlissfulStorage storage = BlissfulStorage.of(BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL));
-
-        int preview = HerdWork.slaughterCount(herd, 2);
-        int killed = HerdWork.slaughter(helper.getLevel(), herd, 2, storage, null, HerdRules.LIMIT);
-        helper.assertValueEqual(preview, 3, "five cows kept at two: three adults would go");
-        helper.assertValueEqual(killed, preview, "the slaughter takes what the preview said");
         helper.succeed();
     }
 }

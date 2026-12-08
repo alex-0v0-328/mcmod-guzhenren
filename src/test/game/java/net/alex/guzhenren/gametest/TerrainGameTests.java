@@ -20,10 +20,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
 
 /**
- * 地形改动测试：场景冒烟、空窍[Aperture]压力爆坑及其 mobGriefing 门槛。{@link #pressureExplosionResumesAfterReload}：
+ * 地形改动测试：空窍[Aperture]压力爆坑及其 mobGriefing 门槛。{@link #pressureExplosionResumesAfterReload}：
  * 零预算使每次爆炸固定步进 255 个位置，半径 5 的坑（约 400～500 个位置加坑沿）至少中途停一次；每次停下把该维度爆炸经存
  * 档格式往返一次，副本换进数据存储，模拟重启；先加载相邻区块，因爆炸要等所触及的每个区块，而整个测试在一个 tick 内。
  */
@@ -33,13 +32,6 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
 public final class TerrainGameTests {
 
     private TerrainGameTests() {}
-
-    @GameTest(template = "empty9x9x9")
-    public static void sceneSupportsBlockPlacement(GameTestHelper helper) {
-        helper.setBlock(CENTER_POS, Blocks.DIRT);
-        helper.succeedWhen(() -> helper.assertBlockState(CENTER_POS, state -> state.is(Blocks.DIRT),
-                () -> "dirt missing"));
-    }
 
     @GameTest(template = "empty9x9x9")
     public static void terrainChangesFollowMobGriefing(GameTestHelper helper) {
@@ -58,28 +50,14 @@ public final class TerrainGameTests {
     }
 
     @GameTest(template = "empty9x9x9", timeoutTicks = 200)
-    public static void pressureExplosionSparesUnbreakableBlocks(GameTestHelper helper) {
-        for (int x = 2; x <= 6; x++) {
-            for (int z = 2; z <= 6; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.DIRT);
-        }
-        helper.setBlock(new BlockPos(4, 0, 4), Blocks.BEDROCK);
-        Vec3 center = helper.absoluteVec(new Vec3(4.5D, 1.5D, 4.5D));
-        AperturePressureExplosionTask.start(helper.getLevel(), center.x, center.y, center.z, 2, ExtremePhysique.NONE);
-
-        helper.succeedWhen(() -> {
-            helper.assertBlockState(new BlockPos(3, 0, 3), BlockState::isAir, () -> "crater block survived");
-            helper.assertBlockState(new BlockPos(4, 0, 4), state -> state.is(Blocks.BEDROCK),
-                    () -> "the crater removed bedrock");
-        });
-    }
-
-    @GameTest(template = "empty9x9x9", timeoutTicks = 200)
-    public static void pressureExplosionSpreadsOverTicks(GameTestHelper helper) {
+    public static void pressureExplosionSpreadsOverTicksAndSparesUnbreakableBlocks(GameTestHelper helper) {
         for (int x = 2; x <= 6; x++) {
             for (int y = 0; y <= 2; y++) {
                 for (int z = 2; z <= 6; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.DIRT);
             }
         }
+        BlockPos bedrock = new BlockPos(4, 0, 4);
+        helper.setBlock(bedrock, Blocks.BEDROCK);
         Vec3 center = helper.absoluteVec(new Vec3(4.5D, 1.5D, 4.5D));
         GameTestWorld.Drops drops = GameTestWorld.recordDrops(helper, AABB.ofSize(center, 6.0D, 6.0D, 6.0D));
         AperturePressureExplosionTask.start(helper.getLevel(), center.x, center.y, center.z, 2, ExtremePhysique.NONE);
@@ -89,12 +67,14 @@ public final class TerrainGameTests {
                 for (int y = 0; y <= 2; y++) {
                     for (int z = 2; z <= 6; z++) {
                         BlockPos pos = new BlockPos(x, y, z);
+                        if (pos.equals(bedrock)) continue;
                         boolean inner = x >= 3 && x <= 5 && z >= 3 && z <= 5;
                         helper.assertBlockState(pos, state -> inner == state.isAir(),
                                 () -> inner ? "crater block survived" : "rim block was cleared");
                     }
                 }
             }
+            helper.assertBlockState(bedrock, state -> state.is(Blocks.BEDROCK), () -> "the crater removed bedrock");
             helper.assertTrue(drops.joined().stream().noneMatch(ItemEntity.class::isInstance),
                     "crater dropped item entities");
             drops.stop().run();

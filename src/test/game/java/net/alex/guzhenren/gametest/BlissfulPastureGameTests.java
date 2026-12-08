@@ -21,6 +21,9 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Fox;
+import net.minecraft.world.entity.animal.PolarBear;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
@@ -29,10 +32,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestPastures.pasture;
 
 /**
  * 福地牧场：圈地按邻列地面叠栅栏、不放门、挡住的格子留着、再圈只补缺、花草树苗甘蔗被栅栏替换而不垫高；拆栅栏连玩
- * 家放的一并拆；迁移把旧栏动物全带进新栏；收拢把栏外可支使的动物传进栏、不设冷却；养殖清点只算栏内；挪生物上山跳过栏内。
+ * 家放的一并拆；迁移把旧栏动物全带进新栏；收拢把栏外可支使的动物传进栏、不设冷却，两者都把捕食者留在原地；养殖清点只
+ * 算栏内；挪生物上山跳过栏内。
  * 牧场都取测试区里的小方格，不碰别的测试。
  */
 
@@ -43,13 +48,6 @@ public final class BlissfulPastureGameTests {
     private BlissfulPastureGameTests() {}
 
     private static BlissfulLandData land() { return BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL); }
-
-    private static PastureWork.Pasture pasture(GameTestHelper helper, int min, int max) {
-        BlockPos low = helper.absolutePos(new BlockPos(min, 0, min));
-        BlockPos high = helper.absolutePos(new BlockPos(max, 0, max));
-        return new PastureWork.Pasture(Math.min(low.getX(), high.getX()), Math.min(low.getZ(), high.getZ()),
-                Math.max(low.getX(), high.getX()), Math.max(low.getZ(), high.getZ()));
-    }
 
     @GameTest(template = "empty9x9x9", skyAccess = true)
     public static void enclosingStacksFencesOverTheHighestNeighbourAndOnlyFillsGaps(GameTestHelper helper) {
@@ -89,7 +87,8 @@ public final class BlissfulPastureGameTests {
     }
 
     @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void enclosingReplacesPlantsInsteadOfStandingOnThem(GameTestHelper helper) {
+    public static void enclosingReplacesPlantsInsteadOfStandingOnThemAndUnfencingTakesAllDown(
+            GameTestHelper helper) {
         GameTestPlayers.ground(helper);
         ServerLevel level = helper.getLevel();
         ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-plants-mock").onGround();
@@ -119,21 +118,9 @@ public final class BlissfulPastureGameTests {
         helper.assertTrue(level.getBlockState(cane.above(2)).isAir(), "the cane above the fence is cleared too");
         BlockPos byOutside = new BlockPos(pasture.maxX(), fenceY, pasture.minZ() + 4);
         helper.assertTrue(level.getBlockState(byOutside.above()).isAir(), "a flower beside the line does not raise it");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void unfencingTakesDownEveryFenceOnTheLine(GameTestHelper helper) {
-        GameTestPlayers.ground(helper);
-        ServerLevel level = helper.getLevel();
-        ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-unfence-mock").onGround();
-        PastureWork.Pasture pasture = pasture(helper, 1, 7);
-        int fenceY = helper.absolutePos(BlockPos.ZERO).getY() + 1;
-        PastureWork.Enclosed done = PastureWork.enclose(level, land(), pasture, owner);
-        helper.assertTrue(done != null, "the pasture is enclosed");
         BlockPos extra = new BlockPos(pasture.maxX(), fenceY + 1, pasture.minZ() + 1);
         level.setBlockAndUpdate(extra, Blocks.SPRUCE_FENCE.defaultBlockState());
-
         helper.assertValueEqual(PastureWork.unfence(level, pasture, owner), done.placed() + 1,
                 "the player's fence on the line goes too");
         for (int x = pasture.minX(); x <= pasture.maxX(); x++) {
@@ -149,26 +136,7 @@ public final class BlissfulPastureGameTests {
     }
 
     @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void relocatingCarriesEveryPennedAnimalIntoTheNewPen(GameTestHelper helper) {
-        GameTestPlayers.ground(helper);
-        ServerLevel level = helper.getLevel();
-        PastureWork.Pasture from = pasture(helper, 0, 1);
-        PastureWork.Pasture to = pasture(helper, 3, 8);
-        Cow penned = helper.spawn(EntityType.COW, new BlockPos(0, 1, 0));
-        Cow named = helper.spawn(EntityType.COW, new BlockPos(1, 1, 0));
-        named.setCustomName(Component.literal("Named"));
-        Cow settled = helper.spawn(EntityType.COW, new BlockPos(6, 1, 6));
-        helper.assertTrue(from.contains(penned) && !to.contains(penned), "the cow starts in the old pen only");
-
-        int moved = PastureWork.relocate(level, from, to, level.getRandom(), List.of(penned, named, settled));
-        helper.assertValueEqual(moved, 1, "only the unnamed cow of the old pen moves");
-        helper.assertTrue(to.contains(penned), "it now stands in the new pen");
-        helper.assertTrue(from.contains(named), "a named cow stays put");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void gatheringPensLooseAnimalsWithoutACooldown(GameTestHelper helper) {
+    public static void gatheringAndRelocatingMoveOnlyUnnamedLivestockWithoutACooldown(GameTestHelper helper) {
         GameTestPlayers.ground(helper);
         ServerLevel level = helper.getLevel();
         BlissfulLandData data = BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL);
@@ -177,12 +145,17 @@ public final class BlissfulPastureGameTests {
         Cow named = helper.spawn(EntityType.COW, new BlockPos(7, 1, 8));
         named.setCustomName(Component.literal("Named"));
         Cow penned = helper.spawn(EntityType.COW, new BlockPos(2, 1, 2));
+        Wolf looseWolf = helper.spawn(EntityType.WOLF, new BlockPos(6, 1, 8));
+        Fox looseFox = helper.spawn(EntityType.FOX, new BlockPos(8, 1, 7));
 
         helper.assertFalse(pasture.contains(loose), "the loose cow starts outside");
-        int moved = PastureWork.gather(level, data, pasture, level.getRandom(), List.of(loose, named, penned));
+        int moved = PastureWork.gather(level, data, pasture, level.getRandom(),
+                List.of(looseWolf, looseFox, loose, named, penned));
         helper.assertValueEqual(moved, 1, "only the unnamed loose cow is gathered");
         helper.assertTrue(pasture.contains(loose), "the loose cow now stands in the pasture");
         helper.assertFalse(pasture.contains(named), "a named cow stays put");
+        helper.assertFalse(pasture.contains(looseWolf) || pasture.contains(looseFox),
+                "the hunters stay where they were");
 
         Map<ResourceLocation, List<Animal>> herds = PastureWork.penned(HerdWork.census(List.of(loose, named, penned)),
                 List.of(pasture));
@@ -190,6 +163,21 @@ public final class BlissfulPastureGameTests {
         named.setCustomName(null);
         helper.assertValueEqual(PastureWork.gather(level, data, pasture, level.getRandom(), List.of(named)), 1,
                 "a second gather right away is not held back");
+
+        PastureWork.Pasture from = pasture(helper, 0, 1);
+        PastureWork.Pasture to = pasture(helper, 3, 8);
+        Cow leaving = helper.spawn(EntityType.COW, new BlockPos(0, 1, 0));
+        Cow namedLeaving = helper.spawn(EntityType.COW, new BlockPos(1, 1, 0));
+        namedLeaving.setCustomName(Component.literal("Named"));
+        PolarBear bear = helper.spawn(EntityType.POLAR_BEAR, new BlockPos(0, 1, 1));
+        Cow settled = helper.spawn(EntityType.COW, new BlockPos(6, 1, 6));
+        helper.assertTrue(from.contains(leaving) && !to.contains(leaving), "the cow starts in the old pen only");
+
+        moved = PastureWork.relocate(level, from, to, level.getRandom(), List.of(bear, leaving, namedLeaving, settled));
+        helper.assertValueEqual(moved, 1, "only the unnamed cow of the old pen moves, not the bear");
+        helper.assertTrue(to.contains(leaving), "it now stands in the new pen");
+        helper.assertTrue(from.contains(namedLeaving), "a named cow stays put");
+        helper.assertTrue(from.contains(bear) && !to.contains(bear), "the bear stays in the old spot");
         helper.succeed();
     }
 

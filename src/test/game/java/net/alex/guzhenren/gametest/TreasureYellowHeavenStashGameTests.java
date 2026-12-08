@@ -33,7 +33,7 @@ public final class TreasureYellowHeavenStashGameTests {
     private TreasureYellowHeavenStashGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void fullBagStashesTheCursorStackWithoutAnEntity(GameTestHelper helper) {
+    public static void fullBagStashesTheCursorStackWithoutAnEntityAndLeavingDropsIt(GameTestHelper helper) {
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-tyh-stash").onGround();
         Inventory bag = fillBag(player);
 
@@ -50,16 +50,6 @@ public final class TreasureYellowHeavenStashGameTests {
         helper.assertValueEqual(stash.get(1).getCount(), 2, "the stashed diamonds");
         helper.assertValueEqual(nearby(helper, player, Items.EMERALD) + nearby(helper, player, Items.DIAMOND), 0,
                 "a stashed toss left an item entity");
-
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void leavingDropsTheStashAtTheFeet(GameTestHelper helper) {
-        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-tyh-stash").onGround();
-        fillBag(player);
-        PlayerData.get(player).setTossStash(TossStashData.DEFAULT
-                .with(new ItemStack(Items.EMERALD, 7)).with(new ItemStack(Items.DIAMOND, 2)));
 
         TreasureYellowHeavenGuard.tick(player);
         TreasureYellowHeavenGuard.tick(player);

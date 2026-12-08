@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestPastures.pasture;
 
 /**
  * 福地地图传送的落脚处（地面上、低垂树冠下站不下就站树冠顶、水面就近挪到干地）与牧场产物入库（剪羊毛、捡栏内掉落物）。
@@ -65,11 +66,7 @@ public final class BlissfulTravelGameTests {
         GameTestPlayers.ground(helper);
         ServerLevel level = helper.getLevel();
         BlissfulLandData data = BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL);
-        BlockPos low = helper.absolutePos(new BlockPos(1, 0, 1));
-        BlockPos high = helper.absolutePos(new BlockPos(7, 0, 7));
-        PastureWork.Pasture pasture = new PastureWork.Pasture(Math.min(low.getX(), high.getX()),
-                Math.min(low.getZ(), high.getZ()), Math.max(low.getX(), high.getX()),
-                Math.max(low.getZ(), high.getZ()));
+        PastureWork.Pasture pasture = pasture(helper, 1, 7);
         Sheep sheep = helper.spawn(EntityType.SHEEP, new BlockPos(3, 1, 3));
         Sheep lamb = helper.spawn(EntityType.SHEEP, new BlockPos(5, 1, 3));
         lamb.setBaby(true);

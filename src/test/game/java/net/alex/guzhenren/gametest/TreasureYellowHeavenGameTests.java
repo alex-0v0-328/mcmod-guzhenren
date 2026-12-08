@@ -39,7 +39,8 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
  *   <li>维度类型与生物群系来自兄弟模组 Gu World，本源集看不到；{@link #dimensionDatapackIsRegistered}
  *       用维度键位置构造其键，与该模组 LevelStem 守同一契约，也证明两模组名称一致。</li>
  *   <li>{@link #exitWithRecordRevokesFlight} 覆盖存在维度里的返回点：收回飞行授权，生存玩家不能复飞；回归检查
- *       {@link #exitFallbackRevokesFlight}：无返回记录的退出不留飞行授权；{@link #tickOutsideTyhRevokesFlight}：
+ *       {@link #failedEnterRecordsNothingAndFallbackExitRevokesFlight}：无返回记录的退出不留飞行授权；
+ *       {@link #guardHandlersIgnoreOverworldPlayerAndTakeBackItsFlight}：
  *       经其他途径离开（原版 {@code /tp}、其他模组）下一 tick 收回。</li>
  * </ul>
  */
@@ -80,66 +81,19 @@ public final class TreasureYellowHeavenGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void isInsideFalseForOverworldPlayer(GameTestHelper helper) {
-        ServerPlayer player = survivalMock(helper);
-        helper.assertTrue(!DimensionTravelService.isInside(player, ModDimensions.TREASURE_YELLOW_HEAVEN),
-                "overworld player reported as inside TYH");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void enterReturnsFalseWhenTargetLevelMissing(GameTestHelper helper) {
-        ServerPlayer player = survivalMock(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(4.5D, 2.5D, 4.5D)));
-
-        ResourceKey<Level> missing = ResourceKey.create(Registries.DIMENSION, Guzhenren.id("gametest_missing"));
-        boolean entered = DimensionTravelService.enter(player, new ModDimensions.AnchoredDimension(missing,
-                ModDimensions.TREASURE_YELLOW_HEAVEN_SPAWN, ModDimensions.Arrival.FLIGHT, 8, 1.0));
-
-        helper.assertTrue(!entered, "enter must return false when the target ServerLevel is absent");
-        helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
-                "return record must stay empty when enter fails");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void exitReturnsFalseAndClearsEmptyRecord(GameTestHelper helper) {
-        ServerPlayer player = survivalMock(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(4.5D, 2.5D, 4.5D)));
-        helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
-                "fresh player already had a return record");
-
-        boolean used = DimensionTravelService.exit(player);
-
-        helper.assertTrue(!used, "exit must report fallback when no record exists");
-        helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
-                "empty record must stay empty");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     @SuppressWarnings("deprecation")
-    public static void ensureFlightGrantsCreativeFlight(GameTestHelper helper) {
-        ServerPlayer player = survivalMock(helper);
-        player.getAbilities().mayfly = false;
-        player.getAbilities().flying = false;
-
-        DimensionTravelService.ensureFlight(player);
-
-        helper.assertTrue(FlightAbility.canFly(player), "ensureFlight did not grant flight");
-        helper.assertTrue(!player.getAbilities().mayfly,
-                "ensureFlight must not write the raw mayfly field");
-        helper.assertTrue(!player.getAbilities().flying, "ensureFlight must not force flying");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void exitWithRecordRevokesFlight(GameTestHelper helper) {
         ServerPlayer player = survivalMock(helper);
         Vec3 back = helper.absoluteVec(new Vec3(4.5D, 2.5D, 4.5D));
         PlayerData.get(player).setDimensionReturn(DimensionReturnData.of(
                 helper.getLevel().dimension(), back.x, back.y, back.z, 0.0F, 0.0F, true));
+        player.getAbilities().mayfly = false;
+        player.getAbilities().flying = false;
         DimensionTravelService.ensureFlight(player);
+        helper.assertTrue(FlightAbility.canFly(player), "ensureFlight did not grant flight");
+        helper.assertTrue(!player.getAbilities().mayfly,
+                "ensureFlight must not write the raw mayfly field");
+        helper.assertTrue(!player.getAbilities().flying, "ensureFlight must not force flying");
         player.getAbilities().flying = true;
 
         boolean used = DimensionTravelService.exit(player);
@@ -153,9 +107,19 @@ public final class TreasureYellowHeavenGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void exitFallbackRevokesFlight(GameTestHelper helper) {
+    public static void failedEnterRecordsNothingAndFallbackExitRevokesFlight(GameTestHelper helper) {
         ServerPlayer player = survivalMock(helper);
         player.moveTo(helper.absoluteVec(new Vec3(4.5D, 2.5D, 4.5D)));
+        helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
+                "fresh player already had a return record");
+
+        ResourceKey<Level> missing = ResourceKey.create(Registries.DIMENSION, Guzhenren.id("gametest_missing"));
+        boolean entered = DimensionTravelService.enter(player, new ModDimensions.AnchoredDimension(missing,
+                ModDimensions.TREASURE_YELLOW_HEAVEN_SPAWN, ModDimensions.Arrival.FLIGHT, 8, 1.0));
+        helper.assertTrue(!entered, "enter must return false when the target ServerLevel is absent");
+        helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
+                "return record must stay empty when enter fails");
+
         DimensionTravelService.ensureFlight(player);
         player.getAbilities().flying = true;
         helper.assertTrue(FlightAbility.canFly(player), "ensureFlight did not grant flight");
@@ -163,21 +127,10 @@ public final class TreasureYellowHeavenGameTests {
         boolean used = DimensionTravelService.exit(player);
 
         helper.assertTrue(!used, "exit must report fallback when no record exists");
+        helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
+                "empty record must stay empty");
         helper.assertTrue(!FlightAbility.canFly(player), "fallback exit left flight granted");
         helper.assertTrue(!player.getAbilities().flying, "fallback exit left the player flying");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void tickOutsideTyhRevokesFlight(GameTestHelper helper) {
-        ServerPlayer player = survivalMock(helper);
-        DimensionTravelService.ensureFlight(player);
-        player.getAbilities().flying = true;
-
-        TreasureYellowHeavenGuard.tick(player);
-
-        helper.assertTrue(!FlightAbility.canFly(player), "a player outside TYH kept the flight grant");
-        helper.assertTrue(!player.getAbilities().flying, "a player outside TYH was left flying");
         helper.succeed();
     }
 
@@ -200,50 +153,41 @@ public final class TreasureYellowHeavenGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void clearRemovesReturnRecord(GameTestHelper helper) {
+    public static void clearResetAndDeathCloneEachDropTheReturnRecord(GameTestHelper helper) {
         ServerPlayer player = survivalMock(helper);
-        PlayerData.get(player).setDimensionReturn(DimensionReturnData.of(
-                helper.getLevel().dimension(), 1.0, 2.0, 3.0, 0.0F, 0.0F, false));
-
+        setRecord(helper, player);
         DimensionTravelService.clear(player);
-
         helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
                 "clear did not remove record");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void resetAllClearsReturnRecord(GameTestHelper helper) {
-        ServerPlayer player = survivalMock(helper);
-        PlayerData.get(player).setDimensionReturn(DimensionReturnData.of(
-                helper.getLevel().dimension(), 1.0, 2.0, 3.0, 0.0F, 0.0F, false));
-
+        setRecord(helper, player);
         PlayerDataService.resetAll(player);
-
         helper.assertTrue(!PlayerData.get(player).getDimensionReturn().isPresent(),
                 "resetAll did not clear record");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void deathCloneClearsReturnRecord(GameTestHelper helper) {
-        ServerPlayer from = survivalMock(helper);
-        PlayerData.get(from).setDimensionReturn(DimensionReturnData.of(
-                helper.getLevel().dimension(), 1.0, 2.0, 3.0, 0.0F, 0.0F, false));
-
-        ServerPlayer to = GameTestPlayers.respawn(helper, from, true, true);
-
+        setRecord(helper, player);
+        ServerPlayer to = GameTestPlayers.respawn(helper, player, true, true);
         helper.assertTrue(!PlayerData.get(to).getDimensionReturn().isPresent(),
                 "death clone did not clear record");
         helper.succeed();
     }
 
+    private static void setRecord(GameTestHelper helper, ServerPlayer player) {
+        PlayerData.get(player).setDimensionReturn(DimensionReturnData.of(
+                helper.getLevel().dimension(), 1.0, 2.0, 3.0, 0.0F, 0.0F, false));
+    }
+
     @GameTest(template = "empty9x9x9")
-    public static void guardHandlersIgnoreOverworldPlayer(GameTestHelper helper) {
+    public static void guardHandlersIgnoreOverworldPlayerAndTakeBackItsFlight(GameTestHelper helper) {
         ServerPlayer player = survivalMock(helper);
         player.moveTo(helper.absoluteVec(new Vec3(4.5D, 2.5D, 4.5D)));
         var pig = helper.spawn(EntityType.PIG, CENTER_POS);
+        SoulTraderEntity trader = helper.spawn(ModEntityTypes.TEST_TRADE_GU_IMMORTAL.get(), CENTER_POS.above());
+        helper.assertTrue(TreasureYellowHeavenGuard.isSoulTrader(trader), "a soul trader is not exempt");
+        helper.assertTrue(!TreasureYellowHeavenGuard.isSoulTrader(pig), "a pig is exempt");
 
+        helper.assertTrue(!DimensionTravelService.isInside(player, ModDimensions.TREASURE_YELLOW_HEAVEN),
+                "overworld player reported as inside TYH");
         helper.assertTrue(!TreasureYellowHeavenGuard.isBreakRefused(player), "break canceled outside TYH");
         helper.assertTrue(!TreasureYellowHeavenGuard.isPlaceRefused(player), "place canceled outside TYH");
         helper.assertTrue(!TreasureYellowHeavenGuard.isUseRefused(player, null),
@@ -257,6 +201,12 @@ public final class TreasureYellowHeavenGameTests {
         helper.assertTrue(!TreasureYellowHeavenGuard.tryStowToss(player, tossed), "item toss canceled outside TYH");
         helper.assertValueEqual(player.getInventory().countItem(Items.DIAMOND), 0,
                 "item stack restored outside TYH");
+
+        DimensionTravelService.ensureFlight(player);
+        player.getAbilities().flying = true;
+        TreasureYellowHeavenGuard.tick(player);
+        helper.assertTrue(!FlightAbility.canFly(player), "a player outside TYH kept the flight grant");
+        helper.assertTrue(!player.getAbilities().flying, "a player outside TYH was left flying");
 
         pig.discard();
         helper.succeed();
@@ -292,15 +242,6 @@ public final class TreasureYellowHeavenGameTests {
                 dispatcher.parse(command, player.createCommandSourceStack().withPermission(permission));
         return !parsed.getReader().canRead() && parsed.getExceptions().isEmpty()
                 && parsed.getContext().getCommand() != null;
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void guardLetsPlayersRightClickSoulTradersOnly(GameTestHelper helper) {
-        SoulTraderEntity trader = helper.spawn(ModEntityTypes.TEST_TRADE_GU_IMMORTAL.get(), CENTER_POS.above());
-        var pig = helper.spawn(EntityType.PIG, CENTER_POS);
-        helper.assertTrue(TreasureYellowHeavenGuard.isSoulTrader(trader), "a soul trader is not exempt");
-        helper.assertTrue(!TreasureYellowHeavenGuard.isSoulTrader(pig), "a pig is exempt");
-        helper.succeed();
     }
 
     private static ServerPlayer survivalMock(GameTestHelper helper) {

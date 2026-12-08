@@ -18,9 +18,10 @@ import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestPastures.pasture;
 
 /**
- * 福地牧场设置：一个牧场只养指定的一种（Alex 定），收拢只收这一种，没指定时什么都不收；换动物下限清零。牧场取测试区里的
+ * 福地牧场设置：一个牧场只养指定的一种（Alex 定），收拢只收这一种，没指定时什么都不收；换动物下限清零见 {@code PastureSettingsTest}。牧场取测试区里的
  * 小方格，设置按一个虚拟西北角记，不碰别的测试。
  */
 
@@ -35,12 +36,8 @@ public final class BlissfulPastureSettingsGameTests {
         GameTestPlayers.ground(helper);
         ServerLevel level = helper.getLevel();
         BlissfulLandData data = BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL);
-        BlockPos low = helper.absolutePos(BlockPos.ZERO);
-        BlockPos high = helper.absolutePos(new BlockPos(5, 0, 5));
-        PastureWork.Pasture pasture = new PastureWork.Pasture(Math.min(low.getX(), high.getX()),
-                Math.min(low.getZ(), high.getZ()), Math.max(low.getX(), high.getX()),
-                Math.max(low.getZ(), high.getZ()));
-        ChunkPos corner = new ChunkPos(low);
+        PastureWork.Pasture pasture = pasture(helper, 0, 5);
+        ChunkPos corner = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
         Cow cow = helper.spawn(EntityType.COW, new BlockPos(8, 1, 8));
         Pig pig = helper.spawn(EntityType.PIG, new BlockPos(7, 1, 8));
 
@@ -51,21 +48,6 @@ public final class BlissfulPastureSettingsGameTests {
         helper.assertValueEqual(moved, 1, "only the cow is gathered");
         helper.assertTrue(pasture.contains(cow), "the cow stands in the pasture");
         helper.assertFalse(pasture.contains(pig), "the pig is another kind and stays out");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void changingTheAnimalClearsTheFloor(GameTestHelper helper) {
-        BlissfulLandData data = BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL);
-        ChunkPos corner = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
-        PastureSettings settings = PastureSettings.of(data);
-        settings.setFloor(corner, 4);
-        helper.assertValueEqual(settings.floor(corner), 0, "no floor without an animal");
-        settings.setAnimal(corner, HerdWork.typeId(helper.spawn(EntityType.COW, new BlockPos(4, 1, 4))));
-        settings.setFloor(corner, 4);
-        helper.assertValueEqual(settings.floor(corner), 4, "the floor sticks once the cow is chosen");
-        settings.setAnimal(corner, HerdWork.typeId(helper.spawn(EntityType.PIG, new BlockPos(5, 1, 4))));
-        helper.assertValueEqual(settings.floor(corner), 0, "a new animal starts again from no floor");
         helper.succeed();
     }
 }

@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestPastures.pasture;
 
 /**
  * 福地开垦与圈地当刻砍树：田里的橡树连伸出田外的树叶一并砍碎、原木进库藏、地上不留掉落物，共用树冠时离别的树一样近或更近的
@@ -99,10 +100,7 @@ public final class BlissfulFellingGameTests {
         BlockPos placed = new BlockPos(3, 4, 4);
         helper.setBlock(placed, PLACED_LEAF);
         trunk(helper, 6, 2, 2, Blocks.SPRUCE_LOG.defaultBlockState());
-        BlockPos low = helper.absolutePos(new BlockPos(1, 0, 1));
-        BlockPos high = helper.absolutePos(new BlockPos(7, 0, 7));
-        PastureWork.Pasture pasture = new PastureWork.Pasture(Math.min(low.getX(), high.getX()),
-                Math.min(low.getZ(), high.getZ()), Math.max(low.getX(), high.getX()), Math.max(low.getZ(), high.getZ()));
+        PastureWork.Pasture pasture = pasture(helper, 1, 7);
         ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-fell-pasture-mock").onGround();
 
         PastureWork.Enclosed done = PastureWork.enclose(level, data, pasture, owner);

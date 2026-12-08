@@ -56,7 +56,7 @@ public final class PlayerRewindGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void recordIsGatedByTheIntervalAndPicksADayBack(GameTestHelper helper) {
+    public static void recordIsGatedByTheIntervalPicksADayBackAndDiesWithTheBody(GameTestHelper helper) {
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-rewind-ring-mock").build();
 
         assertTrue(PlayerRewindService.record(player, 0L), "the first snapshot is due");
@@ -68,16 +68,8 @@ public final class PlayerRewindGameTests {
                 () -> "a day on, the ring serves a snapshot");
         assertEquals(0L, dayBack.takenAt());
         assertNull(PlayerRewindService.pick(player, RewindClock.MIN_AGE_TICKS - 1));
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aDeathLeavesNoMemory(GameTestHelper helper) {
-        ServerPlayer before = GameTestPlayers.survival(helper, "gzr-rewind-death-mock").build();
-        PlayerRewindService.record(before, 0L);
-
-        ServerPlayer after = GameTestPlayers.respawn(helper, before, true, true);
-
+        ServerPlayer after = GameTestPlayers.respawn(helper, player, true, true);
         assertTrue(PlayerRewindService.get(after).isEmpty(), "the new body starts with no past");
         helper.succeed();
     }

@@ -5,8 +5,6 @@ import java.util.List;
 import java.util.UUID;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.immortalaperture.herd.PastureWork;
-import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLand;
-import net.alex.guzhenren.gameplay.immortalaperture.state.BlissfulLandData;
 import net.alex.guzhenren.registry.entity.ModEntityTypeTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -18,14 +16,15 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Fox;
-import net.minecraft.world.entity.animal.PolarBear;
 import net.minecraft.world.entity.animal.Wolf;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestPastures.pasture;
 
 /**
  * 福地牧场的自然刷新与捕食者：栏内只拦自然刷（刷怪蛋、刷怪笼、繁殖、区块生成等不拦）；狼、狐、猫、豹猫、北极熊归
- * 捕食者标签；收拢与迁移把捕食者留在原地；圈地后把栏内未命名未驯服的捕食者传到栏外离栅栏至少 2 格、不在任何牧场里的地面。
+ * 捕食者标签（收拢与迁移把捕食者留在原地见 {@code BlissfulPastureGameTests}）；圈地后把栏内未命名未驯服的捕食者传到
+ * 栏外离栅栏至少 2 格、不在任何牧场里的地面。
  * 牧场都取测试区里的小方格，不碰别的测试。
  */
 
@@ -34,13 +33,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class BlissfulPastureSpawnGameTests {
 
     private BlissfulPastureSpawnGameTests() {}
-
-    private static PastureWork.Pasture pasture(GameTestHelper helper, int min, int max) {
-        BlockPos low = helper.absolutePos(new BlockPos(min, 0, min));
-        BlockPos high = helper.absolutePos(new BlockPos(max, 0, max));
-        return new PastureWork.Pasture(Math.min(low.getX(), high.getX()), Math.min(low.getZ(), high.getZ()),
-                Math.max(low.getX(), high.getX()), Math.max(low.getZ(), high.getZ()));
-    }
 
     @GameTest(template = "empty9x9x9")
     public static void predatorTagHoldsTheWildHuntersOnly(GameTestHelper helper) {
@@ -79,31 +71,6 @@ public final class BlissfulPastureSpawnGameTests {
             helper.assertFalse(PastureWork.blocksSpawn(pastures, type, pasture.minX() + 1.5D, midZ),
                     type + " inside the pasture is not blocked");
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void gatheringAndRelocatingLeavePredatorsBehind(GameTestHelper helper) {
-        GameTestPlayers.ground(helper);
-        ServerLevel level = helper.getLevel();
-        BlissfulLandData data = BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL);
-        PastureWork.Pasture pen = pasture(helper, 0, 5);
-        Cow loose = helper.spawn(EntityType.COW, new BlockPos(8, 1, 8));
-        Wolf looseWolf = helper.spawn(EntityType.WOLF, new BlockPos(7, 1, 8));
-        Fox looseFox = helper.spawn(EntityType.FOX, new BlockPos(8, 1, 7));
-
-        int gathered = PastureWork.gather(level, data, pen, level.getRandom(), List.of(looseWolf, looseFox, loose));
-        helper.assertValueEqual(gathered, 1, "only the cow is gathered");
-        helper.assertTrue(pen.contains(loose), "the cow stands in the pasture");
-        helper.assertFalse(pen.contains(looseWolf) || pen.contains(looseFox), "the hunters stay where they were");
-
-        PastureWork.Pasture from = pasture(helper, 0, 1);
-        PastureWork.Pasture to = pasture(helper, 3, 8);
-        Cow penned = helper.spawn(EntityType.COW, new BlockPos(0, 1, 0));
-        PolarBear bear = helper.spawn(EntityType.POLAR_BEAR, new BlockPos(1, 1, 0));
-        int moved = PastureWork.relocate(level, from, to, level.getRandom(), List.of(bear, penned));
-        helper.assertValueEqual(moved, 1, "only the cow moves with the pasture");
-        helper.assertTrue(from.contains(bear) && !to.contains(bear), "the bear stays in the old spot");
         helper.succeed();
     }
 

@@ -35,56 +35,34 @@ public final class TreasureLotusGameTests {
     private TreasureLotusGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void aRefinedLotusRestoresFivePercentAndYieldsOneStoneABeat(GameTestHelper helper) {
-        ServerPlayer player = drained(helper);
+    public static void eachRefinedLotusYieldsItsOwnBeatAndAWildOneNothing(GameTestHelper helper) {
+        ServerPlayer player = GameTestGu.awakened(
+                GameTestPlayers.survival(helper, "gzr-treasure-lotus-gametest").onGround(), Rank.THREE);
+        drain(player);
+        player.getInventory().setItem(BAG_SLOT, new ItemStack(ModItems.HEAVENLY_ESSENCE_TREASURE_LOTUS_GU_3.get()));
+        GuHeartbeat.tickPassive(player);
+        assertEquals(0L, ApertureEssenceService.getCurrentEssence(player), "a wild lotus restored essence");
+        assertEquals(0, stones(player), "a wild lotus yielded a stone");
+
         inSlot(player, BAG_SLOT, ModItems.HEAVENLY_ESSENCE_TREASURE_LOTUS_GU_3.get());
         long regen = LotusYield.getEssenceRegen(ApertureEssenceService.getMaxEssence(player));
-
         GuHeartbeat.tickPassive(player);
-
         assertEquals(regen, ApertureEssenceService.getCurrentEssence(player), "not 5% of the maximum essence");
         assertEquals(1, stones(player), "the lotus did not yield one stone");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void twoLotusesEachYieldTheirOwn(GameTestHelper helper) {
-        ServerPlayer player = drained(helper);
-        inSlot(player, BAG_SLOT, ModItems.HEAVENLY_ESSENCE_TREASURE_LOTUS_GU_3.get());
+        drain(player);
+        clearStones(player);
         inSlot(player, BAG_SLOT + 1, ModItems.HEAVENLY_ESSENCE_TREASURE_LOTUS_GU_3.get());
-        long regen = LotusYield.getEssenceRegen(ApertureEssenceService.getMaxEssence(player));
-
         GuHeartbeat.tickPassive(player);
-
         assertEquals(2L * regen, ApertureEssenceService.getCurrentEssence(player), "the lotuses did not stack");
         assertEquals(2, stones(player), "the lotuses did not stack their stones");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void theStoneGoesIntoACarriedElderGuFirst(GameTestHelper helper) {
-        ServerPlayer player = drained(helper);
-        inSlot(player, BAG_SLOT, ModItems.HEAVENLY_ESSENCE_TREASURE_LOTUS_GU_3.get());
-        ItemStack elder = GameTestGu.elder(0);
-        player.getInventory().setItem(BAG_SLOT + 1, elder);
-
+        clearStones(player);
+        player.getInventory().setItem(BAG_SLOT + 1, GameTestGu.elder(0));
         GuHeartbeat.tickPassive(player);
-
         assertEquals(1L, Storage.getStored(player.getInventory().getItem(BAG_SLOT + 1)),
                 "the stone skipped the Primeval Elder Gu");
         assertEquals(0, stones(player), "a loose stone was given beside the Primeval Elder Gu");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aWildLotusYieldsNothing(GameTestHelper helper) {
-        ServerPlayer player = drained(helper);
-        player.getInventory().setItem(BAG_SLOT, new ItemStack(ModItems.HEAVENLY_ESSENCE_TREASURE_LOTUS_GU_3.get()));
-
-        GuHeartbeat.tickPassive(player);
-
-        assertEquals(0L, ApertureEssenceService.getCurrentEssence(player), "a wild lotus restored essence");
-        assertEquals(0, stones(player), "a wild lotus yielded a stone");
         helper.succeed();
     }
 
@@ -92,11 +70,13 @@ public final class TreasureLotusGameTests {
         return player.getInventory().countItem(ModItems.PRIMEVAL_STONE.get());
     }
 
-    private static ServerPlayer drained(GameTestHelper helper) {
-        ServerPlayer player = GameTestGu.awakened(
-                GameTestPlayers.survival(helper, "gzr-treasure-lotus-gametest").onGround(), Rank.THREE);
+    private static void clearStones(ServerPlayer player) {
+        player.getInventory().clearOrCountMatchingItems(stack -> stack.is(ModItems.PRIMEVAL_STONE.get()), -1,
+                player.inventoryMenu.getCraftSlots());
+    }
+
+    private static void drain(ServerPlayer player) {
         ApertureEssenceService.set(player, ApertureData.PRIMARY, 0L);
         assertEquals(0L, ApertureEssenceService.getCurrentEssence(player), "the essence was not drained");
-        return player;
     }
 }

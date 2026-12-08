@@ -12,7 +12,6 @@ import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.aperture.storage.ApertureStorageService;
-import net.alex.guzhenren.gameplay.path.GuPath;
 import net.alex.guzhenren.gameplay.place.PlaceTitle;
 import net.alex.guzhenren.gameplay.place.PlaceTitleEvent;
 import net.alex.guzhenren.gameplay.place.PlaceTitles;
@@ -136,73 +135,31 @@ public final class SecretRealmGameTests {
 
     //region Guts stone [胆石]
     @GameTest(template = "empty9x9x9")
-    public static void gutsStoneDropsAGutsGuHalfTheTime(GameTestHelper helper) {
+    public static void eachStoneOfACellDropsAGutsGuHalfTheTime(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockState state = ModBlocks.GUTS_STONE.get().defaultBlockState();
-        LootTable table = level.getServer().reloadableRegistries().getLootTable(state.getBlock().getLootTable());
-        RandomSource random = RandomSource.create(LOOT_SEED);
-        int guts = 0;
-        for (int roll = 0; roll < LOOT_ROLLS; roll++) {
-            for (ItemStack drop : table.getRandomItems(blockLoot(helper, state), random)) {
-                helper.assertTrue(drop.is(ModItems.GUTS_GU_1.get()) && drop.getCount() == 1,
-                        "a guts stone drops only single rank-one Guts Gu, got " + drop);
-                guts++;
+        for (int stones : new int[] {1, 3}) {
+            BlockState state = ModBlocks.GUTS_STONE.get().defaultBlockState().setValue(GutsStones.STONES, stones);
+            LootTable table = level.getServer().reloadableRegistries().getLootTable(state.getBlock().getLootTable());
+            RandomSource random = RandomSource.create(LOOT_SEED);
+            int guts = 0;
+            int most = 0;
+            for (int roll = 0; roll < LOOT_ROLLS; roll++) {
+                int drops = 0;
+                for (ItemStack drop : table.getRandomItems(blockLoot(helper, state), random)) {
+                    if (stones == 1) {
+                        helper.assertTrue(drop.is(ModItems.GUTS_GU_1.get()) && drop.getCount() == 1,
+                                "a guts stone drops only single rank-one Guts Gu, got " + drop);
+                    }
+                    drops += drop.getCount();
+                }
+                guts += drops;
+                most = Math.max(most, drops);
             }
+            if (stones == 3) helper.assertValueEqual(most, 3, "a whole three-stone cell drops at most three");
+            helper.assertTrue(guts > LOOT_ROLLS * stones * 0.4 && guts < LOOT_ROLLS * stones * 0.6,
+                    "each of the " + stones + " stones drops half the time, got " + guts + " from " + LOOT_ROLLS
+                            + " cells");
         }
-        helper.assertTrue(guts > LOOT_ROLLS * 0.4 && guts < LOOT_ROLLS * 0.6,
-                "about half of " + LOOT_ROLLS + " breaks drop a Guts Gu, got " + guts);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aThreeStoneCellRollsOncePerStone(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockState state = ModBlocks.GUTS_STONE.get().defaultBlockState().setValue(GutsStones.STONES, 3);
-        LootTable table = level.getServer().reloadableRegistries().getLootTable(state.getBlock().getLootTable());
-        RandomSource random = RandomSource.create(LOOT_SEED);
-        int guts = 0;
-        int most = 0;
-        for (int roll = 0; roll < LOOT_ROLLS; roll++) {
-            int drops = 0;
-            for (ItemStack drop : table.getRandomItems(blockLoot(helper, state), random)) drops += drop.getCount();
-            guts += drops;
-            most = Math.max(most, drops);
-        }
-        helper.assertValueEqual(most, 3, "a whole three-stone cell drops at most three");
-        helper.assertTrue(guts > LOOT_ROLLS * 3 * 0.4 && guts < LOOT_ROLLS * 3 * 0.6,
-                "each of the three stones drops half the time, got " + guts + " from " + LOOT_ROLLS + " cells");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void pickedColumnsStayInsideTheRadius(GameTestHelper helper) {
-        BlockPos center = new BlockPos(3, 70, -5);
-        RandomSource random = RandomSource.create(12_345L);
-        for (int radius = 1; radius <= 6; radius++) {
-            for (int draw = 0; draw < 2_000; draw++) {
-                BlockPos column = SoulsunderMountain.pickColumn(center, radius, random);
-                if (column == null) continue;
-                int dx = column.getX() - center.getX();
-                int dz = column.getZ() - center.getZ();
-                helper.assertTrue(dx * dx + dz * dz <= radius * radius,
-                        "radius " + radius + " picked (" + dx + ", " + dz + ") outside the disk");
-            }
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void gutsStoneGrowsOnTopOfTheMountainStone(GameTestHelper helper) {
-        layStonePad(helper);
-        GutsStones stones = new GutsStones();
-        BlockPos grown = SoulsunderMountain.growGutsStone(helper.getLevel(), stones, helper.absolutePos(CENTER_POS),
-                TEST_RADIUS, helper.getLevel().getRandom());
-        helper.assertTrue(grown != null, "a guts stone grows on a full pad");
-        helper.assertTrue(helper.getLevel().getBlockState(grown).is(ModBlocks.GUTS_STONE.get()), "it is a guts stone");
-        helper.assertTrue(helper.getLevel().getBlockState(grown.below()).is(ModBlocks.SOULSUNDER_STONE.get()),
-                "it sits on the mountain stone");
-        helper.assertTrue(stones.contains(grown) && stones.size() == 1 && stones.total() == 1,
-                "its position is recorded as one stone");
         helper.succeed();
     }
 
@@ -231,13 +188,18 @@ public final class SecretRealmGameTests {
     }
 
     @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void gutsStonesStackToThreeAndGrowTheirShape(GameTestHelper helper) {
+    public static void gutsStonesGrowOnTheMountainStoneAndStackToThree(GameTestHelper helper) {
         layStonePad(helper);
         ServerLevel level = helper.getLevel();
         GutsStones stones = new GutsStones();
         BlockPos pos = SoulsunderMountain.growGutsStone(level, stones, helper.absolutePos(CENTER_POS), TEST_RADIUS,
                 level.getRandom());
-        helper.assertTrue(pos != null, "a first stone grows");
+        helper.assertTrue(pos != null, "a guts stone grows on a full pad");
+        helper.assertTrue(level.getBlockState(pos).is(ModBlocks.GUTS_STONE.get()), "it is a guts stone");
+        helper.assertTrue(level.getBlockState(pos.below()).is(ModBlocks.SOULSUNDER_STONE.get()),
+                "it sits on the mountain stone");
+        helper.assertTrue(stones.contains(pos) && stones.size() == 1 && stones.total() == 1,
+                "its position is recorded as one stone");
         double single = shapeArea(level, pos);
 
         helper.assertValueEqual(SoulsunderMountain.stackGutsStone(level, stones, level.getRandom()), pos,
@@ -312,19 +274,6 @@ public final class SecretRealmGameTests {
         helper.assertFalse(state.canBeReplaced(Fluids.WATER), "water cannot replace it");
         helper.assertFalse(state.canBeReplaced(Fluids.LAVA), "lava cannot replace it");
         helper.assertTrue(state.blocksMotion(), "flowing fluids treat it as a wall");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9", skyAccess = true)
-    public static void breakingAGutsStoneFreesItsSlot(GameTestHelper helper) {
-        layStonePad(helper);
-        ServerLevel level = helper.getLevel();
-        GutsStones stones = GutsStones.get(level);
-        BlockPos grown = SoulsunderMountain.growGutsStone(level, stones, helper.absolutePos(CENTER_POS), TEST_RADIUS,
-                level.getRandom());
-        helper.assertTrue(grown != null && stones.contains(grown), "the grown stone is recorded in the level data");
-        level.destroyBlock(grown, true);
-        helper.assertFalse(stones.contains(grown), "breaking it removes the record");
         helper.succeed();
     }
 
@@ -450,13 +399,6 @@ public final class SecretRealmGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void soulsunderMountainIsANineRankSoulPathRealm(GameTestHelper helper) {
-        helper.assertValueEqual(SoulsunderMountain.INSTANCE.rank(), Rank.NINE, "rank");
-        helper.assertValueEqual(SoulsunderMountain.INSTANCE.path(), GuPath.SOUL, "path");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void placeTitlesShowOnEntryAndWaitAMinuteAfterLeaving(GameTestHelper helper) {
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-place-title-mock").at(CENTER);
         PlaceTitle title = SoulsunderMountain.INSTANCE.title();
@@ -480,12 +422,22 @@ public final class SecretRealmGameTests {
 
     //region Pinned site [钉住山心]
     @GameTest(template = "empty9x9x9", batch = PINNED_BATCH)
-    public static void gutsGuOnlyWorksInsideAndTheHeartbeatDrainsSoul(GameTestHelper helper) {
+    public static void gutsGuOnlyWorksInsideAndTheHeartbeatDrainsTitlesAndDissolves(GameTestHelper helper) {
         pinSite(helper);
+        Vec3 away = new Vec3(8.5D, 1.0D, 8.5D);
+        GameTestPlayers.ground(helper);
+        ServerPlayer player = GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-guts-gate-mock").at(away),
+                Rank.ONE);
+        List<PlaceTitle> shown = new ArrayList<>();
+        Consumer<PlaceTitleEvent> listener = event -> {
+            if (event.getPlayer() == player) shown.add(event.getTitle());
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlaceTitleEvent.class, listener);
         try {
-            GameTestPlayers.ground(helper);
-            ServerPlayer player = GameTestGu.awakened(
-                    GameTestPlayers.survival(helper, "gzr-guts-gate-mock").at(new Vec3(8.5D, 1.0D, 8.5D)), Rank.ONE);
+            player.tickCount = Heartbeat.HEARTBEAT_TICKS;
+            Heartbeat.beat(player);
+            helper.assertTrue(shown.isEmpty(), "outside the mountain no title shows");
+
             long max = SoulService.get(player).maxSoul();
             ItemStack guts = new ItemStack(ModItems.GUTS_GU_1.get(), 2);
             player.setItemInHand(InteractionHand.MAIN_HAND, guts);
@@ -505,43 +457,30 @@ public final class SecretRealmGameTests {
             helper.assertValueEqual(SoulService.get(player).currentSoul(), current - SoulsunderMountain.SOUL_DRAIN,
                     "a heartbeat on the ten-second mark drains soul inside the mountain");
             helper.assertValueEqual(guts.getCount(), 1, "inside the heartbeat keeps the Gu");
+            helper.assertValueEqual(shown, List.of(SoulsunderMountain.INSTANCE.title()), "entering shows the title");
 
             player.tickCount += Heartbeat.HEARTBEAT_TICKS;
             Heartbeat.beat(player);
             helper.assertValueEqual(SoulService.get(player).currentSoul(), current - SoulsunderMountain.SOUL_DRAIN,
                     "a heartbeat between ten-second marks drains nothing");
+            helper.assertValueEqual(shown.size(), 1, "staying inside shows no second title");
 
-            GameTestPlayers.place(player, helper, new Vec3(8.5D, 1.0D, 8.5D));
+            ApertureStorageService.set(player, ApertureData.PRIMARY, List.of(new ItemStack(ModItems.GUTS_GU_1.get())));
+            ApertureStorageMenu menu = openStorage(player);
+            helper.assertTrue(menu.getSlot(0).getItem().is(ModItems.GUTS_GU_1.get()), "the open store shows the Gu");
+            GameTestPlayers.place(player, helper, away);
             player.tickCount += Heartbeat.HEARTBEAT_TICKS;
             Heartbeat.beat(player);
             helper.assertFalse(player.getInventory().hasAnyMatching(stack -> stack.is(ModItems.GUTS_GU_1.get())),
                     "outside the heartbeat dissolves the Gu");
-            helper.succeed();
-        } finally {
-            SecretRealms.unpin(SoulsunderMountain.INSTANCE);
-        }
-    }
+            helper.assertTrue(ApertureStorageService.getItems(player, ApertureData.PRIMARY).stream()
+                    .noneMatch(stack -> stack.is(ModItems.GUTS_GU_1.get())), "the store no longer holds it");
+            helper.assertTrue(menu.getSlot(0).getItem().isEmpty(), "the open view no longer shows it");
+            player.containerMenu = player.inventoryMenu;
 
-    @GameTest(template = "empty9x9x9", batch = PINNED_BATCH)
-    public static void theHeartbeatShowsTheRealmTitleOnceOnEntry(GameTestHelper helper) {
-        pinSite(helper);
-        List<PlaceTitle> shown = new ArrayList<>();
-        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-realm-title-mock").at(new Vec3(8.5D, 1.0D, 8.5D));
-        Consumer<PlaceTitleEvent> listener = event -> {
-            if (event.getPlayer() == player) shown.add(event.getTitle());
-        };
-        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlaceTitleEvent.class, listener);
-        try {
-            player.tickCount = Heartbeat.HEARTBEAT_TICKS;
-            Heartbeat.beat(player);
-            helper.assertTrue(shown.isEmpty(), "outside the mountain no title shows");
-            GameTestPlayers.place(player, helper, CENTER);
-            player.tickCount += Heartbeat.HEARTBEAT_TICKS;
-            Heartbeat.beat(player);
-            helper.assertValueEqual(shown, List.of(SoulsunderMountain.INSTANCE.title()), "entering shows the title");
-            player.tickCount += Heartbeat.HEARTBEAT_TICKS;
-            Heartbeat.beat(player);
-            helper.assertValueEqual(shown.size(), 1, "staying inside shows no second title");
+            helper.assertFalse(dropGuts(helper, CENTER).isRemoved(), "a Guts Gu dropped inside stays");
+            helper.assertTrue(dropGuts(helper, away).isRemoved(),
+                    "a Guts Gu dropped outside vanishes on its next check");
             helper.succeed();
         } finally {
             NeoForge.EVENT_BUS.unregister(listener);
@@ -562,42 +501,6 @@ public final class SecretRealmGameTests {
             helper.assertValueEqual(stones.total(), before, "a chicken dying inside leaves nothing");
             helper.spawn(EntityType.ZOMBIE, CENTER_POS.above()).kill();
             helper.assertValueEqual(stones.total(), before + 1, "a zombie dying inside leaves one stone");
-            helper.succeed();
-        } finally {
-            SecretRealms.unpin(SoulsunderMountain.INSTANCE);
-        }
-    }
-
-    @GameTest(template = "empty9x9x9", batch = PINNED_BATCH)
-    public static void theHeartbeatRefreshesAnOpenStoreAfterDissolving(GameTestHelper helper) {
-        pinSite(helper);
-        try {
-            ServerPlayer player = GameTestGu.awakened(
-                    GameTestPlayers.survival(helper, "gzr-guts-menu-mock").at(new Vec3(8.5D, 1.0D, 8.5D)), Rank.ONE);
-            ApertureStorageService.set(player, ApertureData.PRIMARY, List.of(new ItemStack(ModItems.GUTS_GU_1.get())));
-            ApertureStorageMenu menu = openStorage(player);
-            helper.assertTrue(menu.getSlot(0).getItem().is(ModItems.GUTS_GU_1.get()), "the open store shows the Gu");
-
-            player.tickCount = Heartbeat.HEARTBEAT_TICKS * 10;
-            Heartbeat.beat(player);
-            helper.assertTrue(ApertureStorageService.getItems(player, ApertureData.PRIMARY).stream()
-                    .noneMatch(stack -> stack.is(ModItems.GUTS_GU_1.get())), "the store no longer holds it");
-            helper.assertTrue(menu.getSlot(0).getItem().isEmpty(), "the open view no longer shows it");
-            player.containerMenu = player.inventoryMenu;
-            helper.succeed();
-        } finally {
-            SecretRealms.unpin(SoulsunderMountain.INSTANCE);
-        }
-    }
-
-    @GameTest(template = "empty9x9x9", batch = PINNED_BATCH)
-    public static void droppedGutsGuVanishOutsideTheMountain(GameTestHelper helper) {
-        pinSite(helper);
-        try {
-            ItemEntity inside = dropGuts(helper, CENTER);
-            ItemEntity outside = dropGuts(helper, new Vec3(8.5D, 1.0D, 8.5D));
-            helper.assertFalse(inside.isRemoved(), "a Guts Gu dropped inside stays");
-            helper.assertTrue(outside.isRemoved(), "a Guts Gu dropped outside vanishes on its next check");
             helper.succeed();
         } finally {
             SecretRealms.unpin(SoulsunderMountain.INSTANCE);

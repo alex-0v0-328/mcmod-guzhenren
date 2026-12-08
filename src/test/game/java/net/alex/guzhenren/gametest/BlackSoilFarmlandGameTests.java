@@ -100,14 +100,16 @@ public final class BlackSoilFarmlandGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void conversionSendsNoShapeUpdateToThePlantAbove(GameTestHelper helper) {
+    public static void creativeConversionKeepsTheMudAndSendsNoShapeUpdateToThePlantAbove(GameTestHelper helper) {
         placeSoil(helper, SOIL, Blocks.FARMLAND, 0);
         helper.setBlock(SOIL.above(), Blocks.DEAD_BUSH);
         ServerPlayer player = holdMud(helper, 1);
+        player.getAbilities().instabuild = true;
 
         helper.assertTrue(useOn(helper, player, SOIL).consumesAction(), "the mud is used");
         assertBlackSoil(helper, SOIL, 0);
         helper.assertBlockPresent(Blocks.DEAD_BUSH, SOIL.above());
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 1, "creative keeps the mud");
         helper.succeed();
     }
 
@@ -143,18 +145,6 @@ public final class BlackSoilFarmlandGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void creativeConversionKeepsTheMud(GameTestHelper helper) {
-        placeSoil(helper, SOIL, Blocks.FARMLAND, 0);
-        ServerPlayer player = holdMud(helper, 1);
-        player.getAbilities().instabuild = true;
-
-        helper.assertTrue(useOn(helper, player, SOIL).consumesAction(), "the mud is used");
-        assertBlackSoil(helper, SOIL, 0);
-        helper.assertValueEqual(player.getMainHandItem().getCount(), 1, "creative keeps the mud");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void mudLeavesOtherBlocksAlone(GameTestHelper helper) {
         helper.setBlock(SOIL, Blocks.DIRT);
         placeSoil(helper, OTHER_SOIL, ModBlocks.BLACK_SOIL_FARMLAND.get(), 3);
@@ -171,15 +161,22 @@ public final class BlackSoilFarmlandGameTests {
 
     //region Vanilla farmland behavior [原版耕地行为]
     @GameTest(template = "empty9x9x9")
-    public static void tramplingTurnsBlackSoilIntoDirt(GameTestHelper helper) {
+    public static void tramplingTurnsBlackSoilIntoDirtAndMiningDropsDirtOnly(GameTestHelper helper) {
+        placeSoil(helper, OTHER_SOIL, ModBlocks.BLACK_SOIL_FARMLAND.get(), FarmBlock.MAX_MOISTURE);
         placeSoil(helper, SOIL, ModBlocks.BLACK_SOIL_FARMLAND.get(), FarmBlock.MAX_MOISTURE);
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-trample-mock").build();
-        BlockPos absolute = helper.absolutePos(SOIL);
+        BlockPos absolute = helper.absolutePos(OTHER_SOIL);
         BlockState soil = helper.getLevel().getBlockState(absolute);
 
         soil.getBlock().fallOn(helper.getLevel(), soil, absolute, player, TRAMPLING_FALL);
 
-        helper.assertBlockPresent(Blocks.DIRT, SOIL);
+        helper.assertBlockPresent(Blocks.DIRT, OTHER_SOIL);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SHOVEL));
+        helper.assertTrue(player.gameMode.destroyBlock(helper.absolutePos(SOIL)), "the survival break lands");
+        helper.assertValueEqual(count(helper, SOIL, Items.DIRT), 1, "dirt drops");
+        helper.assertValueEqual(count(helper, SOIL, ModItems.BLACK_SOIL_FARMLAND.get()), 0, "black soil drops");
+        helper.assertValueEqual(count(helper, SOIL, ModItems.ROTTEN_FROZEN_MUD.get()), 0, "mud drops");
         helper.succeed();
     }
 
@@ -215,77 +212,43 @@ public final class BlackSoilFarmlandGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty9x9x9")
-    public static void minedBlackSoilDropsDirtOnly(GameTestHelper helper) {
-        placeSoil(helper, SOIL, ModBlocks.BLACK_SOIL_FARMLAND.get(), FarmBlock.MAX_MOISTURE);
-        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-dig-mock").build();
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SHOVEL));
-
-        helper.assertTrue(player.gameMode.destroyBlock(helper.absolutePos(SOIL)), "the survival break lands");
-
-        helper.assertValueEqual(count(helper, SOIL, Items.DIRT), 1, "dirt drops");
-        helper.assertValueEqual(count(helper, SOIL, ModItems.BLACK_SOIL_FARMLAND.get()), 0, "black soil drops");
-        helper.assertValueEqual(count(helper, SOIL, ModItems.ROTTEN_FROZEN_MUD.get()), 0, "mud drops");
-        helper.succeed();
-    }
     //endregion
 
     //region Growth boost [生长加速]
     @GameTest(template = "empty9x9x9")
-    public static void blackSoilGivesTheCropThreeExtraGrowthRolls(GameTestHelper helper) {
+    public static void blackSoilGivesCropsThreeExtraGrowthRollsUntilTheyMature(GameTestHelper helper) {
         CropBlock wheat = (CropBlock) Blocks.WHEAT;
+        Block blackSoil = ModBlocks.BLACK_SOIL_FARMLAND.get();
+        BlockPos ripening = SOIL.west(3);
+        BlockPos stemSoil = SOIL.north(3);
+        BlockPos saplingSoil = SOIL.south(3);
+        BlockPos grassSoil = SOIL.north(3).west(3);
 
-        int boosted = rollsFor(helper, SOIL, ModBlocks.BLACK_SOIL_FARMLAND.get(), wheat.getStateForAge(0));
+        int boosted = rollsFor(helper, SOIL, blackSoil, wheat.getStateForAge(0));
         int plain = rollsFor(helper, OTHER_SOIL, Blocks.FARMLAND, wheat.getStateForAge(0));
-
         helper.assertValueEqual(boosted, EXTRA_ROLLS, "growth rolls on black soil");
         helper.assertValueEqual(ageAt(helper, SOIL), EXTRA_ROLLS, "stages on black soil");
         helper.assertValueEqual(plain, 0, "growth rolls from vanilla farmland");
         helper.assertValueEqual(ageAt(helper, OTHER_SOIL), 0, "stages on vanilla farmland");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void extraRollsStopOnceTheCropMatures(GameTestHelper helper) {
-        CropBlock wheat = (CropBlock) Blocks.WHEAT;
-
-        int rolls = rollsFor(helper, SOIL, ModBlocks.BLACK_SOIL_FARMLAND.get(),
-                wheat.getStateForAge(CropBlock.MAX_AGE - 1));
-
+        int rolls = rollsFor(helper, ripening, blackSoil, wheat.getStateForAge(CropBlock.MAX_AGE - 1));
         helper.assertValueEqual(rolls, 1, "growth rolls before maturity");
-        helper.assertValueEqual(ageAt(helper, SOIL), CropBlock.MAX_AGE, "the wheat is mature");
-        helper.succeed();
-    }
+        helper.assertValueEqual(ageAt(helper, ripening), CropBlock.MAX_AGE, "the wheat is mature");
 
-    @GameTest(template = "empty9x9x9")
-    public static void taggedStemsAreBoostedButSaplingsAreNot(GameTestHelper helper) {
-        int stem = rollsFor(helper, SOIL, ModBlocks.BLACK_SOIL_FARMLAND.get(), Blocks.MELON_STEM.defaultBlockState());
-        int sapling = rollsFor(helper, OTHER_SOIL, ModBlocks.BLACK_SOIL_FARMLAND.get(),
-                Blocks.OAK_SAPLING.defaultBlockState());
-
+        int stem = rollsFor(helper, stemSoil, blackSoil, Blocks.MELON_STEM.defaultBlockState());
+        int sapling = rollsFor(helper, saplingSoil, blackSoil, Blocks.OAK_SAPLING.defaultBlockState());
         helper.assertValueEqual(stem, EXTRA_ROLLS, "growth rolls for a melon stem");
-        helper.assertValueEqual(helper.getBlockState(SOIL.above()).getValue(StemBlock.AGE),
+        helper.assertValueEqual(helper.getBlockState(stemSoil.above()).getValue(StemBlock.AGE),
                 EXTRA_ROLLS, "stem stages");
         helper.assertValueEqual(sapling, 0, "growth rolls for a sapling");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void cropBlocksCountAsCropsEvenOutsideTheTag(GameTestHelper helper) {
         helper.assertTrue(BlackSoilFarmlandBlock.isCrop(false, Blocks.WHEAT), "an untagged CropBlock is a crop");
         helper.assertTrue(BlackSoilFarmlandBlock.isCrop(true, Blocks.MELON_STEM), "a tagged stem is a crop");
         helper.assertFalse(BlackSoilFarmlandBlock.isCrop(false, Blocks.MELON_STEM), "an untagged stem is not");
         helper.assertFalse(BlackSoilFarmlandBlock.isCrop(false, Blocks.OAK_SAPLING), "a sapling is not");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void intimateGrassPassesItsQuarterGateOnEveryExtraRoll(GameTestHelper helper) {
-        int rolls = rollsFor(helper, SOIL, ModBlocks.BLACK_SOIL_FARMLAND.get(),
-                ModBlocks.INTIMATE_GRASS_CROP.get().getStateForAge(0));
-
-        helper.assertValueEqual(rolls, EXTRA_ROLLS * 2, "gate and growth rolls");
-        helper.assertValueEqual(ageAt(helper, SOIL), EXTRA_ROLLS, "crop stages");
+        int gated = rollsFor(helper, grassSoil, blackSoil, ModBlocks.INTIMATE_GRASS_CROP.get().getStateForAge(0));
+        helper.assertValueEqual(gated, EXTRA_ROLLS * 2, "gate and growth rolls");
+        helper.assertValueEqual(ageAt(helper, grassSoil), EXTRA_ROLLS, "crop stages");
         helper.succeed();
     }
     //endregion

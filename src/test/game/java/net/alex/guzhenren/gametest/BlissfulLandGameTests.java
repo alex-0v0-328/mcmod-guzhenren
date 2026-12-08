@@ -70,8 +70,8 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
 
 /**
- * 福地[Blissful Land]：登顶认主、死亡（看「死亡不掉落」）与重置失主、荡魂山白名单、驱逐外人，以及面板各页的服务端操作——
- * 挪生物上山、胆识蛊催动、喂养繁殖、宰杀收取、养殖托管、割弃疆域（连同作废田牧）、库藏存取。
+ * 福地[Blissful Land]：登顶认主、死亡（看「死亡不掉落」）与重置失主、荡魂山白名单（按名字只加在线玩家）、驱逐外人，以及面板各页的服务端操作——
+ * 挪生物上山（跳过野生蛊）、胆识蛊催动、喂养繁殖、宰杀收取（与预估一致）、养殖托管、割弃疆域（连同作废田牧）、库藏存取。
  * 操作都喂测试区里的实体、小范围山心或自建的福地存档，不碰真福地维度；改全局存档与游戏规则的失主用例单独成批。
  */
 
@@ -126,7 +126,7 @@ public final class BlissfulLandGameTests {
     }
 
     @GameTest(template = "empty9x9x9", batch = GLOBAL_BATCH)
-    public static void dyingLosesTheLandUnlessKeepInventoryIsOn(GameTestHelper helper) {
+    public static void dyingWithoutKeepInventoryOrResettingTheCharacterLosesTheLand(GameTestHelper helper) {
         GameRules.BooleanValue keep = helper.getLevel().getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
         boolean before = keep.get();
         BlissfulLandData data = BlissfulLandData.get(helper.getLevel().getServer(), BlissfulLand.FOX_IMMORTAL);
@@ -145,25 +145,15 @@ public final class BlissfulLandGameTests {
             helper.assertTrue(data.whitelist().isEmpty(), "losing clears the whitelist");
             helper.assertValueEqual(BlissfulStorage.of(data).count(stack -> stack.is(Items.WHEAT)), 5L,
                     "the storage stays for the next owner");
-            helper.succeed();
-        } finally {
-            keep.set(before, helper.getLevel().getServer());
-            LandMembership.lose(helper.getLevel().getServer(), null, data);
-            BlissfulStorage.of(data).consume(stack -> true, Integer.MAX_VALUE);
-        }
-    }
 
-    @GameTest(template = "empty9x9x9", batch = GLOBAL_BATCH)
-    public static void resettingTheCharacterLosesTheLand(GameTestHelper helper) {
-        BlissfulLandData data = BlissfulLandData.get(helper.getLevel().getServer(), BlissfulLand.FOX_IMMORTAL);
-        ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-reset-mock").onGround();
-        try {
             LandMembership.claim(null, data, owner);
             PlayerDataService.resetAll(owner);
             helper.assertFalse(data.hasOwner(), "a character reset loses the land");
             helper.succeed();
         } finally {
+            keep.set(before, helper.getLevel().getServer());
             LandMembership.lose(helper.getLevel().getServer(), null, data);
+            BlissfulStorage.of(data).consume(stack -> true, Integer.MAX_VALUE);
         }
     }
 
@@ -191,6 +181,12 @@ public final class BlissfulLandGameTests {
         helper.assertFalse(stranger.position().equals(strangerAt), "the stranger is sent back");
         helper.assertFalse(LandMembership.expel(helper.getLevel(), data, owner.getUUID()),
                 "the owner cannot be expelled");
+
+        helper.assertTrue(LandMembership.addWhitelist(helper.getLevel().getServer(), data, "gzr-land-stranger-mock"),
+                "an online name is listed");
+        helper.assertTrue(data.isWhitelisted(stranger.getUUID()), "by that player's UUID");
+        helper.assertFalse(LandMembership.addWhitelist(helper.getLevel().getServer(), data, "gzrNeverSeenMock"),
+                "a name nobody online carries is refused, with no lookup");
         helper.succeed();
     }
 
@@ -224,14 +220,19 @@ public final class BlissfulLandGameTests {
         Pig pig = helper.spawn(EntityType.PIG, new BlockPos(8, 1, 8));
         Pig named = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 8));
         named.setCustomName(Component.literal("Named"));
+        List<Entity> wildGu = List.of(helper.spawn(ModEntityTypes.HOPE_GU_ENTITY.get(), new BlockPos(1, 1, 1)),
+                helper.spawn(ModEntityTypes.WHITE_BOAR_GU_ENTITY.get(), new BlockPos(5, 1, 1)));
+        List<Entity> candidates = new ArrayList<>(List.of(pig, named));
+        candidates.addAll(wildGu);
 
         int moved = SoulsunderMountainWork.moveMobsUp(helper.getLevel(), site, data, helper.getLevel().getRandom(),
-                List.of(pig, named));
+                candidates);
         helper.assertValueEqual(moved, 1, "only the unnamed pig is moved");
         helper.assertTrue(site.contains(pig), "the pig now stands inside the mountain");
         helper.assertTrue(helper.getLevel().getBlockState(pig.blockPosition().below())
                 .is(ModBlocks.SOULSUNDER_STONE.get()), "the pig stands on soulsunder stone");
         helper.assertFalse(site.contains(named), "the named pig stays put");
+        helper.assertTrue(wildGu.stream().noneMatch(site::contains), "no wild gu is moved up to die");
         helper.assertValueEqual(SoulsunderMountainWork.moveCooldown(helper.getLevel(), data),
                 (long) SoulsunderMountainRules.MOVE_COOLDOWN_TICKS, "moving starts the one-second cooldown");
         helper.succeed();
@@ -324,7 +325,7 @@ public final class BlissfulLandGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void slaughterKeepsTheChosenNumberAndPaysTheOwner(GameTestHelper helper) {
+    public static void slaughterKeepsTheChosenNumberItsPreviewSaidAndPaysTheOwner(GameTestHelper helper) {
         GameTestPlayers.ground(helper);
         List<Animal> cows = new ArrayList<>();
         for (int i = 0; i < 4; i++) cows.add(helper.spawn(EntityType.COW, new BlockPos(1 + i, 1, 2)));
@@ -336,7 +337,9 @@ public final class BlissfulLandGameTests {
         ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-slaughter-mock").onGround();
         BlissfulStorage storage = BlissfulStorage.of(BlissfulLandData.create(BlissfulLand.FOX_IMMORTAL));
 
+        int preview = HerdWork.slaughterCount(cows, 2);
         int killed = HerdWork.slaughter(helper.getLevel(), cows, 2, storage, owner, HerdRules.LIMIT);
+        helper.assertValueEqual(preview, 3, "five cows kept at two: three adults would go");
         helper.assertValueEqual(killed, 3, "five cows down to two: three adults go, the calf stays");
         helper.assertFalse(calf.isRemoved(), "a calf is never slaughtered");
         helper.assertValueEqual(HerdWork.slaughter(helper.getLevel(), pigs, 0, storage, owner, HerdRules.LIMIT), 0,
@@ -408,7 +411,7 @@ public final class BlissfulLandGameTests {
 
     //region Panel [面板]
     @GameTest(template = "empty9x9x9", batch = GLOBAL_BATCH)
-    public static void onlyTheOwnerWithALivePanelCanAct(GameTestHelper helper) {
+    public static void onlyTheOwnerWithALivePanelCanActAndTakingAndDepositingKeepsEveryItem(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlissfulLandData data = BlissfulLandData.get(level.getServer(), BlissfulLand.FOX_IMMORTAL);
         ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-panel-owner-mock").onGround();
@@ -416,6 +419,7 @@ public final class BlissfulLandGameTests {
                 .at(new Vec3(3.5D, 1.0D, 3.5D));
         EarthSpiritEntity spirit = spawnSpirit(helper);
         ResourceLocation hope = BuiltInRegistries.ENTITY_TYPE.getKey(ModEntityTypes.HOPE_GU_ENTITY.get());
+        BlissfulStorage storage = BlissfulStorage.of(data);
         try {
             LandMembership.claim(null, data, owner);
             stranger.containerMenu = openPanel(level, data, stranger, spirit);
@@ -423,32 +427,11 @@ public final class BlissfulLandGameTests {
             helper.assertValueEqual(GuState.of(data).keep(hope), 0, "a stranger's forged panel is refused");
             EarthSpiritPanel.handle(owner, new GuPart.SetKeep(hope, 5));
             helper.assertValueEqual(GuState.of(data).keep(hope), 0, "without the panel open nothing happens");
-            owner.containerMenu = openPanel(level, data, owner, spirit);
-            EarthSpiritPanel.handle(owner, new GuPart.SetKeep(hope, 5));
-            helper.assertValueEqual(GuState.of(data).keep(hope), 5, "the owner with the panel open is obeyed");
-            spirit.discard();
-            EarthSpiritPanel.handle(owner, new GuPart.SetKeep(hope, 7));
-            helper.assertValueEqual(GuState.of(data).keep(hope), 5, "a panel whose spirit is gone is stale");
-            helper.succeed();
-        } finally {
-            owner.containerMenu = owner.inventoryMenu;
-            stranger.containerMenu = stranger.inventoryMenu;
-            GuState.of(data).setKeep(hope, 0);
-            LandMembership.lose(level.getServer(), null, data);
-        }
-    }
-
-    @GameTest(template = "empty9x9x9", batch = GLOBAL_BATCH)
-    public static void takingAndDepositingKeepsEveryItem(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlissfulLandData data = BlissfulLandData.get(level.getServer(), BlissfulLand.FOX_IMMORTAL);
-        ServerPlayer owner = GameTestPlayers.survival(helper, "gzr-land-storage-mock").onGround();
-        EarthSpiritEntity spirit = spawnSpirit(helper);
-        BlissfulStorage storage = BlissfulStorage.of(data);
-        try {
-            LandMembership.claim(null, data, owner);
             EarthSpiritMenu menu = openPanel(level, data, owner, spirit);
             owner.containerMenu = menu;
+            EarthSpiritPanel.handle(owner, new GuPart.SetKeep(hope, 5));
+            helper.assertValueEqual(GuState.of(data).keep(hope), 5, "the owner with the panel open is obeyed");
+
             storage.insert(new ItemStack(Items.WHEAT, 100));
             storage.insert(new ItemStack(Items.CARROT, 5));
 
@@ -484,10 +467,16 @@ public final class BlissfulLandGameTests {
             helper.assertValueEqual(wheat(storage), 30L, "an emptied entry's serial takes nothing");
             EarthSpiritPanel.handle(owner, new StoragePart.Take(storage.entries().getFirst().serial(), true));
             helper.assertValueEqual(wheat(storage), 30L, "a full creative bag takes nothing and loses nothing");
+
+            spirit.discard();
+            EarthSpiritPanel.handle(owner, new GuPart.SetKeep(hope, 7));
+            helper.assertValueEqual(GuState.of(data).keep(hope), 5, "a panel whose spirit is gone is stale");
             helper.succeed();
         } finally {
             owner.getAbilities().instabuild = false;
             owner.containerMenu = owner.inventoryMenu;
+            stranger.containerMenu = stranger.inventoryMenu;
+            GuState.of(data).setKeep(hope, 0);
             storage.consume(stack -> true, Integer.MAX_VALUE);
             LandMembership.lose(level.getServer(), null, data);
         }

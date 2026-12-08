@@ -154,63 +154,42 @@ public final class ChunkRewindGameTests {
     }
 
     @GameTest(template = "empty9x9x9", timeoutTicks = REWIND_TIMEOUT_TICKS)
-    public static void rewindPutsTheGeneratedSurfaceBack(GameTestHelper helper) {
+    public static void rewindPutsTheSurfaceBackOutToTheCornerOfItsSquare(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         LevelChunk chunk = farChunk(helper, 2);
         BlockPos top = surface(chunk, 8, 8).below();
         BlockState made = level.getBlockState(top);
         level.setBlock(top, Blocks.GLASS.defaultBlockState(), ChunkRewindService.RESTORE_FLAGS);
         level.setBlock(top.above(), Blocks.STONE.defaultBlockState(), ChunkRewindService.RESTORE_FLAGS);
-
         ChunkRewindService.rewindAround(level, chunk.getPos(), ChunkRewindService.RESTORE_RADIUS,
                 List.of(chunk.getPos()));
+
+        int radius = ChunkRewindService.RESTORE_RADIUS;
+        assertEquals(2, radius, "the restore covers the 5×5 chunks around the holder");
+        BlockPos corner = placeAtCorner(level, farChunk(helper, 4).getPos(), radius);
+
+        LevelChunk amplified = farChunk(helper, AMPLIFIED_SLOT);
+        holdChunks(helper, amplified.getPos(), AMPLIFIED_RADIUS);
+        BlockPos amplifiedCorner = placeAtCorner(level, amplified.getPos(), AMPLIFIED_RADIUS);
 
         helper.succeedWhen(() -> {
             helper.assertTrue(ChunkRewindService.getGenerating() == 0 && ChunkRewindService.getQueued() == 0,
                     "the rewind is still running");
             helper.assertTrue(level.getBlockState(top) == made, "the surface block is generated again");
             helper.assertTrue(level.getBlockState(top.above()).isAir(), "a placed block is gone");
+            helper.assertTrue(level.getBlockState(corner).isAir(), "the corner chunk two out is restored too");
+            helper.assertTrue(level.getBlockState(amplifiedCorner).isAir(),
+                    "the corner chunk four out is restored too");
         });
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = REWIND_TIMEOUT_TICKS)
-    public static void rewindReachesTheCornerOfTheFiveByFiveSquare(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        LevelChunk center = farChunk(helper, 4);
-        int radius = ChunkRewindService.RESTORE_RADIUS;
-        assertEquals(2, radius, "the restore covers the 5×5 chunks around the holder");
-        ChunkPos cornerPos = new ChunkPos(center.getPos().x + radius, center.getPos().z + radius);
-        LevelChunk corner = level.getChunk(cornerPos.x, cornerPos.z);
-        BlockPos placed = surface(corner, 8, 8);
+    /** 在 {@code center} 外 {@code radius} 圈的角区块地表放一块石头，按该半径只还原那一个区块，返回石头位置。 */
+    private static BlockPos placeAtCorner(ServerLevel level, ChunkPos center, int radius) {
+        ChunkPos cornerPos = new ChunkPos(center.x + radius, center.z + radius);
+        BlockPos placed = surface(level.getChunk(cornerPos.x, cornerPos.z), 8, 8);
         level.setBlock(placed, Blocks.STONE.defaultBlockState(), ChunkRewindService.RESTORE_FLAGS);
-
-        ChunkRewindService.rewindAround(level, center.getPos(), radius, List.of(cornerPos));
-
-        helper.succeedWhen(() -> {
-            helper.assertTrue(ChunkRewindService.getGenerating() == 0 && ChunkRewindService.getQueued() == 0,
-                    "the rewind is still running");
-            helper.assertTrue(level.getBlockState(placed).isAir(), "the corner chunk two out is restored too");
-        });
-    }
-
-    @GameTest(template = "empty9x9x9", timeoutTicks = REWIND_TIMEOUT_TICKS)
-    public static void anAmplifiedRewindReachesTheCornerOfTheNineByNineSquare(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        LevelChunk center = farChunk(helper, AMPLIFIED_SLOT);
-        int radius = AMPLIFIED_RADIUS;
-        holdChunks(helper, center.getPos(), radius);
-        ChunkPos cornerPos = new ChunkPos(center.getPos().x + radius, center.getPos().z + radius);
-        LevelChunk corner = level.getChunk(cornerPos.x, cornerPos.z);
-        BlockPos placed = surface(corner, 8, 8);
-        level.setBlock(placed, Blocks.STONE.defaultBlockState(), ChunkRewindService.RESTORE_FLAGS);
-
-        ChunkRewindService.rewindAround(level, center.getPos(), radius, List.of(cornerPos));
-
-        helper.succeedWhen(() -> {
-            helper.assertTrue(ChunkRewindService.getGenerating() == 0 && ChunkRewindService.getQueued() == 0,
-                    "the rewind is still running");
-            helper.assertTrue(level.getBlockState(placed).isAir(), "the corner chunk four out is restored too");
-        });
+        ChunkRewindService.rewindAround(level, center, radius, List.of(cornerPos));
+        return placed;
     }
 
     //region far chunks [远区块]

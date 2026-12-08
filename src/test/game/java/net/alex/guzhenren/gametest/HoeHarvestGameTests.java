@@ -30,31 +30,26 @@ public final class HoeHarvestGameTests {
     private HoeHarvestGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void blueOrchidGivesPetalsToAHoeOnTopOfTheFlower(GameTestHelper helper) {
-        helper.setBlock(CENTER_POS.below(), Blocks.DIRT);
-        helper.setBlock(CENTER_POS, Blocks.BLUE_ORCHID);
-        breakWith(helper, new ItemStack(Items.STONE_HOE), CENTER_POS);
+    public static void blueOrchidGivesPetalsToAHoeOnTopOfTheFlowerAndNoneWithoutOne(GameTestHelper helper) {
+        BlockPos sheared = CENTER_POS.east(3);
+        for (BlockPos pos : new BlockPos[] {CENTER_POS, sheared}) {
+            helper.setBlock(pos.below(), Blocks.DIRT);
+            helper.setBlock(pos, Blocks.BLUE_ORCHID);
+        }
+        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-hoe-mock").build();
+        breakWith(helper, player, new ItemStack(Items.STONE_HOE), CENTER_POS);
+        breakWith(helper, player, new ItemStack(Items.SHEARS), sheared);
 
         helper.assertValueEqual(count(helper, CENTER_POS, Items.BLUE_ORCHID), 1, "the flower still drops");
         helper.assertValueEqual(count(helper, CENTER_POS, ModItems.MOON_ORCHID_PETALS.get()), 1,
                 "one petal");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void blueOrchidGivesNoPetalsWithoutAHoe(GameTestHelper helper) {
-        helper.setBlock(CENTER_POS.below(), Blocks.DIRT);
-        helper.setBlock(CENTER_POS, Blocks.BLUE_ORCHID);
-        breakWith(helper, new ItemStack(Items.SHEARS), CENTER_POS);
-
-        helper.assertValueEqual(count(helper, CENTER_POS, Items.BLUE_ORCHID), 1, "the flower drops");
-        helper.assertValueEqual(count(helper, CENTER_POS, ModItems.MOON_ORCHID_PETALS.get()), 0,
+        helper.assertValueEqual(count(helper, sheared, Items.BLUE_ORCHID), 1, "the flower drops");
+        helper.assertValueEqual(count(helper, sheared, ModItems.MOON_ORCHID_PETALS.get()), 0,
                 "no petal without a hoe");
         helper.succeed();
     }
 
-    private static void breakWith(GameTestHelper helper, ItemStack tool, BlockPos pos) {
-        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-hoe-mock").build();
+    private static void breakWith(GameTestHelper helper, ServerPlayer player, ItemStack tool, BlockPos pos) {
         player.setItemInHand(InteractionHand.MAIN_HAND, tool);
         helper.assertTrue(player.gameMode.destroyBlock(helper.absolutePos(pos)), "the survival break lands");
     }
