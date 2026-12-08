@@ -2,6 +2,7 @@ package net.alex.guzhenren.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
 import net.alex.guzhenren.gameplay.aperture.ApertureData;
@@ -14,6 +15,10 @@ import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.item.gu.engine.cast.GuUsedEvent;
 import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
+import net.alex.guzhenren.item.gu.engine.passive.PassiveScan;
+import net.alex.guzhenren.item.gu.engine.passive.PassiveScan.Held;
+import net.alex.guzhenren.item.gu.form.PassiveContext.Where;
+import net.alex.guzhenren.item.gu.row.GuRow;
 import net.alex.guzhenren.item.gu.stack.VitalGuState;
 import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
@@ -43,6 +48,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>同 {@code GuType} 只启动最高转的一只：二转在背包、三转在空窍存储时只启动三转，并记 60 秒类型冷却；冷却内二转也不
  *       启动、不扣费。</li>
  *   <li>被动启动发 {@code GuUsedEvent}，{@code isPassive()} 为真。</li>
+ *   <li>按行另挑的扫描（人如故快照采样用）认已炼化的时间回溯形态蛊、不认未炼化的；默认扫描不收这只主动蛊。</li>
  * </ul>
  */
 
@@ -126,6 +132,24 @@ public final class PassiveScanGameTests {
                 "the rank II copy started inside the rank III copy's cooldown");
         assertEquals(0, used(second), "the rank II copy paid inside the cooldown");
         assertEquals(essence - RANK_THREE_ESSENCE, ApertureEssenceService.getSpendable(player));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aPickedScanFindsARefinedStoredRewindGuButNotAnUnrefinedCarriedOne(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper);
+        Predicate<GuRow> rewind = row -> row.getType() == GuType.TIME_REWIND;
+        player.getInventory().setItem(BAG_SLOT, new ItemStack(ModItems.MAN_AS_BEFORE_GU_5.get()));
+
+        assertTrue(PassiveScan.find(player, rewind).isEmpty(), "an unrefined Man As Before Gu counted");
+
+        ApertureStorageService.set(player, ApertureData.PRIMARY,
+                new ArrayList<>(List.of(refined(ModItems.MAN_AS_BEFORE_GU_5.get()))));
+        List<Held> held = PassiveScan.find(player, rewind);
+
+        assertEquals(1L, held.size(), "the stored refined Man As Before Gu was not found once");
+        assertEquals(Where.STORED, held.getFirst().where());
+        assertTrue(PassiveScan.find(player).isEmpty(), "the passive scan took an active-only Gu");
         helper.succeed();
     }
 
