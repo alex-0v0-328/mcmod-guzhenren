@@ -43,25 +43,31 @@ class ModDimensionsTest {
     }
 
     @Test
-    @DisplayName("ranked lands and heavens are enter blissful_land, the four regions are enter region")
-    void anchoredDimensionsSplitIntoRegionsAndBlissfulLands() {
-        List<ResourceKey<Level>> regions = List.of(ModDimensions.SOUTHERN_BORDER, ModDimensions.WESTERN_DESERT,
-                ModDimensions.EASTERN_SEA, ModDimensions.NORTHERN_PLAINS);
-        List<ResourceKey<Level>> lands = List.of(ModDimensions.BLISSFUL_LAND_FOX_IMMORTAL,
-                ModDimensions.TREASURE_YELLOW_HEAVEN);
+    @DisplayName("rank 6-7 lands are enter blissful_land, rank 8 heavens enter grotto_heaven, the regions enter region")
+    void anchoredDimensionsSplitByRank() {
         assertEquals("region", ModDimensions.Group.REGION.literal());
         assertEquals("blissful_land", ModDimensions.Group.BLISSFUL_LAND.literal());
+        assertEquals("grotto_heaven", ModDimensions.Group.GROTTO_HEAVEN.literal());
         assertEquals(4, ModDimensions.anchored(ModDimensions.Group.REGION).count());
-        assertEquals(2, ModDimensions.anchored(ModDimensions.Group.BLISSFUL_LAND).count());
-        for (ResourceKey<Level> region : regions) {
-            assertNotNull(ModDimensions.anchored(ModDimensions.Group.REGION, region), region.toString());
-            assertNull(ModDimensions.anchored(ModDimensions.Group.BLISSFUL_LAND, region), region.toString());
+        assertEquals(1, ModDimensions.anchored(ModDimensions.Group.BLISSFUL_LAND).count());
+        assertEquals(1, ModDimensions.anchored(ModDimensions.Group.GROTTO_HEAVEN).count());
+        for (ResourceKey<Level> region : List.of(ModDimensions.SOUTHERN_BORDER, ModDimensions.WESTERN_DESERT,
+                ModDimensions.EASTERN_SEA, ModDimensions.NORTHERN_PLAINS)) {
+            assertOnlyIn(ModDimensions.Group.REGION, region);
         }
-        for (ResourceKey<Level> land : lands) {
-            assertNotNull(ModDimensions.anchored(ModDimensions.Group.BLISSFUL_LAND, land), land.toString());
-            assertNull(ModDimensions.anchored(ModDimensions.Group.REGION, land), land.toString());
+        assertOnlyIn(ModDimensions.Group.BLISSFUL_LAND, ModDimensions.BLISSFUL_LAND_FOX_IMMORTAL);
+        assertOnlyIn(ModDimensions.Group.GROTTO_HEAVEN, ModDimensions.TREASURE_YELLOW_HEAVEN);
+        for (ModDimensions.Group group : ModDimensions.Group.values()) {
+            assertNull(ModDimensions.anchored(group, Level.OVERWORLD), group.toString());
         }
-        assertNull(ModDimensions.anchored(ModDimensions.Group.REGION, Level.OVERWORLD));
+    }
+
+    private static void assertOnlyIn(ModDimensions.Group expected, ResourceKey<Level> level) {
+        for (ModDimensions.Group group : ModDimensions.Group.values()) {
+            ModDimensions.AnchoredDimension entry = ModDimensions.anchored(group, level);
+            if (group == expected) assertNotNull(entry, group + " " + level);
+            else assertNull(entry, group + " " + level);
+        }
     }
 
     @Test

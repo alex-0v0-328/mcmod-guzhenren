@@ -269,9 +269,12 @@ public final class TreasureYellowHeavenGameTests {
 
         helper.assertTrue(!parses(dispatcher, player, 0, "guworld exit"), "a player outside TYH can exit");
         helper.assertTrue(!parses(dispatcher, player, 0, "guworld exit @s"), "a player can exit others");
-        helper.assertTrue(!parses(dispatcher, player, 0, "guworld enter blissful_land guworld:treasure_yellow_heaven"),
+        helper.assertTrue(!parses(dispatcher, player, 0, "guworld enter grotto_heaven guworld:treasure_yellow_heaven"),
                 "a player can enter");
-        helper.assertTrue(parses(dispatcher, player, 2, "guworld enter blissful_land guworld:treasure_yellow_heaven"),
+        helper.assertTrue(parses(dispatcher, player, 2, "guworld enter grotto_heaven guworld:treasure_yellow_heaven"),
+                "an admin cannot enter a grotto-heaven");
+        helper.assertTrue(parses(dispatcher, player, 2,
+                        "guworld enter blissful_land guworld:blissful_land_fox_immortal"),
                 "an admin cannot enter a blissful land");
         helper.assertTrue(parses(dispatcher, player, 2, "guworld enter region guworld:southern_border @s"),
                 "an admin cannot enter a region");

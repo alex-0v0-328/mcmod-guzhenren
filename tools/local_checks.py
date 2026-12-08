@@ -624,7 +624,7 @@ def multiplayer_commands(player):
     """Through RCON, each with the reply it must carry (None: any): data that syncs to the joined client, and a
     round trip through the Treasure Yellow Heaven, every dimension change re-sending that data and the commands."""
     return [(f'gzr awaken {player}', None),
-            (f'guworld enter blissful_land guworld:treasure_yellow_heaven {player}', '送入'),
+            (f'guworld enter grotto_heaven guworld:treasure_yellow_heaven {player}', '送入'),
             (f'guworld exit {player}', '送出'),
             ('list', player)]
 

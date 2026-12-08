@@ -24,8 +24,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *       不设命令行查询打印分支。</li>
  *   <li>{@code /gzr} 通过 Brigadier {@code redirect} 指向 {@code /guzhenren} 根节点，重定向后的参数全部解析在子上下文中
  *       （参见 {@link net.alex.guzhenren.command.ModEnumArgument}）。</li>
- *   <li>维度进出命令挂载在独立的 {@code /guworld} 根节点下（{@link TravelCommand}）：{@code enter region} 与
- *       {@code enter blissful_land} 要求权限等级 2；处于宝黄天[Treasure Yellow Heaven]或狐仙福地[Fox Immortal Blissful
+ *   <li>维度进出命令挂载在独立的 {@code /guworld} 根节点下（{@link TravelCommand}）：{@code enter region}、
+ *       {@code enter blissful_land} 与 {@code enter grotto_heaven} 要求权限等级 2；处于宝黄天[Treasure Yellow Heaven]或狐仙福地[Fox Immortal Blissful
  *       Land]内的任何玩家均可对自己执行无参 {@code exit} 离开，在四域或指定他人为目标时仍要求权限等级 2。</li>
  * </ul>
  */

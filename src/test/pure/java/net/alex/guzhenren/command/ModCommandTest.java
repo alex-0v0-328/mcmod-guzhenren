@@ -133,8 +133,8 @@ class ModCommandTest {
         assertNotNull(guworld);
         var enter = guworld.getChild("enter");
         assertNotNull(enter);
-        assertEquals(List.of("region", "blissful_land"), getChildNames(enter));
-        for (String group : List.of("region", "blissful_land")) {
+        assertEquals(List.of("region", "blissful_land", "grotto_heaven"), getChildNames(enter));
+        for (String group : List.of("region", "blissful_land", "grotto_heaven")) {
             assertNotNull(enter.getChild(group).getChild("dimension"), group);
             assertNotNull(enter.getChild(group).getChild("dimension").getChild("targets"), group);
         }

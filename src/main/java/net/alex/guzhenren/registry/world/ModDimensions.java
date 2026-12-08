@@ -20,7 +20,8 @@ import org.jetbrains.annotations.Nullable;
  *       间：Gu World 侧修改任意维度 ID 时本类必须同步修改，否则维度传送将失效。</li>
  *   <li>{@link #ANCHORED_DIMENSIONS} 作为安全白名单，后续新增福地与洞天统一在此登记；{@link AnchoredDimension} 为
  *       {@code /guworld enter <分组> <dimension>} 的合法目标（经 {@code /guworld exit} 沿记录点返回），分组子命令名取
- *       {@link Group#literal}；{@code rank} 为转数（凡间记 0）；{@code timeRate} 为相对主世界的时间流速倍率，只让福地
+ *       {@link Group#literal}，按 {@code rank} 分组：凡间记 0 归四域 {@link Group#REGION}，六、七转归福地
+ *       {@link Group#BLISSFUL_LAND}，八转起归洞天 {@link Group#GROTTO_HEAVEN}（宝黄天）；{@code timeRate} 为相对主世界的时间流速倍率，只让福地
  *       维度每服务端刻多跑几遍（{@code BlissfulLand#timeSpeed}），不进玩家的时间换算。</li>
  *   <li>{@link Arrival#FLIGHT} 降落在固定坐标并授予区域飞行权限，{@link Arrival#SURFACE} 则忽略坐标 y 值、降落在该柱面
  *       最高的阻挡移动或含流体方块顶面且不授予飞行；{@link Arrival#REALM} 同 {@code SURFACE}，但 {@code spawn} 是相对本
@@ -43,18 +44,22 @@ public final class ModDimensions {
             createGuWorldLevel("blissful_land_fox_immortal");
     public static final Vec3 BLISSFUL_LAND_FOX_IMMORTAL_SPAWN = new Vec3(0.5, 0.0, 160.5);
     private static final Vec3 REGION_ORIGIN = new Vec3(0.5, 0.0, 0.5);
+    private static final int GROTTO_HEAVEN_RANK = 8;
 
     public enum Arrival { FLIGHT, SURFACE, REALM }
 
     public enum Group {
-        REGION, BLISSFUL_LAND;
+        REGION, BLISSFUL_LAND, GROTTO_HEAVEN;
 
         public String literal() { return name().toLowerCase(Locale.ROOT); }
     }
 
     public record AnchoredDimension(ResourceKey<Level> level, Vec3 spawn, Arrival arrival, int rank, double timeRate) {
 
-        public Group group() { return rank > 0 ? Group.BLISSFUL_LAND : Group.REGION; }
+        public Group group() {
+            if (rank >= GROTTO_HEAVEN_RANK) return Group.GROTTO_HEAVEN;
+            return rank > 0 ? Group.BLISSFUL_LAND : Group.REGION;
+        }
     }
 
     public static final Map<ResourceKey<Level>, AnchoredDimension> ANCHORED_DIMENSIONS = Map.of(
