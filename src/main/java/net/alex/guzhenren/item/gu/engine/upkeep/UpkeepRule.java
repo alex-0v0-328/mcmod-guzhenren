@@ -19,8 +19,8 @@ import org.jetbrains.annotations.Nullable;
  *       {@link #getRoom} 为此刻还吃得下的份数，{@link #wantsMeal} 为催动后该从身上吃 1 份的时候。</li>
  *   <li>提示 {@link #getNotice} 按「扣之前、扣之后、进食之后」判定；日切另走 {@link #getDayTurnNotice}。</li>
  *   <li>显示：{@link #getUsesLeftOn} 为今天还能用的次数（不计透支），{@link #isOverdraftOnly} 为只剩透支（物品条
- *       转红），{@link #getBarFraction} 为物品条比例：饱食度格数比满格（{@code GuRaise.getSatietyCap}），只剩
- *       透支时画透支余量。</li>
+ *       转红），{@link #getBarFraction} 为物品条比例：按天计与每日限次为今日剩余次数比每日次数，按用计为存粮份数比满格
+ *       （{@code GuRaise.getSatietyCap}），只剩透支时画透支余量。</li>
  * </ul>
  */
 

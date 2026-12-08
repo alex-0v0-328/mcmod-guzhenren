@@ -22,8 +22,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
  * 凡蛊提示框的版式（Alex 定，2026-12-07）：不按 Shift 时只有蛊名、「一转 力道 凡蛊」、有力道分支的「力道 • 分支名」、
- * 挂着增幅时「「功倍蛊」 N 倍增幅余下 K 次」与野生时「炼化进度 x/y」，四段示例逐字照 Alex 原文；按住 Shift 才追加
- * 标签行、饱食行与形态说明行（功倍蛊的倍数说明）。
+ * 挂着增幅时「「功倍蛊」 N 倍增幅余下 K 次」、野生时「炼化进度 x/y」与已炼化时的饱食行（Alex 定，2026-12-08 常显），
+ * 示例逐字照 Alex 原文；按住 Shift 才追加标签行与形态说明行（功倍蛊的倍数说明）。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -37,14 +37,15 @@ public final class GuTooltipLayoutGameTests {
     private GuTooltipLayoutGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void theAmplifierReadsItsRankLineOnly(GameTestHelper helper) {
-        assertEquals(List.of("二转功倍蛊", "二转 律道 凡蛊"), zhCn(refined(ModItems.AMPLIFY_EFFECT_GU_2.get())));
+    public static void theAmplifierReadsItsRankAndSatietyLines(GameTestHelper helper) {
+        assertEquals(List.of("二转功倍蛊", "二转 律道 凡蛊", "饱食 剩 5 天 · 今日剩 10 次 · 透支剩 3 次（到 0 蛊死）"),
+                zhCn(refined(ModItems.AMPLIFY_EFFECT_GU_2.get())));
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
     public static void theWhiteBoarReadsItsBranchUnderTheRankLine(GameTestHelper helper) {
-        assertEquals(List.of("一转白豕蛊", "一转 力道 凡蛊", "力道 • 兽力虚影流"),
+        assertEquals(List.of("一转白豕蛊", "一转 力道 凡蛊", "力道 • 兽力虚影流", "饱食 剩 4 份"),
                 zhCn(refined(ModItems.WHITE_BOAR_GU_1.get())));
         helper.succeed();
     }
@@ -62,21 +63,22 @@ public final class GuTooltipLayoutGameTests {
         ItemStack blade = refined(ModItems.MOONLIGHT_GU_1.get());
         assertTrue(AmplifyEngine.attach(new ItemStack(ModItems.AMPLIFY_EFFECT_GU_3.get()), blade),
                 "the three-rank amplifier attached nothing to the moonlight Gu");
-        assertEquals(List.of("一转月光蛊", "一转 月道 凡蛊", "「功倍蛊」 3 倍增幅余下 20 次"), zhCn(blade));
+        assertEquals(List.of("一转月光蛊", "一转 月道 凡蛊", "「功倍蛊」 3 倍增幅余下 20 次",
+                "饱食 剩 2 天 · 今日剩 40 次 · 透支剩 5 次（到 0 蛊死）"), zhCn(blade));
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void shiftAppendsTheTagAndSatietyLines(GameTestHelper helper) {
+    public static void shiftAppendsTheTagLineOnly(GameTestHelper helper) {
         ItemStack boar = refined(ModItems.WHITE_BOAR_GU_1.get());
         List<String> normal = keys(boar, TooltipFlag.NORMAL);
         List<String> shift = keys(boar, GameTestTooltips.SHIFT);
 
         assertEquals(normal, shift.subList(0, normal.size()), "Shift reorders the always-shown lines");
         List<String> extra = shift.subList(normal.size(), shift.size());
-        assertEquals(2, extra.size(), "Shift adds other than the tag and satiety lines: " + extra);
-        assertTrue(extra.get(0).contains(TAG_LINE_RAISE), "the first Shift line is not the tag line: " + extra);
-        assertTrue(extra.get(1).startsWith(SATIETY), "the second Shift line is not the satiety line: " + extra);
+        assertEquals(1, extra.size(), "Shift adds other than the tag line: " + extra);
+        assertTrue(extra.getFirst().contains(TAG_LINE_RAISE), "the Shift line is not the tag line: " + extra);
+        assertTrue(normal.getLast().startsWith(SATIETY), "the satiety line does not show without Shift: " + normal);
         helper.succeed();
     }
 
@@ -95,8 +97,7 @@ public final class GuTooltipLayoutGameTests {
             if (!(entry.get() instanceof GuRow.Holder)) continue;
 
             for (String key : keys(refined(entry.get()), TooltipFlag.NORMAL)) {
-                assertTrue(!key.contains(TAG_LINE_RAISE) && !key.startsWith(SATIETY),
-                        entry.getId() + " shows " + key + " without Shift");
+                assertTrue(!key.contains(TAG_LINE_RAISE), entry.getId() + " shows " + key + " without Shift");
             }
         }
         helper.succeed();

@@ -47,9 +47,10 @@ import org.jetbrains.annotations.Nullable;
  *       一次性消耗的行、以及只被动且叠加或各算各（{@code PassiveStacking.STACKS}、{@code EACH}，天元宝莲族）的行不吞；
  *       只被动但只启动最高一只的（自力更生蛊、苦力蛊）照吞。</li>
  *   <li>提示框常显：蛊名 → 「一转 力道 凡蛊」→ 有力道分支的「力道 • 分支名」→ 挂着增幅时「「功倍蛊」 N 倍增幅余下 K 次」
- *       → 野生时「炼化进度 x/y」→ 形态状态行；按住 Shift（{@code TooltipFlag.hasShiftDown}）再加标签行
- *       （{@link GuTagLine}）→ 饱食行 → 形态说明行（Alex 定，2026-12-07）。物品条：野生画炼化进度，其余画
- *       {@code UpkeepEngine.getBarFraction}，只剩透支时转红。</li>
+ *       → 野生时「炼化进度 x/y」、已炼化时饱食行（存粮天数或份数、今日次数、透支，Alex 定 2026-12-08 常显）→ 形态状态行；
+ *       按住 Shift（{@code TooltipFlag.hasShiftDown}）再加标签行（{@link GuTagLine}）→ 形态说明行（Alex 定，2026-12-07）。
+ *       物品条只有一条：野生画炼化进度，其余画 {@code UpkeepEngine.getBarFraction}（按天计与每日限次为今日剩余次数），
+ *       只剩透支时转红画透支余量；还有余量就至少 1 像素（高频蛊剩 1 次为 1/40，取整会画成空条）。</li>
  * </ul>
  */
 
@@ -177,12 +178,12 @@ public final class MortalGuItem extends GuItem implements GuRow.Holder {
             tooltip.add(Component.translatable(TOOLTIP_REFINE, RefinedGuState.get(stack).refineProgress(),
                     row.getRefineEssence()).withStyle(ChatFormatting.GRAY));
         }
+        MutableComponent satiety = formatSatietyLine(stack);
+        if (satiety != null) tooltip.add(satiety.withStyle(ChatFormatting.GRAY));
         row.getForm().appendTooltip(stack, context, tooltip);
         if (!flag.hasShiftDown() && !flag.shouldDisplayAllInformation()) return;
 
         tooltip.add(GuTagLine.format(row.getTags()).withStyle(ChatFormatting.GRAY));
-        MutableComponent satiety = formatSatietyLine(stack);
-        if (satiety != null) tooltip.add(satiety.withStyle(ChatFormatting.GRAY));
         row.getForm().appendDetail(stack, context, tooltip);
     }
 
@@ -229,7 +230,10 @@ public final class MortalGuItem extends GuItem implements GuRow.Holder {
     }
 
     @Override
-    public int getBarWidth(@NotNull ItemStack stack) { return Math.round(getBarFraction(stack) * BAR_STEPS); }
+    public int getBarWidth(@NotNull ItemStack stack) {
+        float fraction = getBarFraction(stack);
+        return fraction > 0.0F ? Math.max(1, Math.round(fraction * BAR_STEPS)) : 0;
+    }
 
     @Override
     public int getBarColor(@NotNull ItemStack stack) {

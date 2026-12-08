@@ -19,8 +19,8 @@ import org.jetbrains.annotations.Nullable;
  *       想吃（{@link #wantsMeal}）。</li>
  *   <li>提示 {@link #getNotice}：每扣 1 次透支必有 1 条：剩 1 次且没被进食补回为「下一次透支就会死亡」，当天次数用尽
  *       后为「今日已经疲惫」，否则为「十分饥饿」；当天份内的催动不提示。</li>
- *   <li>物品条 {@link #getBarFraction} 画存粮天数比满格天数（当天开份即少 1 格，份内次数不折算）；当天次数用尽只剩透支
- *       时画透支余量。</li>
+ *   <li>物品条 {@link #getBarFraction} 画今日剩余次数比每日次数（今天没开份且有存粮即满格）；当天次数用尽只剩透支时画
+ *       透支余量。存粮天数只进提示框（Alex 定，2026-12-08：高频蛊一天 40 次，按天数画时前 39 次条不动）。</li>
  * </ul>
  */
 
@@ -132,7 +132,7 @@ public final class DailyUpkeep implements UpkeepRule {
     @Override
     public float getBarFraction(GuSatiety satiety, Rank rank, long today) {
         if (isOverdraftOnly(satiety, today)) return satiety.overdraftLeft() / (float) raise.getOverdraft();
-        return Math.min(1.0F, satiety.stock() / (float) raise.getSatietyCap(rank));
+        return Math.min(1.0F, getUsesLeftOn(satiety, today) / (float) raise.getUsesPerDay());
     }
     //endregion
 }
