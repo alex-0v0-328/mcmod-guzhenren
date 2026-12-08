@@ -40,5 +40,5 @@ description: GitHub commit and push for GZR — use when Alex asks to commit, pu
 | --- | --- |
 | README / editor files | None |
 | `tools/`, `.claude/`, `AGENTS.md` | Tool tests |
-| Mod code, data, or assets | `build`, `runData` drift, JUnit + wiki gate, `gametest`<br>(≈1–2 min; Gu World: `build`, `data` drift, `gametest`) |
+| Mod code, data, or assets | `build` (JUnit + wiki gate), `runData` drift, `gametest`<br>(≈1–2 min; Gu World: `build`, `data` drift, `gametest`) |
 | Wiki pages (`project: "wiki"`, `docs: ...`) | `doc_conventions.py links` on exported pages (no CI wait; `.obsidian/` untracked) |

@@ -27,8 +27,8 @@ Preflight derives, without touching the checkout or its index, the tree each rep
 to. Verify then runs what that change calls for (needs) on an export of exactly that tree, in one of the
 verification slots (project_runtime.Slot): several runs verify at once, each in its own folder, and none
 takes the Gradle lock of the live checkouts. A mod change runs what GitHub runs (build, runData drift), so a
-forgotten file or an undeclared run/mods jar fails here instead of on GitHub, then the local stages (JUnit
-with the wiki gate, GameTests), against the partner mod exported from its own committed or planned tree. A
+forgotten file or an undeclared run/mods jar fails here instead of on GitHub, then the GameTests, each stage
+once and with the wiki gate on, against the partner mod exported from its own committed or planned tree. A
 change to the tools or the agent harness runs the tool tests; README and editor files run nothing; the wiki
 runs its link check. A tree that already passed is not verified twice (dry run then ship, a retry after a
 failed push or gate).
@@ -833,14 +833,14 @@ class Shipper:
             repo.copy_ci_jars(tree, export)
             partner = {'partner_root': self.partner_export(repo), 'partner_state': {'problem': ''}} \
                 if self.partner(repo) else {}
-            # Pass one is exactly what GitHub runs on this tree. Pass two adds the stages CI cannot run
-            # on the same tree: the wiki gate (the wiki is private) and the GameTests, which need the
-            # partner mod.
+            # Pass one is the stages GitHub runs on this tree. Pass two adds the ones CI cannot run on it:
+            # the GameTests, which need the partner mod. The wiki gate (the wiki is private) only adds
+            # tests to a stage, so each stage runs once, gate on, and stands in for the gate-off run of CI.
+            wiki = env.WIKI_ROOT if project.wiki_gate and env.wiki_available() else None
             if project.ci_stages:
-                stages('ci', project.ci_stages, **partner)
+                stages('ci', project.ci_stages, wiki=wiki, **partner)
             if project.local_stages and not failed:
                 if (export / 'src' / 'test').is_dir():
-                    wiki = env.WIKI_ROOT if project.wiki_gate and env.wiki_available() else None
                     stages('tests', project.local_stages, wiki=wiki, **partner)
                 else:
                     notes.append('tests: skipped, the planned tree has no src/test')

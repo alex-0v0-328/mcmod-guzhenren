@@ -291,7 +291,8 @@ def project_table():
     assert gu_world.ci_stages == ('build', 'data') and gu_world.local_stages == ('gametest',)
     assert not gu_world.wiki_gate
     guzhenren = env.PROJECTS['guzhenren']
-    assert guzhenren.ci_stages == ('build', 'data') and guzhenren.wiki_gate
+    assert guzhenren.ci_stages == ('build', 'data') and guzhenren.local_stages == ('gametest',)
+    assert guzhenren.wiki_gate
     assert (guzhenren.ci_jar_dir, gu_world.ci_jar_dir) == ('run/mods', None)
     for project in (env.PROJECTS['guzhenren'], env.PROJECTS['guworld']):
         shipper = commit_push.Shipper(plan(('chore: x', ['a'])), None, False, False, 0, project=project)

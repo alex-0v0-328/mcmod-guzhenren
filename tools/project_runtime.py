@@ -75,13 +75,13 @@ class Project:
 PROJECTS = {
     'guzhenren': Project('guzhenren', REPOSITORY_ROOT, TEMP_ROOT,
                          ('tools', 'build', 'gametest', 'data', 'server', 'client', 'multiplayer'),
-                         ('build', 'data'), ('build', 'gametest'), True,
+                         ('build', 'data'), ('gametest',), True,
                          GU_WORLD_ROOT, 'Gu World', ('gametest', 'server', 'client', 'multiplayer')),
     'guworld': Project('guworld', GU_WORLD_ROOT, TEMP_ROOT.parent / 'guworld',
                        ('build', 'gametest', 'data'), ('build', 'data'), ('gametest',), False,
                        REPOSITORY_ROOT, 'Guzhenren', ('build', 'gametest', 'data'), ci_jar_dir=None),
 }
-# Gu World's local tests are GameTests alone, so its mirror adds only those to its CI build.
+# The wiki gate rides on the CI build, so the mirror of either mod adds only the GameTests to it.
 # The wiki ships through commit_push.py too, but it is no mod: no Gradle stage, no partner, no workflow.
 WIKI = Project('wiki', WIKI_ROOT, TEMP_ROOT / 'wiki', (), (), (), False, ci_jar_dir=None)
 
