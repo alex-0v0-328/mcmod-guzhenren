@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -38,16 +39,17 @@ import org.joml.Vector3f;
  * 月光刃、蓝色月芒刃与附带流血与血雾粒子的血月刃）。
  * <ul>
  *   <li>{@link #shoot(ServerPlayer, Variant, float, LivingEntity)} 在射手眼部下方 {@value #SPAWN_DROP} 格处生成月刃（使
- *       射手看到刃面而非刃边）：未传入可命中目标时沿视线直飞，不受重力与阻力影响，速度为 {@link #SPEED} 格/tick，存活
- *       {@link #LIFETIME_TICKS} tick，碰撞首个实体或方块即结算并销毁。</li>
+ *       射手看到刃面而非刃边）：未传入可命中目标时沿视线直飞，不受重力与阻力影响，速度为 {@link #SPEED} 格/tick，飞满
+ *       该变体的最长飞行距离（{@link Variant#maxDistance}：月光刃 24、月芒刃 36、血月刃 48 格，即
+ *       {@link Variant#lifetimeTicks} 16 / 24 / 32 tick）即消失，碰撞首个实体或方块即结算并销毁。</li>
  *   <li>传入可命中目标时改沿 {@link MoonBladeArc} 锁定飞行（{@link #getArc}，直飞时为 {@code null}；渲染侧倾角由
  *       {@link #getBankDegrees} 给出，向左为正、直飞为 0）：{@link #followArc} 每 tick 重读目标当前中心并更新速度向量，
- *       飞行 tick 上限为 {@link #MAX_ARC_FLIGHT_TICKS}（{@code MoonBladeDrive} 锁定距离不超过 26 格即 18 tick，处于
- *       上限内），存活寿命额外延长 {@link #ARC_GRACE_TICKS} tick（{@link #getLifetimeTicks}）以确保末 tick 命中在销毁前
+ *       飞行 tick 上限为直飞寿命加 {@link #ARC_SLACK_TICKS}（{@link Variant#maxArcFlightTicks}；{@code MoonBladeDrive}
+ *       复验距离为最长飞行距离加 2 格，折算 tick 处于上限内），存活寿命额外延长 {@link #ARC_GRACE_TICKS} tick（{@link #getLifetimeTicks}）以确保末 tick 命中在销毁前
  *       生效；若目标中途死亡、移除或卸载，则清除锁定并沿当前速度直飞；射手自己不会被选作锁定目标。</li>
  *   <li>命中规则见 {@link ProjectileHits}：旁观者不中，队友、自家宠物、野生蛊、盔甲架都中，射手自己离手后也中（只吃一
  *       半）；刚发射时不打自己仍靠原版 {@code Projectile#canHitEntity} 的离手判定。</li>
- *   <li>命中与伤害结算由服务端权威执行，客户端按同步数据重建同一飞行轨迹仅供渲染；因仅存活约 1 秒，实体不写入存档、区块
+ *   <li>命中与伤害结算由服务端权威执行，客户端按同步数据重建同一飞行轨迹仅供渲染；因至多存活约 2 秒，实体不写入存档、区块
  *       卸载即丢弃；每次发射均在游戏事件总线发布 {@link ProjectileThrownEvent} 供射手播放投掷动作。</li>
  * </ul>
  */
@@ -55,19 +57,28 @@ import org.joml.Vector3f;
 public final class MoonBladeEntity extends Projectile {
 
     public enum Variant {
-        MOONLIGHT(false), MOONGLOW(false), BLOOD(true);
+        MOONLIGHT(false, 24), MOONGLOW(false, 36), BLOOD(true, 48);
 
         private final boolean bleeds;
+        private final int maxDistance;
 
-        Variant(boolean bleeds) { this.bleeds = bleeds; }
+        Variant(boolean bleeds, int maxDistance) {
+            this.bleeds = bleeds;
+            this.maxDistance = maxDistance;
+        }
 
         public boolean bleeds() { return bleeds; }
+
+        public int maxDistance() { return maxDistance; }
+
+        public int lifetimeTicks() { return Mth.ceil(maxDistance / SPEED); }
+
+        public int maxArcFlightTicks() { return lifetimeTicks() + ARC_SLACK_TICKS; }
     }
 
     public static final float SPEED = 1.5F;
-    public static final int LIFETIME_TICKS = 16;
     public static final int ARC_GRACE_TICKS = 2;
-    public static final int MAX_ARC_FLIGHT_TICKS = 20;
+    public static final int ARC_SLACK_TICKS = 4;
     private static final int NO_TARGET = -1;
     private static final Variant[] VARIANTS = Variant.values();
     private static final float SPAWN_DROP = 0.3F;
@@ -111,7 +122,7 @@ public final class MoonBladeEntity extends Projectile {
         Vec3 start = position();
         Vec3 end = target.getBoundingBox().getCenter();
         MoonBladeArc arc = MoonBladeArc.aim(start, end, SPEED, owner.getRandom());
-        int ticks = Math.min(arc.flightTicks(), MAX_ARC_FLIGHT_TICKS);
+        int ticks = Math.min(arc.flightTicks(), getVariant().maxArcFlightTicks());
         entityData.set(ARC_TARGET, target.getId());
         entityData.set(ARC_BEND, arc.bend().toVector3f());
         entityData.set(ARC_TICKS, ticks);
@@ -125,7 +136,7 @@ public final class MoonBladeEntity extends Projectile {
 
     public int getLifetimeTicks() {
         int ticks = entityData.get(ARC_TICKS);
-        return ticks > 0 ? ticks + ARC_GRACE_TICKS : LIFETIME_TICKS;
+        return ticks > 0 ? ticks + ARC_GRACE_TICKS : getVariant().lifetimeTicks();
     }
 
     public boolean isLocked() { return entityData.get(ARC_TARGET) != NO_TARGET; }

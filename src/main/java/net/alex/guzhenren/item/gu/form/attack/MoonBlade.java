@@ -14,7 +14,8 @@ import net.alex.guzhenren.item.gu.tag.GuUse;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 月刃形态：月光蛊[Moonlight Gu]、月芒蛊[Moonglow Gu]与血月蛊[Blood Moon Gu]共用，各行在构造时带弹射物变体与基础伤害。
+ * 月刃形态：月光蛊[Moonlight Gu]、月芒蛊[Moonglow Gu]与血月蛊[Blood Moon Gu]共用，各行在构造时带弹射物变体与基础伤害；最长飞行距离
+ * （月光 24、月芒 36、血月 48 格）随变体走，见 {@link MoonBladeEntity.Variant#maxDistance}。
  * <ul>
  *   <li>生效时沿视线射出一枚对应变体的 {@link MoonBladeEntity}；上下文参数是客户端上报的锁定目标实体 ID，经
  *       {@link MoonBladeDrive#resolveTarget} 复验通过即改沿弧线追踪该目标，没有参数（副手按住、宿主右键）或复验不过一律
@@ -69,6 +70,6 @@ public final class MoonBlade extends SubForm {
     @Override
     public void apply(CastContext context) {
         MoonBladeEntity.shoot(context.player(), variant, context.scaleAttack(damage),
-                MoonBladeDrive.resolveTarget(context.player(), context.argument()));
+                MoonBladeDrive.resolveTarget(context.player(), variant, context.argument()));
     }
 }

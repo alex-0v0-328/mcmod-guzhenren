@@ -69,7 +69,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>月光蛊[Moonlight Gu]、月芒蛊[Moonglow Gu]、血月蛊[Blood Moon Gu]的月刃对无甲目标打登记伤害，类型
  *       {@code guzhenren:moon_blade}，归射手；仅血月刃留流血 {@link MoonBladeEntity#BLEEDING_TICKS}，每跳 1 点、
  *       无视护甲，类型 {@code guzhenren:bleeding}；牛奶只解流血，不解本模组其他效果。</li>
- *   <li>未命中月刃 {@link MoonBladeEntity#LIFETIME_TICKS} 后消失、不存档；测试中悬停，因场景墙挡真实飞行。</li>
+ *   <li>未命中月刃飞满最长飞行距离后消失（月光刃 16 tick、血月刃 32 tick）、不存档；测试中悬停，因场景墙挡真实飞行。</li>
  *   <li>带目标的 {@code MoonBladeEntity.shoot} 弯向视线外 2 格静止目标，也中视线上目标，追横移目标，被中间墙挡下；
  *       无目标月刃直飞越过，不锁定、不倾斜。</li>
  *   <li>服务端校验客户端目标（{@code MoonBladeDrive.resolveTarget}）：收前方活体；拒身后、本人、无实体 id。</li>
@@ -454,13 +454,24 @@ public final class MoonBladeGameTests {
 
     @GameTest(template = "empty9x9x9")
     public static void aMissedBladeVanishesAfterItsLifetimeAndIsNeverSaved(GameTestHelper helper) {
+        vanishesAfterItsLifetime(helper, MoonBladeEntity.Variant.MOONLIGHT, 16);
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aMissedBloodBladeFliesTwiceAsLongAsAMoonlightOne(GameTestHelper helper) {
+        vanishesAfterItsLifetime(helper, MoonBladeEntity.Variant.BLOOD, 32);
+    }
+
+    private static void vanishesAfterItsLifetime(GameTestHelper helper, MoonBladeEntity.Variant variant,
+                                                 int lifetimeTicks) {
         ServerPlayer player = shooter(helper);
-        MoonBladeEntity.shoot(player, MoonBladeEntity.Variant.MOONLIGHT, 6.0F);
+        MoonBladeEntity.shoot(player, variant, 6.0F);
         MoonBladeEntity blade = blades(helper, player).getFirst();
         blade.setDeltaMovement(Vec3.ZERO);
         assertFalse(blade.shouldBeSaved(), "a blade is never written to a chunk");
+        assertEquals(lifetimeTicks, blade.getLifetimeTicks());
 
-        helper.runAfterDelay(MoonBladeEntity.LIFETIME_TICKS - 4L, () -> {
+        helper.runAfterDelay(lifetimeTicks - 4L, () -> {
             assertFalse(blade.isRemoved(), "still alive before its lifetime ends");
             helper.runAfterDelay(8L, () -> {
                 assertTrue(blade.isRemoved(), "gone after its lifetime");
@@ -544,11 +555,12 @@ public final class MoonBladeGameTests {
         Villager ahead = target(helper, OFF_LINE_TARGET);
         Villager behind = target(helper, new BlockPos(4, 1, 1));
 
-        assertTrue(MoonBladeDrive.resolveTarget(player, ahead.getId()) == ahead, "a target ahead is taken");
-        assertNull(MoonBladeDrive.resolveTarget(player, behind.getId()));
-        assertNull(MoonBladeDrive.resolveTarget(player, player.getId()));
-        assertNull(MoonBladeDrive.resolveTarget(player, MoonBladeDrive.NO_TARGET));
-        assertNull(MoonBladeDrive.resolveTarget(player, Integer.MAX_VALUE));
+        MoonBladeEntity.Variant variant = MoonBladeEntity.Variant.MOONLIGHT;
+        assertTrue(MoonBladeDrive.resolveTarget(player, variant, ahead.getId()) == ahead, "a target ahead is taken");
+        assertNull(MoonBladeDrive.resolveTarget(player, variant, behind.getId()));
+        assertNull(MoonBladeDrive.resolveTarget(player, variant, player.getId()));
+        assertNull(MoonBladeDrive.resolveTarget(player, variant, MoonBladeDrive.NO_TARGET));
+        assertNull(MoonBladeDrive.resolveTarget(player, variant, Integer.MAX_VALUE));
         helper.succeed();
     }
 

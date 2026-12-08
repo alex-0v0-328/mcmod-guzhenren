@@ -7,7 +7,9 @@ import net.alex.guzhenren.client.slider.HoldSlider;
 import net.alex.guzhenren.compat.EpicFightClientIntegration;
 import net.alex.guzhenren.gameplay.dimension.TreasureYellowHeavenGuard;
 import net.alex.guzhenren.item.GuItem;
+import net.alex.guzhenren.item.gu.form.attack.MoonBlade;
 import net.alex.guzhenren.item.gu.form.attack.moonblade.MoonBladeDrive;
+import net.alex.guzhenren.item.gu.row.GuRow;
 import net.alex.guzhenren.network.payload.MoonBladePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -39,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
  *       松开使用键或切换主手使蛊离手都会结束按住，仅前者发包。按住追踪快捷栏位与物品类型而非物品栈实例（服务端每秒的
  *       饱食心跳会重新同步物品栈）；打开界面或登出时直接丢弃按住。唯一可变静态字段 {@code press} 只存这一次按住。</li>
  *   <li>发包时附带锁定目标 ID（{@link #aimedTarget}）：优先取 {@link EpicFightClientIntegration#getLockOnTarget}，否则
- *       选取准星下 {@link MoonBladeDrive#AIM_RANGE} 格内的活体（碰撞箱放宽 {@link #AIM_SLACK} 并遇方块截断），
+ *       选取准星下主手月刃蛊变体的 {@link MoonBladeDrive#aimRange} 格内的活体（碰撞箱放宽 {@link #AIM_SLACK} 并遇方块截断），
  *       均无目标则发 {@link MoonBladeDrive#NO_TARGET}；服务端会在月刃转向追踪前再次校验。</li>
  * </ul>
  */
@@ -106,13 +108,15 @@ public final class MoonBladeInput {
         if (press != null) event.setCanceled(true);
     }
 
-    /** 月刃要转向的实体 id：Epic Fight 锁定目标（不限距离），否则准星下 {@link MoonBladeDrive#AIM_RANGE} 格内的活体。 */
+    /** 月刃要转向的实体 id：Epic Fight 锁定目标（不限距离），否则准星下该变体 {@link MoonBladeDrive#aimRange} 格内的活体。 */
     private static int aimedTarget(LocalPlayer player) {
         LivingEntity locked = EpicFightClientIntegration.getLockOnTarget();
         if (locked != null) return locked.getId();
+        GuRow row = GuRow.of(player.getMainHandItem());
+        if (row == null || !(row.getForm() instanceof MoonBlade blade)) return MoonBladeDrive.NO_TARGET;
 
         Vec3 eye = player.getEyePosition();
-        Vec3 end = eye.add(player.getLookAngle().scale(MoonBladeDrive.AIM_RANGE));
+        Vec3 end = eye.add(player.getLookAngle().scale(MoonBladeDrive.aimRange(blade.getVariant())));
         HitResult block = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player));
         if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
