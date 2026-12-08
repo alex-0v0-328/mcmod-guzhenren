@@ -68,9 +68,9 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *       与僵尸类 1 秒，一次性蛊输入保护 5 刻。</li>
  *   <li>功倍蛊[Amplify Effect Gu]修饰按目标的功倍标记分流：限时类与生机叶乘时长而不乘点数或每跳治疗量，天蓬乘护盾点
  *       而不乘时长；其律道点只并入效果一次。</li>
- *   <li>天蓬护盾每层独立，流派效果只一条：任一层在即留、到期跟最晚一层、末层没了才移除，道痕不随层数叠。更蛊同种至多
- *       2 层（两更 ×2 / ×4，三更 ×3 / ×9），满层再催只取较晚到期；另一种在身时拒绝且不扣蛊，到期后放行；倍率从不相加。
- *       </li>
+ *   <li>天蓬护盾每层独立，流派效果只一条：任一层在即留、到期跟最晚一层、末层没了才移除，水道道痕每层各一份。更蛊同种
+ *       至多 2 层（两更 ×2 / ×4，三更 ×3 / ×9），满层再催只取较晚到期；另一种在身时拒绝且不扣蛊，到期后放行；倍率从不
+ *       相加。</li>
  * </ul>
  */
 
@@ -361,7 +361,9 @@ public final class TimedEffectGameTests {
         PathEffect<?> three = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.MUGWORT_SHIELD),
                 () -> "no shield effect");
         assertEquals(now + 120L * Ticks.SECOND, three.endTick(), "the effect does not end with the latest layer");
-        assertEquals(PathMarks.ofPoints(192L), PathService.getMarks(player, GuPath.WATER), "the layers stacked marks");
+        assertEquals(3, three.layers(), "the effect does not count the shield layers");
+        assertEquals(PathMarks.ofPoints(576L), PathService.getMarks(player, GuPath.WATER),
+                "each layer does not carry its own water marks");
         assertEquals(1L, PathEffectService.getEffects(player).size(), "each layer laid its own effect");
 
         player.invulnerableTime = 0;
@@ -369,6 +371,8 @@ public final class TimedEffectGameTests {
         PathEffect<?> two = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.MUGWORT_SHIELD),
                 () -> "the effect went with the newest layer");
         assertEquals(now + 60L * Ticks.SECOND, two.endTick(), "the effect kept the broken layer's end");
+        assertEquals(PathMarks.ofPoints(384L), PathService.getMarks(player, GuPath.WATER),
+                "the broken layer kept its water marks");
 
         List<ShieldLayer> layers = ShieldService.get(player).layers();
         ShieldLayer oldest = layers.getLast();
@@ -378,6 +382,9 @@ public final class TimedEffectGameTests {
         PathEffect<?> one = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.MUGWORT_SHIELD),
                 () -> "the effect went with the oldest layer");
         assertEquals(now + 60L * Ticks.SECOND, one.endTick(), "the oldest layer's end moved the effect");
+        assertEquals(1, one.layers(), "the run-out layer still counts");
+        assertEquals(PathMarks.ofPoints(192L), PathService.getMarks(player, GuPath.WATER),
+                "the run-out layer kept its water marks");
 
         player.invulnerableTime = 0;
         ShieldService.guard(player, new DamageContainer(player.damageSources().generic(), 1_000.0F));

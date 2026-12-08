@@ -45,8 +45,8 @@ import org.jetbrains.annotations.Nullable;
  *       移除或自然到期时反向清皮肤或该种全部护盾层；找回写它的蛊按形态键反查（临时换皮键为 {@link Skin}、护盾键为
  *       {@link ShieldType}，同形态内须唯一）。</li>
  *   <li>天蓬护盾每层各自升落，流派效果 {@code MUGWORT_SHIELD} 只挂一条：该种任一层仍在即保留，到期时刻跟着最晚到期的
- *       一层（每次升落按剩余层重算），末层结束才移除；道痕不随层数叠加，{@link #markShieldAmplified} 把功倍蛊的律道道痕
- *       补进这一条（只补一次），留到它移除。</li>
+ *       一层，层数跟着仍在的护盾层数，每层各带一份水道道痕（每次升落按剩余层重算，Alex 定），末层结束才移除；
+ *       {@link #markShieldAmplified} 把功倍蛊的律道道痕补进这一条（只补一次，不随层数增减），留到它移除。</li>
  *   <li>⚠ {@link #onEnded} 只在 {@code Reason.REPLACED} 以外的结束时反向清除，且仅当玩家当前皮肤或护盾仍归属该效果，
  *       免得事件死循环或误清已切换的新状态。</li>
  *   <li>{@code grant*} 只写 {@link PathEffectService}；时长由形态先经 {@code CastContext.scaleDuration} 算好再传入，本类
@@ -238,13 +238,22 @@ public final class TimedEffects {
         if (stamp == null) return;
 
         long endTick = player.level().getGameTime() + ticksLeft;
+        int layers = ShieldService.count(player, type);
         PathEffect<Unit> worn = PathEffectService.find(player, ModPathEffectTypes.MUGWORT_SHIELD, stamp.source());
         if (worn == null) {
-            PathEffectService.apply(player, stamp.create(ModPathEffectTypes.MUGWORT_SHIELD, endTick, Unit.INSTANCE));
-        } else if (worn.endTick() != endTick) {
+            PathEffectService.apply(player, layer(
+                    stamp.create(ModPathEffectTypes.MUGWORT_SHIELD, endTick, Unit.INSTANCE), stamp.paths(), layers));
+        } else if (worn.endTick() != endTick || worn.layers() != layers) {
             PathEffectService.update(player, ModPathEffectTypes.MUGWORT_SHIELD, stamp.source(),
-                    effect -> effect.withEndTick(endTick));
+                    effect -> layer(effect, stamp.paths(), layers).withEndTick(endTick));
         }
+    }
+
+    private static <P> PathEffect<P> layer(PathEffect<P> effect, Map<GuPath, PathMarks> layerMarks, int layers) {
+        PathEffect<P> layered = effect;
+        while (layered.layers() < layers) layered = layered.addLayer(layerMarks);
+        while (layered.layers() > layers) layered = layered.dropLayer(layerMarks);
+        return layered;
     }
     //endregion
 
