@@ -66,6 +66,19 @@ class CrashGuDashTest {
     }
 
     @Test
+    @DisplayName("only a forward dash leaps, from 10 degrees of upward look and no steeper than 30")
+    void onlyAForwardDashLeaps() {
+        assertEquals(0.0F, CrashDash.getLeapDegrees(1, -9.9F), "a look under the dead zone leapt");
+        assertEquals(10.0F, CrashDash.getLeapDegrees(1, -10.0F));
+        assertEquals(22.5F, CrashDash.getLeapDegrees(1, -22.5F));
+        assertEquals(30.0F, CrashDash.getLeapDegrees(1, -90.0F), "the leap went steeper than 30 degrees");
+        assertEquals(0.0F, CrashDash.getLeapDegrees(1, 45.0F), "a downward look dived");
+        assertEquals(0.0F, CrashDash.getLeapDegrees(0, -30.0F), "a sideways dash leapt");
+        assertEquals(0.0F, CrashDash.getLeapDegrees(-1, -30.0F), "a backward dash leapt");
+        assertEquals(0.0F, CrashDash.getLeapDegrees(1, Float.NaN), "a broken look leapt");
+    }
+
+    @Test
     @DisplayName("no tick of a 32 block dash moves past 9 blocks, and the clip still covers the whole path")
     void noTickMovesPastTheServerLimit() throws IOException {
         DoubleBinaryOperator span = getRootSpan("dash_forward.json");

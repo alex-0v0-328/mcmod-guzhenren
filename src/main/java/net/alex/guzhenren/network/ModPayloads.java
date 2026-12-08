@@ -90,7 +90,8 @@ public final class ModPayloads {
         toServer(registrar, ImpactApertureWallPayload.TYPE, ImpactApertureWallPayload.STREAM_CODEC,
                 (intent, player) -> ClientIntents.impactApertureWall(player));
         toServer(registrar, DashPayload.TYPE, DashPayload.STREAM_CODEC,
-                (intent, player) -> ClientIntents.dash(player, intent.vertical(), intent.horizontal(), intent.yRot()));
+                (intent, player) -> ClientIntents.dash(player, intent.vertical(), intent.horizontal(), intent.yRot(),
+                        intent.xRot()));
         toServer(registrar, ToggleSecondStagePayload.TYPE, ToggleSecondStagePayload.STREAM_CODEC,
                 (intent, player) -> ClientIntents.toggleSecondStage(player));
         toServer(registrar, PlungePayload.TYPE, PlungePayload.STREAM_CODEC,

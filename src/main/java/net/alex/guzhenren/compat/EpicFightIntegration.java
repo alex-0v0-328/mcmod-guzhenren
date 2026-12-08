@@ -43,7 +43,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li>⚠ 耐力的当前值、自然回复、HUD 与常规消耗全由 Epic Fight 管理：本模组不改耐力上限、不另建耐力附件或疾跑跳跃扣费
  *       逻辑，仅免除不死之躯（{@link BodyService#isUndead}）的技能耐力消耗（{@link #onSkillConsume}）。</li>
  *   <li>冲撞冲刺（{@link #dash}）由客户端上报模型朝向 {@code yRot} 与水平键盘轴；服务端先 {@link CrashBreach#clear} 沿
- *       路清障再播动画，并登记起点弹坑与终点打击（{@link CrashStrike#start}）。</li>
+ *       路清障再播动画，并登记起点弹坑与终点打击（{@link CrashStrike#start}）。跃起仰角经 {@link #tilt} 把方向抬离水平
+ *       面，清障、冲刺环与终点打击同用这条三维方向。</li>
  *   <li>上半身叠加动画（{@link #raiseShield}、{@link #throwProjectile}、{@link #useGu}）配置在 {@code HIGH} 叠加层与
  *       {@code chest_arms} 遮罩下，仅经 {@code playAnimationInClientSide} 下发给可见客户端而不进入服务端单轨动画器，以
  *       免打断正在执行的全身动作；挥臂续接窗口取片段自身时长。护盾与挥臂把当刻记入 {@link #ownClips}，
@@ -83,7 +84,7 @@ public final class EpicFightIntegration {
     }
 
     //region Dash [冲撞冲刺]
-    public static void dash(ServerPlayer player, int vertical, int horizontal, float yRot) {
+    public static void dash(ServerPlayer player, int vertical, int horizontal, float yRot, float leapDegrees) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         if (patch == null) return;
         if (!EpicFightSkills.STEP.get().isExecutableState(patch)) return;
@@ -96,7 +97,7 @@ public final class EpicFightIntegration {
             case RIGHT -> clips.dash().right();
             case FORWARD -> clips.dash().forward();
         };
-        Vec3 direction = dashDirection(vertical, yRot);
+        Vec3 direction = getDashDirection(vertical, yRot, leapDegrees);
         CrashSources sources = CrashSources.of(player);
         CrashBreach.clear(player, direction, sources.getTravel(), sources.getMaxHardness());
         patch.playAnimationSynchronized(animation, 0.0F);
@@ -105,9 +106,18 @@ public final class EpicFightIntegration {
         CrashStrike.start(player, direction, sources);
     }
 
-    private static Vec3 dashDirection(int vertical, float yRot) {
+    static Vec3 getDashDirection(int vertical, float yRot, float leapDegrees) {
         float radians = (yRot + getRingYawOffset(vertical)) * ((float) Math.PI / 180.0F);
-        return new Vec3(-Mth.sin(radians), 0.0D, Mth.cos(radians));
+        return tilt(new Vec3(-Mth.sin(radians), 0.0D, Mth.cos(radians)), leapDegrees);
+    }
+
+    /** 把水平位移抬起 {@code leapDegrees} 度，长度不变；仰角不为正时原样返回。 */
+    static Vec3 tilt(Vec3 level, float leapDegrees) {
+        if (!(leapDegrees > 0.0F)) return level;
+
+        double radians = Math.toRadians(leapDegrees);
+        double run = Math.cos(radians);
+        return new Vec3(level.x * run, Math.hypot(level.x, level.z) * Math.sin(radians), level.z * run);
     }
 
     static float getRingYawOffset(int vertical) {

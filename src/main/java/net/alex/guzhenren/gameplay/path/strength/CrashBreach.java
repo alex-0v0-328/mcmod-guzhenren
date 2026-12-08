@@ -26,7 +26,8 @@ import org.jetbrains.annotations.NotNull;
  *   <li>冲撞位移由 Epic Fight 在所属客户端驱动，前 2 tick 即走完大半路程；因此服务端必须在起冲当 tick、下发动画包之前调
  *       用 {@link #clear} 一次性破除沿途可破方块，并通过同一连接立即补发 {@link ClientboundBlockUpdatePacket}，防止客户
  *       端撞上服务端已破的方块。</li>
- *   <li>扫描长度严格等于 {@link CrashSources#getTravel}。</li>
+ *   <li>扫描长度严格等于 {@link CrashSources#getTravel}，沿传入的三维方向扫（跃起时斜向上，头顶挡路的方块同样按硬度
+ *       破）。</li>
  *   <li>⚠ 为避免逐块广播原版破坏音效与粒子造成噪音，不调用 {@code Level.destroyBlock}，改为每
  *       {@link AreaDamageShatter#PARTICLE_EVERY} 块发一组碎屑、整次清路仅在首块位置播一次破坏音，并手动补齐掉落、流体回
  *       填与 {@code BLOCK_DESTROY} 游戏事件；创造模式破双格方块上半时同样调用 {@link AreaDamageShatter#clearLowerHalf}
@@ -54,10 +55,9 @@ public final class CrashBreach {
 
     //region Path [路径]
     public static @NotNull List<AABB> getBoxes(@NotNull AABB box, @NotNull Vec3 direction, double length) {
-        Vec3 level = new Vec3(direction.x, 0.0D, direction.z);
-        if (level.lengthSqr() < MIN_LENGTH_SQR || !(length > 0.0D)) return List.of();
+        if (direction.lengthSqr() < MIN_LENGTH_SQR || !(length > 0.0D)) return List.of();
 
-        Vec3 unit = level.normalize();
+        Vec3 unit = direction.normalize();
         AABB inner = box.deflate(INSET);
         int steps = Mth.ceil(length / STEP);
         List<AABB> boxes = new ArrayList<>(steps + 1);

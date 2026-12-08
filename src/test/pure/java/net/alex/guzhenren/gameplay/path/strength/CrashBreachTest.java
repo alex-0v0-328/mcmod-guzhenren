@@ -16,14 +16,25 @@ class CrashBreachTest {
     private static final double DELTA = 1.0E-9D;
 
     @Test
-    @DisplayName("the body's box sweeps the level way a quarter block at a time, up to the length")
-    void theBoxSweepsTheLevelWay() {
-        List<AABB> boxes = CrashBreach.getBoxes(BODY, new Vec3(0.0D, 5.0D, 2.0D), 2.1D);
+    @DisplayName("the body's box sweeps the way a quarter block at a time, up to the length")
+    void theBoxSweepsTheWay() {
+        List<AABB> boxes = CrashBreach.getBoxes(BODY, new Vec3(0.0D, 0.0D, 2.0D), 2.1D);
         assertEquals(10, boxes.size());
         assertEquals(BODY.minZ + 2.1D, boxes.getLast().minZ, 1.0E-2D);
-        assertEquals(boxes.getFirst().minY, boxes.getLast().minY, DELTA, "the sweep left the level");
-        assertTrue(CrashBreach.getBoxes(BODY, new Vec3(0.0D, 1.0D, 0.0D), 2.0D).isEmpty(), "a straight-up way swept");
+        assertEquals(boxes.getFirst().minY, boxes.getLast().minY, DELTA, "a level sweep left the level");
+        assertTrue(CrashBreach.getBoxes(BODY, Vec3.ZERO, 2.0D).isEmpty(), "no direction swept");
         assertTrue(CrashBreach.getBoxes(BODY, new Vec3(1.0D, 0.0D, 0.0D), 0.0D).isEmpty(), "no length swept");
+    }
+
+    @Test
+    @DisplayName("a leap's sweep climbs with the direction and keeps the same length")
+    void aLeapSweepClimbs() {
+        double rise = Math.sin(Math.toRadians(30.0D));
+        double run = Math.cos(Math.toRadians(30.0D));
+        List<AABB> boxes = CrashBreach.getBoxes(BODY, new Vec3(0.0D, rise, run), 4.0D);
+        assertEquals(17, boxes.size());
+        assertEquals(BODY.minY + 2.0D, boxes.getLast().minY, 1.0E-2D, "a 30 degree leap of 4 blocks rises 2");
+        assertEquals(BODY.minZ + 4.0D * run, boxes.getLast().minZ, 1.0E-2D);
     }
 
     @Test

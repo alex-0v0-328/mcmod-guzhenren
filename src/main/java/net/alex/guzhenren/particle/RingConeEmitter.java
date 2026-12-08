@@ -17,7 +17,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li>本包所有视觉环统一通过 {@link #sendRing} 以数量 0、速度倍率 1.0 发送，使粒子系统直接将速度向量解读为朝向法线
  *       （{@code FACING_MOTION}）；速度仅承载长度为 {@link #RING_NORMAL_DRIFT} 格/刻的法线方向（避免零向量触发
  *       {@code RingGeometry} 平放回退）。</li>
- *   <li>冲刺轨迹（{@link #dashCone}）沿实测水平位移经 {@link RingTrailSpacing} 铺设 {@code shockwave_ring}；
+ *   <li>冲刺轨迹（{@link #dashCone}）沿实测水平位移经 {@link RingTrailSpacing} 铺设 {@code shockwave_ring}，环高随该
+ *       tick 的竖直位移插值（跃起时沿斜线铺）；
  *       {@link #DASH_MAX_RINGS} 须不小于
  *       {@link net.alex.guzhenren.gameplay.path.strength.CrashDash#MAX_TRAVEL} / {@link RingTrailSpacing#SPACING}，
  *       否则长冲刺轨迹无报错地断在终点前。</li>
@@ -124,8 +125,8 @@ public final class RingConeEmitter {
                     Vec3 segDir = new Vec3(segment.x, 0.0D, segment.z).normalize();
                     for (double offset : drops.offsets()) {
                         Vec3 anchor = lastPos.add(segDir.scale(offset));
-                        sendRing(level, ModParticles.SHOCKWAVE_RING.get(), anchor.x, player.getY() + DASH_RING_HEIGHT,
-                                anchor.z, direction);
+                        sendRing(level, ModParticles.SHOCKWAVE_RING.get(), anchor.x,
+                                lastPos.y + segment.y * offset / segLen + DASH_RING_HEIGHT, anchor.z, direction);
                     }
                 }
                 newCarry = drops.carry();

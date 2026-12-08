@@ -8,6 +8,7 @@ import net.alex.guzhenren.gameplay.path.strength.AreaDamage;
 import net.alex.guzhenren.gameplay.path.strength.AttackDamageService;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.ComboRound;
+import net.alex.guzhenren.gameplay.path.strength.CrashBreach;
 import net.alex.guzhenren.gameplay.path.strength.CrashSources;
 import net.alex.guzhenren.gameplay.path.strength.CrashStrike;
 import net.alex.guzhenren.gameplay.path.strength.HardshipStrength;
@@ -53,6 +54,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>两猪硬度 3、半径 2.9 格：终点整圆前后的石头都碎，黑曜石与地面留。</li>
  *   <li>起点坑：从 (2.5, 2.5) 起步，一 tick 落到 4.95 格外即挖（越过半径 + 1.2），起点四周地面空、坑外与终点脚下地面留；
  *       只冲 1 格就停时停下那 tick 补挖，脚下那列地面留。</li>
+ *   <li>跃起清路：从场景中心朝东 30° 仰角扫 4 格（升 2 格），前方 2 格、头顶上 1 格的石头被破；同长的水平扫掠不碰它。</li>
  *   <li>每个测试用独立档名：打击冷却按玩家 UUID 记，同 tick 并排的测试共用游戏时间。</li>
  * </ul>
  */
@@ -73,6 +75,8 @@ public final class CrashStrikeGameTests {
     private static final Vec3 PIT_STOP = new Vec3(6.0D, 1.0D, 6.0D);
     private static final Vec3 ONE_EAST = new Vec3(5.5D, 1.0D, 4.5D);
     private static final Vec3 EAST = new Vec3(1.0D, 0.0D, 0.0D);
+    private static final Vec3 LEAP = new Vec3(Math.sqrt(3.0D) / 2.0D, 0.5D, 0.0D);
+    private static final double LEAP_PATH = 4.0D;
     private static final int BOAR_POINTS = 48;
     private static final int HEAVY_POINTS = 112;
     private static final int HARDSHIP_POINTS = 62;
@@ -261,6 +265,21 @@ public final class CrashStrikeGameTests {
         assertBlock(helper, new BlockPos(4, 0, 4), Blocks.AIR);
         assertBlock(helper, new BlockPos(3, 0, 4), Blocks.AIR);
         assertBlock(helper, new BlockPos(5, 0, 4), Blocks.STONE);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aLeapBreaksTheBlockOverheadInItsWay(GameTestHelper helper) {
+        ServerPlayer player = boars(helper, "gzr-crash-strike-leap");
+        GameTestPlayers.place(player, helper, CENTER);
+        BlockPos overhead = new BlockPos(6, 3, 4);
+        helper.setBlock(overhead, Blocks.STONE);
+        float hardness = CrashSources.of(player).getMaxHardness();
+
+        assertEquals(0, CrashBreach.clear(player, EAST, LEAP_PATH, hardness), "a level dash broke the block overhead");
+        assertBlock(helper, overhead, Blocks.STONE);
+        assertEquals(1, CrashBreach.clear(player, LEAP, LEAP_PATH, hardness), "the leap broke other than its way");
+        assertBlock(helper, overhead, Blocks.AIR);
         helper.succeed();
     }
 

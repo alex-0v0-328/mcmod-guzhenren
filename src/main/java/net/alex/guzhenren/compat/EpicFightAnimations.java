@@ -42,6 +42,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  *       跑或药水倍乘冲刺距离）并开启 {@code STOP_MOVEMENT} 与 {@code REMOVE_DELTA_MOVEMENT}（清除起跳或疾跑残留惯性），
  *       且在构建过渡链接阶段（{@code prevElapsedTime != elapsedTime}）原样返回基准速度以确保动画从第 0 秒起播，从而保证
  *       实际冲刺距离严格等于 {@link CrashSources#getTravel} 并与服务端清障通道对齐。</li>
+ *   <li>跃起：位移只在所属客户端执行，仰角因此只存本机一份（{@link #setLocalLeap}，每次冲撞由
+ *       {@code DashInput} 覆盖）；仰角为正时把水平位移抬成同长的斜线并逐 tick 清竖直速度，片段内不受重力，片段结束后
+ *       从顶点按原版下落。</li>
  * </ul>
  */
 
@@ -51,10 +54,13 @@ final class EpicFightAnimations {
     static final float MEDITATE_STAND_HOLD = 1.2F;
 
     private static @Nullable Clips clips;
+    private static float localLeap;
 
     private EpicFightAnimations() {}
 
     static @Nullable Clips getClips() { return clips; }
+
+    static void setLocalLeap(float leapDegrees) { localLeap = leapDegrees; }
 
     static void onRegistry(AnimationRegistryEvent event) {
         event.newBuilder(Guzhenren.MOD_ID, builder -> {
@@ -196,9 +202,15 @@ final class EpicFightAnimations {
         @Override
         protected Vec3 getCoordVector(LivingEntityPatch<?> entityPatch,
                                       AssetAccessor<? extends DynamicAnimation> animation) {
-            double scale = entityPatch.getOriginal() instanceof Player player ? CrashSources.of(player).getScale()
-                    : CrashDash.COORD_SCALE;
-            return super.getCoordVector(entityPatch, animation).scale(scale);
+            if (!(entityPatch.getOriginal() instanceof Player player)) {
+                return super.getCoordVector(entityPatch, animation).scale(CrashDash.COORD_SCALE);
+            }
+            Vec3 level = super.getCoordVector(entityPatch, animation).scale(CrashSources.of(player).getScale());
+            if (!player.isLocalPlayer() || !(localLeap > 0.0F)) return level;
+
+            Vec3 motion = player.getDeltaMovement();
+            player.setDeltaMovement(motion.x, 0.0D, motion.z);
+            return EpicFightIntegration.tilt(level, localLeap);
         }
     }
 }

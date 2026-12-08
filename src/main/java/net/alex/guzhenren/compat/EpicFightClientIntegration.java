@@ -85,6 +85,9 @@ public final class EpicFightClientIntegration {
         return target != null && target.isAlive() ? target : null;
     }
 
+    /** 本机下一次冲撞的跃起仰角（度，水平为 0）；须在发冲撞包前调用，每次冲撞都覆盖。 */
+    public static void aimDash(float leapDegrees) { EpicFightAnimations.setLocalLeap(leapDegrees); }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();

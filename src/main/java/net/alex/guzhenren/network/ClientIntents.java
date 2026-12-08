@@ -8,6 +8,7 @@ import net.alex.guzhenren.gameplay.flight.SecondStageService;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.EarthSpiritPanel;
 import net.alex.guzhenren.gameplay.immortalaperture.managementpanel.PanelAction;
 import net.alex.guzhenren.gameplay.path.GuPath;
+import net.alex.guzhenren.gameplay.path.strength.CrashDash;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrength;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrengthChargeEvent;
 import net.alex.guzhenren.gameplay.path.timed.TimedBuffs;
@@ -91,7 +92,7 @@ public final class ClientIntents {
         if (canAct(player)) ApertureNourishService.impactWall(player);
     }
 
-    public static void dash(@NotNull ServerPlayer player, int vertical, int horizontal, float yRot) {
+    public static void dash(@NotNull ServerPlayer player, int vertical, int horizontal, float yRot, float xRot) {
         if (!canAct(player)) return;
         if (vertical < -1 || vertical > 1 || horizontal < -1 || horizontal > 1 || !Float.isFinite(yRot)) return;
         if (!canDash(vertical, horizontal,
@@ -99,7 +100,7 @@ public final class ClientIntents {
                 TimedBuffs.hasBuff(player, ModEffects.VERTICAL_CRASH_GU),
                 TimedBuffs.hasBuff(player, ModEffects.CHARGING_CRASH_GU))) return;
         if (ApertureNourishService.isCultivating(player) || AwakeningRitualService.holdsStill(player)) return;
-        EpicFightIntegration.dash(player, vertical, horizontal, yRot);
+        EpicFightIntegration.dash(player, vertical, horizontal, yRot, CrashDash.getLeapDegrees(vertical, xRot));
     }
 
     public static void toggleSecondStage(@NotNull ServerPlayer player) { SecondStageService.toggle(player); }

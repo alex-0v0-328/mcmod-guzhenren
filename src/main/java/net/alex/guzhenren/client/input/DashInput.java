@@ -4,9 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.alex.guzhenren.client.ModKeyMappings;
 import net.alex.guzhenren.client.camera.CombatCameraRig;
 import net.alex.guzhenren.client.particle.RingParticle;
+import net.alex.guzhenren.compat.EpicFightClientIntegration;
 import net.alex.guzhenren.gameplay.aperture.ApertureNourishService;
 import net.alex.guzhenren.gameplay.aperture.awakening.AwakeningRitualService;
 import net.alex.guzhenren.gameplay.dimension.TreasureYellowHeavenGuard;
+import net.alex.guzhenren.gameplay.path.strength.CrashDash;
 import net.alex.guzhenren.network.ClientIntents;
 import net.alex.guzhenren.network.payload.DashPayload;
 import net.alex.guzhenren.registry.effect.ModEffects;
@@ -25,8 +27,10 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  *   <li>按住冲撞键 {@link ModKeyMappings#DASH_PLUNGE}（默认左 Alt，可在按键控制界面改键，与 {@link PlungeInput} 的坠击
  *       共用同一绑定）的同时按下移动方向键即可发起冲撞，由方向键决定前后或左右各跨出一步；客户端通过
  *       {@link ClientIntents#canDash} 预判身上横冲系效果是否允许冲撞（服务端按同一规则重查），发起冲撞时让 Epic
- *       Fight 切入战斗模式、将镜头前向偏航对齐方向并发送 {@link DashPayload}，同时由 {@link CombatCameraRig#kick} 放宽
- *       视野。</li>
+ *       Fight 切入战斗模式并发送 {@link DashPayload}，同时由 {@link CombatCameraRig#kick} 放宽视野。</li>
+ *   <li>取向（{@link #getDashYaw}，Alex 定）：含前的冲撞以角色面向（玩家实体偏航）为前，纯左右与含后仍以镜头前向为准；
+ *       含前时另报视线俯仰，仰角由 {@link CrashDash#getLeapDegrees} 定，本机位移经
+ *       {@link EpicFightClientIntegration#aimDash} 先记下。</li>
  *   <li>服务端会拒绝的情形（旁观者、身处宝黄天[Treasure Yellow Heaven]、温养中、开窍仪式定身中）客户端同样不发起
  *       （{@link #canStart}），免得先放宽视野、藏起冲刺环再被服务端静默拒绝。</li>
  *   <li>{@link #shouldStartDash} 仅在刚按下冲撞键或按住冲撞键期间刚按下方向键的按下沿触发，避免长按每 tick 重复冲撞；
@@ -107,15 +111,22 @@ public final class DashInput {
         return alt && (!previousAlt || directionPressed);
     }
 
+    public static float getDashYaw(float facingYRot, float cameraYRot, int vertical, int horizontal) {
+        return (vertical > 0 ? facingYRot : cameraYRot)
+                - (DASH_YAW_CROSS * horizontal * (1 - Math.abs(vertical))
+                + DASH_YAW_DIAGONAL * vertical * horizontal);
+    }
+
     private static void send(LocalPlayer player, int vertical, int horizontal) {
         EpicFightCapabilities.getLocalPlayerPatchAsOptional(player)
                 .ifPresent(patch -> {
                     patch.toEpicFightMode(true);
-                    float cameraYRot = EpicFightCameraAPI.getInstance().getForwardYRot();
-                    float yRot = Mth.wrapDegrees(cameraYRot
-                            - (DASH_YAW_CROSS * horizontal * (1 - Math.abs(vertical))
-                            + DASH_YAW_DIAGONAL * vertical * horizontal));
-                    PacketDistributor.sendToServer(new DashPayload(vertical, horizontal, yRot));
+                    EpicFightCameraAPI camera = EpicFightCameraAPI.getInstance();
+                    float yRot = Mth.wrapDegrees(getDashYaw(player.getYRot(), camera.getForwardYRot(),
+                            vertical, horizontal));
+                    float xRot = camera.getForwardXRot();
+                    EpicFightClientIntegration.aimDash(CrashDash.getLeapDegrees(vertical, xRot));
+                    PacketDistributor.sendToServer(new DashPayload(vertical, horizontal, yRot, xRot));
                     RingParticle.noteLocalDash(player.tickCount);
                     CombatCameraRig.kick();
                 });

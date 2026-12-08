@@ -15,6 +15,8 @@ import java.util.function.DoubleBinaryOperator;
  *       {@link #getClipTicks} 随播放速度加快而缩短）。</li>
  *   <li>{@link #limitSpeed} 将单 tick 内的动画播放速度二分压低至单步位移不超过 {@link #MAX_STEP}（9 格），防止在专用服
  *       务器上因单个移动包位移超过 10 格触发原版「移动过快」回拉（压低的部分顺延到后续 tick 播完）。</li>
+ *   <li>跃起仰角 {@link #getLeapDegrees}（Alex 定）：只有含前的冲撞读视线俯仰，仰角不足 {@link #LEAP_MIN_DEGREES} 按水平、
+ *       超出封顶 {@link #LEAP_MAX_DEGREES}；总路程不变、沿斜线走，两端共用本函数。</li>
  * </ul>
  */
 
@@ -30,6 +32,8 @@ public final class CrashDash {
     public static final double MAX_STEP = 9.0D;
     public static final int CLIP_TICKS = 7;
     public static final float TICK_SECONDS = 0.05F;
+    public static final float LEAP_MIN_DEGREES = 10.0F;
+    public static final float LEAP_MAX_DEGREES = 30.0F;
     private static final int SEARCH_STEPS = 16;
 
     //region Distance [距离]
@@ -43,6 +47,14 @@ public final class CrashDash {
     }
 
     public static double getTravel(double scale) { return STEP_TRAVEL * scale; }
+    //endregion
+
+    //region Leap [跃起]
+    /** {@code xRot} 为视线俯仰（抬头为负）；返回冲撞方向离水平面的仰角，不跃起为 0。 */
+    public static float getLeapDegrees(int vertical, float xRot) {
+        if (vertical <= 0 || !(-xRot >= LEAP_MIN_DEGREES)) return 0.0F;
+        return Math.min(-xRot, LEAP_MAX_DEGREES);
+    }
     //endregion
 
     //region Speed [速度]

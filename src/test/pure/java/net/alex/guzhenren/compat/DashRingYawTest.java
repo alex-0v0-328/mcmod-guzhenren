@@ -1,5 +1,6 @@
 package net.alex.guzhenren.compat;
 
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -12,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class DashRingYawTest {
 
+    private static final double DELTA = 1.0E-6D;
+
     @Test
     public void forwardAndSidewaysRideTheModelYaw() {
         assertEquals(0.0F, EpicFightIntegration.getRingYawOffset(1), "forward dash: model yaw is the motion");
@@ -22,6 +25,23 @@ public class DashRingYawTest {
     public void everyBackwardCombinationFlips180() {
         assertEquals(180.0F, EpicFightIntegration.getRingYawOffset(-1),
                 "backward animation moves opposite to the model facing, diagonals included");
+    }
+
+    @Test
+    public void aLeapTiltsTheDirectionAndKeepsItsLength() {
+        Vec3 level = EpicFightIntegration.getDashDirection(1, 0.0F, 0.0F);
+        assertEquals(0.0D, level.y, DELTA, "a level dash rose");
+        assertEquals(1.0D, level.z, DELTA, "yaw 0 is south");
+
+        Vec3 leap = EpicFightIntegration.getDashDirection(1, 0.0F, 30.0F);
+        assertEquals(0.5D, leap.y, DELTA, "30 degrees rises half the path");
+        assertEquals(Math.cos(Math.toRadians(30.0D)), leap.z, DELTA);
+        assertEquals(1.0D, leap.length(), DELTA, "the leap changed the path's length");
+
+        Vec3 step = EpicFightIntegration.tilt(new Vec3(3.0D, 0.0D, 4.0D), 30.0F);
+        assertEquals(5.0D, step.length(), DELTA, "a tilted step changed its length");
+        assertEquals(2.5D, step.y, DELTA);
+        assertEquals(new Vec3(3.0D, 0.0D, 4.0D), EpicFightIntegration.tilt(new Vec3(3.0D, 0.0D, 4.0D), 0.0F));
     }
 
     @Test
