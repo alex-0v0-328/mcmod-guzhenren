@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  *       不扣；从不拒绝催动，透支归零即饿死（{@link #isStarved}），调用方先让当次效果生效再处死。</li>
  *   <li>⚠ 开份的日序号不早于今天就算今天开着（{@code GuSatiety.isOpenOn}）：时间被往回调后蛊上留着「未来」的日序号，
  *       只认相等会再开一份、多扣 1 天；昨天开的份过期作废，剩的次数不留。</li>
- *   <li>日切 {@link #turnDay}：清掉开着的份；存粮为 0 时每饿满 1 / 2 / 3 天扣 1 次透支。</li>
+ *   <li>每日结算 {@link #turnDay}：清掉开着的份；存粮为 0 时每饿满 1 / 2 / 3 天扣 1 次透支。</li>
  *   <li>喂食 {@link #feed}：1 个食物先一次补满全部透支，透支已满才每个 +1 天，加到存粮即清零饿天数；透支剩 1 次才
  *       想吃（{@link #wantsMeal}）。</li>
  *   <li>提示 {@link #getNotice}：每扣 1 次透支必有 1 条：剩 1 次且没被进食补回为「下一次透支就会死亡」，当天次数用尽
@@ -72,7 +72,7 @@ public final class DailyUpkeep implements UpkeepRule {
     public boolean isStarved(GuSatiety satiety) { return satiety.overdraftLeft() <= 0; }
     //endregion
 
-    //region the day turn and meals [日切与进食]
+    //region the day turn and meals [每日结算与进食]
     @Override
     public GuSatiety turnDay(GuSatiety satiety, long today) {
         if (satiety.stock() > 0) return of(satiety.stock(), GuSatiety.NO_DAY, 0, satiety.overdraftLeft(), 0);

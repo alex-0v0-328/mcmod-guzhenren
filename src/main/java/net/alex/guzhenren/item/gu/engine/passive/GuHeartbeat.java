@@ -14,13 +14,14 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 凡蛊每秒心跳的唯一入口，分两步挂在玩家心跳 {@code lifecycle.Heartbeat} 里：{@link #tickUpkeep} 养蛊与日切，
+ * 凡蛊每秒心跳的唯一入口，分两步挂在玩家心跳 {@code lifecycle.Heartbeat} 里：{@link #tickUpkeep} 养蛊与每日结算，
  * {@link #tickPassive} 被动生效。
  * <ul>
  *   <li>{@link #tickUpkeep}：须在 {@code BodyService.tickAging} 之后（用它返回的天数）；依次结算各本命槽、随身（背包全
- *       部格子，含副手）、各空窍存储格，顺序即日切进食的先后。每只蛊只调 {@code UpkeepEngine.tickDay}；存储格与本命槽一
- *       律经 {@code ApertureStorageService.editSlot} / {@code editVital} 在副本上调并写回，存储格逐格现读（别的蛊可能刚
- *       写过同一存储）。⚠ 日切可能饿死蛊并移除物品栈；{@code away} 为真（上线后第一拍）时死讯用「离开期间」文案。</li>
+ *       部格子，含副手）、各空窍存储格，顺序即每日结算进食的先后。每只蛊只调 {@code UpkeepEngine.tickDay}；存储格与本命
+ *       槽一律经 {@code ApertureStorageService.editSlot} / {@code editVital} 在副本上调并写回，存储格逐格现读（别的蛊可
+ *       能刚写过同一存储）。⚠ 每日结算可能饿死蛊并移除物品栈；{@code away} 为真（上线后第一拍）时死讯用「离开期间」文
+ *       案。</li>
  *   <li>{@link #tickPassive}：须在真元回复（{@code ApertureEssenceService.regenStep}）之后、空窍存储界面第二次刷新之
  *       前。经 {@link PassiveScan#find} 扫描，按 {@link PassiveGroups} 分组：每组从前往后先问形态
  *       {@code canStartPassive}（不满足即放弃本组），再经 {@code CastFlow.firePassive} 过门槛、记次并生效，一只生效即

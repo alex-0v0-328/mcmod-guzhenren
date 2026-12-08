@@ -35,9 +35,9 @@ import net.minecraft.server.level.ServerPlayer;
  * </ul>
  * <ol>
  *   <li>{@code BodyService.tickAging}（返回跨日天数，不扣寿元）与 {@code TimeFlow.getRate} 采样存入 {@link Beat}。</li>
- *   <li>{@code GuHeartbeat.tickUpkeep}：按第 (1) 步的天数依次推进本命槽、随身背包、空窍存储格内蛊虫的养护与日切（顺序
- *       即进食先后，本命蛊优先；跨几天都只结算 1 天，可能饿死蛊）；上线后的第一拍（{@code tickCount} 不超过一拍）记为离
- *       线结算，死讯用「离开期间」文案。</li>
+ *   <li>{@code GuHeartbeat.tickUpkeep}：按第 (1) 步的天数依次推进本命槽、随身背包、空窍存储格内蛊虫的养护与每日结算（顺
+ *       序即进食先后，本命蛊优先；跨几天都只结算 1 天，可能饿死蛊）；上线后的第一拍（{@code tickCount} 不超过一拍）记为
+ *       离线结算，死讯用「离开期间」文案。</li>
  *   <li>{@code ApertureStorageView.refresh}（仅开着存储或本命蛊界面时）：须在第 (2) 步之后，防旧视图写回覆盖刚完成的
  *       养护。</li>
  *   <li>{@code VitalLossService.settleOfflineVitalLoss}：紧跟第 (2) 步，魂魄与脑海减半先于第 (14)、(19) 步。</li>

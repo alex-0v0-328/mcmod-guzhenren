@@ -58,9 +58,9 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>人如故[Man As Before Gu]无记忆或记忆不足一天则拒绝、零消耗，满一天则复原身体、记 1 次；每天 5 次，用完可透
  *       支 2 次（第一次提示「今日已经疲惫」，第二次提示「力竭今日需要恢复」），次数与透支都用尽即拒绝催动（不扣费、
  *       不记次、不饿死）。</li>
- *   <li>换日：没透支过的一天过一个日切就是满 5 次加 2 次透支，不管前一天用了几次；透支即从次日起罚 2 天，罚期内每日
- *       次数为 5 减透支次数、不能透支，第 3 天起回满。没赶上日切的（放在箱子里过夜），取出后第一次催动、或随身时的下一
- *       拍心跳，都按今天（含罚期）读、写回；提示框与物品条拿到本机玩家已结算到的日序号后照今天显示，不改存值。</li>
+ *   <li>每日结算：没透支过的一天结算一次就是满 5 次加 2 次透支，不管前一天用了几次；透支即从次日起罚 2 天，罚期内每日
+ *       次数为 5 减透支次数、不能透支，第 3 天起回满。没赶上每日结算的（放在箱子里过夜），取出后第一次催动、或随身时的
+ *       下一拍心跳，都按今天（含罚期）读、写回；提示框与物品条拿到本机玩家已结算到的日序号后照今天显示，不改存值。</li>
  *   <li>三种如故蛊的物品冷却都是 20 刻（1 秒）。</li>
  *   <li>江如故[River As Before Gu]陆上拒绝；山如故[Mountain As Before Gu]在 {@code mobGriefing} 关闭时拒绝，否则把远处
  *       区块复原为生成原貌，半径 {@link ChunkRewindService#RESTORE_RADIUS}（2）；三种如故蛊都没有功倍标记，任何功倍蛊
@@ -460,7 +460,7 @@ public final class AsBeforeGuGameTests {
 
     private static ServerPlayer holder(GameTestHelper helper) { return holder(helper, null); }
 
-    /** 主世界跨到次日 0 刻并让持有者的日钟结算一天、再结算一次日切；调用方负责还原 {@code dayTime}。 */
+    /** 主世界跨到次日 0 刻并让持有者的日钟结算一天、再做一次每日结算；调用方负责还原 {@code dayTime}。 */
     private static void nextDay(ServerPlayer player) {
         ServerLevel overworld = player.server.overworld();
         overworld.setDayTime((overworld.getDayTime() / Ticks.DAY + 1L) * Ticks.DAY);
@@ -480,8 +480,8 @@ public final class AsBeforeGuGameTests {
     }
 
     /**
-     * 把今天次数与透支都已用尽（明天起罚 2 天、每日少 2 次）的人如故蛊放在任何格子之外（如箱子里），让持有者的日钟走到次日并结算一次日切：那一拍碰不到它，返回
-     * 的蛊仍留着昨天的开份记录。调用方负责还原主世界 {@code dayTime}。
+     * 把今天次数与透支都已用尽（明天起罚 2 天、每日少 2 次）的人如故蛊放在任何格子之外（如箱子里），让持有者的日钟走到
+     * 次日并做一次每日结算：那一拍碰不到它，返回的蛊仍留着昨天的开份记录。调用方负责还原主世界 {@code dayTime}。
      */
     private static ItemStack missTheDayTurn(ServerPlayer player) {
         BodyService.tickAging(player);

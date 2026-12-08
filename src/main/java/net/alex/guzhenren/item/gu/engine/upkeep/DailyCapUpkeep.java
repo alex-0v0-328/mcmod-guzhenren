@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  *       {@code 5 − penaltyCut}（{@link #getUsesPerDayOn}）且不能透支。透支当日仍可再透支 1 次，次数记进同一罚期。</li>
  *   <li>罚期结束（第 3 天起）才能再透支，所以不叠罚；新的透支另起一段罚期，罚减从 1 记起。</li>
  *   <li>⚠ 全部结算按「今天」惰性算（{@link #refreshedOn}）：开着的份早于今天即作废、罚期按日序号判定，箱子与福地库藏里
- *       没赶上日切的蛊也读得对；日切 {@link #turnDay} 只是把同样的结果写回，过期罚期顺手清掉。</li>
+ *       没赶上每日结算的蛊也读得对；每日结算 {@link #turnDay} 只是把同样的结果写回，过期罚期顺手清掉。</li>
  *   <li>提示只在扣透支时发：扣到 0 为「力竭」，否则为「今日已经疲惫」。</li>
  *   <li>物品条画当日剩余次数比每日 5 次（罚期内随之变短）；只剩透支时画透支余量（罚期内为空）。</li>
  * </ul>
@@ -96,7 +96,7 @@ public final class DailyCapUpkeep implements UpkeepRule {
     public boolean isStarved(GuSatiety satiety) { return false; }
     //endregion
 
-    //region the day turn and meals [日切与进食]
+    //region the day turn and meals [每日结算与进食]
     @Override
     public GuSatiety turnDay(GuSatiety satiety, long today) {
         GuSatiety closed = new GuSatiety(0, GuSatiety.NO_DAY, 0, 0, 0, satiety.penaltyDay(), satiety.penaltyCut());

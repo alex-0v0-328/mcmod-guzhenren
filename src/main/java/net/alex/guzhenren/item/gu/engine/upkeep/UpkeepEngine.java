@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 养蛊引擎：凡蛊物品栈上蛊虫饱食度（{@code GU_SATIETY} 组件）的唯一读写入口，按行的养蛊方式分派到
- * {@link UpkeepRule}（{@link #ruleOf}）；催动扣量、灌注扣格、日切与喂食都经这里。
+ * {@link UpkeepRule}（{@link #ruleOf}）；催动扣量、灌注扣格、每日结算与喂食都经这里。
  * <ul>
  *   <li>读：{@link #get} 只给已炼化、记饱食度的凡蛊（缺组件按满值读），其余为 {@code null}；炼化完成时宿主调
  *       {@link #setFull} 写满值（不记饱食度的蛊移除组件）。</li>
@@ -30,9 +30,10 @@ import org.jetbrains.annotations.Nullable;
  *       {@link #recordPour} 按已投入真元比例扣格，扣了格同样交 {@link #settleUse} 收尾。</li>
  *   <li>心跳 {@link #tickDay}（本命槽、随身、存储格各调一次）：跨日那一拍 {@link #turnDay} 先扣、再从身上补满、后判死，
  *       离线期间饿死用「离开期间」文案，只发饥饿、撑不过明天、末次透支、力竭四种提示；其余各拍 {@link #refreshStale}
- *       把每日限次没赶上日切的状态写回。</li>
- *   <li>⚠ 「今天」一律取持有者日钟已结算到的日序号（{@link #getToday}）：换日后、心跳日切前的催动仍记在昨天；换成实时
- *       日序号，昨天已开份时会再开今天的份、随后被日切清掉，多扣 1 天。日切那一拍须在日钟结算之后调。</li>
+ *       把每日限次没赶上每日结算的状态写回。</li>
+ *   <li>⚠ 「今天」一律取持有者日钟已结算到的日序号（{@link #getToday}）：游戏里已到新的一天、心跳还没每日结算时的催动仍
+ *       记在昨天；换成实时日序号，昨天已开份时会再开今天的份、随后被每日结算清掉，多扣 1 天。每日结算那一拍须在日钟结算
+ *       之后调。</li>
  *   <li>⚠ 客户端提示框、物品条与门槛按 {@link #showOnClient} 在客户端加载阶段注入一次的本机已结算日读
  *       （{@link #getShown}、{@link #getBarFraction}、{@link #isOverdraftOnly}、{@link #getShownUsesLeft}）；这个取数
  *       回调是本类唯一的可变静态字段，专用服务端不注入，读 {@link GuSatiety#NO_DAY}。</li>

@@ -29,11 +29,11 @@ import org.jetbrains.annotations.NotNull;
  * 玩家肉体数据（{@link BodyData}）的唯一运行时写入服务：统一管理寿元与年龄时钟、体质转换、筋骨皮肉淬炼、解剖伤势与种族
  * 天赋。
  * <ul>
- *   <li>{@link #tickAging} 锚定 {@code lastDayIndex}，驱动三处蛊虫饱食度日切结算，并经 {@link #getSettledDay} 给饱食度
+ *   <li>{@link #tickAging} 锚定 {@code lastDayIndex}，驱动三处蛊虫饱食度每日结算，并经 {@link #getSettledDay} 给饱食度
  *       记账提供「今天」；{@link #tickLifespan} 锚定 {@code lastBilledTick}（{@link #skipOfflineLifespan} 在登录时解锚
  *       以跳过离线时长，而日钟照常计入离线跨日）。</li>
  *   <li>⚠ {@link #tickAging} 返回的跨日天数在长离线或 {@code /time add} 后可能远大于 {@code 1}；蛊虫饱食度无论跨了几天
- *       都只结算 1 天（{@code UpkeepEngine}），调用方只看它是否大于 0，吞掉返回值会让蛊虫漏掉日切。</li>
+ *       都只结算 1 天（{@code UpkeepEngine}），调用方只看它是否大于 0，吞掉返回值会让蛊虫漏掉每日结算。</li>
  *   <li>⚠ 寿元消耗经 {@link Beat#scale}（底层 {@link TimeFlow#scale}）按自身时间倍率放大，切勿反写除法或负号以免变成
  *       倒流延寿。</li>
  *   <li>⚠ 两个时间锚点均取主世界 {@code dayTime}（而非 {@code gameTime}，使 {@code /time add} 同样推算年龄与寿元）；当

@@ -15,10 +15,10 @@ import org.jetbrains.annotations.Nullable;
  *       {@link #getSharesCrossed} 格，一轮扣满恰为一轮格数，不丢不多。</li>
  *   <li>灌注只许用到存粮高出停用线的格数（{@link #getPourableShares}）；单步封顶 {@link #getPourLimit} 让投入恰好
  *       停在把存粮扣到停用线的格界上，存粮从不被灌到停用线以下；落到停用线即想吃 1 格（{@link #wantsMeal}）。</li>
- *   <li>催动不按次记账（{@link #spend} 原样返回），{@link #canSpend} 为存粮高于停用线；日切固定扣 1 格，归 0 饿死；
+ *   <li>催动不按次记账（{@link #spend} 原样返回），{@link #canSpend} 为存粮高于停用线；每日结算固定扣 1 格，归 0 饿死；
  *       喂食 1 个食物 +1 格，到上限为止。</li>
  *   <li>提示按进食后的存粮判定：从多于 1 格落到 1 格报「撑不过明天」，落到停用线报「虚弱无法继续使用」。</li>
- *   <li>⚠ 日切扣到 0 又只吃回 1 格的另报「撑不过明天」，只在 {@link #getDayTurnNotice}：创造模式灌注不饿死、进食
+ *   <li>⚠ 每日结算扣到 0 又只吃回 1 格的另报「撑不过明天」，只在 {@link #getDayTurnNotice}：创造模式灌注不饿死、进食
  *       不耗粮，存粮在 1 → 0 → 1 间循环，放进 {@link #getNotice} 会每跨一格报一次。</li>
  * </ul>
  */
@@ -82,7 +82,7 @@ public final class UsageUpkeep implements UpkeepRule {
     }
     //endregion
 
-    //region the day turn and meals [日切与进食]
+    //region the day turn and meals [每日结算与进食]
     @Override
     public GuSatiety turnDay(GuSatiety satiety, long today) {
         return withStock(satiety.stock() - RAISE.getDailyDrain());

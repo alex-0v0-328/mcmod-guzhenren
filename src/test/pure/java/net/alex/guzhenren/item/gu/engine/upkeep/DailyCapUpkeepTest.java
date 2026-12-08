@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 次数与透支后拒绝使用、不死。期望值照表手抄。
  * <ul>
  *   <li>罚期存法：{@code penaltyDay} = 透支当日 + 1，{@code penaltyCut} = 透支次数。</li>
- *   <li>箱子里过夜（没赶上日切）与逐日日切得到同样的结果。</li>
+ *   <li>箱子里过夜（没赶上每日结算）与逐日每日结算得到同样的结果。</li>
  * </ul>
  */
 

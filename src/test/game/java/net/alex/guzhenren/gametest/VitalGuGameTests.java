@@ -37,7 +37,7 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.serverTicks;
 /**
  * 本命蛊绑定、继承、丧失测试，覆盖在线与离线惩罚账本两条路径。
  * <ul>
- *   <li>本命槽里的蛊同样会在日切饿死，按本命蛊丧失结算：主人已过出生无敌（{@code tickCount} 超过
+ *   <li>本命槽里的蛊同样会在每日结算饿死，按本命蛊丧失结算：主人已过出生无敌（{@code tickCount} 超过
  *       {@link VitalLossService#OFFLINE_VITAL_SETTLE_AFTER_TICKS}）当场反噬；仍在出生无敌内则先记入待结算队列，过后由
  *       心跳补扣。</li>
  *   <li>道痕蚀刻类（如一转铜皮蛊）不能做本命蛊：本命槽拒收，物品留在光标上。</li>
@@ -295,7 +295,7 @@ public final class VitalGuGameTests {
         return player;
     }
 
-    /** 魂魄 1,000，本命槽里放 1 份存粮的已炼化白豕蛊（道痕蚀刻类，日切扣 1 份即饿死），身上无粮。 */
+    /** 魂魄 1,000，本命槽里放 1 份存粮的已炼化白豕蛊（道痕蚀刻类，每日结算扣 1 份即饿死），身上无粮。 */
     private static void starvingVital(GameTestHelper helper, ServerPlayer player) {
         SoulService.setMax(player, 1_000L);
         SoulService.setCurrent(player, 1_000L);

@@ -23,9 +23,9 @@ import org.jetbrains.annotations.Nullable;
  * 炼体类道痕蚀刻形态（{@link SkinEnhancement}、{@link TendonEnhancement}、{@link BoneEnhancement}）的共用基类：
  * 灌注[Channel]投满一轮，把一个身体部位（皮、筋、骨）永久淬炼到构造时给的档位。
  * <ul>
- *   <li>按用计的饱食度、一轮真元、停用线与日切都归 {@code engine.upkeep.UsageUpkeep} 与 {@code engine.cast.ChannelFlow}；
- *       本类只在 {@link #check} 里经 {@link GradeGate} 问档位能否覆盖当前部位（{@link BodyGrade#canReplace}），在
- *       {@link #apply} 里由子类经 {@code BodyService} 写档。</li>
+ *   <li>按用计的饱食度、一轮真元、停用线与每日结算都归 {@code engine.upkeep.UsageUpkeep} 与
+ *       {@code engine.cast.ChannelFlow}；本类只在 {@link #check} 里经 {@link GradeGate} 问档位能否覆盖当前部位
+ *       （{@link BodyGrade#canReplace}），在 {@link #apply} 里由子类经 {@code BodyService} 写档。</li>
  *   <li>流派效果不由本类写：{@code form.shared.CarvingEffects} 监听写档事件，按形态键 {@link #getEffectKey}（即档位）反查
  *       本蛊盖戳；载体为肉体，道痕取默认 {@code 12 × 4^(R-1)} 点（{@link #MARK_POINTS} 一并列进具名数值）。</li>
  *   <li>灌注前与每轮投满后流程都会调 {@link #check}：炼成后同一档位再灌即被拒，灌注就此停手；炼成的蛊可转交他人。</li>

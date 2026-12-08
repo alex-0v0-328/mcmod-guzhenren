@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 按用计养蛊（{@link UsageUpkeep}）对设计表「养蛊」节：饱食度 {@code 2R+2}（一至五转 4 / 6 / 8 / 10 / 12 格），一轮
  * {@code 4R+4}（8 / 12 / 16 / 20 / 24 格），一轮真元 {@code 1600×10^(R-1)}（1,600 / 16,000 / 160,000 / 1,600,000 /
- * 16,000,000），不可透支；按轮进度扣，剩 2 格停止使用；日切固定扣 1 格，归 0 饿死。期望值照表手抄。
+ * 16,000,000），不可透支；按轮进度扣，剩 2 格停止使用；每日结算固定扣 1 格，归 0 饿死。期望值照表手抄。
  * <ul>
  *   <li>按比例扣格（主会话裁定 Q1）：已扣格数 = {@code floor(已投入 × 一轮格数 / 一轮真元)}，二转第 1 格在投入 1,334
  *       真元时扣（16,000 × 1 / 12 = 1,333.3…）；任意切分一整轮都恰好扣满一轮格数，不丢不多。</li>
@@ -130,7 +130,7 @@ class UsageUpkeepTest {
     }
     //endregion
 
-    //region the day turn and meals [日切与进食]
+    //region the day turn and meals [每日结算与进食]
     @Test
     @DisplayName("every day turn takes one share until an empty store starves")
     void dayTurns() {

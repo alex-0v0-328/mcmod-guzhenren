@@ -6,7 +6,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 蛊虫饱食度的全部物品栈状态：挂在饱食度数据组件上，炼化完成时由养蛊引擎写入满值；扣量、日切、喂食与罚期的结算全在
+ * 蛊虫饱食度的全部物品栈状态：挂在饱食度数据组件上，炼化完成时由养蛊引擎写入满值；扣量、每日结算、喂食与罚期的结算全在
  * 养蛊引擎，本记录只存值。
  * <ul>
  *   <li>{@code stock} 为存粮格数（按天计即天数，按用计即份数）；{@code day} 为今天开份的主世界日序号（{@link #NO_DAY}
@@ -16,8 +16,8 @@ import org.jetbrains.annotations.NotNull;
  *       内每日少的次数；罚期天数取 {@code GuRaise.getPenaltyDays}。</li>
  *   <li>⚠ 开份的日序号不早于今天就算今天开着（{@link #isOpenOn}）：时间被往回调（{@code /time set}）后蛊上留着「未来」
  *       的日序号，只认相等会在第一次催动时再开一份、多扣 1 天。</li>
- *   <li>⚠ 日切由每秒心跳驱动；结算时传入的「今天」必须是持有者日钟已结算到的日序号，换成实时日序号，昨天已开份时催动会
- *       再开今天的份，随后被日切清掉，再催动又多扣 1 天。</li>
+ *   <li>⚠ 每日结算由每秒心跳驱动；结算时传入的「今天」必须是持有者日钟已结算到的日序号，换成实时日序号，昨天已开份时催
+ *       动会再开今天的份，随后被每日结算清掉，再催动又多扣 1 天。</li>
  * </ul>
  */
 
@@ -36,7 +36,7 @@ public record GuSatiety(int stock, long day, int usedToday, int overdraftLeft, i
             Codec.INT.optionalFieldOf("penalty_cut", 0).forGetter(GuSatiety::penaltyCut)
     ).apply(instance, GuSatiety::new));
 
-    /** 扣量或日切后要告诉玩家的事，文案由宿主按键发出。 */
+    /** 扣量或每日结算后要告诉玩家的事，文案由宿主按键发出。 */
     public enum Notice { HUNGRY, TIRED, LAST_OVERDRAFT, EXHAUSTED, ONE_SHARE_LEFT, TOO_WEAK }
 
     public static @NotNull GuSatiety decode(@NotNull FriendlyByteBuf buf) {
