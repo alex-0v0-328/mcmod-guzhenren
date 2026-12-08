@@ -51,6 +51,7 @@ public final class TortoiseGameTests {
         });
     }
 
+    /** 中央一只挨玩家近战，(1, 1, 4) 一只挨同一玩家的箭。 */
     @GameTest(template = "empty9x9x9", timeoutTicks = 40)
     public static void tortoiseHurtPlaysOnePoseAndKeepsNoTarget(GameTestHelper helper) {
         ground(helper);
@@ -60,11 +61,18 @@ public final class TortoiseGameTests {
                 "the tortoise did not accept damage");
         helper.assertValueEqual(tortoise.getAction(), TortoiseEntity.Action.HURT, "a hit did not play the hurt pose");
         int sequence = tortoise.getActionSequence();
+        TortoiseEntity shot = spawn(helper, new BlockPos(1, 1, 4));
+        Arrow arrow = GameTestWorld.arrow(helper, player);
+        arrow.setOwner(player);
+        helper.assertTrue(shot.hurt(helper.getLevel().damageSources().arrow(arrow, player), 1.0F),
+                "the arrow did not damage the tortoise");
         helper.runAtTickTime(5L, () -> {
             tortoise.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0F);
             helper.assertValueEqual(tortoise.getActionSequence(), sequence, "a second hit restarted the hurt pose");
             helper.assertTrue(tortoise.getTarget() == null, "a hurt tortoise took a target");
         });
+        helper.runAtTickTime(8L, () -> helper.assertTrue(shot.getTarget() == null,
+                "an arrow made the tortoise target its shooter"));
         helper.runAtTickTime(TortoiseEntity.HURT_ACTION_TICKS + 2L, () -> {
             helper.assertValueEqual(tortoise.getAction(), TortoiseEntity.Action.IDLE, "the hurt pose did not end");
             helper.assertTrue(tortoise.getTarget() == null, "a hurt tortoise took a target");
@@ -73,50 +81,29 @@ public final class TortoiseGameTests {
         });
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = 40)
-    public static void tortoiseProjectileHurtKeepsNoTarget(GameTestHelper helper) {
-        ground(helper);
-        ServerPlayer player = survivalMock(helper, 4.5D, 0.5D);
-        TortoiseEntity tortoise = spawn(helper, CENTER_POS);
-        Arrow arrow = GameTestWorld.arrow(helper, player);
-        arrow.setOwner(player);
-        helper.assertTrue(tortoise.hurt(helper.getLevel().damageSources().arrow(arrow, player), 1.0F),
-                "the arrow did not damage the tortoise");
-        helper.runAtTickTime(8L, () -> {
-            helper.assertTrue(tortoise.getTarget() == null, "an arrow made the tortoise target its shooter");
-            helper.succeed();
-        });
-    }
-
+    /** 中央一只吃满 40 tick，(1, 1, 4) 一只在第 5 tick 挨打。 */
     @GameTest(template = "empty9x9x9", timeoutTicks = 60)
-    public static void tortoiseEatHoldsStillAndEndsAtFortyTicks(GameTestHelper helper) {
+    public static void tortoiseEatHoldsStillAndEndsAtFortyTicksUnlessHurt(GameTestHelper helper) {
         ground(helper);
         TortoiseEntity tortoise = spawn(helper, CENTER_POS);
         helper.assertTrue(tortoise.tryStartAction(TortoiseEntity.Action.EAT), "eat did not start");
         Vec3 start = tortoise.position();
+        ServerPlayer player = survivalMock(helper, 1.5D, 2.0D);
+        TortoiseEntity hurt = spawn(helper, new BlockPos(1, 1, 4));
+        helper.assertTrue(hurt.tryStartAction(TortoiseEntity.Action.EAT), "eat did not start");
+        helper.runAtTickTime(5L, () -> {
+            hurt.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0F);
+            helper.assertValueEqual(hurt.getAction(), TortoiseEntity.Action.HURT, "a hit did not interrupt eat");
+        });
+        helper.runAtTickTime(5L + TortoiseEntity.HURT_ACTION_TICKS + 2L, () ->
+                helper.assertValueEqual(hurt.getAction(), TortoiseEntity.Action.IDLE,
+                        "the tortoise did not return to idle after the hurt pose"));
         helper.runAtTickTime(TortoiseEntity.EAT_ACTION_TICKS - 1L, () -> {
             helper.assertValueEqual(tortoise.getAction(), TortoiseEntity.Action.EAT, "eat ended early");
             helper.assertTrue(tortoise.position().distanceToSqr(start) < 1.0E-4D, "an eating tortoise walked");
         });
         helper.runAtTickTime(TortoiseEntity.EAT_ACTION_TICKS + 1L, () -> {
             helper.assertValueEqual(tortoise.getAction(), TortoiseEntity.Action.IDLE, "eat did not end");
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "empty9x9x9", timeoutTicks = 40)
-    public static void tortoiseHurtInterruptsEat(GameTestHelper helper) {
-        ground(helper);
-        ServerPlayer player = survivalMock(helper, 4.5D, 2.0D);
-        TortoiseEntity tortoise = spawn(helper, CENTER_POS);
-        helper.assertTrue(tortoise.tryStartAction(TortoiseEntity.Action.EAT), "eat did not start");
-        helper.runAtTickTime(5L, () -> {
-            tortoise.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0F);
-            helper.assertValueEqual(tortoise.getAction(), TortoiseEntity.Action.HURT, "a hit did not interrupt eat");
-        });
-        helper.runAtTickTime(5L + TortoiseEntity.HURT_ACTION_TICKS + 2L, () -> {
-            helper.assertValueEqual(tortoise.getAction(), TortoiseEntity.Action.IDLE,
-                    "the tortoise did not return to idle after the hurt pose");
             helper.succeed();
         });
     }

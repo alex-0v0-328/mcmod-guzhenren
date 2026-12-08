@@ -20,7 +20,7 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.place;
 /**
  * 所有 {@link BeastEntity} 物种共用的场景。
  * <ul>
- *   <li>狩猎、首次锁定咆哮、方向受击、攻击冷却、死亡、掉落、重载、和平难度、追击范围、坐下；{@link BearGameTests}、
+ *   <li>狩猎、首次锁定咆哮、方向受击、攻击冷却、死亡与掉落、重载、和平难度、追击范围、坐下；{@link BearGameTests}、
  *       {@link TigerGameTests} 逐个跑，失败能指出物种；仅各物种不同的时间作参数。</li>
  *   <li>狩猎先清掉场景内早先批次逗留的模拟玩家（结构清场不删玩家，逗留在场景中心的比测试玩家更近，批次排布一变
  *       就抢走目标）；牲畜狩猎不用玩家，猪是附近唯一活目标。</li>
@@ -178,11 +178,13 @@ final class BeastScenarios {
         });
     }
 
-    static void deathRemovesAt(GameTestHelper helper, Species species, int deathTicks) {
+    /** 玩家一击致死：死亡动作停留到第 {@code deathTicks} tick 后移除，不掉物品，经验 1–3 点且只掉一次。 */
+    static void diesAtAndDropsNoItemsAndExperienceOnce(GameTestHelper helper, Species species, int deathTicks) {
         ground(helper);
+        ServerPlayer player = player(helper, 4.5D, 2.5D);
         BeastEntity beast = species.at(helper, CENTER_POS);
-        beast.tryStartAction(BeastEntity.Action.ATTACK_SWIPE);
-        helper.assertTrue(beast.hurt(helper.getLevel().damageSources().generic(), Float.MAX_VALUE),
+        GameTestWorld.Drops drops = GameTestWorld.recordDrops(helper, beast.getBoundingBox().inflate(0.5D));
+        helper.assertTrue(beast.hurt(helper.getLevel().damageSources().playerAttack(player), Float.MAX_VALUE),
                 species.name() + " did not accept lethal damage");
         helper.assertValueEqual(beast.getAction(), BeastEntity.Action.DEATH,
                 "lethal damage did not enter death action");
@@ -192,18 +194,8 @@ final class BeastScenarios {
                     species.name() + " death timer passed " + deathTicks + " too early");
             helper.assertValueEqual(beast.getAction(), BeastEntity.Action.DEATH, "death action was interrupted");
         });
-        helper.runAtTickTime(deathTicks, () -> {
-            helper.assertTrue(beast.isRemoved(), species.name() + " remained after death tick " + deathTicks);
-            helper.succeed();
-        });
-    }
-
-    static void dropsNoItemsAndExperienceOnce(GameTestHelper helper, Species species) {
-        ground(helper);
-        ServerPlayer player = player(helper, 4.5D, 2.5D);
-        BeastEntity beast = species.at(helper, CENTER_POS);
-        GameTestWorld.Drops drops = GameTestWorld.recordDrops(helper, beast.getBoundingBox().inflate(0.5D));
-        beast.hurt(helper.getLevel().damageSources().playerAttack(player), Float.MAX_VALUE);
+        helper.runAtTickTime(deathTicks, () -> helper.assertTrue(beast.isRemoved(),
+                species.name() + " remained after death tick " + deathTicks));
 
         int[] xp = { -1 };
         helper.runAtTickTime(40L, () -> {

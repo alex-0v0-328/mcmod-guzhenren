@@ -146,14 +146,9 @@ public final class BearGameTests {
         BeastScenarios.swipeAndHeavyCooldownsBlockOverlappingAttacks(helper, BROWN, 21L);
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = 60)
-    public static void bearDeathRemovesAtThirtySixTicks(GameTestHelper helper) {
-        BeastScenarios.deathRemovesAt(helper, BROWN, 36);
-    }
-
     @GameTest(template = "empty9x9x9", timeoutTicks = 80)
-    public static void bearDropsNoItemsAndExperienceOnce(GameTestHelper helper) {
-        BeastScenarios.dropsNoItemsAndExperienceOnce(helper, BROWN);
+    public static void bearDiesAtThirtySixTicksAndDropsNoItemsAndExperienceOnce(GameTestHelper helper) {
+        BeastScenarios.diesAtAndDropsNoItemsAndExperienceOnce(helper, BROWN, 36);
     }
 
     @GameTest(template = "empty9x9x9")

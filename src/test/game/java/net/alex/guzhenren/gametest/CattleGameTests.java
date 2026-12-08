@@ -1,6 +1,5 @@
 package net.alex.guzhenren.gametest;
 
-import java.util.List;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.entity.beast.CattleEntity;
 import net.alex.guzhenren.entity.beast.CattleSpecies;
@@ -11,7 +10,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -26,7 +24,8 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.place;
 
 /**
  * 牛：经 {@link ChargerEntity} 与野猪共用的反击性情、各物种冲撞与顶飞伤害、牛的掉落、共用死亡生命周期。冲撞型野兽机制
- * （墙、悬崖、遮挡、击退抗性、重载）仍归 {@code WildBoarGameTests}。
+ * （墙、悬崖、遮挡、击退抗性、重载）仍归 {@code WildBoarGameTests}，近身不主动攻击与野猪、象同测于其
+ * {@code chargersDoNotAttackFromProximity}；警戒与死亡场景在 {@link GameTestChargers}。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -36,37 +35,12 @@ public final class CattleGameTests {
     private CattleGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void cattleDoNotAttackFromProximity(GameTestHelper helper) {
-        ground(helper);
-        ServerPlayer player = survivalMock(helper, 4.5D, 2.0D);
-        CattleEntity ox = spawn(helper, CattleSpecies.WATER_BUFFALO, CENTER_POS);
-        helper.onEachTick(() -> {
-            ox.getNavigation().stop();
-            ox.setDeltaMovement(Vec3.ZERO);
-        });
-        helper.runAtTickTime(50L, () -> {
-            helper.assertValueEqual(player.getHealth(), PLAYER_MAX_HEALTH, "a neutral water buffalo damaged the player");
-            helper.assertTrue(ox.getTarget() == null, "a water buffalo targeted a bystander");
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void cattleAlertThenChaseOnlyTheirAttacker(GameTestHelper helper) {
         ground(helper);
         ServerPlayer attacker = survivalMock(helper, 4.5D, 2.5D);
         ServerPlayer bystander = survivalMock(helper, 1.5D, 4.5D);
-        CattleEntity ox = spawn(helper, CattleSpecies.YELLOW_OX, CENTER_POS);
-        helper.assertTrue(ox.hurt(helper.getLevel().damageSources().playerAttack(attacker), 1.0F),
-                "the yellow ox did not accept damage");
-        helper.assertTrue(ox.getTarget() == attacker, "the yellow ox did not target its attacker");
-        helper.assertValueEqual(ox.getAction(), ChargerEntity.Action.ALERT, "a first hit did not play the alert");
-        helper.runAtTickTime(ChargerEntity.ALERT_ACTION_TICKS + 2L, () -> {
-            helper.assertTrue(ox.getTarget() == attacker, "the yellow ox lost its attacker after the alert");
-            helper.assertTrue(ox.getTarget() != bystander, "the yellow ox turned on a bystander");
-            helper.assertTrue(ox.getAction() != ChargerEntity.Action.ALERT, "the alert did not end");
-            helper.succeed();
-        });
+        GameTestChargers.alertsThenChasesOnlyItsAttacker(helper, spawn(helper, CattleSpecies.YELLOW_OX, CENTER_POS),
+                attacker, bystander, "the yellow ox");
     }
 
     @GameTest(template = "empty9x9x9", timeoutTicks = 80)
@@ -148,28 +122,14 @@ public final class CattleGameTests {
         ground(helper);
         ServerPlayer player = survivalMock(helper, 4.5D, 8.0D);
         CattleEntity ox = spawn(helper, CattleSpecies.WATER_BUFFALO, CENTER_POS);
-        List<Entity> drops = GameTestWorld.entitiesAddedBy(helper,
-                () -> ox.hurt(helper.getLevel().damageSources().playerAttack(player), Float.MAX_VALUE));
-        helper.assertValueEqual(ox.getAction(), ChargerEntity.Action.DEATH, "lethal damage did not enter death");
-        helper.assertTrue(drops.stream().allMatch(entity -> entity instanceof ExperienceOrb
-                        || entity instanceof ItemEntity item
-                        && (item.getItem().is(Items.BEEF) || item.getItem().is(Items.LEATHER))),
-                "a water buffalo dropped an unexpected item: " + drops);
-        int beef = drops.stream().mapToInt(entity -> entity instanceof ItemEntity item && item.getItem().is(Items.BEEF)
-                ? item.getItem().getCount() : 0).sum();
-        helper.assertTrue(beef >= 1 && beef <= 3, "beef count outside one-to-three: " + beef);
-        helper.assertTrue(drops.stream().anyMatch(entity -> entity instanceof ExperienceOrb), "no experience dropped");
-        GameTestWorld.Drops later = GameTestWorld.recordDrops(helper, ox.getBoundingBox().inflate(0.5D));
-        helper.runAtTickTime(ChargerEntity.DEATH_REMOVE_TICK - 4L, () -> {
-            helper.assertTrue(!ox.isRemoved(), "the water buffalo was removed before death tick 32");
-            helper.assertValueEqual(ox.getAction(), ChargerEntity.Action.DEATH, "death was interrupted");
-        });
-        helper.runAtTickTime(ChargerEntity.DEATH_REMOVE_TICK + 4L, () -> {
-            helper.assertTrue(ox.isRemoved(), "the water buffalo remained after death tick 32");
-            later.stop().run();
-            helper.assertTrue(later.joined().stream().noneMatch(entity -> entity instanceof ExperienceOrb
-                    || entity instanceof ItemEntity), "cattle loot was duplicated after the death animation");
-            helper.succeed();
+        GameTestChargers.holdsDeathAndDropsOnce(helper, ox, player, "the water buffalo", drops -> {
+            helper.assertTrue(drops.stream().allMatch(entity -> entity instanceof ExperienceOrb
+                            || entity instanceof ItemEntity item
+                            && (item.getItem().is(Items.BEEF) || item.getItem().is(Items.LEATHER))),
+                    "a water buffalo dropped an unexpected item: " + drops);
+            int beef = drops.stream().mapToInt(entity -> entity instanceof ItemEntity item
+                    && item.getItem().is(Items.BEEF) ? item.getItem().getCount() : 0).sum();
+            helper.assertTrue(beef >= 1 && beef <= 3, "beef count outside one-to-three: " + beef);
         });
     }
 

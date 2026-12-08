@@ -13,7 +13,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
@@ -31,7 +30,8 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.place;
 
 /**
  * 象：与其他冲撞型野兽共用的反击性情；踩踏命中附近除象外一切；象鼻横扫；三种近身攻击的顺序；匹配步幅的行走与追击速度；
- * 皮革掉落；冷却存档。冲撞型野兽机制仍归 {@code WildBoarGameTests}。
+ * 皮革掉落；冷却存档。冲撞型野兽机制仍归 {@code WildBoarGameTests}，近身不主动攻击与野猪、牛同测于其
+ * {@code chargersDoNotAttackFromProximity}；警戒与死亡场景在 {@link GameTestChargers}。
  * <ul>
  *   <li>⚠ 测速只许测试驾驭导航：先强令游荡触发，再移除全部 {@code MOVE} 目标，仍有目标接管即红；漏移除时游荡抢走一 tick
  *       导航，追击峰值偶发跌出容差。</li>
@@ -48,34 +48,12 @@ public final class ElephantGameTests {
     private ElephantGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void elephantsDoNotAttackFromProximity(GameTestHelper helper) {
-        ground(helper);
-        ServerPlayer player = survivalMock(helper, 4.5D, 2.0D);
-        ElephantEntity elephant = spawn(helper, CENTER_POS);
-        hold(helper, elephant);
-        helper.runAtTickTime(50L, () -> {
-            helper.assertValueEqual(player.getHealth(), PLAYER_MAX_HEALTH, "a neutral elephant damaged the player");
-            helper.assertTrue(elephant.getTarget() == null, "an elephant targeted a bystander");
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void elephantAlertsThenTargetsOnlyItsAttacker(GameTestHelper helper) {
         ground(helper);
         ServerPlayer attacker = survivalMock(helper, 4.5D, 1.5D);
         ServerPlayer bystander = survivalMock(helper, 1.5D, 4.5D);
-        ElephantEntity elephant = spawn(helper, CENTER_POS);
-        helper.assertTrue(elephant.hurt(helper.getLevel().damageSources().playerAttack(attacker), 1.0F),
-                "the elephant did not accept damage");
-        helper.assertTrue(elephant.getTarget() == attacker, "the elephant did not target its attacker");
-        helper.assertValueEqual(elephant.getAction(), ChargerEntity.Action.ALERT, "a first hit did not play the alert");
-        helper.runAtTickTime(ChargerEntity.ALERT_ACTION_TICKS + 2L, () -> {
-            helper.assertTrue(elephant.getTarget() == attacker, "the elephant lost its attacker after the alert");
-            helper.assertTrue(elephant.getTarget() != bystander, "the elephant turned on a bystander");
-            helper.assertTrue(elephant.getAction() != ChargerEntity.Action.ALERT, "the alert did not end");
-            helper.succeed();
-        });
+        GameTestChargers.alertsThenChasesOnlyItsAttacker(helper, spawn(helper, CENTER_POS), attacker, bystander,
+                "the elephant");
     }
 
     @GameTest(template = "empty9x9x9", timeoutTicks = 60)
@@ -238,27 +216,13 @@ public final class ElephantGameTests {
         ground(helper);
         ServerPlayer player = survivalMock(helper, 4.5D, 8.0D);
         ElephantEntity elephant = spawn(helper, CENTER_POS);
-        List<Entity> drops = GameTestWorld.entitiesAddedBy(helper,
-                () -> elephant.hurt(helper.getLevel().damageSources().playerAttack(player), Float.MAX_VALUE));
-        helper.assertValueEqual(elephant.getAction(), ChargerEntity.Action.DEATH, "lethal damage did not enter death");
-        helper.assertTrue(drops.stream().allMatch(entity -> entity instanceof ExperienceOrb
-                        || entity instanceof ItemEntity item && item.getItem().is(Items.LEATHER)),
-                "an elephant dropped an unexpected item: " + drops);
-        int leather = drops.stream().mapToInt(entity -> entity instanceof ItemEntity item ? item.getItem().getCount()
-                : 0).sum();
-        helper.assertTrue(leather >= 2 && leather <= 4, "leather count outside two-to-four: " + leather);
-        helper.assertTrue(drops.stream().anyMatch(entity -> entity instanceof ExperienceOrb), "no experience dropped");
-        GameTestWorld.Drops later = GameTestWorld.recordDrops(helper, elephant.getBoundingBox().inflate(0.5D));
-        helper.runAtTickTime(ChargerEntity.DEATH_REMOVE_TICK - 4L, () -> {
-            helper.assertTrue(!elephant.isRemoved(), "the elephant was removed before death tick 32");
-            helper.assertValueEqual(elephant.getAction(), ChargerEntity.Action.DEATH, "death was interrupted");
-        });
-        helper.runAtTickTime(ChargerEntity.DEATH_REMOVE_TICK + 4L, () -> {
-            helper.assertTrue(elephant.isRemoved(), "the elephant remained after death tick 32");
-            later.stop().run();
-            helper.assertTrue(later.joined().stream().noneMatch(entity -> entity instanceof ExperienceOrb
-                    || entity instanceof ItemEntity), "elephant loot was duplicated after the death animation");
-            helper.succeed();
+        GameTestChargers.holdsDeathAndDropsOnce(helper, elephant, player, "the elephant", drops -> {
+            helper.assertTrue(drops.stream().allMatch(entity -> entity instanceof ExperienceOrb
+                            || entity instanceof ItemEntity item && item.getItem().is(Items.LEATHER)),
+                    "an elephant dropped an unexpected item: " + drops);
+            int leather = drops.stream().mapToInt(entity -> entity instanceof ItemEntity item
+                    ? item.getItem().getCount() : 0).sum();
+            helper.assertTrue(leather >= 2 && leather <= 4, "leather count outside two-to-four: " + leather);
         });
     }
 

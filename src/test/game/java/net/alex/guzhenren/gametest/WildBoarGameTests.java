@@ -2,6 +2,7 @@ package net.alex.guzhenren.gametest;
 
 import java.util.List;
 import net.alex.guzhenren.Guzhenren;
+import net.alex.guzhenren.entity.beast.ChargerEntity;
 import net.alex.guzhenren.entity.beast.WildBoarEntity;
 import net.alex.guzhenren.registry.entity.ModEntityTypes;
 import net.minecraft.core.BlockPos;
@@ -32,6 +33,8 @@ import static net.alex.guzhenren.gametest.GameTestPlayers.place;
 /**
  * 野猪中立 AI、服务端攻击、死亡周期测试。{@link #wildBoarClearsTargetOutsideFollowRange}：脱战野猪可能已恢复吃草。
  * <ul>
+ *   <li>{@link #chargersDoNotAttackFromProximity} 野猪、水牛、象并排各站一名玩家：三者的中立性情同走
+ *       {@link ChargerEntity}。</li>
  *   <li>击杀掉落取击杀期间新增实体（{@link #killForDrops}），因扫描测试范围会算进飘入的他测物品与经验球，
  *       漏掉飘出的本测经验球。</li>
  *   <li>{@link #assertNoLaterDrops} 只记野猪身体范围，只数猪肉与经验：重复掉落会作为独立战利品出现在此，
@@ -47,24 +50,28 @@ public final class WildBoarGameTests {
     private WildBoarGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void wildBoarDoesNotAttackFromProximity(GameTestHelper helper) {
+    public static void chargersDoNotAttackFromProximity(GameTestHelper helper) {
         ground(helper);
-        ServerPlayer player = survivalMock(helper, 4.5D, 2.0D);
-        WildBoarEntity boar = spawn(helper, CENTER_POS);
-        helper.onEachTick(() -> {
-            boar.getNavigation().stop();
-            boar.setDeltaMovement(Vec3.ZERO);
-        });
-
-        helper.runAtTickTime(50L, () -> {
-            helper.assertValueEqual(player.getHealth(), PLAYER_MAX_HEALTH,
-                    "neutral proximity damaged player");
-            helper.assertTrue(boar.getTarget() == null, "neutral proximity assigned a target");
-            helper.assertTrue(boar.getAction() == WildBoarEntity.Action.IDLE
-                            || boar.getAction() == WildBoarEntity.Action.GRAZE,
-                    "neutral proximity started an attack: " + boar.getAction());
-            helper.succeed();
-        });
+        List<ChargerEntity> chargers = List.of(spawn(helper, new BlockPos(1, 1, 4)),
+                helper.spawn(ModEntityTypes.WATER_BUFFALO.get(), new BlockPos(3, 1, 4)),
+                helper.spawn(ModEntityTypes.ELEPHANT.get(), new BlockPos(6, 1, 4)));
+        for (ChargerEntity charger : chargers) {
+            String name = charger.getType().toShortString();
+            ServerPlayer player = survivalMock(helper, helper.relativeVec(charger.position()).x, 2.0D);
+            helper.onEachTick(() -> {
+                charger.getNavigation().stop();
+                charger.setDeltaMovement(Vec3.ZERO);
+            });
+            helper.runAtTickTime(50L, () -> {
+                helper.assertValueEqual(player.getHealth(), PLAYER_MAX_HEALTH,
+                        name + " neutral proximity damaged player");
+                helper.assertTrue(charger.getTarget() == null, name + " neutral proximity assigned a target");
+                helper.assertTrue(charger.getAction() == ChargerEntity.Action.IDLE
+                                || charger.getAction() == ChargerEntity.Action.GRAZE,
+                        name + " neutral proximity started an attack: " + charger.getAction());
+            });
+        }
+        helper.runAtTickTime(55L, helper::succeed);
     }
 
     @GameTest(template = "empty9x9x9")
@@ -86,16 +93,25 @@ public final class WildBoarGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void wildBoarRevengeTargetsOnlyHurtIndividual(GameTestHelper helper) {
+    public static void wildBoarRevengeTargetsOnlyHurtIndividualAndAProjectilesShooter(GameTestHelper helper) {
         ground(helper);
         ServerPlayer player = survivalMock(helper, 4.5D, 0.5D);
         WildBoarEntity victim = spawn(helper, new BlockPos(4, 1, 4));
         WildBoarEntity bystander = spawn(helper, new BlockPos(2, 1, 4));
+        WildBoarEntity shot = spawn(helper, new BlockPos(6, 1, 4));
         victim.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0F);
+        Arrow arrow = GameTestWorld.arrow(helper, player);
+        arrow.setOwner(player);
+        helper.assertTrue(shot.hurt(helper.getLevel().damageSources().arrow(arrow, player), 1.0F),
+                "projectile did not damage wild boar");
         helper.onEachTick(() -> {
             victim.getNavigation().stop();
             bystander.getNavigation().stop();
+            shot.getNavigation().stop();
         });
+
+        helper.runAtTickTime(8L, () -> helper.assertTrue(shot.getTarget() == player,
+                "projectile damage did not assign the projectile shooter"));
 
         helper.runAtTickTime(10L, () -> {
             helper.assertTrue(victim.getTarget() == player,
@@ -106,24 +122,6 @@ public final class WildBoarGameTests {
                             || victim.getAction() == WildBoarEntity.Action.ATTACK_CHARGE
                             || victim.getAction() == WildBoarEntity.Action.ATTACK_TOSS,
                     "hurt wild boar did not enter its revenge action: " + victim.getAction());
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void wildBoarProjectileDamageIdentifiesShooter(GameTestHelper helper) {
-        ground(helper);
-        ServerPlayer player = survivalMock(helper, 4.5D, 0.5D);
-        WildBoarEntity boar = spawn(helper, CENTER_POS);
-        Arrow arrow = GameTestWorld.arrow(helper, player);
-        arrow.setOwner(player);
-        helper.assertTrue(boar.hurt(helper.getLevel().damageSources().arrow(arrow, player), 1.0F),
-                "projectile did not damage wild boar");
-        helper.onEachTick(() -> boar.getNavigation().stop());
-
-        helper.runAtTickTime(8L, () -> {
-            helper.assertTrue(boar.getTarget() == player,
-                    "projectile damage did not assign the projectile shooter");
             helper.succeed();
         });
     }
@@ -177,13 +175,12 @@ public final class WildBoarGameTests {
         });
     }
 
+    /** 三头野猪并排掀击：x = 1 打普通玩家，x = 4 打无敌玩家，x = 7 打满击退抗性的玩家。 */
     @GameTest(template = "empty9x9x9", timeoutTicks = 60)
-    public static void wildBoarTossHitsAtNineTicks(GameTestHelper helper) {
+    public static void wildBoarTossHitsAtNineTicksAndHonorsCanceledHurtAndKnockbackResistance(GameTestHelper helper) {
         ground(helper);
-        ServerPlayer player = survivalMock(helper, 4.5D, 2.5D);
-        WildBoarEntity boar = spawn(helper, CENTER_POS);
-        boar.setTarget(player);
-        boar.tryStartAction(WildBoarEntity.Action.ATTACK_TOSS);
+        ServerPlayer player = survivalMock(helper, 1.5D, 2.5D);
+        WildBoarEntity boar = toss(helper, player, 1);
         float initialHealth = player.getHealth();
         int[] hitTick = { -1 };
         helper.onEachTick(() -> {
@@ -191,11 +188,30 @@ public final class WildBoarGameTests {
                 if (player.getHealth() < initialHealth) {
                     hitTick[0] = (int)boar.getActionTicks();
                 } else {
-                    place(player, helper, new Vec3(4.5D, 1.0D, 2.5D));
+                    place(player, helper, new Vec3(1.5D, 1.0D, 2.5D));
                     player.setDeltaMovement(Vec3.ZERO);
                 }
             }
         });
+
+        ServerPlayer invulnerable = survivalMock(helper, 4.5D, 2.5D);
+        invulnerable.setInvulnerable(true);
+        toss(helper, invulnerable, 4);
+        helper.onEachTick(() -> {
+            place(invulnerable, helper, new Vec3(4.5D, 1.0D, 2.5D));
+            invulnerable.setDeltaMovement(Vec3.ZERO);
+        });
+
+        ServerPlayer resistant = survivalMock(helper, 7.5D, 2.5D);
+        resistant.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0D);
+        toss(helper, resistant, 7);
+        helper.onEachTick(() -> {
+            if (resistant.getHealth() >= PLAYER_MAX_HEALTH) {
+                place(resistant, helper, new Vec3(7.5D, 1.0D, 2.5D));
+                resistant.setDeltaMovement(Vec3.ZERO);
+            }
+        });
+
         helper.runAtTickTime(8L, () -> helper.assertValueEqual(player.getHealth(), initialHealth,
                 "toss damaged before its 0.45 second hit point"));
         helper.runAtTickTime(20L, () -> {
@@ -203,6 +219,14 @@ public final class WildBoarGameTests {
             helper.assertValueEqual(player.getHealth(), 14.0F, "toss damage");
             helper.assertTrue(player.getDeltaMovement().y() > 0.0D,
                     "toss did not apply upward knockback");
+            helper.assertValueEqual(invulnerable.getHealth(), PLAYER_MAX_HEALTH,
+                    "canceled toss still damaged target");
+            helper.assertTrue(invulnerable.getDeltaMovement().lengthSqr() < 1.0E-6D,
+                    "canceled toss still applied knockback");
+            helper.assertValueEqual(resistant.getHealth(), 14.0F,
+                    "knockback resistant target did not take toss damage");
+            helper.assertTrue(resistant.getDeltaMovement().lengthSqr() < 1.0E-6D,
+                    "toss ignored full knockback resistance");
             helper.succeed();
         });
     }
@@ -224,50 +248,6 @@ public final class WildBoarGameTests {
                     "charge hit through a solid wall");
             helper.assertTrue(boar.getAction() != WildBoarEntity.Action.ATTACK_CHARGE,
                     "charge remained active after colliding with a wall");
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "empty9x9x9", timeoutTicks = 60)
-    public static void wildBoarTossHonorsCanceledHurt(GameTestHelper helper) {
-        ground(helper);
-        ServerPlayer player = survivalMock(helper, 4.5D, 2.5D);
-        player.setInvulnerable(true);
-        WildBoarEntity boar = spawn(helper, CENTER_POS);
-        boar.setTarget(player);
-        boar.tryStartAction(WildBoarEntity.Action.ATTACK_TOSS);
-        helper.onEachTick(() -> {
-            place(player, helper, new Vec3(4.5D, 1.0D, 2.5D));
-            player.setDeltaMovement(Vec3.ZERO);
-        });
-        helper.runAtTickTime(20L, () -> {
-            helper.assertValueEqual(player.getHealth(), PLAYER_MAX_HEALTH,
-                    "canceled toss still damaged target");
-            helper.assertTrue(player.getDeltaMovement().lengthSqr() < 1.0E-6D,
-                    "canceled toss still applied knockback");
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "empty9x9x9", timeoutTicks = 60)
-    public static void wildBoarTossHonorsKnockbackResistance(GameTestHelper helper) {
-        ground(helper);
-        ServerPlayer player = survivalMock(helper, 4.5D, 2.5D);
-        player.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0D);
-        WildBoarEntity boar = spawn(helper, CENTER_POS);
-        boar.setTarget(player);
-        boar.tryStartAction(WildBoarEntity.Action.ATTACK_TOSS);
-        helper.onEachTick(() -> {
-            if (player.getHealth() >= PLAYER_MAX_HEALTH) {
-                place(player, helper, new Vec3(4.5D, 1.0D, 2.5D));
-                player.setDeltaMovement(Vec3.ZERO);
-            }
-        });
-        helper.runAtTickTime(20L, () -> {
-            helper.assertValueEqual(player.getHealth(), 14.0F,
-                    "knockback resistant target did not take toss damage");
-            helper.assertTrue(player.getDeltaMovement().lengthSqr() < 1.0E-6D,
-                    "toss ignored full knockback resistance");
             helper.succeed();
         });
     }
@@ -297,29 +277,9 @@ public final class WildBoarGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = 60)
-    public static void wildBoarDeathPersistsUntilThirtyTwoTicks(GameTestHelper helper) {
-        ground(helper);
-        WildBoarEntity boar = spawn(helper, CENTER_POS);
-        boar.tryStartAction(WildBoarEntity.Action.ATTACK_CHARGE);
-        helper.assertTrue(boar.hurt(helper.getLevel().damageSources().generic(), Float.MAX_VALUE),
-                "wild boar did not accept lethal damage");
-        helper.assertValueEqual(boar.getAction(), WildBoarEntity.Action.DEATH,
-                "lethal damage did not enter death action");
-        helper.runAtTickTime(28L, () -> {
-            helper.assertTrue(!boar.isRemoved(), "wild boar was removed before death tick 32");
-            helper.assertTrue(boar.deathTime < 32, "wild boar death timer passed 32 too early");
-            helper.assertValueEqual(boar.getAction(), WildBoarEntity.Action.DEATH,
-                    "death action was interrupted");
-        });
-        helper.runAtTickTime(32L, () -> {
-            helper.assertTrue(boar.isRemoved(), "wild boar remained after death tick 32");
-            helper.succeed();
-        });
-    }
-
     @GameTest(template = "empty9x9x9", timeoutTicks = 80)
-    public static void wildBoarDropsRawCookedLootingLootAndExperienceOnce(GameTestHelper helper) {
+    public static void wildBoarDeathHoldsThirtyTwoTicksAndDropsRawCookedLootingLootAndExperienceOnce(
+            GameTestHelper helper) {
         ground(helper);
         ServerPlayer player = survivalMock(helper, 4.5D, 8.0D);
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
@@ -329,6 +289,8 @@ public final class WildBoarGameTests {
         WildBoarEntity raw = spawn(helper, new BlockPos(1, 1, 2));
         WildBoarEntity cooked = spawn(helper, new BlockPos(7, 1, 2));
         List<Entity> rawDrops = killForDrops(helper, player, raw);
+        helper.assertValueEqual(raw.getAction(), WildBoarEntity.Action.DEATH,
+                "lethal damage did not enter death action");
         cooked.igniteForSeconds(100);
         List<Entity> cookedDrops = killForDrops(helper, player, cooked);
         assertDeathDrops(helper, rawDrops, Items.PORKCHOP, "raw");
@@ -336,6 +298,14 @@ public final class WildBoarGameTests {
         GameTestWorld.Drops rawLater = GameTestWorld.recordDrops(helper, raw.getBoundingBox().inflate(0.5D));
         GameTestWorld.Drops cookedLater = GameTestWorld.recordDrops(helper, cooked.getBoundingBox().inflate(0.5D));
 
+        helper.runAtTickTime(28L, () -> {
+            helper.assertTrue(!raw.isRemoved(), "wild boar was removed before death tick 32");
+            helper.assertTrue(raw.deathTime < 32, "wild boar death timer passed 32 too early");
+            helper.assertValueEqual(raw.getAction(), WildBoarEntity.Action.DEATH,
+                    "death action was interrupted");
+        });
+        helper.runAtTickTime(32L, () -> helper.assertTrue(raw.isRemoved(),
+                "wild boar remained after death tick 32"));
         helper.runAtTickTime(45L, () -> {
             rawLater.stop().run();
             cookedLater.stop().run();
@@ -492,8 +462,17 @@ public final class WildBoarGameTests {
     }
 
     private static List<Entity> killForDrops(GameTestHelper helper, ServerPlayer player, WildBoarEntity boar) {
-        return GameTestWorld.entitiesAddedBy(helper,
-                () -> boar.hurt(helper.getLevel().damageSources().playerAttack(player), Float.MAX_VALUE));
+        return GameTestWorld.entitiesAddedBy(helper, () -> helper.assertTrue(
+                boar.hurt(helper.getLevel().damageSources().playerAttack(player), Float.MAX_VALUE),
+                "wild boar did not accept lethal damage"));
+    }
+
+    /** 在场景 {@code (x, 1, 4)} 生成野猪并对 {@code player} 起手掀击。 */
+    private static WildBoarEntity toss(GameTestHelper helper, ServerPlayer player, int x) {
+        WildBoarEntity boar = spawn(helper, new BlockPos(x, 1, 4));
+        boar.setTarget(player);
+        boar.tryStartAction(WildBoarEntity.Action.ATTACK_TOSS);
+        return boar;
     }
 
     private static void assertDeathDrops(GameTestHelper helper, List<Entity> drops, Item meat, String kind) {

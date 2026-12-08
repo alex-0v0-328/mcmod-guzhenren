@@ -165,7 +165,7 @@ public final class BeastTraitGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aChestStopsThePathAndAdventureModeBreaksNothing(GameTestHelper helper) {
+    public static void aChestStopsThePathAndAdventureModeOrMobGriefingOffBreaksNothing(GameTestHelper helper) {
         ServerPlayer player = boars(helper);
         helper.setBlock(FIRST, Blocks.CHEST);
         helper.setBlock(WALL, Blocks.STONE);
@@ -178,13 +178,8 @@ public final class BeastTraitGameTests {
         player.setGameMode(GameType.ADVENTURE);
         assertEquals(0, clear(player), "adventure mode broke a block");
         assertBlock(helper, FIRST, Blocks.STONE);
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void mobGriefingOffKeepsTheBoarsFromBreaking(GameTestHelper helper) {
-        ServerPlayer player = boars(helper);
-        helper.setBlock(FIRST, Blocks.STONE);
+        player.setGameMode(GameType.SURVIVAL);
         GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
         boolean was = griefing.get();
         try {

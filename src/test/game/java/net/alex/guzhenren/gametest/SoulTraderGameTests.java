@@ -78,20 +78,6 @@ public final class SoulTraderGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void rightClickOpensTheTradeMenu(GameTestHelper helper) {
-        SoulTraderEntity trader = spawnTrader(helper);
-        ServerPlayer player = playerNear(helper, "gzr-soul-browser");
-        helper.assertTrue(trader.interact(player, InteractionHand.MAIN_HAND).consumesAction(),
-                "right click was not consumed");
-        helper.assertTrue(player.containerMenu instanceof SoulTradeMenu, "no trade menu opened");
-        SoulTradeMenu menu = (SoulTradeMenu) player.containerMenu;
-        helper.assertValueEqual(menu.getOffers().size(), 2, "offer count");
-        helper.assertValueEqual(menu.slots.size(), 36,
-                "the menu should hold exactly the player's bag");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void clickingAnOfferPaysDeliversAndNods(GameTestHelper helper) {
         SoulTraderEntity trader = spawnTrader(helper);
         ServerPlayer player = playerNear(helper, "gzr-soul-buyer");
@@ -148,10 +134,16 @@ public final class SoulTraderGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void menuClosesOutOfRangeAndAfterDeath(GameTestHelper helper) {
+    public static void rightClickOpensTheTradeMenuThatClosesOutOfRangeAndAfterDeath(GameTestHelper helper) {
         SoulTraderEntity trader = spawnTrader(helper);
         ServerPlayer player = playerNear(helper, "gzr-soul-leaver");
-        SoulTradeMenu menu = open(helper, trader, player);
+        helper.assertTrue(trader.interact(player, InteractionHand.MAIN_HAND).consumesAction(),
+                "right click was not consumed");
+        helper.assertTrue(player.containerMenu instanceof SoulTradeMenu, "no trade menu opened");
+        SoulTradeMenu menu = (SoulTradeMenu) player.containerMenu;
+        helper.assertValueEqual(menu.getOffers().size(), 2, "offer count");
+        helper.assertValueEqual(menu.slots.size(), 36,
+                "the menu should hold exactly the player's bag");
         helper.assertTrue(menu.stillValid(player), "menu invalid next to the trader");
 
         GameTestPlayers.place(player, helper, NEAR.add(0.0D, 0.0D, -SoulTraderEntity.TRADE_RANGE));
@@ -165,10 +157,21 @@ public final class SoulTraderGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void traderAppearsThenBeckonsAWaitingPlayer(GameTestHelper helper) {
+    public static void traderAppearsOnceThenBeckonsAWaitingPlayer(GameTestHelper helper) {
         SoulTraderEntity trader = spawnTrader(helper);
         playerNear(helper, "gzr-soul-waiter");
         helper.assertTrue(trader.isAppearing(), "a new trader did not start appearing");
+
+        CompoundTag saved = trader.saveWithoutId(new CompoundTag());
+        helper.assertTrue(saved.getBoolean("Appeared"), "save did not record the appear");
+        SoulTraderEntity reloaded = created(helper);
+        reloaded.load(saved);
+        helper.assertTrue(!reloaded.isAppearing(), "a reloaded trader appears again");
+        CompoundTag summoned = saved.copy();
+        summoned.remove("Appeared");
+        SoulTraderEntity fresh = created(helper);
+        fresh.load(summoned);
+        helper.assertTrue(fresh.isAppearing(), "a trader summoned with NBT skips its appear");
         helper.runAtTickTime(SoulTraderEntity.APPEAR_TICKS - 5L, () -> {
             helper.assertTrue(trader.isAppearing(), "the appear ended early");
             helper.assertTrue(!trader.isGesturing(), "the trader gestured while appearing");
@@ -179,24 +182,6 @@ public final class SoulTraderGameTests {
             helper.assertTrue(trader.isGesturing(), "the waiting player was never beckoned");
             helper.succeed();
         });
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void savedTraderDoesNotAppearAgain(GameTestHelper helper) {
-        SoulTraderEntity trader = spawnTrader(helper);
-        CompoundTag saved = trader.saveWithoutId(new CompoundTag());
-        helper.assertTrue(saved.getBoolean("Appeared"), "save did not record the appear");
-
-        SoulTraderEntity reloaded = created(helper);
-        reloaded.load(saved);
-        helper.assertTrue(!reloaded.isAppearing(), "a reloaded trader appears again");
-
-        CompoundTag summoned = saved.copy();
-        summoned.remove("Appeared");
-        SoulTraderEntity fresh = created(helper);
-        fresh.load(summoned);
-        helper.assertTrue(fresh.isAppearing(), "a trader summoned with NBT skips its appear");
-        helper.succeed();
     }
 
     private static SoulTraderEntity spawnTrader(GameTestHelper helper) {

@@ -136,14 +136,9 @@ public final class TigerGameTests {
         BeastScenarios.swipeAndHeavyCooldownsBlockOverlappingAttacks(helper, TIGER, 17L);
     }
 
-    @GameTest(template = "empty9x9x9", timeoutTicks = 60)
-    public static void tigerDeathRemovesAtThirtyTwoTicks(GameTestHelper helper) {
-        BeastScenarios.deathRemovesAt(helper, TIGER, 32);
-    }
-
     @GameTest(template = "empty9x9x9", timeoutTicks = 80)
-    public static void tigerDropsNoItemsAndExperienceOnce(GameTestHelper helper) {
-        BeastScenarios.dropsNoItemsAndExperienceOnce(helper, TIGER);
+    public static void tigerDiesAtThirtyTwoTicksAndDropsNoItemsAndExperienceOnce(GameTestHelper helper) {
+        BeastScenarios.diesAtAndDropsNoItemsAndExperienceOnce(helper, TIGER, 32);
     }
 
     @GameTest(template = "empty9x9x9")

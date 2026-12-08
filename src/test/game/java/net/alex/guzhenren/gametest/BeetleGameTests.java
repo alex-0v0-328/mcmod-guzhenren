@@ -97,35 +97,31 @@ public final class BeetleGameTests {
         });
     }
 
+    /** 四种各在场景一角挨致死伤害。 */
     @GameTest(template = "empty9x9x9", timeoutTicks = 60)
-    public static void beetleDeathPlaysOutBeforeRemoval(GameTestHelper helper) {
-        CrashGuEntity beetle = spawn(helper, variants().get(3).entityType(), CENTER_POS);
-        GameTestWorld.Drops drops = GameTestWorld.recordDrops(helper, beetle.getBoundingBox().inflate(0.5D));
-        helper.assertTrue(beetle.hurt(helper.getLevel().damageSources().generic(), 2.0F),
-                "beetle did not accept lethal damage");
-        helper.assertTrue(beetle.isDeadOrDying(), "lethal damage did not kill the beetle");
-        helper.runAtTickTime(CrashGuEntity.DEATH_REMOVE_TICK - 2L,
-                () -> helper.assertTrue(!beetle.isRemoved(), "beetle was removed before its death animation ended"));
-        helper.runAtTickTime(CrashGuEntity.DEATH_REMOVE_TICK + 1L, () -> {
-            helper.assertTrue(beetle.isRemoved(), "dead beetle was never removed");
-            drops.stop().run();
-            helper.assertTrue(drops.joined().stream().noneMatch(ItemEntity.class::isInstance),
-                    "beetle death produced an item drop");
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void beetleDeathProducesNoDrops(GameTestHelper helper) {
-        for (Variant variant : variants()) {
-            CrashGuEntity beetle = spawn(helper, variant.entityType(), CENTER_POS);
-            List<Entity> added = GameTestWorld.entitiesAddedBy(helper,
-                    () -> beetle.hurt(helper.getLevel().damageSources().generic(), 2.0F));
-            helper.assertTrue(!beetle.isAlive(), "beetle death did not remove the entity");
+    public static void beetleDeathPlaysOutBeforeRemovalAndProducesNoDrops(GameTestHelper helper) {
+        List<BlockPos> corners = List.of(new BlockPos(2, 1, 2), new BlockPos(6, 1, 2), new BlockPos(2, 1, 6),
+                new BlockPos(6, 1, 6));
+        for (int i = 0; i < corners.size(); i++) {
+            EntityType<CrashGuEntity> type = variants().get(i).entityType();
+            CrashGuEntity beetle = spawn(helper, type, corners.get(i));
+            GameTestWorld.Drops drops = GameTestWorld.recordDrops(helper, beetle.getBoundingBox().inflate(0.5D));
+            List<Entity> added = GameTestWorld.entitiesAddedBy(helper, () -> helper.assertTrue(
+                    beetle.hurt(helper.getLevel().damageSources().generic(), 2.0F),
+                    type + " did not accept lethal damage"));
+            helper.assertTrue(beetle.isDeadOrDying(), "lethal damage did not kill " + type);
             helper.assertTrue(added.stream().noneMatch(ItemEntity.class::isInstance),
-                    "beetle death produced an item drop");
+                    type + " death produced an item drop");
+            helper.runAtTickTime(CrashGuEntity.DEATH_REMOVE_TICK - 2L, () -> helper.assertTrue(!beetle.isRemoved(),
+                    type + " was removed before its death animation ended"));
+            helper.runAtTickTime(CrashGuEntity.DEATH_REMOVE_TICK + 1L, () -> {
+                helper.assertTrue(beetle.isRemoved(), "dead " + type + " was never removed");
+                drops.stop().run();
+                helper.assertTrue(drops.joined().stream().noneMatch(ItemEntity.class::isInstance),
+                        type + " death produced a later item drop");
+            });
         }
-        helper.succeed();
+        helper.runAtTickTime(CrashGuEntity.DEATH_REMOVE_TICK + 2L, helper::succeed);
     }
 
     @GameTest(template = "empty9x9x9")
@@ -140,8 +136,10 @@ public final class BeetleGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void beetleFleeGoalUsesSixBlockThreatAndTenBlockRelease(GameTestHelper helper) {
-        ServerPlayer player = survivalMock(helper, true);
+    public static void beetleFleeGoalUsesSixBlockThreatAndTenBlockReleaseAndReleasesAPlayerWhoStopsBeingAThreat(
+            GameTestHelper helper) {
+        MockMode mode = new MockMode();
+        ServerPlayer player = survivalMock(helper, true, mode);
         CrashGuEntity beetle = spawn(helper, variants().getFirst().entityType(), CENTER_POS);
         movePlayerRelativeTo(player, beetle, 5.0D);
         FleePlayerGoal goal = new FleePlayerGoal(beetle);
@@ -157,22 +155,14 @@ public final class BeetleGameTests {
         movePlayerRelativeTo(player, beetle, 6.1D);
         helper.assertTrue(!new FleePlayerGoal(beetle).canUse(),
                 "a threat outside six blocks started the flee goal");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void fleeGoalReleasesAPlayerWhoStopsBeingAThreat(GameTestHelper helper) {
-        MockMode mode = new MockMode();
-        ServerPlayer player = survivalMock(helper, true, mode);
-        CrashGuEntity beetle = spawn(helper, variants().getFirst().entityType(), CENTER_POS);
-        beetle.setNoAi(true);
         movePlayerRelativeTo(player, beetle, 5.0D);
-        FleePlayerGoal goal = new FleePlayerGoal(beetle);
-        helper.assertTrue(goal.canUse(), "a survival player inside six blocks did not start the flee goal");
-        goal.start();
+        FleePlayerGoal again = new FleePlayerGoal(beetle);
+        helper.assertTrue(again.canUse(), "a survival player inside six blocks did not start the flee goal again");
+        again.start();
         mode.creative = true;
-        helper.assertTrue(!goal.canContinueToUse(), "flee goal kept running from a player who switched to creative");
-        goal.stop();
+        helper.assertTrue(!again.canContinueToUse(), "flee goal kept running from a player who switched to creative");
+        again.stop();
         helper.succeed();
     }
 

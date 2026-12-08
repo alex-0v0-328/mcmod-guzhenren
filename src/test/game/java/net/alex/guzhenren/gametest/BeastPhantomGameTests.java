@@ -8,30 +8,22 @@ import net.alex.guzhenren.gameplay.aperture.ApertureService;
 import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.BeastStrengthFamily;
-import net.alex.guzhenren.gameplay.path.strength.BodyOverload;
 import net.alex.guzhenren.gameplay.path.strength.ComboRound;
-import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthData;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthCrit;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
-import net.alex.guzhenren.registry.damage.ModDamageTypes;
 import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -47,8 +39,9 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>无永久兽力（仅花豕蛊[Flower Boar Gu]亦然）不抽；暴击现一虚影，其兽种永久点数再计一份（×2，不按承受力截断）；没
  *       暴击不抽，同一收尾不补掷。</li>
  *   <li>五转全力以赴每次收尾都暴击，不抬承受力，中途结束暴击照旧；棕熊本力掷中单熊掷不中的骰（10% 对 5%）。</li>
- *   <li>收尾招命中：暴击增量（点数 × 0.125）补进本击护甲前伤害，并记下溢出量；每次出手打中结算一次过载反噬（超出 ÷ 承受
- *       力 × 最大生命 × 50%，停在 2 血），同一招的后续命中、持剑与没打中都不扣，新出招再扣。</li>
+ *   <li>收尾招命中：暴击增量（点数 × 0.125）补进本击护甲前伤害，并记下溢出量；过载反噬（超出 ÷ 承受力 × 最大生命 ×
+ *       50%）计入抽中那一击的暴击点数。每招只扣一次、停在 2 血、持剑不扣见
+ *       {@code StrengthSettlementGameTests}，同招去重见 {@code ComboRoundGameTests}。</li>
  *   <li>虚影占槽：前两个在主人前方右、左，其余在身后扇形自最低排起，与朝向无关；同兽种再现原地续期，异兽种替换，寿命到
  *       或随主人消失。</li>
  *   <li>龟、牛同样成形，六兽种皆有槽；苦力连抽归 {@code ComboRoundGameTests}。</li>
@@ -98,7 +91,7 @@ public final class BeastPhantomGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aCritShowsOnePhantomAndDoublesItsFamily(GameTestHelper helper) {
+    public static void aCritShowsOnePhantomAndDoublesItsFamilyTheTurtleToo(GameTestHelper helper) {
         ServerPlayer player = rankFive(helper);
         PathStrengthService.grant(player, BeastStrength.BEAR);
 
@@ -121,6 +114,16 @@ public final class BeastPhantomGameTests {
         assertTrue(BeastPhantomEntity.findOwned(missed).isEmpty(), "a missed roll showed a phantom");
         assertEquals(0.0D, ComboRound.strike(missed, LAND), DELTA);
         assertTrue(ComboRound.getFamilies(missed).isEmpty(), "the same finisher rolled again");
+
+        ServerPlayer turtle = rankFive(helper);
+        PathStrengthService.grant(turtle, BeastStrength.STONE_TURTLE);
+        assertEquals(TURTLE_POINTS * PathStrengthData.ATTACK_PER_POINT, finish(turtle, LAND), DELTA);
+        assertEquals(List.of(BeastStrengthFamily.TURTLE), ComboRound.getFamilies(turtle), "the turtle was not drawn");
+        assertEquals(2 * TURTLE_POINTS, StrengthService.getSettledPoints(turtle), "the turtle did not double");
+        assertEquals(RANK_FIVE + 128, StrengthService.getCapacity(turtle), "the turtle's capacity is missing");
+        BeastPhantomEntity shell = BeastPhantomEntity.findOwned(turtle, BeastStrengthFamily.TURTLE);
+        assertTrue(shell != null, "the turtle took no shape");
+        assertEquals(BeastPhantomEntity.Slot.RIGHT, shell.getSlot(), "the turtle missed the first slot");
         helper.succeed();
     }
 
@@ -140,22 +143,6 @@ public final class BeastPhantomGameTests {
         assertTrue(BeastPhantomEntity.findOwned(brownBear, BeastStrengthFamily.BEAR) != null,
                 "the landed roll showed no bear phantom");
         helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void allOutEffortShowsAPhantomEveryFinisher(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
-        PathStrengthService.grant(player, BeastStrength.BEAR);
-        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
-
-        helper.runAfterDelay(SETTLE_TICKS, () -> {
-            assertTrue(finish(player, MISS) > 0.0F, "the first finisher did not crit");
-            assertTrue(BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR) != null, "no first phantom");
-            ComboRound.complete(player);
-            assertTrue(finish(player, MISS) > 0.0F, "the next finisher did not crit");
-            assertTrue(BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR) != null, "no second phantom");
-            helper.succeed();
-        });
     }
 
     @GameTest(template = "empty9x9x9")
@@ -181,10 +168,9 @@ public final class BeastPhantomGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theFinishersCritJoinsTheBlowThatDrewItAndMarksItsSpill(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
-        PathStrengthService.grant(player, BeastStrength.BROWN_BEAR);
-        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
+    public static void theFinishersCritJoinsTheBlowThatDrewItAndMarksItsSpillEvenWhenItKills(GameTestHelper helper) {
+        ServerPlayer player = allOutBrownBear(helper);
+        ServerPlayer killer = allOutBrownBear(helper);
         float gain = (float) (BROWN_BEAR_POINTS * PathStrengthData.ATTACK_PER_POINT);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
@@ -206,64 +192,16 @@ public final class BeastPhantomGameTests {
             assertEquals(BLOW, TARGET_HEALTH - second.getHealth(), DELTA);
             assertEquals(BLOW + gain - TARGET_HEALTH, ComboRound.getSpill(player, BLOW), DELTA);
             assertEquals(1, BeastPhantomEntity.findOwned(player).size(), "a second target drew again");
-            helper.succeed();
-        });
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aBlowThatKillsLeavesItsSpill(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
-        PathStrengthService.grant(player, BeastStrength.BROWN_BEAR);
-        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
-        float gain = (float) (BROWN_BEAR_POINTS * PathStrengthData.ATTACK_PER_POINT);
-
-        helper.runAfterDelay(SETTLE_TICKS, () -> {
-            Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 1, 2));
+            Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 1, 2));
             float health = pig.getHealth();
             assertTrue(health < BLOW + gain, "the pig outlives the crit blow");
-            ComboRound.beginStrike(player, true);
-            hit(player, pig);
+            ComboRound.beginStrike(killer, true);
+            hit(killer, pig);
             assertTrue(pig.isDeadOrDying(), "the crit blow did not kill the pig");
-            assertEquals(BLOW + gain - health, ComboRound.getSpill(player, BLOW), DELTA);
+            assertEquals(BLOW + gain - health, ComboRound.getSpill(killer, BLOW), DELTA);
             helper.succeed();
         });
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aLandedFistPaysTheOverloadOnceAStrike(GameTestHelper helper) {
-        ServerPlayer player = vulnerable(helper);
-        assertTrue(PathStrengthService.setHumanStrength(player, HumanStrength.TEN_JIN, 2), "the jin were refused");
-        int capacity = StrengthService.getCapacity(player);
-        assertEquals(12, capacity, "the mortal capacity moved");
-        float recoil = (2 * HumanStrength.TEN_JIN.getJin() - capacity) / (float) capacity * player.getMaxHealth()
-                * 0.5F;
-        assertEquals(20.0D / 3.0D, recoil, DELTA);
-        float health = player.getHealth();
-
-        ComboRound.beginStrike(player, false);
-        assertEquals(health, player.getHealth(), DELTA);
-        hit(player, villager(helper, new BlockPos(2, 1, 2)));
-        assertEquals(health - recoil, player.getHealth(), DELTA);
-        DamageSource source = player.getLastDamageSource();
-        assertTrue(source != null && source.is(ModDamageTypes.BODY_OVERLOAD), "the recoil is not the body overload");
-        assertTrue(source.is(DamageTypeTags.NO_KNOCKBACK), "the body overload may knock back");
-        assertTrue(source.is(DamageTypeTags.BYPASSES_ARMOR), "the body overload stops at armor");
-
-        hit(player, villager(helper, new BlockPos(6, 1, 2)));
-        assertEquals(health - recoil, player.getHealth(), DELTA);
-
-        ComboRound.beginStrike(player, true);
-        Villager finished = villager(helper, new BlockPos(2, 1, 6));
-        hit(player, finished);
-        hit(player, finished);
-        assertEquals(health - 2.0F * recoil, player.getHealth(), DELTA);
-        ComboRound.complete(player);
-
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
-        ComboRound.beginStrike(player, false);
-        hit(player, villager(helper, new BlockPos(6, 1, 6)));
-        assertEquals(health - 2.0F * recoil, player.getHealth(), DELTA);
-        helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
@@ -299,24 +237,6 @@ public final class BeastPhantomGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theOverloadStopsAtTwoHealthAndNeverKills(GameTestHelper helper) {
-        ServerPlayer player = vulnerable(helper);
-        PathStrengthService.grant(player, BeastStrength.TIGER);
-        assertTrue(StrengthService.getSettledPoints(player) > 2 * StrengthService.getCapacity(player),
-                "the tiger does not pass twice the mortal capacity");
-
-        ComboRound.beginStrike(player, false);
-        hit(player, villager(helper, new BlockPos(6, 1, 2)));
-        assertEquals(2.0D, player.getHealth(), DELTA);
-        assertEquals(2.0D, BodyOverload.HEALTH_FLOOR, 0.0D);
-        ComboRound.beginStrike(player, false);
-        hit(player, villager(helper, new BlockPos(6, 1, 4)));
-        assertEquals(2.0D, player.getHealth(), DELTA);
-        assertTrue(player.isAlive(), "the overload killed its puncher");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void threePhantomsStandRightLeftAndAtTheFanBaseBehind(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
         player.setYRot(TURNED_YAW);
@@ -344,7 +264,7 @@ public final class BeastPhantomGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void sixFamiliesFillTheGroundPairAndTheLowerFanRows(GameTestHelper helper) {
+    public static void sixFamiliesFillTheGroundPairAndTheLowerFanRowsInSlotOrder(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
         BeastPhantomEntity.show(player, List.of(BeastStrengthFamily.OX, BeastStrengthFamily.TIGER,
                 BeastStrengthFamily.BEAR, BeastStrengthFamily.BOAR, BeastStrengthFamily.HORSE,
@@ -367,11 +287,7 @@ public final class BeastPhantomGameTests {
                         slot + " stands straight behind a ground slot");
             }
         }
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void pickSlotTakesTheFirstFreeSlotInOrderAndNoneWhenFull(GameTestHelper helper) {
         assertEquals(BeastPhantomEntity.Slot.FAN_RIGHT_4, BeastPhantomEntity.pickSlot(
                 EnumSet.of(BeastPhantomEntity.Slot.RIGHT, BeastPhantomEntity.Slot.LEFT)), "the fan base was skipped");
         assertEquals(BeastPhantomEntity.Slot.FAN_RIGHT_1, BeastPhantomEntity.pickSlot(EnumSet.complementOf(
@@ -385,32 +301,33 @@ public final class BeastPhantomGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aTurtleCritCountsAndShowsItsPhantom(GameTestHelper helper) {
-        ServerPlayer player = rankFive(helper);
-        PathStrengthService.grant(player, BeastStrength.STONE_TURTLE);
-
-        assertEquals(TURTLE_POINTS * PathStrengthData.ATTACK_PER_POINT, finish(player, LAND), DELTA);
-        assertEquals(List.of(BeastStrengthFamily.TURTLE), ComboRound.getFamilies(player), "the turtle was not drawn");
-        assertEquals(2 * TURTLE_POINTS, StrengthService.getSettledPoints(player), "the turtle did not double");
-        assertEquals(RANK_FIVE + 128, StrengthService.getCapacity(player), "the turtle's capacity is missing");
-        BeastPhantomEntity turtle = BeastPhantomEntity.findOwned(player, BeastStrengthFamily.TURTLE);
-        assertTrue(turtle != null, "the turtle took no shape");
-        assertEquals(BeastPhantomEntity.Slot.RIGHT, turtle.getSlot(), "the turtle missed the first slot");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theSameFamilyIsRenewedInPlaceAndAnotherReplacesIt(GameTestHelper helper) {
+    public static void aPhantomGoesAfterItsLifetimeUnlessRenewedAndAnotherFamilyReplacesIt(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
         BeastPhantomEntity.show(player, List.of(BeastStrengthFamily.TIGER));
         BeastPhantomEntity tiger = BeastPhantomEntity.findOwned(player, BeastStrengthFamily.TIGER);
         assertTrue(tiger != null, "no tiger shown");
 
+        ServerPlayer replaced = mortal(helper);
+        BeastPhantomEntity.show(replaced, List.of(BeastStrengthFamily.TIGER));
+        BeastPhantomEntity gone = BeastPhantomEntity.findOwned(replaced, BeastStrengthFamily.TIGER);
+        assertTrue(gone != null, "no tiger shown to replace");
+        BeastPhantomEntity.show(replaced, List.of(BeastStrengthFamily.BEAR));
+        assertFalse(gone.isAlive(), "the tiger outlived a round without it");
+        BeastPhantomEntity bear = BeastPhantomEntity.findOwned(replaced, BeastStrengthFamily.BEAR);
+        assertTrue(bear != null && bear.getSlot() == BeastPhantomEntity.Slot.RIGHT, "the bear did not take the right");
+
+        ServerPlayer lone = mortal(helper);
+        PathStrengthService.grant(lone, BeastStrength.TIGER);
+        finish(lone, LAND);
+
         int renewAt = BeastPhantomEntity.LIFETIME_TICKS - 5;
         helper.runAfterDelay(renewAt, () -> BeastPhantomEntity.show(player, List.of(BeastStrengthFamily.TIGER)));
+        helper.runAfterDelay(BeastPhantomEntity.getShownTicks() - 2, () ->
+                assertFalse(BeastPhantomEntity.findOwned(lone).isEmpty(), "the phantom left before its linger ran out"));
         helper.runAfterDelay(BeastPhantomEntity.getShownTicks() + 2, () -> {
             assertTrue(tiger.isAlive(), "the renewed tiger went at its first lifetime");
             assertEquals(1, BeastPhantomEntity.findOwned(player).size(), "the renewal spawned another phantom");
+            assertTrue(BeastPhantomEntity.findOwned(lone).isEmpty(), "the phantom outlived its lifetime");
         });
         helper.runAfterDelay(renewAt + BeastPhantomEntity.getShownTicks() + 3, () -> {
             assertFalse(tiger.isAlive(), "the renewed tiger outlived its renewed lifetime");
@@ -419,13 +336,13 @@ public final class BeastPhantomGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aSteadyFistRenewsThePhantomAcrossFinishers(GameTestHelper helper) {
+    public static void allOutEffortCritsEveryFinisherAndRenewsThePhantomAcrossThem(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
         PathStrengthService.grant(player, BeastStrength.BEAR);
         GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
 
         helper.runAfterDelay(SETTLE_TICKS, () -> {
-            finish(player, MISS);
+            assertTrue(finish(player, MISS) > 0.0F, "the first finisher did not crit");
             ComboRound.complete(player);
             BeastPhantomEntity bear = BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR);
             assertTrue(bear != null, "no bear shown");
@@ -435,34 +352,6 @@ public final class BeastPhantomGameTests {
                 assertEquals(1, BeastPhantomEntity.findOwned(player).size(), "the next finisher respawned the bear");
                 helper.succeed();
             });
-        });
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void anotherFamilyReplacesThePhantom(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
-        BeastPhantomEntity.show(player, List.of(BeastStrengthFamily.TIGER));
-        BeastPhantomEntity tiger = BeastPhantomEntity.findOwned(player, BeastStrengthFamily.TIGER);
-        assertTrue(tiger != null, "no tiger shown");
-
-        BeastPhantomEntity.show(player, List.of(BeastStrengthFamily.BEAR));
-        assertFalse(tiger.isAlive(), "the tiger outlived a round without it");
-        BeastPhantomEntity bear = BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR);
-        assertTrue(bear != null && bear.getSlot() == BeastPhantomEntity.Slot.RIGHT, "the bear did not take the right");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void thePhantomGoesAfterItsLifetime(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
-        PathStrengthService.grant(player, BeastStrength.TIGER);
-        finish(player, LAND);
-
-        helper.runAfterDelay(BeastPhantomEntity.getShownTicks() - 2, () ->
-                assertFalse(BeastPhantomEntity.findOwned(player).isEmpty(), "the phantom left before its linger ran out"));
-        helper.runAfterDelay(BeastPhantomEntity.getShownTicks() + 2, () -> {
-            assertTrue(BeastPhantomEntity.findOwned(player).isEmpty(), "the phantom outlived its lifetime");
-            helper.succeed();
         });
     }
 
@@ -501,6 +390,13 @@ public final class BeastPhantomGameTests {
         villager.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TARGET_HEALTH);
         villager.setHealth(TARGET_HEALTH);
         return villager;
+    }
+
+    private static ServerPlayer allOutBrownBear(GameTestHelper helper) {
+        ServerPlayer player = mortal(helper);
+        PathStrengthService.grant(player, BeastStrength.BROWN_BEAR);
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
+        return player;
     }
 
     private static ServerPlayer vulnerable(GameTestHelper helper) {

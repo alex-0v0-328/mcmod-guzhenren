@@ -22,7 +22,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * {@link SoulTradeOffer} 在 36 格空背包上的结算契约，及测试商人价目。
+ * {@link SoulTradeOffer} 在 36 格空背包上的结算契约，及测试商人价目。跨堆付款与付款腾出的格子收货经菜单按钮测于
+ * {@code SoulTraderGameTests}。
  */
 
 @GameTestHolder(Guzhenren.MOD_ID)
@@ -57,18 +58,6 @@ public final class SoulTradeOfferGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void settlePaysAcrossStacksAndDelivers(GameTestHelper helper) {
-        NonNullList<ItemStack> bag = bag(
-                new ItemStack(Items.DIRT, 64), new ItemStack(Items.DIRT, 64),
-                new ItemStack(Items.DIRT, 64), new ItemStack(Items.DIRT, 10));
-
-        assertEquals(SoulTradeOffer.Outcome.DONE, guOffer().settle(bag, List.of()));
-        assertEquals(10, count(bag, Items.DIRT));
-        assertEquals(1, count(bag, ModItems.WHITE_BOAR_GU_1.get()));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void shortPaymentLeavesTheBagUntouched(GameTestHelper helper) {
         NonNullList<ItemStack> bag = bag(new ItemStack(Items.DIRT, 64), new ItemStack(Items.DIRT, 64),
                 new ItemStack(Items.DIRT, 63));
@@ -77,16 +66,6 @@ public final class SoulTradeOfferGameTests {
         assertFalse(guOffer().canAfford(bag));
         assertEquals(SoulTradeOffer.Outcome.SHORT, guOffer().settle(bag, List.of()));
         assertBagEquals(before, bag);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void paymentFreesTheSlotForTheResult(GameTestHelper helper) {
-        NonNullList<ItemStack> bag = fullBagStartingWith(new ItemStack(ModItems.PRIMEVAL_STONE.get(), 10));
-
-        assertEquals(SoulTradeOffer.Outcome.DONE, porkOffer().settle(bag, List.of()));
-        assertEquals(64, count(bag, Items.PORKCHOP));
-        assertEquals(0, count(bag, ModItems.PRIMEVAL_STONE.get()));
         helper.succeed();
     }
 
@@ -101,27 +80,25 @@ public final class SoulTradeOfferGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void returningStacksMustStillFit(GameTestHelper helper) {
-        NonNullList<ItemStack> bag = fullBagStartingWith(new ItemStack(ModItems.PRIMEVAL_STONE.get(), 10));
-        List<ItemStack> before = snapshot(bag);
+    public static void returningStacksMustStillFitButAreOnlyChecked(GameTestHelper helper) {
+        NonNullList<ItemStack> full = fullBagStartingWith(new ItemStack(ModItems.PRIMEVAL_STONE.get(), 10));
+        List<ItemStack> before = snapshot(full);
 
         List<ItemStack> returning = List.of(new ItemStack(Items.DIAMOND), ItemStack.EMPTY);
-        assertEquals(SoulTradeOffer.Outcome.NO_ROOM, porkOffer().settle(bag, returning));
-        assertBagEquals(before, bag);
+        assertEquals(SoulTradeOffer.Outcome.NO_ROOM, porkOffer().settle(full, returning),
+                "a returning stack without room did not refuse the trade");
+        assertBagEquals(before, full);
 
-        assertEquals(SoulTradeOffer.Outcome.DONE, porkOffer().settle(bag, List.of(ItemStack.EMPTY, ItemStack.EMPTY)));
-        assertEquals(64, count(bag, Items.PORKCHOP));
-        helper.succeed();
-    }
+        assertEquals(SoulTradeOffer.Outcome.DONE, porkOffer().settle(full, List.of(ItemStack.EMPTY, ItemStack.EMPTY)),
+                "empty returning stacks refused the trade");
+        assertEquals(64, count(full, Items.PORKCHOP), "the full bag did not take the pork");
 
-    @GameTest(template = "empty9x9x9")
-    public static void returningStacksAreOnlyChecked(GameTestHelper helper) {
-        NonNullList<ItemStack> bag = bag(new ItemStack(ModItems.PRIMEVAL_STONE.get(), 10));
-
+        NonNullList<ItemStack> roomy = bag(new ItemStack(ModItems.PRIMEVAL_STONE.get(), 10));
         assertEquals(SoulTradeOffer.Outcome.DONE,
-                porkOffer().settle(bag, List.of(new ItemStack(Items.DIAMOND, 5))));
-        assertEquals(0, count(bag, Items.DIAMOND));
-        assertEquals(64, count(bag, Items.PORKCHOP));
+                porkOffer().settle(roomy, List.of(new ItemStack(Items.DIAMOND, 5))),
+                "a returning stack with room refused the trade");
+        assertEquals(0, count(roomy, Items.DIAMOND), "the returning stack was put into the bag");
+        assertEquals(64, count(roomy, Items.PORKCHOP), "the roomy bag did not take the pork");
         helper.succeed();
     }
 

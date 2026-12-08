@@ -93,7 +93,7 @@ public final class EpicFightGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void epicFightSkillBooksLeaveLoot(GameTestHelper helper) {
+    public static void epicFightSkillBooksLeaveLootAndMobDropsOnly(GameTestHelper helper) {
         LootContext context = new LootContext.Builder(new LootParams.Builder(helper.getLevel())
                 .create(LootContextParamSets.EMPTY)).create(Optional.empty());
         ObjectArrayList<ItemStack> loot = CommonHooks.modifyLoot(BuiltInLootTables.DESERT_PYRAMID.location(),
@@ -101,11 +101,7 @@ public final class EpicFightGameTests {
         helper.assertTrue(loot.stream().noneMatch(stack -> stack.is(EpicFightItems.SKILLBOOK)),
                 "a skill book survived the loot modifiers");
         helper.assertTrue(loot.stream().anyMatch(stack -> stack.is(Items.STICK)), "the rest of the loot was stripped");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void epicFightSkillBooksLeaveMobDropsOnly(GameTestHelper helper) {
         helper.assertValueEqual(droppedSkillBooks(helper, helper.spawn(EntityType.ZOMBIE, CENTER_POS)), 0,
                 "a mob dropped a skill book");
         helper.assertValueEqual(droppedSkillBooks(helper, mortal(helper)), 1,
