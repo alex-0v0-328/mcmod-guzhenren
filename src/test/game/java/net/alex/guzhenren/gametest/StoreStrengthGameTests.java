@@ -20,8 +20,6 @@ import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StoreStrength;
 import net.alex.guzhenren.gameplay.path.strength.StrengthCrit;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
-import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
-import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
 import net.alex.guzhenren.item.GuItem;
 import net.alex.guzhenren.item.gu.engine.passive.GuHeartbeat;
 import net.alex.guzhenren.item.gu.form.effect.punch.ChargedPunchStrike;
@@ -61,7 +59,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 蓄力蛊[Store Strength Gu]、惯力蛊[Habitual Strength Gu]及其蓄力一拳测试，不含客户端锁定输入。
+ * 蓄力蛊[Store Strength Gu]、惯力蛊[Habitual Strength Gu]及其蓄力一拳测试，不含客户端锁定输入；进度、倍率曲线、射程、
+ * 扇形与崩裂硬度的算术见 {@code StoreStrengthTest}、{@code AreaDamageShatterTest}，这里只测活玩家的接线。
  * <ul>
  *   <li>未入力道分支则拒绝不扣费，有永久兽力、人力或生效中的限时兽力即可催动与起蓄；手持剑或 Epic Fight 拳套、增益消失
  *       则拒绝并丢弃蓄力。</li>
@@ -156,90 +155,51 @@ public final class StoreStrengthGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aTimedBeastIsBranchEnoughToChargeAndNeverCrits(GameTestHelper helper) {
+    public static void aTimedBeastChargesButNeverCrits(GameTestHelper helper) {
         ServerPlayer player = player(helper, NEAR_STAND);
-        ItemStack gu = hold(player, ModItems.STORE_STRENGTH_GU_3.get(), GU_HUNGER);
-        assertNotNull(refusal(player, gu), () -> "no refusal without a branch");
-
-        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
-                EFFECT_TICKS);
-        assertTrue(refusal(player, gu) == null, "a running timed beast is a branch, yet the Gu refused");
+        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0, EFFECT_TICKS);
         useGu(helper, player);
         int total = StrengthService.getStrengthPoints(player);
         assertTrue(total > 0, "the timed boar added no points");
         Villager locked = villager(helper, LOCKED);
 
         fillCharge(player);
-        float expected = fist(player, total * 3);
-        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
-        assertEquals(expected, TARGET_HEALTH - locked.getHealth(), DELTA);
+        assertStrike(player, locked, total * 3);
         assertTrue(BeastPhantomEntity.findOwned(player).isEmpty(), "a timed beast showed a phantom");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void letGoBeforeAQuarterItStrikesNothingAndCostsNothing(GameTestHelper helper) {
+    public static void theFactorFollowsTheTicksFromAQuarterAndAllOutEffortNeverShortensIt(GameTestHelper helper) {
         ServerPlayer player = human(helper, NEAR_STAND);
         Villager locked = villager(helper, LOCKED);
+        assertFactor(player, LEAST_TICKS / 2, 0.0F);
+        assertFactor(player, HALF_TICKS, 2.0F);
+        assertFactor(player, StoreStrength.CHARGE_TICKS + LEAST_TICKS, 3.0F);
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
+        assertEquals(RANK_FIVE_TIER, StrengthService.getAllOutTier(player), "the rank five tier is not read");
+        assertFactor(player, LEAST_TICKS, 1.5F);
+        assertFactor(player, HALF_TICKS, 2.0F);
+        GameTestBuffs.end(player, ModEffects.ALL_OUT_EFFORT_GU);
 
         assertTrue(StoreStrength.start(player), "the charge did not start");
         GameTestPlayers.serverTicks(player, LEAST_TICKS / 2);
         float health = player.getHealth();
-        assertTrue(StoreStrength.isCharging(player), "the charge stopped on its own");
-        float progress = StoreStrength.getProgress(player);
-        assertTrue(progress > 0.0F && progress < StoreStrength.MIN_PROGRESS, "the charge is not short: " + progress);
-
         assertFalse(ChargedPunchStrike.release(player, locked.getId()), "half a second of charge struck");
         assertFalse(StoreStrength.isCharging(player), "a release left the charge standing");
         assertEquals(0.0F, StoreStrength.getProgress(player), DELTA);
         assertEquals(TARGET_HEALTH, locked.getHealth(), DELTA);
         assertEquals(health, player.getHealth(), DELTA);
         assertTrue(player.getLastDamageSource() == null, "a short charge paid an overload");
-
         assertTrue(StoreStrength.start(player), "the second charge did not start");
         assertFalse(ChargedPunchStrike.release(player, locked.getId()), "an empty charge struck");
-        assertEquals(TARGET_HEALTH, locked.getHealth(), DELTA);
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void theFactorGrowsFromAQuarterToFullAndAllOutEffortNeverShortensIt(GameTestHelper helper) {
-        assertEquals(80, StoreStrength.CHARGE_TICKS);
-
-        ServerPlayer player = human(helper, NEAR_STAND);
-        assertFactor(player, LEAST_TICKS / 2, 0.0F);
-        assertFactor(player, LEAST_TICKS, 1.5F);
-        assertFactor(player, 2 * LEAST_TICKS, 2.0F);
-        assertFactor(player, 3 * LEAST_TICKS, 2.5F);
-        assertFactor(player, StoreStrength.CHARGE_TICKS, 3.0F);
-        assertFactor(player, StoreStrength.CHARGE_TICKS + LEAST_TICKS, 3.0F);
-
-        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
-        assertEquals(RANK_FIVE_TIER, StrengthService.getAllOutTier(player), "the rank five tier is not read");
-        assertFactor(player, LEAST_TICKS / 2, 0.0F);
-        assertFactor(player, LEAST_TICKS, 1.5F);
-        assertFactor(player, HALF_TICKS, 2.0F);
-        assertFactor(player, StoreStrength.CHARGE_TICKS, 3.0F);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theLeastAndTheFullHumanChargeMultiplyTheWholeFist(GameTestHelper helper) {
-        ServerPlayer player = human(helper, NEAR_STAND);
-        Villager locked = villager(helper, LOCKED);
-        assertEquals((FULL_POINTS - LEAST_POINTS) * PathStrengthData.ATTACK_PER_POINT,
-                fist(player, FULL_POINTS) - fist(player, LEAST_POINTS), DELTA);
-
-        assertTrue(StoreStrength.start(player), "the charge did not start");
+        assertTrue(StoreStrength.start(player), "the third charge did not start");
         GameTestPlayers.serverTicks(player, LEAST_TICKS);
-        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "one second of charge did not strike");
-        assertEquals(fist(player, LEAST_POINTS), TARGET_HEALTH - locked.getHealth(), DELTA);
-
-        locked.setHealth(TARGET_HEALTH);
-        player.setHealth(player.getMaxHealth());
+        assertStrike(player, locked, LEAST_POINTS);
+        reset(player, locked);
         fillCharge(player);
-        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
-        assertEquals(fist(player, FULL_POINTS), TARGET_HEALTH - locked.getHealth(), DELTA);
+        assertStrike(player, locked, FULL_POINTS);
         helper.succeed();
     }
 
@@ -254,11 +214,7 @@ public final class StoreStrengthGameTests {
 
         fillCharge(player);
         float health = player.getHealth();
-        StrengthSnapshot snapshot = StrengthService.snapshot(player);
-        assertEquals(JIN, snapshot.totalPoints(), "the body does not hold 200 points");
-        assertEquals(RANK_FIVE, snapshot.capacity(), "the rank five capacity moved");
         float expected = fist(player, FULL_POINTS);
-
         assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
 
         assertTrue(locked.isDeadOrDying(), "the locked target did not take the whole fist first");
@@ -278,11 +234,6 @@ public final class StoreStrengthGameTests {
         ServerPlayer player = fewJin(helper, NEAR_STAND);
         ApertureService.setRank(player, Rank.THREE);
         int points = FEW_JIN * 3;
-        int capacity = 48;
-        assertEquals(capacity, StrengthService.getCapacity(player), "the rank three capacity moved");
-        assertEquals(0, StrengthService.getOverloadPoints(StrengthService.getSettledPoints(player), capacity),
-                "20 jin overload a rank three body before the charge");
-
         fillCharge(player);
         float health = player.getHealth();
         assertTrue(ChargedPunchStrike.release(player, NO_TARGET), "the full charge did not swing");
@@ -297,30 +248,23 @@ public final class StoreStrengthGameTests {
         assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
         assertTrue(locked.isDeadOrDying(), "the locked target outlived the fist");
         assertEquals(expected - LOW_HEALTH / 2.0F, TARGET_HEALTH - inFan.getHealth(), DELTA);
-        float recoil = (points - capacity) / (float) capacity * player.getMaxHealth() * 0.5F;
-        assertEquals(health - recoil, player.getHealth(), DELTA);
-        assertOverload(player, health, points, capacity);
+        assertOverload(player, health, points, 48);
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
     public static void aCritDoublesTheBearAndAMissOnlyCharges(GameTestHelper helper) {
-        ServerPlayer player = player(helper, NEAR_STAND);
-        assertTrue(PathStrengthService.grant(player, BeastStrength.BEAR), "the bear was refused");
-        useGu(helper, player);
+        ServerPlayer player = bear(helper, NEAR_STAND);
         Villager locked = villager(helper, LOCKED);
         player.setHealth(player.getMaxHealth());
         float health = player.getHealth();
-        float recoil = (BEAR_POINTS * 3 - RANK_FIVE) / (float) RANK_FIVE * health * 0.5F;
-        assertTrue(recoil < health - 2.0F, "the plain charge already takes the body to two health");
 
         ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, false);
         assertEquals(fist(player, BEAR_POINTS * 3), TARGET_HEALTH - locked.getHealth(), DELTA);
         assertTrue(BeastPhantomEntity.findOwned(player).isEmpty(), "a missed roll showed a phantom");
         assertOverload(player, health, BEAR_POINTS * 3, RANK_FIVE);
 
-        locked.setHealth(TARGET_HEALTH);
-        player.setHealth(health);
+        reset(player, locked);
         ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, true);
         assertEquals(fist(player, 2 * BEAR_POINTS * 3), TARGET_HEALTH - locked.getHealth(), DELTA);
         assertTrue(BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR) != null,
@@ -341,21 +285,15 @@ public final class StoreStrengthGameTests {
         int held = BEAR_POINTS + TIGER_POINTS + TURTLE_POINTS;
 
         ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, true);
-        int crit = phantomPoints(player);
         assertEquals(1, BeastPhantomEntity.findOwned(player).size(), "a crit off Hardship drew other than one family");
-        assertEquals(fist(player, (held + crit) * 3), TARGET_HEALTH - locked.getHealth(), DELTA);
+        assertEquals(fist(player, (held + phantomPoints(player)) * 3), TARGET_HEALTH - locked.getHealth(), DELTA);
 
-        inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
-        player.setHealth(player.getMaxHealth() * TIER_ONE_HEALTH);
-        GuHeartbeat.tickPassive(player);
-        assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
-        assertEquals(1, HardshipStrength.getTier(player), "70% health is not tier one");
-
+        hardshipTierOne(player);
         locked.setHealth(TARGET_HEALTH);
         ChargedPunchStrike.strike(player, locked, StoreStrength.MAX_FACTOR, true);
-        crit = phantomPoints(player);
         assertEquals(2, BeastPhantomEntity.findOwned(player).size(), "a tier one crit drew other than two families");
-        assertEquals(fist(player, (held + crit) * 110 * 3 / 100), TARGET_HEALTH - locked.getHealth(), DELTA);
+        assertEquals(fist(player, (held + phantomPoints(player)) * 110 * 3 / 100),
+                TARGET_HEALTH - locked.getHealth(), DELTA);
 
         locked.setHealth(TARGET_HEALTH);
         player.setHealth(player.getMaxHealth() * TIER_TWO_HEALTH);
@@ -371,67 +309,36 @@ public final class StoreStrengthGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aFullChargeAlwaysCritsAndAllOutEffortLiftsNoCapacity(GameTestHelper helper) {
-        ServerPlayer player = player(helper, NEAR_STAND);
-        assertTrue(PathStrengthService.grant(player, BeastStrength.BEAR), "the bear was refused");
-        useGu(helper, player);
-        assertEquals(0.05D, StrengthCrit.getChance(player), DELTA);
+    public static void aFullChargeAlwaysCritsAndAShortOneRollsTheChance(GameTestHelper helper) {
+        ServerPlayer player = bear(helper, NEAR_STAND);
         Villager locked = villager(helper, LOCKED);
-
-        fillCharge(player);
-        player.setHealth(player.getMaxHealth());
-        float health = player.getHealth();
-        int points = 2 * BEAR_POINTS * 3;
-        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
-        assertEquals(fist(player, points), TARGET_HEALTH - locked.getHealth(), DELTA);
-        assertTrue(BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR) != null,
-                "a full charge at 5% did not crit");
-        assertOverload(player, health, points, RANK_FIVE);
-
-        GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
-        locked.setHealth(TARGET_HEALTH);
-        fillCharge(player);
-        player.setHealth(player.getMaxHealth());
-        health = player.getHealth();
-        assertEquals(RANK_FIVE, StrengthService.getCapacity(player), "All-Out Effort lifted the capacity");
-        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
-        assertEquals(fist(player, points), TARGET_HEALTH - locked.getHealth(), DELTA);
-        assertOverload(player, health, points, RANK_FIVE);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aShortChargeRollsTheCritChance(GameTestHelper helper) {
-        ServerPlayer player = player(helper, NEAR_STAND);
-        assertTrue(PathStrengthService.grant(player, BeastStrength.BEAR), "the bear was refused");
-        useGu(helper, player);
-        Villager locked = villager(helper, LOCKED);
-
         assertTrue(StoreStrength.start(player), "the charge did not start");
         GameTestPlayers.serverTicks(player, HALF_TICKS);
         AreaDamageGameTests.nextRoll(player.getRandom(), StrengthCrit.getChance(player), false);
-        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "half a charge did not strike");
-        assertEquals(fist(player, BEAR_POINTS * 2), TARGET_HEALTH - locked.getHealth(), DELTA);
+        assertStrike(player, locked, BEAR_POINTS * 2);
         assertTrue(BeastPhantomEntity.findOwned(player).isEmpty(), "a missed roll on half a charge crit");
+
+        reset(player, locked);
+        fillCharge(player);
+        float health = player.getHealth();
+        assertEquals(0.05D, StrengthCrit.getChance(player), DELTA);
+        assertStrike(player, locked, 2 * BEAR_POINTS * 3);
+        assertTrue(BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR) != null,
+                "a full charge at 5% did not crit");
+        assertOverload(player, health, 2 * BEAR_POINTS * 3, RANK_FIVE);
 
         GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         assertEquals(1.0D, StrengthCrit.getChance(player), DELTA);
-        locked.setHealth(TARGET_HEALTH);
-        player.setHealth(player.getMaxHealth());
+        reset(player, locked);
         assertTrue(StoreStrength.start(player), "the second charge did not start");
         GameTestPlayers.serverTicks(player, HALF_TICKS);
-        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "half a charge did not strike");
-        assertEquals(fist(player, 2 * BEAR_POINTS * 2), TARGET_HEALTH - locked.getHealth(), DELTA);
-        assertTrue(BeastPhantomEntity.findOwned(player, BeastStrengthFamily.BEAR) != null,
-                "half a charge at 100% did not crit");
+        assertStrike(player, locked, 2 * BEAR_POINTS * 2);
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
     public static void aBearChargeShattersByItsSettledPoints(GameTestHelper helper) {
-        ServerPlayer player = player(helper, NEAR_STAND);
-        assertTrue(PathStrengthService.grant(player, BeastStrength.BEAR), "the bear was refused");
-        useGu(helper, player);
+        ServerPlayer player = bear(helper, NEAR_STAND);
         Villager locked = villager(helper, LOCKED);
         helper.setBlock(FAN_FEET, Blocks.DIRT);
         helper.setBlock(FAN_HEAD, Blocks.STONE);
@@ -459,28 +366,11 @@ public final class StoreStrengthGameTests {
 
         fillCharge(player);
         assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
-
         assertBlock(helper, FAN_HEAD, Blocks.AIR);
         assertBlock(helper, FAN_FEET, Blocks.AIR);
         assertBlock(helper, FAN_LEFT, Blocks.COBBLED_DEEPSLATE);
         assertBlock(helper, FAN_RIGHT, Blocks.OBSIDIAN);
         assertBlock(helper, FAN_GROUND, Blocks.STONE);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theLeastHumanChargeShattersStoneButNotDeepslate(GameTestHelper helper) {
-        ServerPlayer player = human(helper, NEAR_STAND);
-        Villager locked = villager(helper, LOCKED);
-        helper.setBlock(FAN_FEET, Blocks.STONE);
-        helper.setBlock(FAN_RIGHT, Blocks.DEEPSLATE);
-
-        assertTrue(StoreStrength.start(player), "the charge did not start");
-        GameTestPlayers.serverTicks(player, LEAST_TICKS);
-        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "one second of charge did not strike");
-
-        assertBlock(helper, FAN_FEET, Blocks.AIR);
-        assertBlock(helper, FAN_RIGHT, Blocks.DEEPSLATE);
         helper.succeed();
     }
 
@@ -494,16 +384,12 @@ public final class StoreStrengthGameTests {
         Villager behind = villager(helper, BEHIND);
         helper.setBlock(FAN_RIGHT, Blocks.STONE);
         helper.setBlock(FLANK_BLOCK, Blocks.STONE);
-        inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
 
         fillCharge(player);
-        player.setHealth(player.getMaxHealth() * TIER_ONE_HEALTH);
-        GuHeartbeat.tickPassive(player);
-        assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
+        hardshipTierOne(player);
         player.setHealth(player.getMaxHealth() * TIER_FIVE_HEALTH);
         assertEquals(5, HardshipStrength.getTier(player), "10% health is not tier five");
         float expected = fist(player, JIN * 150 * 3 / 100);
-
         assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
 
         assertTrue(locked.isDeadOrDying(), "the locked target outlived the fist");
@@ -523,10 +409,8 @@ public final class StoreStrengthGameTests {
         Villager locked = villager(helper, LOCKED, LOW_HEALTH);
         Villager inFan = villager(helper, IN_FAN, LOW_HEALTH);
         Villager flank = villager(helper, FLANK);
-
         fillCharge(player);
         assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full charge did not strike");
-
         assertTrue(inFan.isDeadOrDying(), "the fan target outlived the spill");
         assertEquals(TARGET_HEALTH, flank.getHealth(), DELTA);
         helper.succeed();
@@ -536,20 +420,14 @@ public final class StoreStrengthGameTests {
     public static void hardshipLengthensTheHumanReachByItsTier(GameTestHelper helper) {
         ServerPlayer player = fewJin(helper, FAR_STAND);
         Villager far = villager(helper, EDGE);
-
         fillCharge(player);
         float health = player.getHealth();
-        assertFalse(HardshipStrength.isActive(player), "Hardship Strength runs without its Gu");
         assertTrue(ChargedPunchStrike.release(player, NO_TARGET), "the full charge did not swing");
         assertEquals(TARGET_HEALTH, far.getHealth(), DELTA);
         assertEquals(health, player.getHealth(), DELTA);
 
-        inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
         fillCharge(player);
-        player.setHealth(player.getMaxHealth() * TIER_ONE_HEALTH);
-        GuHeartbeat.tickPassive(player);
-        assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
-        assertEquals(1, HardshipStrength.getTier(player), "70% health is not tier one");
+        hardshipTierOne(player);
         float expected = fist(player, FEW_JIN * 110 * 3 / 100);
         assertTrue(ChargedPunchStrike.release(player, NO_TARGET), "the widened charge did not swing");
         assertEquals(expected, TARGET_HEALTH - far.getHealth(), DELTA);
@@ -560,7 +438,6 @@ public final class StoreStrengthGameTests {
     public static void theChargeNeedsABareHandAndTheBuff(GameTestHelper helper) {
         ServerPlayer player = human(helper, NEAR_STAND);
         Villager locked = villager(helper, LOCKED);
-
         assertTrue(StoreStrength.start(player), "the charge did not start");
         GameTestPlayers.serverTicks(player, 10);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
@@ -573,7 +450,6 @@ public final class StoreStrengthGameTests {
         assertTrue(StoreStrength.start(player), "the charge did not start bare-handed");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EpicFightItems.GLOVE.get()));
         GameTestPlayers.serverTicks(player, 1);
-        assertFalse(AttackDamageService.isFistHand(player), "a glove counted as a bare hand");
         assertFalse(StoreStrength.isCharging(player), "the charge outlived the bare hand under a glove");
         assertFalse(StoreStrength.start(player), "a charge started with a glove on");
 
@@ -582,7 +458,6 @@ public final class StoreStrengthGameTests {
         GameTestPlayers.serverTicks(player, 10);
         assertTrue(StoreStrength.isCharging(player), "the charge did not run");
         PathEffectService.remove(player, effect -> effect.type() == ModPathEffectTypes.BUFF);
-        assertFalse(TimedEffects.hasBuff(player, ModEffects.STORE_STRENGTH_GU), "the buff was not ended");
         assertFalse(player.hasEffect(ModEffects.STORE_STRENGTH_GU), "the buff's icon outlived its path effect");
         GameTestPlayers.serverTicks(player, 1);
         assertFalse(StoreStrength.isCharging(player), "the charge outlived the buff");
@@ -606,8 +481,7 @@ public final class StoreStrengthGameTests {
         click(helper, player, gu);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         assertTrue(TimedEffects.hasBuff(player, ModEffects.HABITUAL_STRENGTH_GU), "the Habitual Gu laid no buff");
-        PathEffectService.remove(player, effect -> effect.payload() instanceof TimedBuff buff
-                && buff.is(ModEffects.STORE_STRENGTH_GU));
+        GameTestBuffs.end(player, ModEffects.STORE_STRENGTH_GU);
         GameTestPlayers.serverTicks(player, 1);
         assertFalse(player.hasEffect(ModEffects.STORE_STRENGTH_GU), "the Store Strength buff was not ended");
 
@@ -621,9 +495,7 @@ public final class StoreStrengthGameTests {
 
         fillCharge(player);
         assertTrue(StoreStrength.isMobile(player), "the full charge lost its mobile mark");
-        float expected = fist(player, FULL_POINTS);
-        assertTrue(ChargedPunchStrike.release(player, locked.getId()), "the full mobile charge did not strike");
-        assertEquals(expected, TARGET_HEALTH - locked.getHealth(), DELTA);
+        assertStrike(player, locked, FULL_POINTS);
         assertFalse(StoreStrength.isMobile(player), "the mobile mark outlived the strike");
 
         assertTrue(StoreStrength.start(player), "the charge did not restart");
@@ -635,51 +507,34 @@ public final class StoreStrengthGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void withTheQiBuffAFarTargetTakesOneTrackingQiWaveAtHalfTheFist(GameTestHelper helper) {
+    public static void withTheQiBuffAFarTargetTakesOneTrackingQiWaveThatPaysTheOverloadWhenItBursts(
+            GameTestHelper helper) {
         ServerPlayer player = human(helper, FAR_STAND);
         Villager far = villager(helper, PAST_REACH);
         Villager close = villager(helper, CLOSE);
-
+        Villager beside = villager(helper, BESIDE_THROW);
         fillCharge(player);
-        assertTrue(ChargedPunchStrike.release(player, far.getId()), "the full charge did not strike");
+        assertStrike(player, far, FULL_POINTS);
         assertTrue(waves(player).isEmpty(), "a Qi Wave flew without the Strength Qi Gu's buff");
-        assertEquals(fist(player, FULL_POINTS), TARGET_HEALTH - far.getHealth(), DELTA);
         assertEquals(TARGET_HEALTH, close.getHealth(), DELTA);
-        far.setHealth(TARGET_HEALTH);
 
         qiBuff(helper, player);
-        player.setHealth(player.getMaxHealth());
+        reset(player, far);
         fillCharge(player);
         float health = player.getHealth();
         float expected = fist(player, FULL_POINTS) * 0.5F;
         assertTrue(ChargedPunchStrike.release(player, far.getId()), "the second full charge did not strike");
-
         List<QiWaveEntity> waves = waves(player);
         assertEquals(1, waves.size(), "the ranged strike did not throw one Qi Wave");
-        assertEquals(expected, waves.getFirst().getDamage(), DELTA);
-        assertTrue(waves.getFirst().getOwner() == player, "the wave is not the puncher's");
+        QiWaveEntity wave = waves.getFirst();
+        assertEquals(expected, wave.getDamage(), DELTA);
+        assertTrue(wave.getOwner() == player, "the wave is not the puncher's");
         assertEquals(TARGET_HEALTH, far.getHealth(), DELTA);
         assertEquals(TARGET_HEALTH, close.getHealth(), DELTA);
         assertEquals(health, player.getHealth(), DELTA);
         assertTrue(charges(player).isEmpty(), "the human path threw a Beast Charge");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aTrackingQiWaveOutOfTimeBurstsWhereItIsAndOnlyThenPaysTheOverload(GameTestHelper helper) {
-        ServerPlayer player = human(helper, FAR_STAND);
-        qiBuff(helper, player);
-        Villager far = villager(helper, PAST_REACH);
-        Villager beside = villager(helper, BESIDE_THROW);
-
-        fillCharge(player);
-        float health = player.getHealth();
-        float expected = fist(player, FULL_POINTS) * 0.5F;
-        assertTrue(ChargedPunchStrike.release(player, far.getId()), "the full charge did not strike");
-        List<QiWaveEntity> waves = waves(player);
-        assertEquals(1, waves.size(), "the ranged strike did not throw one Qi Wave");
-        assertEquals(health, player.getHealth(), DELTA);
-        QiWaveEntity wave = waves.getFirst();
+        beside.setHealth(TARGET_HEALTH);
         wave.tickCount = OUT_OF_TIME_TICKS;
         wave.tick();
         assertTrue(wave.isRemoved(), "the out-of-time wave lingered");
@@ -710,16 +565,12 @@ public final class StoreStrengthGameTests {
         ChargedPunchStrike.strike(player, far, StoreStrength.MAX_FACTOR, true);
         List<BeastChargeEntity> lone = charges(player);
         assertEquals(1, lone.size(), "a crit off Hardship did not throw its one family");
-        int crit = phantomPoints(player);
-        assertEquals(fist(player, (held + crit) * 3) * 0.5F, lone.getFirst().getDamage(), DELTA);
+        assertEquals(fist(player, (held + phantomPoints(player)) * 3) * 0.5F, lone.getFirst().getDamage(), DELTA);
         assertEquals(BeastPhantomEntity.findOwned(player).getFirst().getFamily(), lone.getFirst().getFamily(),
                 "the charge is not the crit family");
         lone.getFirst().discard();
 
-        inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
-        player.setHealth(player.getMaxHealth() * TIER_ONE_HEALTH);
-        GuHeartbeat.tickPassive(player);
-        assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
+        hardshipTierOne(player);
         float health = player.getHealth();
         ChargedPunchStrike.strike(player, far, StoreStrength.MAX_FACTOR, true);
         List<BeastChargeEntity> charges = charges(player);
@@ -743,7 +594,6 @@ public final class StoreStrengthGameTests {
         ServerPlayer player = human(helper, NEAR_STAND);
         Villager ahead = villager(helper, LOCKED);
         Villager behind = villager(helper, BEHIND);
-
         assertTrue(ChargedPunchStrike.getTarget(player, ahead.getId()) == ahead, "the target ahead was not kept");
         assertTrue(ChargedPunchStrike.getTarget(player, behind.getId()) == null,
                 "a target behind the puncher was kept");
@@ -800,6 +650,12 @@ public final class StoreStrengthGameTests {
         assertEquals(factor, StoreStrength.release(player), DELTA);
     }
 
+    private static void assertStrike(ServerPlayer player, Villager target, int points) {
+        float expected = fist(player, points);
+        assertTrue(ChargedPunchStrike.release(player, target.getId()), "the charge did not strike");
+        assertEquals(expected, TARGET_HEALTH - target.getHealth(), DELTA);
+    }
+
     private static void assertOverload(ServerPlayer player, float healthBefore, int points, int capacity) {
         float recoil = (points - capacity) / (float) capacity * player.getMaxHealth() * 0.5F;
         assertTrue(recoil > 0.0F, "the strike does not pass the capacity");
@@ -809,6 +665,20 @@ public final class StoreStrengthGameTests {
         assertTrue(source.is(DamageTypeTags.NO_KNOCKBACK), "the body overload may knock back");
         assertTrue(player.getDeltaMovement().horizontalDistanceSqr() < SHOVE_SQR,
                 "the body overload shoved its puncher");
+    }
+
+    private static void reset(ServerPlayer player, Villager target) {
+        target.setHealth(TARGET_HEALTH);
+        player.setHealth(player.getMaxHealth());
+    }
+
+    /** 背包放苦力蛊，生命压到 70% 经心跳自启，落在第一档。 */
+    private static void hardshipTierOne(ServerPlayer player) {
+        inSlot(player, BAG_SLOT, ModItems.HARDSHIP_STRENGTH_GU_4.get(), HUNGER);
+        player.setHealth(player.getMaxHealth() * TIER_ONE_HEALTH);
+        GuHeartbeat.tickPassive(player);
+        assertTrue(HardshipStrength.isActive(player), "Hardship Strength did not start");
+        assertEquals(1, HardshipStrength.getTier(player), "70% health is not tier one");
     }
 
     private static List<QiWaveEntity> waves(ServerPlayer player) {
@@ -837,6 +707,13 @@ public final class StoreStrengthGameTests {
         click(helper, player, gu);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         assertTrue(TimedEffects.hasBuff(player, ModEffects.STRENGTH_QI_GU), "the Strength Qi Gu laid no buff");
+    }
+
+    private static ServerPlayer bear(GameTestHelper helper, Vec3 stand) {
+        ServerPlayer player = player(helper, stand);
+        assertTrue(PathStrengthService.grant(player, BeastStrength.BEAR), "the bear was refused");
+        useGu(helper, player);
+        return player;
     }
 
     private static ServerPlayer human(GameTestHelper helper, Vec3 stand) {

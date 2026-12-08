@@ -134,6 +134,15 @@ class StoreStrengthTest {
     }
 
     @Test
+    @DisplayName("the least human charge, 200 jin at 1.5, settles 300 points: stone breaks, deepslate waits for 400")
+    void theLeastHumanChargeStopsShortOfDeepslate() {
+        int least = StrengthService.getSettledPoints(200, 0, StoreStrength.getExactFactor(1.5F));
+        assertEquals(300, least);
+        assertEquals(1.5F, AreaDamageShatter.getMaxHardness(least));
+        assertEquals(1.5F, AreaDamageShatter.getMaxHardness(399));
+    }
+
+    @Test
     @DisplayName("the range grows with the root of the points from 4 blocks; Hardship multiplies it by the tier "
             + "factor; never past 16")
     void rangeGrowsWithTheRootOfThePoints() {
