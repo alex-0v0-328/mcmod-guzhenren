@@ -229,7 +229,7 @@ public final class WikiItemsGameTests {
                 case DAILY -> {
                     row.expect("每日最多次数", List.of((long) raise.getUsesPerDay()));
                     row.expect("最多透支次数", List.of((long) raise.getOverdraft()));
-                    requireRuleText(rule, "日常变化", "每天换日回满");
+                    requireRuleText(rule, "日常变化", "每日结算时回满");
                     requireRuleText(rule, "日常变化", "当天可用 " + raise.getUsesPerDay() + " 次");
                     requireRuleText(rule, "日常变化", "罚 " + raise.getPenaltyDays() + " 天");
                     requireRuleText(rule, "耗尽之后", "可透支 " + raise.getOverdraft() + " 次");

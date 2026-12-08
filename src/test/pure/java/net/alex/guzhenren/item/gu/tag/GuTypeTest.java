@@ -94,7 +94,7 @@ class GuTypeTest {
                 GuType.GUTS, GuType.STONE_APERTURE), bare);
         for (GuType type : GuType.values()) {
             String categoryPath = type.getCategory().getTagPath();
-            assertTrue(type.getTagPath().equals(categoryPath) == (type.getSubForm() == null), type.name());
+            assertEquals(type.getTagPath().equals(categoryPath), (type.getSubForm() == null), type.name());
             assertTrue(type.getTagPath().startsWith(categoryPath), type.name());
         }
         assertEquals("type/effect/temp_beast_strength", GuType.TEMPORARY_BEAST_STRENGTH.getTagPath());
