@@ -237,7 +237,7 @@ class GuRowTest {
         GuRow shield = GuRow.of(Rank.THREE, GuPath.WATER).type(form(GuType.SHIELD)).use(GuUse.ACTIVE)
                 .raise(GuRaise.DAILY_MID).food(FOOD);
         assertEquals(2_560L, shield.getUseEssence());
-        assertEquals(2_400, shield.getCooldownTicks());
+        assertEquals(1_200, shield.getCooldownTicks());
     }
 
     @Test

@@ -607,7 +607,7 @@ public final class TimedEffectGameTests {
 
         ShieldLayer shield = assertNotNull(ShieldService.find(player, ShieldType.HEAVENLY_MUGWORT),
                 () -> "no shield");
-        assertEquals(3 * 180.0D, shield.points());
+        assertEquals(3 * 360.0D, shield.points());
         assertEquals(120L * Ticks.SECOND, ShieldService.getTicksLeft(player, ShieldType.HEAVENLY_MUGWORT));
         helper.succeed();
     }
@@ -708,8 +708,8 @@ public final class TimedEffectGameTests {
                 ModItems.BIG_STRENGTH_GU_2, ModItems.HORIZONTAL_CRASH_GU_3, ModItems.VERTICAL_CRASH_GU_3,
                 ModItems.CHARGING_CRASH_GU_4, ModItems.CHARGING_CRASH_GU_5, ModItems.STRENGTH_QI_GU_3,
                 ModItems.STORE_STRENGTH_GU_3, ModItems.HABITUAL_STRENGTH_GU_4, ModItems.ALL_OUT_EFFORT_GU_3,
-                ModItems.ALL_OUT_EFFORT_GU_4, ModItems.ALL_OUT_EFFORT_GU_5, ModItems.HEAVENLY_MUGWORT_GU_3,
-                ModItems.JADE_SKIN_GU_1, ModItems.WHITE_JADE_GU_2)) {
+                ModItems.ALL_OUT_EFFORT_GU_4, ModItems.ALL_OUT_EFFORT_GU_5, ModItems.JADE_SKIN_GU_1,
+                ModItems.WHITE_JADE_GU_2)) {
             assertEquals(getDuration(gu.get()), GameTestGu.row(gu.get()).getCooldownTicks(),
                     gu.getId() + " cools down");
         }

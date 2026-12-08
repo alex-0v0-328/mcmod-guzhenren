@@ -120,7 +120,7 @@ public final class ModItems {
     private static final ItemRegistrar REGISTRAR = ItemRegistrar.of(ITEMS);
     private static final long PRIMEVAL_STONE_ESSENCE = 100L;
     private static final float MOONLIGHT_DAMAGE = 6.0F;
-    private static final float HEAVENLY_MUGWORT_POINTS = 180.0F;
+    private static final float HEAVENLY_MUGWORT_POINTS = 360.0F;
     private static final int LADDER_SECONDS_PER_STEP = 15;
     private static final int LADDER_DOUBLE = 2;
     private static final int LADDER_AUTO_DIVISOR = 3;

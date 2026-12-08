@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 护盾形态：天蓬蛊[Heavenly Mugwort Gu]护盾 180 点、持续 120 秒，与三转冷却 {@code 30 × (R + 1)} = 120 秒相同（表与
+ * 护盾形态：天蓬蛊[Heavenly Mugwort Gu]护盾 360 点、持续 120 秒，三转冷却 {@code 15 × (R + 1)} = 60 秒（表与
  * {@code effect-numbers} 护盾节）；形态键为护盾种类，载体肉体、道痕默认 192 点；表上一行（水道、主动、中频、自身肉体、护盾
  * 增幅）过启动校验，非主动、攻击增幅、零点数与零时长被点名拒绝。
  */
@@ -41,7 +41,7 @@ class ShieldTest {
             ResourceLocation.fromNamespaceAndPath("guzhenren", "test_feed"));
     private static final int MUGWORT_TICKS = 120 * Ticks.SECOND;
 
-    private static Shield mugwort() { return new Shield(ShieldType.HEAVENLY_MUGWORT, 180.0F, MUGWORT_TICKS); }
+    private static Shield mugwort() { return new Shield(ShieldType.HEAVENLY_MUGWORT, 360.0F, MUGWORT_TICKS); }
 
     private static GuTagSet tags(GuAmplify amplify, GuUse... uses) {
         return new GuTagSet(GuPath.WATER, GuType.SHIELD, Set.of(uses), GuRaise.DAILY_MID, GuTarget.SELF_BODY, amplify);
@@ -53,13 +53,13 @@ class ShieldTest {
     }
 
     @Test
-    @DisplayName("the Heavenly Mugwort shield holds 180 points for 120 seconds, as long as its rank-three cooldown")
+    @DisplayName("the Heavenly Mugwort shield holds 360 points for 120 seconds on a 60-second rank-three cooldown")
     void numbers() {
         EffectNumbers numbers = mugwort().getNumbers(Rank.THREE);
 
-        assertEquals(180.0, numbers.get(Shield.POINTS));
+        assertEquals(360.0, numbers.get(Shield.POINTS));
         assertEquals(2_400.0, numbers.get(Shield.DURATION));
-        assertEquals(2_400, GuType.SHIELD.getCooldown().getTicks(Rank.THREE));
+        assertEquals(1_200, GuType.SHIELD.getCooldown().getTicks(Rank.THREE));
     }
 
     @Test

@@ -19,7 +19,7 @@ public enum GuType {
     //endregion
 
     //region Defense [防御类]
-    SHIELD(GuCategory.DEFENSE, "shield", Cooldown.ladder(30)),
+    SHIELD(GuCategory.DEFENSE, "shield", Cooldown.ladder(15)),
     SKIN_HARDENING(GuCategory.DEFENSE, "skin_hardening", Cooldown.ladder(30)),
     //endregion
 

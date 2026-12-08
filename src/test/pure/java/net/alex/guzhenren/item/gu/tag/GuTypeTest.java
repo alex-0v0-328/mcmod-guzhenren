@@ -27,7 +27,7 @@ class GuTypeTest {
 
     static {
         TABLE_SECONDS.put("type/attack/moon_blade", fixed(0.5));
-        TABLE_SECONDS.put("type/defense/shield", ladder(30));
+        TABLE_SECONDS.put("type/defense/shield", ladder(15));
         TABLE_SECONDS.put("type/defense/skin_hardening", ladder(30));
         TABLE_SECONDS.put("type/movement/crash", ladder(15));
         TABLE_SECONDS.put("type/restore/heal", NONE);
@@ -136,10 +136,10 @@ class GuTypeTest {
     }
 
     @Test
-    @DisplayName("spot checks: the moon blade 0.5 s, a rank-three shield 120 s, a rank-five crash 90 s, N/A none")
+    @DisplayName("spot checks: the moon blade 0.5 s, a rank-three shield 60 s, a rank-five crash 90 s, N/A none")
     void cooldownSpotChecks() {
         assertEquals(10, GuType.MOON_BLADE.getCooldown().getTicks(Rank.ONE));
-        assertEquals(2_400, GuType.SHIELD.getCooldown().getTicks(Rank.THREE));
+        assertEquals(1_200, GuType.SHIELD.getCooldown().getTicks(Rank.THREE));
         assertEquals(1_800, GuType.CRASH.getCooldown().getTicks(Rank.FIVE));
         assertEquals(1_200, GuType.SELF_RELIANCE.getCooldown().getTicks(Rank.TWO));
         assertTrue(GuType.HEAL.getCooldown().isNone());

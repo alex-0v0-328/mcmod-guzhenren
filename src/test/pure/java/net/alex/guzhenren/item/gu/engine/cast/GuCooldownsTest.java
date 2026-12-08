@@ -22,8 +22,8 @@ class GuCooldownsTest {
     @Test
     @DisplayName("the cooldown follows the form's formula and the Gu's rank")
     void ticksFromTheTable() {
-        assertEquals(1_200, GuCooldowns.getTicks(GuType.SHIELD, Rank.ONE), "ladder 30 s at rank one is 60 s");
-        assertEquals(3_600, GuCooldowns.getTicks(GuType.SHIELD, Rank.FIVE), "ladder 30 s at rank five is 180 s");
+        assertEquals(600, GuCooldowns.getTicks(GuType.SHIELD, Rank.ONE), "ladder 15 s at rank one is 30 s");
+        assertEquals(1_800, GuCooldowns.getTicks(GuType.SHIELD, Rank.FIVE), "ladder 15 s at rank five is 90 s");
         assertEquals(10, GuCooldowns.getTicks(GuType.MOON_BLADE, Rank.THREE), "moon blade is a fixed 0.5 s");
         assertEquals(1_200, GuCooldowns.getTicks(GuType.SELF_RELIANCE, Rank.ONE), "self-reliance is a fixed 60 s");
         assertEquals(0, GuCooldowns.getTicks(GuType.HEAL, Rank.FIVE), "no cooldown");
@@ -32,7 +32,7 @@ class GuCooldownsTest {
     @Test
     @DisplayName("the sanity window is the rank-five cooldown")
     void windowIsRankFive() {
-        assertEquals(3_600, GuCooldowns.getWindow(GuType.SHIELD));
+        assertEquals(1_800, GuCooldowns.getWindow(GuType.SHIELD));
         assertEquals(10, GuCooldowns.getWindow(GuType.MOON_BLADE));
         assertEquals(0, GuCooldowns.getWindow(GuType.HEAL));
     }

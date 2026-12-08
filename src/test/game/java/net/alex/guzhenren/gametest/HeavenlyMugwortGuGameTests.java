@@ -36,8 +36,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 活玩家的天蓬蛊[Heavenly Mugwort Gu]：催动一次升 180 点护盾 120 秒并附效果，付 2,560 真元[Essence]、记 1 次催动饱食
- * 度，「玩家 × 护盾」冷却 30 × (R + 1) 秒（三转即 120 秒）；每次催动加独立满值一层、不取代旧层，标记效果等级 = 层
+ * 活玩家的天蓬蛊[Heavenly Mugwort Gu]：催动一次升 360 点护盾 120 秒并附效果，付 2,560 真元[Essence]、记 1 次催动饱食
+ * 度，「玩家 × 护盾」冷却 15 × (R + 1) 秒（三转即 60 秒）；每次催动加独立满值一层、不取代旧层，标记效果等级 = 层
  * 数 − 1；功倍增幅只倍增本次那层的护盾点、不改时长，用一次即移除；挡住的攻击不伤血；破盾一击放过余量，护甲只减余量，
  * 末层破即结束效果；整击吸收仍触发无敌帧，帧内只扣超出已受伤害的部分，故岩浆每帧窗口扣一次而非每 tick；牛奶清不掉；
  * 到期护盾清除。
@@ -58,15 +58,15 @@ public final class HeavenlyMugwortGuGameTests {
 
         ShieldLayer shield = assertNotNull(ShieldService.find(player, ShieldType.HEAVENLY_MUGWORT),
                 () -> "no shield raised");
-        assertEquals(180.0D, shield.points());
-        assertEquals(180.0D, shield.max());
+        assertEquals(360.0D, shield.points());
+        assertEquals(360.0D, shield.max());
         assertEquals(120L * Ticks.SECOND, ShieldService.getTicksLeft(player, ShieldType.HEAVENLY_MUGWORT));
         MobEffectInstance effect = assertNotNull(player.getEffect(ModEffects.HEAVENLY_MUGWORT_GU),
                 () -> "shield effect missing");
         assertEquals(120 * Ticks.SECOND, effect.getDuration());
         assertEquals(essence - 2_560L, ApertureEssenceService.getSpendable(player));
         assertEquals(1, used(gu));
-        assertEquals(120 * Ticks.SECOND, cooldownLeft(player, GuType.SHIELD), "not 30 × (R + 1) seconds");
+        assertEquals(60 * Ticks.SECOND, cooldownLeft(player, GuType.SHIELD), "not 15 × (R + 1) seconds");
         helper.succeed();
     }
 
@@ -80,7 +80,7 @@ public final class HeavenlyMugwortGuGameTests {
 
         ShieldLayer shield = assertNotNull(ShieldService.find(player, ShieldType.HEAVENLY_MUGWORT),
                 () -> "no shield raised");
-        assertEquals(540.0D, shield.points());
+        assertEquals(1_080.0D, shield.points());
         assertEquals(120L * Ticks.SECOND, ShieldService.getTicksLeft(player, ShieldType.HEAVENLY_MUGWORT));
         assertNull(AmplifyCharge.get(gu), "the one charge stayed on the mugwort after its use");
 
@@ -88,9 +88,9 @@ public final class HeavenlyMugwortGuGameTests {
         click(helper, player, gu);
         List<ShieldLayer> layers = ShieldService.get(player).layers();
         assertEquals(2L, layers.size(), "the next cast did not lay a layer of its own");
-        assertEquals(180.0F, layers.getFirst().max(), "the spent charge still amplified the next shield");
-        assertEquals(540.0F, layers.getLast().points(), "the next cast changed the amplified layer");
-        assertEquals(540.0F, layers.getLast().max(), "the next cast changed the amplified layer");
+        assertEquals(360.0F, layers.getFirst().max(), "the spent charge still amplified the next shield");
+        assertEquals(1_080.0F, layers.getLast().points(), "the next cast changed the amplified layer");
+        assertEquals(1_080.0F, layers.getLast().max(), "the next cast changed the amplified layer");
         helper.succeed();
     }
 
@@ -107,9 +107,9 @@ public final class HeavenlyMugwortGuGameTests {
         List<ShieldLayer> layers = ShieldService.get(player).layers();
         assertEquals(3L, layers.size(), "a cast replaced a layer instead of adding one");
         for (ShieldLayer layer : layers) {
-            assertEquals(new ShieldLayer(ShieldType.HEAVENLY_MUGWORT, 180.0F, 180.0F, end), layer);
+            assertEquals(new ShieldLayer(ShieldType.HEAVENLY_MUGWORT, 360.0F, 360.0F, end), layer);
         }
-        assertEquals(540.0D, ShieldService.get(player).getPoints(player.level().getGameTime()));
+        assertEquals(1_080.0D, ShieldService.get(player).getPoints(player.level().getGameTime()));
         MobEffectInstance effect = assertNotNull(player.getEffect(ModEffects.HEAVENLY_MUGWORT_GU),
                 () -> "shield effect missing");
         assertEquals(2L, effect.getAmplifier(), "the marker does not count the layers");

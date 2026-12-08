@@ -35,7 +35,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>时长：形态具名数值 {@code duration_ticks}（无则为 0）；阶梯形态（冲撞、四种限时增益、两种拳）为
  *       15 ×（转数 + 1）秒，防御两形态为 30 ×（转数 + 1）秒，其余按字面值。</li>
  *   <li>冷却：下属形态共用的「玩家 × 形态」冷却（{@code GuRow.getCooldownTicks}，只被动且叠加或各自结算的天元宝莲不记）：
- *       月刃 0.5 秒；护盾与临时换皮 30 ×（R + 1）秒；冲撞与限时增益 15 ×（R + 1）秒；自力更生、苦力 60 秒；时间回溯、
+ *       月刃 0.5 秒；临时换皮 30 ×（R + 1）秒；护盾、冲撞与限时增益 15 ×（R + 1）秒；自力更生、苦力 60 秒；时间回溯、
  *       地形恢复、精炼、发光、临时僵尸、增幅、存储、九叶 1 秒；回血、时间加速、念头、道痕蚀刻类与其他形态无冷却；一次性
  *       蛊与按住炼化完成另有 0.25 秒系统级输入保护（不是冷却），只挂在原版冷却上。</li>
  *   <li>真元：单次催动（{@code CastFlow.getUseEssence}）按天计高 / 中 / 低频 10 / 40 / 80 × 8^(R−1)，每日限次
@@ -173,12 +173,11 @@ public final class GuNumbersGameTests {
         put(map, seconds(45), List.of(ModItems.BIG_STRENGTH_GU_2));
         put(map, seconds(60), List.of(ModItems.ALL_OUT_EFFORT_GU_3, ModItems.STORE_STRENGTH_GU_3,
                 ModItems.STRENGTH_QI_GU_3, ModItems.HORIZONTAL_CRASH_GU_3, ModItems.VERTICAL_CRASH_GU_3,
-                ModItems.JADE_SKIN_GU_1));
+                ModItems.JADE_SKIN_GU_1, ModItems.HEAVENLY_MUGWORT_GU_3));
         put(map, seconds(75), List.of(ModItems.ALL_OUT_EFFORT_GU_4, ModItems.HABITUAL_STRENGTH_GU_4,
                 ModItems.CHARGING_CRASH_GU_4));
         put(map, seconds(90), List.of(ModItems.ALL_OUT_EFFORT_GU_5, ModItems.CHARGING_CRASH_GU_5,
                 ModItems.WHITE_JADE_GU_2));
-        put(map, seconds(120), List.of(ModItems.HEAVENLY_MUGWORT_GU_3));
         put(map, SELF_TRIGGERED_COOLDOWN, List.of(ModItems.SELF_RELIANCE_GU_2, ModItems.SELF_RELIANCE_GU_3,
                 ModItems.SELF_RELIANCE_GU_4, ModItems.HARDSHIP_STRENGTH_GU_4));
         put(map, SHORT_COOLDOWN, List.of(ModItems.AMPLIFY_EFFECT_GU_2, ModItems.AMPLIFY_EFFECT_GU_3,
