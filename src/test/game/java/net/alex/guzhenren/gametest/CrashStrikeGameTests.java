@@ -20,18 +20,19 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestArea.PIG_HEALTH;
+import static net.alex.guzhenren.gametest.GameTestArea.assertBlock;
+import static net.alex.guzhenren.gametest.GameTestArea.idlePig;
 import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
@@ -77,7 +78,6 @@ public final class CrashStrikeGameTests {
     private static final int HARDSHIP_POINTS = 62;
     private static final int CAPACITY = 72;
     private static final float TWO_BOARS_RATIO = 0.75F;
-    private static final float PIG_HEALTH = 10.0F;
     private static final int BAG_SLOT = 9;
     private static final int HUNGER = 98;
     private static final int ALL_OUT_TICKS = 200;
@@ -270,19 +270,6 @@ public final class CrashStrikeGameTests {
 
     private static float recoil(ServerPlayer player, int settledPoints) {
         return (float) Math.max(0, settledPoints - CAPACITY) / CAPACITY * player.getMaxHealth() * 0.5F;
-    }
-
-    private static void assertBlock(GameTestHelper helper, BlockPos pos, Block block) {
-        assertTrue(helper.getBlockState(pos).is(block),
-                pos + " is " + helper.getBlockState(pos) + ", not " + block);
-    }
-
-    private static Pig idlePig(GameTestHelper helper, Vec3 at) {
-        Pig pig = helper.spawn(EntityType.PIG, at);
-        pig.setNoAi(true);
-        pig.setNoGravity(true);
-        pig.setDeltaMovement(Vec3.ZERO);
-        return pig;
     }
 
     private static ServerPlayer boars(GameTestHelper helper, String name) {

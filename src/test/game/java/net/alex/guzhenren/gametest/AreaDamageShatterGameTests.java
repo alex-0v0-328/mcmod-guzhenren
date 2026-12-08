@@ -21,7 +21,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -30,6 +29,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestArea.assertBlock;
 import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
@@ -84,27 +84,27 @@ public final class AreaDamageShatterGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void underAHundredPointsNothingBreaks(GameTestHelper helper) {
-        ServerPlayer player = human(helper, GameTestPlayers.survival(helper, "gzr-shatter-weak")
+    public static void aWeakFistAHeldItemOrAdventureModeBreaksNothingAndCreativeDropsNothing(GameTestHelper helper) {
+        ServerPlayer weak = human(helper, GameTestPlayers.survival(helper, "gzr-shatter-weak")
                 .pastSpawnInvulnerability().at(WEST), 3, 0, 9);
-        assertEquals(WEAK_POINTS, AreaDamage.getPoints(player));
+        assertEquals(WEAK_POINTS, AreaDamage.getPoints(weak));
         assertTrue(WEAK_POINTS < AreaDamageShatter.SOFT_POINTS, "the weak fist is not under the soft tier");
         row(helper);
+        AreaDamage.release(weak, EAST, List.of());
+        assertTrue(helper.getBlockState(NEAR).is(Blocks.DIRT), "a fist under 100 points broke the dirt");
 
-        AreaDamage.release(player, EAST, List.of());
+        ServerPlayer holder = strong(helper, GameTestPlayers.survival(helper, "gzr-shatter-held")
+                .pastSpawnInvulnerability().at(WEST));
+        holder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        assertEquals(0, AreaDamage.getPoints(holder));
+        AreaDamage.release(holder, EAST, List.of());
+        assertTrue(helper.getBlockState(NEAR).is(Blocks.DIRT), "a fist holding a stick broke the dirt");
 
-        assertBlock(helper, NEAR, Blocks.DIRT);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void adventureModeBreaksNothingAndCreativeDropsNothing(GameTestHelper helper) {
         ServerPlayer adventurer = strong(helper, GameTestPlayers.survival(helper, "gzr-shatter-adventure")
                 .pastSpawnInvulnerability().at(WEST));
-        row(helper);
         adventurer.setGameMode(GameType.ADVENTURE);
         AreaDamage.release(adventurer, EAST, List.of());
-        assertBlock(helper, NEAR, Blocks.DIRT);
+        assertTrue(helper.getBlockState(NEAR).is(Blocks.DIRT), "an adventure-mode fist broke the dirt");
 
         ServerPlayer builder = strong(helper, GameTestPlayers.survival(helper, "gzr-shatter-creative")
                 .creative(() -> true).pastSpawnInvulnerability().at(WEST));
@@ -168,35 +168,16 @@ public final class AreaDamageShatterGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aDoorHitAtItsTopDropsOnceInSurvival(GameTestHelper helper) {
-        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-shatter-door").pastSpawnInvulnerability().at(WEST);
+    public static void aDoorHitAtItsTopDropsOnceInSurvivalAndNothingInCreative(GameTestHelper helper) {
+        ServerPlayer survivor = GameTestPlayers.survival(helper, "gzr-shatter-door").pastSpawnInvulnerability()
+                .at(WEST);
+        assertEquals(1, breakDoorTopFirst(helper, survivor), "the survival fist did not break the door once");
+        assertEquals(1, count(helper, Items.OAK_DOOR), "the survival fist did not drop one door");
 
-        assertEquals(1, breakDoorTopFirst(helper, player));
-        assertEquals(1, count(helper, Items.OAK_DOOR));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aDoorHitAtItsTopDropsNothingInCreative(GameTestHelper helper) {
-        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-shatter-door-creative").creative(() -> true)
+        ServerPlayer builder = GameTestPlayers.survival(helper, "gzr-shatter-door-creative").creative(() -> true)
                 .pastSpawnInvulnerability().at(WEST);
-
-        assertEquals(1, breakDoorTopFirst(helper, player));
-        assertEquals(0, count(helper, Items.OAK_DOOR));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aHeldItemKeepsTheFistFromShattering(GameTestHelper helper) {
-        ServerPlayer player = strong(helper, GameTestPlayers.survival(helper, "gzr-shatter-held")
-                .pastSpawnInvulnerability().at(WEST));
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
-        assertEquals(0, AreaDamage.getPoints(player));
-        row(helper);
-
-        AreaDamage.release(player, EAST, List.of());
-
-        assertBlock(helper, NEAR, Blocks.DIRT);
+        assertEquals(1, breakDoorTopFirst(helper, builder), "the creative fist did not break the door once");
+        assertEquals(1, count(helper, Items.OAK_DOOR), "the creative fist dropped a door");
         helper.succeed();
     }
 
@@ -280,10 +261,5 @@ public final class AreaDamageShatterGameTests {
     private static List<ItemEntity> drops(GameTestHelper helper) {
         AABB area = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(9.0D);
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, area, item -> item.getItem().is(Items.DIRT));
-    }
-
-    private static void assertBlock(GameTestHelper helper, BlockPos pos, Block block) {
-        assertTrue(helper.getBlockState(pos).is(block),
-                pos + " is " + helper.getBlockState(pos) + ", not " + block);
     }
 }

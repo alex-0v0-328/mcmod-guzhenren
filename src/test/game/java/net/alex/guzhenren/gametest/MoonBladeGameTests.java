@@ -105,18 +105,16 @@ public final class MoonBladeGameTests {
     private MoonBladeGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void moonlightBladeTakesSixAndLeavesNoBleeding(GameTestHelper helper) {
-        shootAtTarget(helper, ModItems.MOONLIGHT_GU_1.get(), 6.0F, false);
-    }
+    public static void theBladesTakeSixEighteenAndFiftyFourAndOnlyBloodMoonLeavesBleeding(GameTestHelper helper) {
+        List<Runnable> checks = List.of(
+                shootAtTarget(helper, 1, ModItems.MOONLIGHT_GU_1.get(), 6.0F, false),
+                shootAtTarget(helper, 4, ModItems.MOONGLOW_GU_2.get(), 18.0F, false),
+                shootAtTarget(helper, 7, ModItems.BLOOD_MOON_GU_3.get(), 54.0F, true));
 
-    @GameTest(template = "empty9x9x9")
-    public static void moonglowBladeTakesEighteenAndLeavesNoBleeding(GameTestHelper helper) {
-        shootAtTarget(helper, ModItems.MOONGLOW_GU_2.get(), 18.0F, false);
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void bloodMoonBladeTakesFiftyFourAndLeavesBleedingForFiveSeconds(GameTestHelper helper) {
-        shootAtTarget(helper, ModItems.BLOOD_MOON_GU_3.get(), 54.0F, true);
+        helper.runAfterDelay(FLIGHT_TICKS, () -> {
+            checks.forEach(Runnable::run);
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "empty9x9x9")
@@ -138,20 +136,6 @@ public final class MoonBladeGameTests {
             assertTrue(bleeding.getDuration() <= MoonBladeEntity.BLEEDING_TICKS
                     && bleeding.getDuration() > MoonBladeEntity.BLEEDING_TICKS - FLIGHT_TICKS - 1,
                     "the boost changed how long Bleeding lasts");
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void anUnboostedMoonlightCastThroughTheDriveTakesTheBaseDamage(GameTestHelper helper) {
-        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
-        Villager villager = target(helper);
-        hold(player, ModItems.MOONLIGHT_GU_1.get());
-
-        tap(player, MoonBladeDrive.NO_TARGET);
-
-        helper.runAfterDelay(FLIGHT_TICKS, () -> {
-            assertEquals(6.0, TARGET_HEALTH - villager.getHealth(), 0.0001);
             helper.succeed();
         });
     }
@@ -198,17 +182,25 @@ public final class MoonBladeGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aTapWhoseTargetFailsTheServerCheckFliesStraight(GameTestHelper helper) {
+    public static void aTapWithoutATargetOrWhoseTargetFailsTheServerCheckFliesStraight(GameTestHelper helper) {
         ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
         Villager behind = target(helper, new BlockPos(4, 1, 1));
         Villager offLine = target(helper, OFF_LINE_TARGET);
-        hold(player, ModItems.MOONLIGHT_GU_1.get());
+        ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get());
 
         tap(player, behind.getId());
-
         MoonBladeEntity blade = blades(helper, player).getFirst();
         assertFalse(blade.isLocked(), "a target behind the caster was locked");
-        assertNull(blade.getArc());
+        assertNull(blade.getArc(), "a blade refused its target flies an arc");
+
+        clearCooldown(player, moonlight);
+        tap(player, MoonBladeDrive.NO_TARGET);
+        List<MoonBladeEntity> blades = blades(helper, player);
+        assertEquals(2, blades.size(), "a tap without a target fired no blade");
+        for (MoonBladeEntity each : blades) {
+            assertFalse(each.isLocked(), "a tap without a target was locked");
+            assertNull(each.getArc(), "a tap without a target flies an arc");
+        }
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertEquals(TARGET_HEALTH, behind.getHealth(), 0.0);
             assertEquals(TARGET_HEALTH, offLine.getHealth(), 0.0);
@@ -217,28 +209,17 @@ public final class MoonBladeGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aTapWithoutATargetFliesStraightPastOneOffTheLine(GameTestHelper helper) {
-        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
-        Villager villager = target(helper, OFF_LINE_TARGET);
-        hold(player, ModItems.MOONLIGHT_GU_1.get());
-
-        tap(player, MoonBladeDrive.NO_TARGET);
-
-        MoonBladeEntity blade = blades(helper, player).getFirst();
-        assertFalse(blade.isLocked(), "a tap without a target was locked");
-        assertNull(blade.getArc());
-        helper.runAfterDelay(FLIGHT_TICKS, () -> {
-            assertEquals(TARGET_HEALTH, villager.getHealth(), 0.0);
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aTapShortOfTheEssenceRefusesAndBillsNothingThenFiresWhenTopped(GameTestHelper helper) {
+    public static void aTapOnAnEmptyOrShortPoolRefusesAndBillsNothingThenFiresWhenTopped(GameTestHelper helper) {
         ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
         ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get());
-        ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player) - (MOONLIGHT_ESSENCE - 1L));
+        ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player));
 
+        tap(player, MoonBladeDrive.NO_TARGET);
+        assertTrue(blades(helper, player).isEmpty(), "a tap on an empty pool shot a blade");
+        assertEquals(0L, ApertureEssenceService.getSpendable(player), "a tap on an empty pool went negative");
+        assertEquals(0, used(moonlight), "a tap on an empty pool counted a use");
+
+        ApertureEssenceService.add(player, MOONLIGHT_ESSENCE - 1L);
         tap(player, MoonBladeDrive.NO_TARGET);
 
         assertTrue(blades(helper, player).isEmpty(), "a refused tap shot a blade");
@@ -252,20 +233,6 @@ public final class MoonBladeGameTests {
         assertEquals(1, blades(helper, player).size());
         assertEquals(0L, ApertureEssenceService.getSpendable(player));
         assertEquals(1, used(moonlight));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aSurvivalTapOnAnEmptyPoolRefuses(GameTestHelper helper) {
-        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
-        ItemStack moonlight = hold(player, ModItems.MOONLIGHT_GU_1.get());
-        ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player));
-
-        tap(player, MoonBladeDrive.NO_TARGET);
-
-        assertTrue(blades(helper, player).isEmpty());
-        assertEquals(0L, ApertureEssenceService.getSpendable(player));
-        assertEquals(0, used(moonlight));
         helper.succeed();
     }
 
@@ -334,19 +301,6 @@ public final class MoonBladeGameTests {
 
     //region the amplify charge [功倍增幅]
     @GameTest(template = "empty9x9x9")
-    public static void aMissedBladeStillSpendsOneAmplifyCharge(GameTestHelper helper) {
-        ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
-        ItemStack gu = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
-                ModItems.MOONLIGHT_GU_1.get());
-
-        tap(player, MoonBladeDrive.NO_TARGET);
-
-        assertEquals(1, blades(helper, player).size(), "no blade flew");
-        assertEquals(19, charge(gu).usesLeft(), "a blade that hits nothing still spends one charge");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void anAmplifiedBladeSpendsItsLastChargeAndThenHitsPlain(GameTestHelper helper) {
         ServerPlayer player = GameTestGu.awakened(shooter(helper), Rank.FIVE);
         Villager villager = target(helper);
@@ -397,19 +351,14 @@ public final class MoonBladeGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void bleedingPulsesOnTheSecondAndNotBetween(GameTestHelper helper) {
+    public static void bleedingPulsesOnTheSecondAndTakesOnePointPastArmor(GameTestHelper helper) {
         BleedingEffect bleeding = ModEffects.BLEEDING.get();
-
         assertTrue(bleeding.isPulseTick(Ticks.SECOND), "a whole second left pulses");
-        assertTrue(bleeding.isPulseTick(5 * Ticks.SECOND));
+        assertTrue(bleeding.isPulseTick(5 * Ticks.SECOND), "five whole seconds left pulse");
         assertFalse(bleeding.isPulseTick(Ticks.SECOND - 1), "between seconds is quiet");
-        assertFalse(bleeding.isPulseTick(Ticks.SECOND + 1));
+        assertFalse(bleeding.isPulseTick(Ticks.SECOND + 1), "past a whole second is quiet");
         assertEquals(1.0, BleedingEffect.DAMAGE_PER_PULSE, 0.0);
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void bleedingPulseTakesOnePointPastArmor(GameTestHelper helper) {
         Villager bare = target(helper);
         Villager armored = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(2, 1, 7));
         armored.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TARGET_HEALTH);
@@ -419,7 +368,7 @@ public final class MoonBladeGameTests {
         assertTrue(armored.getArmorValue() >= 20, "the fixture really wears armor");
 
         for (Villager villager : List.of(bare, armored)) {
-            ModEffects.BLEEDING.get().applyEffectTick(villager, 0);
+            bleeding.applyEffectTick(villager, 0);
             assertEquals(1.0, TARGET_HEALTH - villager.getHealth(), 0.0001);
             DamageSource source = assertNotNull(villager.getLastDamageSource(), () -> "no damage was recorded");
             assertTrue(source.is(ModDamageTypes.BLEEDING), "the pulse is Bleeding damage");
@@ -454,30 +403,30 @@ public final class MoonBladeGameTests {
 
     @GameTest(template = "empty9x9x9")
     public static void aMissedBladeVanishesAfterItsLifetimeAndIsNeverSaved(GameTestHelper helper) {
-        vanishesAfterItsLifetime(helper, MoonBladeEntity.Variant.MOONLIGHT, 16);
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aMissedBloodBladeFliesTwiceAsLongAsAMoonlightOne(GameTestHelper helper) {
-        vanishesAfterItsLifetime(helper, MoonBladeEntity.Variant.BLOOD, 32);
-    }
-
-    private static void vanishesAfterItsLifetime(GameTestHelper helper, MoonBladeEntity.Variant variant,
-                                                 int lifetimeTicks) {
         ServerPlayer player = shooter(helper);
+        MoonBladeEntity moonlight = hovering(helper, player, MoonBladeEntity.Variant.MOONLIGHT, 16);
+        MoonBladeEntity blood = hovering(helper, player, MoonBladeEntity.Variant.BLOOD, 32);
+
+        helper.runAfterDelay(12L, () -> assertFalse(moonlight.isRemoved(), "the moonlight blade died before 16 ticks"));
+        helper.runAfterDelay(20L, () -> assertTrue(moonlight.isRemoved(), "the moonlight blade outlived 16 ticks"));
+        helper.runAfterDelay(28L, () -> assertFalse(blood.isRemoved(), "the blood moon blade died before 32 ticks"));
+        helper.runAfterDelay(36L, () -> {
+            assertTrue(blood.isRemoved(), "the blood moon blade outlived 32 ticks");
+            helper.succeed();
+        });
+    }
+
+    /** 发射一道无目标月刃并让它悬停，核对不存档与飞行寿命。 */
+    private static MoonBladeEntity hovering(GameTestHelper helper, ServerPlayer player,
+                                            MoonBladeEntity.Variant variant, int lifetimeTicks) {
+        List<MoonBladeEntity> before = blades(helper, player);
         MoonBladeEntity.shoot(player, variant, 6.0F);
-        MoonBladeEntity blade = blades(helper, player).getFirst();
+        MoonBladeEntity blade = assertNotNull(blades(helper, player).stream().filter(each -> !before.contains(each))
+                .findFirst().orElse(null), () -> variant + " fired no blade");
         blade.setDeltaMovement(Vec3.ZERO);
         assertFalse(blade.shouldBeSaved(), "a blade is never written to a chunk");
-        assertEquals(lifetimeTicks, blade.getLifetimeTicks());
-
-        helper.runAfterDelay(lifetimeTicks - 4L, () -> {
-            assertFalse(blade.isRemoved(), "still alive before its lifetime ends");
-            helper.runAfterDelay(8L, () -> {
-                assertTrue(blade.isRemoved(), "gone after its lifetime");
-                helper.succeed();
-            });
-        });
+        assertEquals(lifetimeTicks, blade.getLifetimeTicks(), variant + " lifetime");
+        return blade;
     }
 
     @GameTest(template = "empty9x9x9")
@@ -659,34 +608,34 @@ public final class MoonBladeGameTests {
         });
     }
 
-    private static void shootAtTarget(GameTestHelper helper, Item item, float damage,
-                                      boolean bleeds) {
-        ServerPlayer player = shooter(helper);
-        Villager villager = target(helper);
+    /** 在第 {@code x} 列射手朝南经真实形态发射 {@code item} 的月刃，返回落地后的检查。 */
+    private static Runnable shootAtTarget(GameTestHelper helper, int x, Item item, float damage, boolean bleeds) {
+        ServerPlayer player = shooter(helper, new Vec3(x + 0.5, 1.0, STAND.z));
+        Villager villager = target(helper, new BlockPos(x, 1, TARGET.getZ()));
         MoonBlade form = formOf(item, MoonBlade.class);
-        assertEquals(bleeds, form.getVariant().bleeds(), "the variant matches the Gu");
+        assertEquals(bleeds, form.getVariant().bleeds(), item + ": the variant matches the Gu");
         assertEquals(damage, form.getDamage(), 0.0);
 
         applyForm(player, new ItemStack(item));
 
-        helper.runAfterDelay(FLIGHT_TICKS, () -> {
+        return () -> {
             assertEquals(damage, TARGET_HEALTH - villager.getHealth(), 0.0001);
-            DamageSource source = assertNotNull(villager.getLastDamageSource(), () -> "no damage was recorded");
-            assertTrue(source.is(ModDamageTypes.MOON_BLADE), "the hit is Moon Blade damage");
-            assertTrue(source.getEntity() == player, "the shooter owns the hit");
-            assertTrue(source.getDirectEntity() instanceof MoonBladeEntity, "the blade is the direct cause");
+            DamageSource source = assertNotNull(villager.getLastDamageSource(),
+                    () -> item + ": no damage was recorded");
+            assertTrue(source.is(ModDamageTypes.MOON_BLADE), item + ": the hit is Moon Blade damage");
+            assertTrue(source.getEntity() == player, item + ": the shooter owns the hit");
+            assertTrue(source.getDirectEntity() instanceof MoonBladeEntity, item + ": the blade is the direct cause");
             MobEffectInstance bleeding = villager.getEffect(ModEffects.BLEEDING);
             if (bleeds) {
-                assertNotNull(bleeding, () -> "the Blood Moon Blade leaves Bleeding");
+                assertNotNull(bleeding, () -> item + ": the Blood Moon Blade leaves Bleeding");
                 assertTrue(bleeding.getDuration() <= MoonBladeEntity.BLEEDING_TICKS
                         && bleeding.getDuration() > MoonBladeEntity.BLEEDING_TICKS - FLIGHT_TICKS - 1,
-                        "Bleeding lasts five seconds from the hit");
+                        item + ": Bleeding lasts five seconds from the hit");
             } else {
-                assertFalse(villager.hasEffect(ModEffects.BLEEDING), "a plain blade leaves no Bleeding");
+                assertFalse(villager.hasEffect(ModEffects.BLEEDING), item + ": a plain blade leaves no Bleeding");
             }
-            assertTrue(blades(helper, player).isEmpty(), "the blade ends on the hit");
-            helper.succeed();
-        });
+            assertTrue(blades(helper, player).isEmpty(), item + ": the blade ends on the hit");
+        };
     }
 
     /** 右键轻点：载荷照网络编解码一遍，再交给 {@code ModPayloads} 登记的同一个服务端入口。 */

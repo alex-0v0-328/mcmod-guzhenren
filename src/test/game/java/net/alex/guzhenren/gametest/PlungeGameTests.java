@@ -108,8 +108,16 @@ public final class PlungeGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theLandingCratersAndTriplesTheWholeFall(GameTestHelper helper) {
+    public static void theLandingCratersTriplesTheWholeFallSparesBystandersAndPrimesTnt(GameTestHelper helper) {
         dirtFloor(helper);
+        Pig pig = helper.spawn(EntityType.PIG, new Vec3(6.0D, 1.0D, 4.5D));
+        float pigHealth = pig.getHealth();
+        Vec3 itemAt = helper.absoluteVec(new Vec3(3.0D, 1.0D, 4.5D));
+        ItemEntity item = new ItemEntity(helper.getLevel(), itemAt.x, itemAt.y, itemAt.z,
+                new ItemStack(Items.STICK));
+        helper.getLevel().addFreshEntity(item);
+        BlockPos tnt = BELOW.east();
+        helper.setBlock(tnt, Blocks.TNT);
         ServerPlayer player = plungeFromTheTop(helper);
         float before = player.getHealth();
 
@@ -119,11 +127,21 @@ public final class PlungeGameTests {
         assertEquals(BASE_GRAVITY, player.getAttributeValue(Attributes.GRAVITY), 1.0E-9D);
         assertEquals(before - FIVE_BLOCK_PLUNGE_DAMAGE, player.getHealth(), 0.001D);
         assertTrue(helper.getBlockState(BELOW).isAir(), "the landing left no crater");
+        assertEquals(0.0D, player.getDeltaMovement().length(), 1.0E-9D);
+        assertEquals(pigHealth, pig.getHealth(), 0.001D);
+        assertTrue(pig.getDeltaMovement().lengthSqr() > 1.0E-4D, "the crater did not knock the pig back");
+        assertTrue(item.isAlive(), "the crater destroyed a dropped item");
+        List<PrimedTnt> primed = helper.getLevel().getEntitiesOfClass(PrimedTnt.class,
+                new AABB(helper.absolutePos(tnt)).inflate(2.0D));
+        assertTrue(helper.getBlockState(tnt).isAir(), "the crater kept the TNT block");
+        assertEquals(1, primed.size(), "primed TNT in the crater");
+        primed.forEach(PrimedTnt::discard);
+        item.discard();
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aDropUnderFourBlocksLeavesNothing(GameTestHelper helper) {
+    public static void dropsUnderFourBlocksLeaveNoCraterAndHurtFromThreeAndAHalf(GameTestHelper helper) {
         dirtFloor(helper);
         ServerPlayer player = hurtableAtTop(helper);
         PlungeService.start(player);
@@ -134,17 +152,11 @@ public final class PlungeGameTests {
         assertFalse(PlungeService.isActive(player), "the plunge outlived the landing");
         assertEquals(before, player.getHealth(), 0.001D);
         assertTrue(helper.getBlockState(BELOW).is(Blocks.DIRT), "a three-block drop left a crater");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void threeAndAHalfBlocksHurtWithoutACrater(GameTestHelper helper) {
-        dirtFloor(helper);
-        ServerPlayer player = hurtableAtTop(helper);
+        place(player, helper, TOP);
+        player.setOnGround(false);
         player.fallDistance = 0.5F;
-        PlungeService.start(player);
-        float before = player.getHealth();
-
+        assertTrue(PlungeService.start(player), "the second plunge did not start");
         land(player, helper);
 
         assertEquals(before - 3.0F, player.getHealth(), 0.001D);
@@ -170,12 +182,16 @@ public final class PlungeGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theFallIsCappedAtEightBlocksATick(GameTestHelper helper) {
+    public static void midPlungeVanillaFallDamageIsReplacedAndTheFallIsCappedAtEightBlocksATick(GameTestHelper helper) {
         ServerPlayer player = plungeFromTheTop(helper);
+        float before = player.getHealth();
+
+        assertFalse(player.causeFallDamage(20.0F, 1.0F, player.damageSources().fall()),
+                "vanilla's fall damage landed mid-plunge");
+        assertEquals(before, player.getHealth(), 0.001D);
+
         player.setDeltaMovement(0.0D, -20.0D, 0.0D);
-
         PlungeService.tick(player);
-
         assertEquals(-PlungeService.MAX_FALL_SPEED, player.getDeltaMovement().y, 1.0E-9D);
         helper.succeed();
     }
@@ -225,55 +241,6 @@ public final class PlungeGameTests {
 
         assertTrue(helper.getBlockState(BELOW).is(Blocks.DIRT), "mobGriefing off still left a crater");
         assertEquals(before - FIVE_BLOCK_PLUNGE_DAMAGE, player.getHealth(), 0.001D);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theCraterHurtsNoBystanderAndBurnsNoItem(GameTestHelper helper) {
-        dirtFloor(helper);
-        Pig pig = helper.spawn(EntityType.PIG, new Vec3(6.0D, 1.0D, 4.5D));
-        float pigHealth = pig.getHealth();
-        Vec3 itemAt = helper.absoluteVec(new Vec3(3.0D, 1.0D, 4.5D));
-        ItemEntity item = new ItemEntity(helper.getLevel(), itemAt.x, itemAt.y, itemAt.z,
-                new ItemStack(Items.STICK));
-        helper.getLevel().addFreshEntity(item);
-        ServerPlayer player = plungeFromTheTop(helper);
-
-        land(player, helper);
-
-        assertEquals(pigHealth, pig.getHealth(), 0.001D);
-        assertTrue(pig.getDeltaMovement().lengthSqr() > 1.0E-4D, "the crater did not knock the pig back");
-        assertTrue(item.isAlive(), "the crater destroyed a dropped item");
-        assertEquals(0.0D, player.getDeltaMovement().length(), 1.0E-9D);
-        item.discard();
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theCraterPrimesTntInIt(GameTestHelper helper) {
-        dirtFloor(helper);
-        BlockPos tnt = BELOW.east();
-        helper.setBlock(tnt, Blocks.TNT);
-        ServerPlayer player = plungeFromTheTop(helper);
-
-        land(player, helper);
-
-        List<PrimedTnt> primed = helper.getLevel().getEntitiesOfClass(PrimedTnt.class,
-                new AABB(helper.absolutePos(tnt)).inflate(2.0D));
-        assertTrue(helper.getBlockState(tnt).isAir(), "the crater kept the TNT block");
-        assertEquals(1, primed.size(), "primed TNT in the crater");
-        primed.forEach(PrimedTnt::discard);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void vanillaFallDamageIsReplacedMidPlunge(GameTestHelper helper) {
-        ServerPlayer player = plungeFromTheTop(helper);
-        float before = player.getHealth();
-
-        assertFalse(player.causeFallDamage(20.0F, 1.0F, player.damageSources().fall()),
-                "vanilla's fall damage landed mid-plunge");
-        assertEquals(before, player.getHealth(), 0.001D);
         helper.succeed();
     }
 

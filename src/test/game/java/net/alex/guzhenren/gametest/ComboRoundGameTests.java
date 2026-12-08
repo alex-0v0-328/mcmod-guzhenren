@@ -39,6 +39,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import static net.alex.guzhenren.gametest.GameTestApertures.mortal;
 import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
+import static net.alex.guzhenren.gametest.GameTestStrength.punch;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
@@ -428,7 +429,8 @@ public final class ComboRoundGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void epicFightsEmptyHandFinishersHitOnce(GameTestHelper helper) {
+    public static void epicFightsEmptyHandFinishersHitOnceAndTheThrowClipsReadTheirLengthOnTheServer(
+            GameTestHelper helper) {
         for (AnimationManager.AnimationAccessor<? extends AttackAnimation> combo
                 : List.of(Animations.FIST_AUTO1, Animations.FIST_AUTO2, Animations.FIST_AUTO3)) {
             assertTrue(combo.get() instanceof ComboAttackAnimation, combo + " is no combo attack");
@@ -437,11 +439,6 @@ public final class ComboRoundGameTests {
                 : List.of(Animations.FIST_AUTO3, Animations.FIST_DASH, Animations.FIST_AIR_SLASH)) {
             assertEquals(1, finisher.get().phases.length, finisher + " hits more than once");
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theThrowClipsReadTheirLengthOnTheServer(GameTestHelper helper) {
         for (String clip : List.of("throw_sweep", "throw_punch_left", "throw_punch_right")) {
             AnimationManager.AnimationAccessor<StaticAnimation> animation =
                     AnimationManager.byKey(Guzhenren.id("biped/skill/" + clip));
@@ -461,10 +458,5 @@ public final class ComboRoundGameTests {
         GuHeartbeat.tickPassive(player);
         assertTrue(HardshipStrength.isActive(player), "hardship did not start");
         return player;
-    }
-
-    private static void punch(GameTestHelper helper, ServerPlayer player, BlockPos at) {
-        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, at);
-        assertTrue(Punches.land(player, pig, 1.0F), "the punch did no damage");
     }
 }

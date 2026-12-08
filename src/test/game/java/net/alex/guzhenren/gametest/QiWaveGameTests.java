@@ -128,21 +128,14 @@ public final class QiWaveGameTests {
 
     private QiWaveGameTests() {}
 
-    @GameTest(template = "empty9x9x9")
-    public static void theGuLaysItsBuffForSixtySecondsAndProjectsItsIcon(GameTestHelper helper) {
-        ServerPlayer player = buffed(helper, STAND);
-
-        assertTrue(TimedEffects.hasBuff(player, ModEffects.STRENGTH_QI_GU), "no buff was laid");
-        assertEquals(60 * Ticks.SECOND,
-                TimedEffects.getBuffTicksLeft(player, ModEffects.STRENGTH_QI_GU));
-        assertTrue(player.hasEffect(ModEffects.STRENGTH_QI_GU), "the icon was not projected");
-        helper.succeed();
-    }
-
     //region Punch [出拳]
     @GameTest(template = "empty9x9x9")
-    public static void anOrbCarriesHalfTheFistToItsTarget(GameTestHelper helper) {
+    public static void theBuffLastsSixtySecondsAndAnOrbCarriesHalfTheFistToItsTarget(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, STAND);
+        assertTrue(TimedEffects.hasBuff(player, ModEffects.STRENGTH_QI_GU), "no buff was laid");
+        assertEquals(60 * Ticks.SECOND, TimedEffects.getBuffTicksLeft(player, ModEffects.STRENGTH_QI_GU),
+                "the buff does not last 60 seconds");
+        assertTrue(player.hasEffect(ModEffects.STRENGTH_QI_GU), "the icon was not projected");
         Villager villager = target(helper, AHEAD);
         Villager beside = target(helper, BESIDE);
         float expected = shot(0);
@@ -201,14 +194,18 @@ public final class QiWaveGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aLoneBearChargeCarriesTheWholePunch(GameTestHelper helper) {
+    public static void aLoneBearChargeOfAnOpeningPunchCarriesTheWholePunchAndSettlesNoRound(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, STAND);
         PathStrengthService.grant(player, BeastStrength.BEAR);
+        GameTestBuffs.allOut(player, RANK_FIVE_TIER, ALL_OUT_TICKS);
         Villager villager = target(helper, AHEAD);
 
+        ComboRound.beginStrike(player, false);
         BeastChargeEntity charge = assertInstance(shoot(player, villager), BeastChargeEntity.class);
         assertEquals(BeastStrengthFamily.BEAR, charge.getFamily(), "the charge is not the bear");
         assertEquals(shot(BEAR_POINTS), charge.getDamage(), DELTA);
+        assertTrue(ComboRound.getFamilies(player).isEmpty(), "an opening punch drew a family");
+        assertTrue(ComboRound.getCritFamilies(player).isEmpty(), "an opening punch crit a family");
 
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertEquals(shot(BEAR_POINTS), TARGET_HEALTH - villager.getHealth(), DELTA);
@@ -359,21 +356,6 @@ public final class QiWaveGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void anOpeningPunchSettlesNoRound(GameTestHelper helper) {
-        ServerPlayer player = buffed(helper, STAND);
-        PathStrengthService.grant(player, BeastStrength.BEAR);
-        GameTestBuffs.allOut(player, RANK_FIVE_TIER, ALL_OUT_TICKS);
-        Villager villager = target(helper, AHEAD);
-
-        ComboRound.beginStrike(player, false);
-        BeastChargeEntity charge = assertInstance(shoot(player, villager), BeastChargeEntity.class);
-        assertEquals(shot(BEAR_POINTS), charge.getDamage(), DELTA);
-        assertTrue(ComboRound.getFamilies(player).isEmpty(), "an opening punch drew a family");
-        assertTrue(ComboRound.getCritFamilies(player).isEmpty(), "an opening punch crit a family");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void aFlowerBoarAloneThrowsAnOrb(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, STAND);
         GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0,
@@ -400,19 +382,6 @@ public final class QiWaveGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void nothingWithoutTheBuffOrWithAnItemInHand(GameTestHelper helper) {
-        ServerPlayer bare = GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-qi-wave-bare").at(STAND),
-                Rank.FIVE);
-        Villager villager = target(helper, AHEAD);
-        none(QiWaveService.fire(bare, villager.getId(), false));
-
-        ServerPlayer armed = buffed(helper, STAND);
-        armed.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
-        none(QiWaveService.fire(armed, villager.getId(), false));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void nothingInsideTheReachBehindOrAtItself(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, new Vec3(4.5, 1.0, 4.5));
         Villager near = target(helper, new BlockPos(4, 1, 6));
@@ -428,10 +397,18 @@ public final class QiWaveGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aFarTargetStillTakesAPunch(GameTestHelper helper) {
-        ServerPlayer player = buffed(helper, new Vec3(0.5, 1.0, 0.5));
+    public static void aFarTargetTakesAPunchOnlyWithTheBuffAndAnEmptyHand(GameTestHelper helper) {
+        Vec3 corner = new Vec3(0.5, 1.0, 0.5);
+        ServerPlayer bare = GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-qi-wave-bare").at(corner),
+                Rank.FIVE);
+        ServerPlayer player = buffed(helper, corner);
         Villager far = target(helper, new BlockPos(8, 1, 8));
         assertTrue(QiWaveService.getBoxDistance(player, far) > 8.0D, "the target is not past 8 blocks");
+        assertTrue(QiWaveService.fire(bare, far.getId(), false).isEmpty(), "threw without the buff");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        assertTrue(QiWaveService.fire(player, far.getId(), false).isEmpty(), "threw with an item in hand");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         one(QiWaveService.fire(player, far.getId(), false), "nothing at a far target");
         helper.succeed();
     }
@@ -458,10 +435,11 @@ public final class QiWaveGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aFistThatLandsAfterTheOrbBurstsRecoilsNoSecondTime(GameTestHelper helper) {
+    public static void aFistAfterTheOrbBurstsRecoilsNoSecondTimeUntilANewMove(GameTestHelper helper) {
         ServerPlayer player = human(buffed(helper, STAND));
         Villager villager = target(helper, AHEAD);
         Villager brawled = target(helper, BRAWLED);
+        Villager nextBrawled = target(helper, NEXT_TO_STAND);
         float left = player.getMaxHealth() - recoil(player, HUMAN_POINTS);
 
         ComboRound.beginStrike(player, false);
@@ -472,6 +450,10 @@ public final class QiWaveGameTests {
             assertEquals(left, player.getHealth(), DELTA);
             assertTrue(Punches.land(player, brawled, 1.0F), "the fist did no damage");
             assertEquals(left, player.getHealth(), DELTA);
+
+            ComboRound.beginStrike(player, false);
+            assertTrue(Punches.land(player, nextBrawled, 1.0F), "the new move's fist did no damage");
+            assertEquals(left - recoil(player, HUMAN_POINTS), player.getHealth(), DELTA);
             helper.succeed();
         });
     }
@@ -494,55 +476,28 @@ public final class QiWaveGameTests {
         });
     }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aNewMoveSettlesItsOwnOverload(GameTestHelper helper) {
-        ServerPlayer player = human(buffed(helper, STAND));
-        Villager villager = target(helper, AHEAD);
-        Villager brawled = target(helper, BRAWLED);
-        float left = player.getMaxHealth() - recoil(player, HUMAN_POINTS);
-
-        ComboRound.beginStrike(player, false);
-        assertInstance(shoot(player, villager), QiWaveEntity.class);
-
-        helper.runAfterDelay(FLIGHT_TICKS, () -> {
-            assertEquals(left, player.getHealth(), DELTA);
-            ComboRound.beginStrike(player, false);
-            assertTrue(Punches.land(player, brawled, 1.0F), "the fist did no damage");
-            assertEquals(left - recoil(player, HUMAN_POINTS), player.getHealth(), DELTA);
-            helper.succeed();
-        });
-    }
     //endregion
 
     //region Burst [爆开]
     @GameTest(template = "empty9x9x9")
-    public static void theBurstFeedsItsLockedTargetFirstThenSpillsOutward(GameTestHelper helper) {
-        ServerPlayer player = buffed(helper, STAND);
-        Villager closer = target(helper, BURST_OPEN);
-        Villager locked = target(helper, BURST_HIDDEN);
-        locked.setHealth(4.0F);
-
-        List<LivingEntity> hit = QiBurst.burst(player, player, helper.absoluteVec(BURST_AT), BURST_HEADING, locked,
-                BURST_DAMAGE, QiBurst.Spec.QI_WAVE);
-
-        assertEquals(List.of(locked, closer), hit);
-        assertEquals(0.0D, locked.getHealth(), DELTA);
-        assertEquals(BURST_DAMAGE - 4.0F, TARGET_HEALTH - closer.getHealth(), DELTA);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aBurstWithNoLockedTargetStartsAtTheNearest(GameTestHelper helper) {
+    public static void theBurstStartsAtTheNearestOrItsLockedTargetThenSpillsOutward(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, STAND);
         Villager closer = target(helper, BURST_OPEN);
         Villager farther = target(helper, BURST_HIDDEN);
+        Vec3 at = helper.absoluteVec(BURST_AT);
 
-        List<LivingEntity> hit = QiBurst.burst(player, player, helper.absoluteVec(BURST_AT), BURST_HEADING, null,
-                BURST_DAMAGE, QiBurst.Spec.QI_WAVE);
-
-        assertEquals(List.of(closer), hit);
+        List<LivingEntity> hit = QiBurst.burst(player, player, at, BURST_HEADING, null, BURST_DAMAGE,
+                QiBurst.Spec.QI_WAVE);
+        assertEquals(List.of(closer), hit, "a burst with no locked target did not start at the nearest");
         assertEquals(BURST_DAMAGE, TARGET_HEALTH - closer.getHealth(), DELTA);
         assertEquals(TARGET_HEALTH, farther.getHealth(), DELTA);
+
+        farther.setHealth(4.0F);
+        closer.invulnerableTime = 0;
+        hit = QiBurst.burst(player, player, at, BURST_HEADING, farther, BURST_DAMAGE, QiBurst.Spec.QI_WAVE);
+        assertEquals(List.of(farther, closer), hit, "the burst did not feed its locked target first");
+        assertEquals(0.0D, farther.getHealth(), DELTA);
+        assertEquals(BURST_DAMAGE + BURST_DAMAGE - 4.0F, TARGET_HEALTH - closer.getHealth(), DELTA);
         helper.succeed();
     }
 
@@ -804,24 +759,6 @@ public final class QiWaveGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aHumanMissKeepsTheThreeBlockBurst(GameTestHelper helper) {
-        ServerPlayer player = human(buffed(helper, STAND));
-        Villager villager = target(helper, CLOSE);
-        villager.setHealth(2.0F);
-        Villager past = target(helper, PAST_CLOSE);
-        assertTrue(QiBurst.RADIUS < PAST_DISTANCE, "the plain burst reaches the villager past it");
-
-        crit(player, false);
-        assertInstance(finish(player, villager), QiWaveEntity.class);
-
-        helper.runAfterDelay(FLIGHT_TICKS, () -> {
-            assertEquals(0.0D, villager.getHealth(), DELTA);
-            assertEquals(TARGET_HEALTH, past.getHealth(), DELTA);
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void aBeastCritKeepsTheThreeBlockBurst(GameTestHelper helper) {
         ServerPlayer player = buffed(helper, STAND);
         PathStrengthService.grant(player, BeastStrength.BEAR);
@@ -838,11 +775,7 @@ public final class QiWaveGameTests {
         BeastChargeEntity charge = assertInstance(finish(player, villager), BeastChargeEntity.class);
         assertEquals(shot(settled), charge.getDamage(), DELTA);
 
-        helper.runAfterDelay(FLIGHT_TICKS, () -> {
-            assertEquals(0.0D, villager.getHealth(), DELTA);
-            assertEquals(TARGET_HEALTH, past.getHealth(), DELTA);
-            helper.succeed();
-        });
+        burstSparesThePast(helper, villager, past);
     }
 
     @GameTest(template = "empty9x9x9")
@@ -880,11 +813,7 @@ public final class QiWaveGameTests {
         crit(player, false);
         assertInstance(finish(player, villager), QiWaveEntity.class);
 
-        helper.runAfterDelay(FLIGHT_TICKS, () -> {
-            assertEquals(0.0D, villager.getHealth(), DELTA);
-            assertEquals(TARGET_HEALTH, past.getHealth(), DELTA);
-            helper.succeed();
-        });
+        burstSparesThePast(helper, villager, past);
     }
 
     @GameTest(template = "empty9x9x9")
@@ -899,13 +828,18 @@ public final class QiWaveGameTests {
         crit(player, true);
         assertInstance(finish(player, villager), QiWaveEntity.class);
 
+        burstSparesThePast(helper, villager, past);
+    }
+    //endregion
+
+    /** 等气波落地：近处村民被打倒，3.7 格外的村民不吃剩余（爆开仍是 3 格）。 */
+    private static void burstSparesThePast(GameTestHelper helper, Villager villager, Villager past) {
         helper.runAfterDelay(FLIGHT_TICKS, () -> {
             assertEquals(0.0D, villager.getHealth(), DELTA);
             assertEquals(TARGET_HEALTH, past.getHealth(), DELTA);
             helper.succeed();
         });
     }
-    //endregion
 
     private static QiWaveEntity orbOf(GameTestHelper helper, ServerPlayer owner) {
         QiWaveEntity orb = new QiWaveEntity(ModEntityTypes.QI_WAVE.get(), helper.getLevel());

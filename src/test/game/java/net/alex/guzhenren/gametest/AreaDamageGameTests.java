@@ -37,6 +37,8 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.registry.entries.EpicFightItems;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import static net.alex.guzhenren.gametest.GameTestArea.PIG_HEALTH;
+import static net.alex.guzhenren.gametest.GameTestArea.idlePig;
 import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
 import static net.alex.guzhenren.gametest.GameTestPlayers.ground;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
@@ -85,7 +87,6 @@ public final class AreaDamageGameTests {
     private static final int CAPACITY = 72;
     private static final float PUNCH = 12.0F;
     private static final float LIGHT_PUNCH = 1.125F;
-    private static final float PIG_HEALTH = 10.0F;
     private static final float TIER_FIVE_HEALTH = 0.1F;
     private static final int BAG_SLOT = 9;
     private static final int HUNGER = 98;
@@ -114,17 +115,6 @@ public final class AreaDamageGameTests {
         for (Pig pig : missed) {
             assertEquals(PIG_HEALTH, pig.getHealth(), DELTA);
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aMissedCritReleasesNothing(GameTestHelper helper) {
-        ServerPlayer player = strong(helper);
-        Pig pig = idlePig(helper, NEAR);
-
-        strike(fighting(player), Animations.FIST_AUTO3, false, false);
-
-        assertEquals(pig.getMaxHealth(), pig.getHealth(), DELTA);
         helper.succeed();
     }
 
@@ -221,73 +211,28 @@ public final class AreaDamageGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theConeStopsAtItsRange(GameTestHelper helper) {
+    public static void theConeStopsAtItsRangeAndAtAWall(GameTestHelper helper) {
         ServerPlayer player = strong(helper);
         assertEquals(STRONG_POINTS, AreaDamage.getPoints(player));
         assertEquals(0, AreaDamage.getWidenTier(player), "a body off Hardship widened its cone");
         Pig inside = idlePig(helper, THIRD);
         Pig outside = idlePig(helper, BEYOND);
 
-        assertEquals(List.of(inside), AreaDamage.release(player, EAST, List.of()));
+        assertEquals(List.of(inside), AreaDamage.release(player, EAST, List.of()),
+                "the cone did not stop at its range");
         assertEquals(0.0D, inside.getHealth(), DELTA);
         assertEquals(PIG_HEALTH, outside.getHealth(), DELTA);
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aWallStopsTheCone(GameTestHelper helper) {
-        ServerPlayer player = strong(helper);
         for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(3, y, 4), Blocks.STONE);
-        Pig pig = idlePig(helper, FAR);
-
+        Pig walled = idlePig(helper, FAR);
         assertTrue(AreaDamage.release(player, EAST, List.of()).isEmpty(), "the area damage went through a wall");
-        assertEquals(pig.getMaxHealth(), pig.getHealth(), DELTA);
+        assertEquals(walled.getMaxHealth(), walled.getHealth(), DELTA);
         helper.succeed();
     }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aRefusedHitShovesNothing(GameTestHelper helper) {
-        ServerPlayer player = strong(helper);
-        Pig pig = idlePig(helper, NEAR);
-        pig.setInvulnerable(true);
-
-        assertTrue(AreaDamage.release(player, EAST, List.of()).isEmpty(), "an invulnerable body counted as landed");
-        assertEquals(pig.getMaxHealth(), pig.getHealth(), DELTA);
-        assertTrue(pig.getDeltaMovement().lengthSqr() < 1.0E-6D, "a refused hit still shoved the body");
-        helper.succeed();
-    }
     //endregion
 
     //region Spill [溢出]
-    @GameTest(template = "empty9x9x9")
-    public static void withNoMainTargetTheNearestTakesTheWholePunch(GameTestHelper helper) {
-        ServerPlayer player = strong(helper);
-        assertEquals(PUNCH, player.getAttributeValue(Attributes.ATTACK_DAMAGE), DELTA);
-        Pig near = idlePig(helper, NEAR, 40.0F);
-        Pig far = idlePig(helper, FAR);
-
-        assertEquals(List.of(near), AreaDamage.release(player, EAST, List.of()));
-
-        assertEquals(40.0F - PUNCH, near.getHealth(), DELTA);
-        assertEquals(PIG_HEALTH, far.getHealth(), DELTA);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theSpillRunsOutOnTheHealthItMeets(GameTestHelper helper) {
-        ServerPlayer player = strong(helper);
-        Pig near = idlePig(helper, NEAR, 4.0F);
-        Pig far = idlePig(helper, FAR);
-        Pig third = idlePig(helper, THIRD);
-
-        assertEquals(List.of(near, far), AreaDamage.release(player, EAST, List.of()));
-
-        assertEquals(0.0D, near.getHealth(), DELTA);
-        assertEquals(PIG_HEALTH - (PUNCH - 4.0F), far.getHealth(), DELTA);
-        assertEquals(PIG_HEALTH, third.getHealth(), DELTA);
-        helper.succeed();
-    }
-
     @GameTest(template = "empty9x9x9")
     public static void theSpillLosesHealthBeforeTheHitWhateverTheArmor(GameTestHelper helper) {
         ServerPlayer player = strong(helper);
@@ -304,13 +249,25 @@ public final class AreaDamageGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void refusingBodiesTakeNoSlotAndNoDamage(GameTestHelper helper) {
+    public static void refusingBodiesTakeNoSlotNoDamageNorShoveAndTheNearestTakesTheWholePunch(GameTestHelper helper) {
         ServerPlayer player = strong(helper);
-        for (int index = 0; index < AreaDamage.MAX_TARGETS; index++) idlePig(helper, NEAR).setInvulnerable(true);
+        assertEquals(PUNCH, player.getAttributeValue(Attributes.ATTACK_DAMAGE), DELTA);
+        List<Pig> refusing = new ArrayList<>();
+        for (int index = 0; index < AreaDamage.MAX_TARGETS; index++) {
+            Pig pig = idlePig(helper, NEAR);
+            pig.setInvulnerable(true);
+            refusing.add(pig);
+        }
         Pig open = idlePig(helper, FAR, 40.0F);
+        Pig third = idlePig(helper, THIRD);
 
         assertEquals(List.of(open), AreaDamage.release(player, EAST, List.of()));
         assertEquals(40.0F - PUNCH, open.getHealth(), DELTA);
+        assertEquals(PIG_HEALTH, third.getHealth(), DELTA);
+        for (Pig pig : refusing) {
+            assertEquals(pig.getMaxHealth(), pig.getHealth(), DELTA);
+            assertTrue(pig.getDeltaMovement().lengthSqr() < 1.0E-6D, "a refused hit still shoved the body");
+        }
         helper.succeed();
     }
 
@@ -362,13 +319,17 @@ public final class AreaDamageGameTests {
 
     //region Overload [过载反噬]
     @GameTest(template = "empty9x9x9")
-    public static void aWhiffedFinisherWhoseConeLandsRecoilsOnce(GameTestHelper helper) {
+    public static void aWhiffedFinisherRecoilsOnceOnlyWhenItsConeLands(GameTestHelper helper) {
         ServerPlayer player = overloaded(helper, "gzr-area-damage-cone-recoil");
-        Pig pig = idlePig(helper, NEAR, 40.0F);
+        Pig behind = idlePig(helper, BEHIND);
 
         ComboRound.beginStrike(player, true);
-        assertEquals(List.of(pig), AreaDamage.release(player, EAST, List.of()));
+        assertTrue(AreaDamage.release(player, EAST, List.of()).isEmpty(), "the cone landed behind the fist");
+        assertEquals(PIG_HEALTH, behind.getHealth(), DELTA);
+        assertEquals(player.getMaxHealth(), player.getHealth(), DELTA);
 
+        Pig pig = idlePig(helper, NEAR, 40.0F);
+        assertEquals(List.of(pig), AreaDamage.release(player, EAST, List.of()));
         assertEquals(40.0F - PUNCH, pig.getHealth(), DELTA);
         assertEquals(player.getMaxHealth() - recoil(player), player.getHealth(), DELTA);
         helper.succeed();
@@ -392,24 +353,21 @@ public final class AreaDamageGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aConeThatLandsOnNothingCostsNoHealth(GameTestHelper helper) {
-        ServerPlayer player = overloaded(helper, "gzr-area-damage-no-recoil");
-        Pig behind = idlePig(helper, BEHIND);
-
-        ComboRound.beginStrike(player, true);
-        assertTrue(AreaDamage.release(player, EAST, List.of()).isEmpty(), "the cone landed behind the fist");
-
-        assertEquals(PIG_HEALTH, behind.getHealth(), DELTA);
-        assertEquals(player.getMaxHealth(), player.getHealth(), DELTA);
-        helper.succeed();
-    }
     //endregion
 
     //region Widen [放大]
     @GameTest(template = "empty9x9x9")
     public static void hardshipWidensTheHumanConeByItsTier(GameTestHelper helper) {
-        ServerPlayer player = tierFive(light(helper, "gzr-area-damage-widened"));
+        ServerPlayer player = hardship(light(helper, "gzr-area-damage-widened"));
+        float max = player.getMaxHealth();
+        float[] health = { 0.7F, 0.5F, 0.35F, 0.2F, TIER_FIVE_HEALTH, 0.8F };
+        int[] tier = { 1, 2, 3, 4, 5, 0 };
+        for (int index = 0; index < health.length; index++) {
+            player.setHealth(max * health[index]);
+            assertEquals(tier[index], HardshipStrength.getTier(player), "Hardship tier at " + health[index]);
+            assertEquals(tier[index], AreaDamage.getWidenTier(player), "widen tier at " + health[index]);
+        }
+        player.setHealth(max * TIER_FIVE_HEALTH);
         assertEquals(5, AreaDamage.getWidenTier(player), "tier five Hardship did not widen the human branch");
         assertEquals(LIGHT_PUNCH, player.getAttributeValue(Attributes.ATTACK_DAMAGE), DELTA);
         Pig flank = idlePig(helper, CENTER_FLANK, 0.5F);
@@ -423,20 +381,6 @@ public final class AreaDamageGameTests {
         assertEquals(PIG_HEALTH - (LIGHT_PUNCH - 0.5F), far.getHealth(), DELTA);
         assertEquals(PIG_HEALTH, side.getHealth(), DELTA);
         assertEquals(PIG_HEALTH, back.getHealth(), DELTA);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theWidenTierIsTheHardshipTierOfTheHumanBranch(GameTestHelper helper) {
-        ServerPlayer player = hardship(light(helper, "gzr-area-damage-tiers"));
-        float max = player.getMaxHealth();
-        float[] health = { 0.7F, 0.5F, 0.35F, 0.2F, TIER_FIVE_HEALTH, 0.8F };
-        int[] tier = { 1, 2, 3, 4, 5, 0 };
-        for (int index = 0; index < health.length; index++) {
-            player.setHealth(max * health[index]);
-            assertEquals(tier[index], HardshipStrength.getTier(player), "Hardship tier at " + health[index]);
-            assertEquals(tier[index], AreaDamage.getWidenTier(player), "widen tier at " + health[index]);
-        }
         helper.succeed();
     }
 
@@ -472,26 +416,19 @@ public final class AreaDamageGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aHardshipHumanCritOpensTheWidenedCone(GameTestHelper helper) {
+    public static void aHardshipHumanCritOpensTheWidenedConeAndAMissOpensNone(GameTestHelper helper) {
         ServerPlayer player = tierFive(light(helper, "gzr-area-damage-widened-crit"));
-        Pig flank = idlePig(helper, CENTER_FLANK);
-
-        strike(fighting(player), Animations.FIST_AUTO3, false, true);
-
-        assertEquals(PIG_HEALTH - LIGHT_PUNCH, flank.getHealth(), DELTA);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aHardshipHumanWhoseCritMissesOpensNoCone(GameTestHelper helper) {
-        ServerPlayer player = tierFive(light(helper, "gzr-area-damage-widened-miss"));
+        ServerPlayerPatch patch = fighting(player);
         Pig ahead = idlePig(helper, CENTER_AHEAD);
         Pig flank = idlePig(helper, CENTER_FLANK);
 
-        strike(fighting(player), Animations.FIST_AUTO3, false, false);
-
+        strike(patch, Animations.FIST_AUTO3, false, false);
         assertEquals(PIG_HEALTH, ahead.getHealth(), DELTA);
         assertEquals(PIG_HEALTH, flank.getHealth(), DELTA);
+
+        ahead.discard();
+        strike(patch, Animations.FIST_AUTO3, false, true);
+        assertEquals(PIG_HEALTH - LIGHT_PUNCH, flank.getHealth(), DELTA);
         helper.succeed();
     }
     //endregion
@@ -594,20 +531,5 @@ public final class AreaDamageGameTests {
         assertTrue(patch != null, "Epic Fight player patch missing");
         patch.toEpicFightMode(false);
         return patch;
-    }
-
-    private static Pig idlePig(GameTestHelper helper, Vec3 at) {
-        Pig pig = helper.spawn(EntityType.PIG, at);
-        pig.setNoAi(true);
-        pig.setNoGravity(true);
-        pig.setDeltaMovement(Vec3.ZERO);
-        return pig;
-    }
-
-    private static Pig idlePig(GameTestHelper helper, Vec3 at, float health) {
-        Pig pig = idlePig(helper, at);
-        pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.max(health, PIG_HEALTH));
-        pig.setHealth(health);
-        return pig;
     }
 }
