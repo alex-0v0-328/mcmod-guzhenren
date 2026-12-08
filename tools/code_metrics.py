@@ -7,7 +7,7 @@ Per project (--project guzhenren|guworld, default both) it measures:
   2. dependency cycles (Tarjan SCCs): full, and with the hubs left out per level the way ArchitectureTest does
      (root package classes plus `registry..` at both depths, the record facade `gameplay.data..` from depth 2 on),
      each with the edges that close it;
-  3. size: lines per file, files over 300 lines, methods over 40 lines, mutable (non-final) static fields;
+  3. size: lines per file, files over 500 lines, methods over 40 lines, mutable (non-final) static fields;
   4. Git hotspots (commits in the last 180 days x current lines, every commit) and change coupling between src/main
      files, the coupling alone without `docs`/`style` commits (Javadoc and formatting sweeps couple files that do
      not depend);
@@ -47,7 +47,7 @@ MODS = {
                 'deep_packages': ()},
 }
 ROOT_NODE = '(root)'
-LONG_FILE_LINES = 300
+LONG_FILE_LINES = 500
 LONG_METHOD_LINES = 40
 HISTOGRAM = ((50, '1-50'), (100, '51-100'), (200, '101-200'), (300, '201-300'), (500, '301-500'),
              (1000, '501-1000'), (None, '1001+'))

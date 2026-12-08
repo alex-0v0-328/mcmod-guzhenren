@@ -41,7 +41,6 @@ import org.jetbrains.annotations.NotNull;
  *   <li>{@link #rows} 与 {@link #kinds} 也供地图页面板段下发（牧场对象栏与「指定动物」列表）。</li>
  *   <li>库藏饲料按畜群第一只的 {@code isFood} 数库藏，畜群为空不知道吃什么，记 {@value #UNKNOWN_FEED}。</li>
  *   <li>托管有主就跑（多出下限宰、不足下限喂），规则在 {@link HerdWork}；页面显示下一轮倒计时与上一轮结果。</li>
- *   <li>本文件有意略超 300 行：牧场七个操作要与养殖行同处一个面板段登记（面板按面板段编码操作），拆出去反而多一层转发。</li>
  * </ul>
  */
 

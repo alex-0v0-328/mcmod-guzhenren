@@ -44,7 +44,6 @@ import org.jetbrains.annotations.Nullable;
  *       第一空窍会插入下标 {@code 0}、发布 {@link FirstApertureInsertedEvent} 并后移温养目标下标。</li>
  *   <li>⚠ {@link #relocate} 是按玩家所在维度结算区域气息[Regional Aura]的唯一入口：五域内逐窍 {@link Aperture#moveTo}
  *       到该域，五域之外按各窍自己的气息域结算；新开与被覆盖的空窍经 {@code Aperture.bornIn} 盖上所在域。</li>
- *   <li>超 300 行：唯一写入入口，含主空窍与按下标成对的读写重载。</li>
  * </ul>
  */
 

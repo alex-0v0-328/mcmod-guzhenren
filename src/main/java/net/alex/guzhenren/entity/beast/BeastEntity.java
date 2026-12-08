@@ -37,7 +37,6 @@ import software.bernie.geckolib.animation.RawAnimation;
  *       入睡、起身与战斗姿势暂停索敌；{@link StandStillGoal} 在环境姿势期间锁住移动导航。</li>
  *   <li>{@link HuntGoal} 每 10 tick 扫描一次，按实体 ID 错峰以避免邻近野兽同帧扫描，且仅对距离优于当前最佳候选的目标投
  *       射视线检查。</li>
- *   <li>本类有意超过 300 行：十四种姿势、动画映射、昼夜环境链与专属狩猎目标耦合紧密，集中维护更清晰。</li>
  * </ul>
  */
 

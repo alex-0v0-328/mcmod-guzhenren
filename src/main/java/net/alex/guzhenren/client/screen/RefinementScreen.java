@@ -34,7 +34,6 @@ import org.jetbrains.annotations.Nullable;
  *   <li>蛊方选择器的数据源取自 {@link KnownRecipes} 缓存（客户端持有全量同步配方表，无需发包）；弹窗沿 Z 轴平移
  *       500 压在槽位物品之上；弹窗开启时 {@link #mouseClicked(double, double, int)} 吞掉所有点击且仅左键作用于选择
  *       器，按 Esc 先关闭选择器，否则与返回键一样退回 B 面板。</li>
- *   <li>本文件略超 300 行：两个按钮、阶段条、状态行与选择器的输入分派均围绕菜单提供的同一份仪式状态协同工作。</li>
  * </ul>
  */
 

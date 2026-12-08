@@ -40,8 +40,6 @@ import org.jetbrains.annotations.NotNull;
  *       图左上「一键收获」，收全部田。</li>
  *   <li>规则都在 {@link FarmWork}；托管每轮至多 {@value FarmRules#HOSTING_FIELDS} 块田，结果记进 {@link FarmState}，页面显示下一
  *       轮倒计时与上一轮结果。</li>
- *   <li>本文件有意略超 300 行：田的十个操作（含 {@link MoveField}）要与种植行同处一个面板段登记（面板按面板段编码操作），
- *       拆出去反而多一层转发。</li>
  * </ul>
  */
 

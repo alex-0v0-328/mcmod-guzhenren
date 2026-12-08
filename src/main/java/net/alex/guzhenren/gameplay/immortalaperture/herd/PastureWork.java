@@ -64,8 +64,6 @@ import org.jetbrains.annotations.Nullable;
  *   <li>⚠ 强加载用 NeoForge 带刻工单 {@link #TICKETS}（原版强加载的区块附近没人时不随机刻），以各牧场中心为主人、各管
  *       自己的 4 区块：圈地时挂，拆除与迁移时撤旧挂新，失主时 {@link #release}，认主时 {@link #retain}；读档校验把无主
  *       福地的工单全部丢掉。</li>
- *   <li>本文件有意超过 300 行：栏内判定、圈地与拆栅栏、迁移与收拢的落点、强加载工单都按同一个 {@link Pasture} 方格算，
- *       集中维护便于对照几何边界。</li>
  * </ul>
  */
 

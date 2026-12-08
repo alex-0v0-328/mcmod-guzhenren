@@ -40,8 +40,6 @@ import org.jetbrains.annotations.Nullable;
  *   <li>整帧复用单个 {@link GuiBatch}：先画外框（面板、页签、滚动条与标题），再在内容区裁剪框内绘制精灵图、填色与
  *       文字；因开关裁剪区域会主动冲刷批次，外框与内容各自独立成批。</li>
  *   <li>空窍存储、本命蛊与炼蛊界面按 Esc 退回本面板时，新开的面板吞掉 Esc 直到松开。</li>
- *   <li>本文件有意超过 300 行：页签（{@code Tab}）、分栏（{@code Columns}）、分段（{@code Band}）与滚动条同属一套响应
- *       式布局，每帧先算出一份 {@code Content}，三道绘制、悬停提示与点击都读它，拆开只会互相转发这份布局。</li>
  * </ul>
  */
 

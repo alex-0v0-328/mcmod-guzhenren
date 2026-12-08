@@ -52,7 +52,6 @@ import org.jetbrains.annotations.NotNull;
  *   <li>⚠ {@link #setRace} 是现有两处跨领域授予之一（另一处为 {@code ApertureService.reconcileTalentPaths}）：
  *       撤销旧种族天赋、授予新种族天赋并经 {@link PathService#shiftAttainment} 平移流派造诣；{@link #syncRaceTalent}
  *       在登录补齐时不重复平移造诣。</li>
- *   <li>超 300 行：本类是 {@link BodyData} 全部字段族的唯一写入入口，按功能分 {@code //region} 组织。</li>
  * </ul>
  */
 

@@ -63,7 +63,7 @@ import org.jetbrains.annotations.Nullable;
  *       与纯水的方块翻译键同时供同名流体类型复用）。</li>
  *   <li>繁体中文默认由简体列经 {@link TraditionalGlyphs#convert} 自动转换字形，仅在两岸用词不同（如「服务器」与「伺服
  *       器」）时才显式传入第三列繁体文本。</li>
- *   <li>有意超过 300 行：全模组翻译词条按功能分区集中排布在一张对齐表中，一行对应一个翻译键。</li>
+ *   <li>有意超过 500 行：全模组翻译词条按功能分区集中排布在一张对齐表中，一行对应一个翻译键。</li>
  *   <li>所有写入都经重写的 {@link #add(String, String)} 按语言取简体或繁体，父类的 {@code addBlock} 等便捷方法因此同
  *       样生效。</li>
  *   <li>⚠ 简体中文为手写权威定稿；若简体列包含 {@link TraditionalGlyphs} 未收录的新汉字，会在 {@code runData} 阶段直接

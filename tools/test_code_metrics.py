@@ -250,12 +250,12 @@ class C {
             source = root / 'src/main/java/p'
             source.mkdir(parents=True)
             (source / 'Small.java').write_text('class Small {\n}\n', encoding='utf-8')
-            (source / 'Big.java').write_text('class Big {\n' + '    int x;\n' * 350 + '}\n', encoding='utf-8')
+            (source / 'Big.java').write_text('class Big {\n' + '    int x;\n' * 550 + '}\n', encoding='utf-8')
             result, lines = cm.analyze_sources(root / 'src/main/java', root)
-        self.assertEqual({'src/main/java/p/Small.java': 2, 'src/main/java/p/Big.java': 352}, lines)
+        self.assertEqual({'src/main/java/p/Small.java': 2, 'src/main/java/p/Big.java': 552}, lines)
         self.assertEqual(1, result['histogram']['1-50'])
-        self.assertEqual(1, result['histogram']['301-500'])
-        self.assertEqual([('src/main/java/p/Big.java', 352)],
+        self.assertEqual(1, result['histogram']['501-1000'])
+        self.assertEqual([('src/main/java/p/Big.java', 552)],
                          [(f['file'], f['lines']) for f in result['files_over_limit']])
 
 

@@ -98,7 +98,7 @@ import org.jetbrains.annotations.Nullable;
  *       {@code new MortalGuItem(GuRow.of(转数, 流派).type(形态).use(…).raise(…).food(…).target(…).amplify(…))}（吃永久
  *       道痕时长加成的再接 {@code .bonusDuration()}），对应设
  *       计表一行；真元（炼化、单次、一轮）与饱食度由 {@code GuRaise} 推，冷却由形态的 {@code GuType} 推，不在这里另写。
- *       形态的本蛊参数（伤害、时长、点数、容量、档位）经形态构造传入，数值常量写在本类（故本类有意超过 300 行）。</li>
+ *       形态的本蛊参数（伤害、时长、点数、容量、档位）经形态构造传入，数值常量写在本类（故本类有意超过 500 行）。</li>
  *   <li>每件物品经 {@link ItemRegistrar} 链依次绑定工厂、简体中文名称、模型、标签与可选创造栏，注册顺序即创造栏展示顺
  *       序；{@code GuRows} 反查也按此顺序（同形态取第一只）。</li>
  *   <li>⚠ 蛊虫区段必须严格按 {@link GuPath} 顺序组织（一道一区、道内按分支或蛊族划分），蛊材、书册与图标收尾；物品 ID

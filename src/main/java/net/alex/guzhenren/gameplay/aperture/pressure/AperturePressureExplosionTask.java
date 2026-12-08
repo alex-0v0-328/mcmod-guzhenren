@@ -35,7 +35,6 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@link #save} 与 {@link #load} 将四个阶段及游标持久化到 {@link AperturePressureExplosions}：当前球壳仅依赖中
  *       心、半径、种子与建筑高度，重载时直接按 {@code shellDistance} 重建；而边缘列表 {@code rim} 无法从已成空气的世界
  *       状态逆推，必须完整序列化落盘。</li>
- *   <li>四个阶段的步进与游标序列化紧密耦合，因此保持在同一类中（超 300 行）。</li>
  * </ul>
  */
 

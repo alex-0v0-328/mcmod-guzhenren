@@ -64,8 +64,6 @@ import org.jetbrains.annotations.Nullable;
  *       只在力道成就下按力量读数展示，不重复列入通用流派增益。</li>
  *   <li>⚠ {@link ApertureIndex} 的 {@code number} 是界面展示序号（1 为第一空窍，2 为第二空窍），{@code index} 是存储列
  *       表下标：仅有第二空窍时 {@code number} 为 2 而 {@code index} 为 0。</li>
- *   <li>有意超过 300 行：本类是 B 面板全部 {@code Entry} 记录及其构建方法的集中目录，增删行类型时只需在 {@code Entry}
- *       旁同步维护对应记录。</li>
  * </ul>
  */
 
