@@ -19,7 +19,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -153,16 +152,9 @@ public final class AreaDamageShatterGameTests {
                 .at(WEST);
         GameTestPlayers.ground(helper);
         helper.setBlock(NEAR, Blocks.DIRT);
-        GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
-        boolean was = griefing.get();
-        try {
-            griefing.set(false, helper.getLevel().getServer());
-            assertEquals(0, AreaDamageShatter.shatter(player, player.getEyePosition(),
-                    List.of(helper.absolutePos(NEAR)), AreaDamageShatter.HARD_POINTS,
-                    AreaDamageShatter.CONE_MAX_BLOCKS));
-        } finally {
-            griefing.set(was, helper.getLevel().getServer());
-        }
+        GameTestPlayers.withMobGriefing(helper, false, () -> assertEquals(0, AreaDamageShatter.shatter(player,
+                player.getEyePosition(), List.of(helper.absolutePos(NEAR)), AreaDamageShatter.HARD_POINTS,
+                AreaDamageShatter.CONE_MAX_BLOCKS)));
         assertBlock(helper, NEAR, Blocks.DIRT);
         helper.succeed();
     }

@@ -20,7 +20,6 @@ import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.phys.AABB;
@@ -230,14 +229,7 @@ public final class PlungeGameTests {
         dirtFloor(helper);
         ServerPlayer player = plungeFromTheTop(helper);
         float before = player.getHealth();
-        GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
-        boolean was = griefing.get();
-        try {
-            griefing.set(false, helper.getLevel().getServer());
-            land(player, helper);
-        } finally {
-            griefing.set(was, helper.getLevel().getServer());
-        }
+        GameTestPlayers.withMobGriefing(helper, false, () -> land(player, helper));
 
         assertTrue(helper.getBlockState(BELOW).is(Blocks.DIRT), "mobGriefing off still left a crater");
         assertEquals(before - FIVE_BLOCK_PLUNGE_DAMAGE, player.getHealth(), 0.001D);

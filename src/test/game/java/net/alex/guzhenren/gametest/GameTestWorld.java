@@ -14,12 +14,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -123,6 +125,15 @@ final class GameTestWorld {
         };
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, EntityJoinLevelEvent.class, listener);
         return new Drops(joined, () -> NeoForge.EVENT_BUS.unregister(listener));
+    }
+
+    /** {@code pos} 周围 1 格内掉落物里 {@code item} 的总个数。 */
+    static int countDropped(GameTestHelper helper, BlockPos pos, Item item) {
+        int total = 0;
+        for (ItemEntity drop : helper.getEntities(EntityType.ITEM, pos, 1.0)) {
+            if (drop.getItem().is(item)) total += drop.getItem().getCount();
+        }
+        return total;
     }
 
     static int experience(List<Entity> entities) {

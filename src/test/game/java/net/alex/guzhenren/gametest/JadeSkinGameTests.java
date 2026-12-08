@@ -125,12 +125,12 @@ public final class JadeSkinGameTests {
         Item jade = ModItems.JADE_SKIN_GU_1.get();
         Item white = ModItems.WHITE_JADE_GU_2.get();
 
-        assertNull(payoutGate(jade, player));
-        assertNull(payoutGate(white, player));
+        assertNull(checkForm(player, jade));
+        assertNull(checkForm(player, white));
 
         BodyService.wearSkin(player, Skin.JADE_SKIN, 60 * Ticks.SECOND);
-        GuItem.Refusal jadeRefusal = payoutGate(jade, player);
-        GuItem.Refusal whiteRefusal = payoutGate(white, player);
+        GuItem.Refusal jadeRefusal = checkForm(player, jade);
+        GuItem.Refusal whiteRefusal = checkForm(player, white);
         assertNotNull(jadeRefusal, () -> "the jade skin Gu stacked on a worn skin");
         assertNotNull(whiteRefusal, () -> "the white jade Gu replaced a worn skin");
         assertEquals("guzhenren.item.failed.tempering_taken", jadeRefusal.key());
@@ -291,10 +291,6 @@ public final class JadeSkinGameTests {
                         new InfoModel.SkinRow(Skin.IRON_SKIN_3), new InfoModel.FleshRow(Flesh.NATIVE)),
                 entries.subList(tendon, tendon + 4));
         helper.succeed();
-    }
-
-    private static GuItem.Refusal payoutGate(Item gu, ServerPlayer player) {
-        return checkForm(player, new ItemStack(gu));
     }
 
     private static ServerPlayer survival(GameTestHelper helper) {

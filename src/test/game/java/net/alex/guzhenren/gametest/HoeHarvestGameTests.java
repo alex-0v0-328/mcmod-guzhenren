@@ -7,9 +7,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -17,6 +14,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
+import static net.alex.guzhenren.gametest.GameTestWorld.countDropped;
 
 /**
  * 锄头专属草药掉落：原版兰花用锄破坏经全局战利品修改器另掉一份月兰花瓣，否则只掉花。破坏均为真实生存
@@ -40,11 +38,11 @@ public final class HoeHarvestGameTests {
         breakWith(helper, player, new ItemStack(Items.STONE_HOE), CENTER_POS);
         breakWith(helper, player, new ItemStack(Items.SHEARS), sheared);
 
-        helper.assertValueEqual(count(helper, CENTER_POS, Items.BLUE_ORCHID), 1, "the flower still drops");
-        helper.assertValueEqual(count(helper, CENTER_POS, ModItems.MOON_ORCHID_PETALS.get()), 1,
+        helper.assertValueEqual(countDropped(helper, CENTER_POS, Items.BLUE_ORCHID), 1, "the flower still drops");
+        helper.assertValueEqual(countDropped(helper, CENTER_POS, ModItems.MOON_ORCHID_PETALS.get()), 1,
                 "one petal");
-        helper.assertValueEqual(count(helper, sheared, Items.BLUE_ORCHID), 1, "the flower drops");
-        helper.assertValueEqual(count(helper, sheared, ModItems.MOON_ORCHID_PETALS.get()), 0,
+        helper.assertValueEqual(countDropped(helper, sheared, Items.BLUE_ORCHID), 1, "the flower drops");
+        helper.assertValueEqual(countDropped(helper, sheared, ModItems.MOON_ORCHID_PETALS.get()), 0,
                 "no petal without a hoe");
         helper.succeed();
     }
@@ -52,13 +50,5 @@ public final class HoeHarvestGameTests {
     private static void breakWith(GameTestHelper helper, ServerPlayer player, ItemStack tool, BlockPos pos) {
         player.setItemInHand(InteractionHand.MAIN_HAND, tool);
         helper.assertTrue(player.gameMode.destroyBlock(helper.absolutePos(pos)), "the survival break lands");
-    }
-
-    private static int count(GameTestHelper helper, BlockPos pos, Item item) {
-        int total = 0;
-        for (ItemEntity drop : helper.getEntities(EntityType.ITEM, pos, 1.0)) {
-            if (drop.getItem().is(item)) total += drop.getItem().getCount();
-        }
-        return total;
     }
 }

@@ -43,12 +43,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.registry.entries.EpicFightItems;
+import static net.alex.guzhenren.gametest.GameTestArea.assertBlock;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.used;
@@ -737,11 +737,6 @@ public final class StoreStrengthGameTests {
         GameTestPlayers.ground(helper);
         return GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-store-strength-gametest")
                 .pastSpawnInvulnerability().at(stand), Rank.FIVE);
-    }
-
-    private static void assertBlock(GameTestHelper helper, BlockPos pos, Block block) {
-        assertTrue(helper.getBlockState(pos).is(block),
-                pos + " is " + helper.getBlockState(pos) + ", not " + block);
     }
 
     private static Villager villager(GameTestHelper helper, BlockPos at) {

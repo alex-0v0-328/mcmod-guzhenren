@@ -23,14 +23,13 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestArea.assertBlock;
 import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
@@ -180,14 +179,8 @@ public final class BeastTraitGameTests {
         assertBlock(helper, FIRST, Blocks.STONE);
 
         player.setGameMode(GameType.SURVIVAL);
-        GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
-        boolean was = griefing.get();
-        try {
-            griefing.set(false, helper.getLevel().getServer());
-            assertEquals(0, clear(player), "mobGriefing off broke a block");
-        } finally {
-            griefing.set(was, helper.getLevel().getServer());
-        }
+        GameTestPlayers.withMobGriefing(helper, false,
+                () -> assertEquals(0, clear(player), "mobGriefing off broke a block"));
         assertBlock(helper, FIRST, Blocks.STONE);
         helper.succeed();
     }
@@ -221,11 +214,6 @@ public final class BeastTraitGameTests {
         ItemStack gu = clearCooldown(player, hold(player, item, GU_HUNGER));
         click(helper, player, gu);
         assertEquals(ticks, TimedEffects.getBuffTicksLeft(player, effect));
-    }
-
-    private static void assertBlock(GameTestHelper helper, BlockPos pos, Block block) {
-        assertTrue(helper.getBlockState(pos).is(block),
-                pos + " is " + helper.getBlockState(pos) + ", not " + block);
     }
 
     private static ShieldLayer shield(ServerPlayer player) {

@@ -15,7 +15,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.vehicle.Minecart;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -25,6 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER;
 import static net.alex.guzhenren.gametest.GameTestPlayers.ground;
 import static net.alex.guzhenren.gametest.GameTestPlayers.place;
+import static net.alex.guzhenren.gametest.GameTestPlayers.withMobGriefing;
 
 /**
  * 服务端飞行与二段飞行[Second-Stage Flight]：谁能进第二段、何事结束、停在何处。
@@ -181,7 +181,7 @@ public final class FlightGameTests {
         SecondStageService.start(player);
         cruiseAt(player, CRASH_SPEED);
 
-        withoutGriefing(helper, () -> SecondStageService.travel(player));
+        withMobGriefing(helper, false, () -> SecondStageService.travel(player));
 
         helper.assertTrue(helper.getBlockState(STRUCK).is(Blocks.DIRT), "mobGriefing off still cratered the wall");
         helper.assertTrue(player.getHealth() < player.getMaxHealth(), "mobGriefing off spared the wall damage");
@@ -253,7 +253,7 @@ public final class FlightGameTests {
         SecondStageService.start(player);
         cruiseAt(player, CRASH_SPEED);
 
-        withoutGriefing(helper, () -> SecondStageService.travel(player));
+        withMobGriefing(helper, false, () -> SecondStageService.travel(player));
 
         helper.assertTrue(helper.getBlockState(STRUCK).is(Blocks.GLASS), "mobGriefing off still shattered the glass");
         helper.assertTrue(player.getHealth() == player.getMaxHealth(), "stopping against glass hurt the flier");
@@ -343,17 +343,6 @@ public final class FlightGameTests {
         player.setYRot(-90.0F);
         cruiseAt(player, speed);
         SecondStageService.travel(player);
-    }
-
-    private static void withoutGriefing(GameTestHelper helper, Runnable body) {
-        GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
-        boolean was = griefing.get();
-        try {
-            griefing.set(false, helper.getLevel().getServer());
-            body.run();
-        } finally {
-            griefing.set(was, helper.getLevel().getServer());
-        }
     }
 
     private static ServerPlayer facingEast(ServerPlayer player) {

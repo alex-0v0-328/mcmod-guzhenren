@@ -20,9 +20,6 @@ import net.alex.guzhenren.registry.effect.ModEffects;
 import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -37,6 +34,7 @@ import static net.alex.guzhenren.gametest.GameTestGu.cooldownLeft;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.row;
 import static net.alex.guzhenren.gametest.GameTestGu.used;
+import static net.alex.guzhenren.gametest.GameTestPlayers.saysOnTheActionBar;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
@@ -143,21 +141,15 @@ public final class CastFlowGameTests {
 
         sent.clear();
         click(helper, player, stack);
-        assertTrue(says(sent, Refusals.ESSENCE), "a poor click did not name the essence shortfall");
-        assertFalse(says(sent, Refusals.AUTO_EFFECT), "a poor click named the auto effect first");
+        assertTrue(saysOnTheActionBar(sent, Refusals.ESSENCE), "a poor click did not name the essence shortfall");
+        assertFalse(saysOnTheActionBar(sent, Refusals.AUTO_EFFECT), "a poor click named the auto effect first");
 
         ApertureEssenceService.refill(player);
         sent.clear();
         click(helper, player, stack);
-        assertTrue(says(sent, Refusals.AUTO_EFFECT), "a paid-up click did not name the auto effect");
+        assertTrue(saysOnTheActionBar(sent, Refusals.AUTO_EFFECT), "a paid-up click did not name the auto effect");
         assertEquals(0, used(stack), "a refused hand use took a use");
         helper.succeed();
-    }
-
-    private static boolean says(List<Object> sent, String key) {
-        return sent.stream().anyMatch(packet -> packet instanceof ClientboundSystemChatPacket(Component text,
-                boolean overlay) && overlay && text.getContents() instanceof TranslatableContents content
-                && content.getKey().equals(key));
     }
 
     @GameTest(template = "empty9x9x9")

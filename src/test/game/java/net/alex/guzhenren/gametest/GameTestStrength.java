@@ -7,8 +7,10 @@ import net.alex.guzhenren.gameplay.path.strength.StrengthSnapshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.phys.Vec3;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
@@ -43,6 +45,15 @@ final class GameTestStrength {
         Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, at);
         assertTrue(Punches.land(player, pig, 1.0F), "the punch did no damage");
         return pig;
+    }
+
+    /** 把 {@code guard} 的身体与头转向 {@code player}。 */
+    static void face(Pig guard, ServerPlayer player) {
+        Vec3 toward = player.position().subtract(guard.position());
+        float yaw = (float) (Mth.atan2(toward.z, toward.x) * Mth.RAD_TO_DEG) - 90.0F;
+        guard.setYRot(yaw);
+        guard.setYHeadRot(yaw);
+        guard.setYBodyRot(yaw);
     }
 
     /** 当前结算力量点超出承受力的点数。 */

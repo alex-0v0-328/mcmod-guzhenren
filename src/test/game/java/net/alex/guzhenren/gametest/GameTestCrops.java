@@ -10,8 +10,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,6 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
+import static net.alex.guzhenren.gametest.GameTestWorld.countDropped;
 
 /**
  * 草药作物（蓝度草、知心草）GameTest 的共用场景：野生两格草的采集、种子只种耕地、成熟与未成熟作物的掉落、对照小麦的生长
@@ -56,8 +55,8 @@ final class GameTestCrops {
         breakWith(helper, new ItemStack(Items.WOODEN_HOE), other.above());
 
         for (BlockPos pos : new BlockPos[] { lower, other }) {
-            helper.assertValueEqual(count(helper, pos, bundle), 2, "bundles at " + pos);
-            int dropped = count(helper, pos, seeds);
+            helper.assertValueEqual(countDropped(helper, pos, bundle), 2, "bundles at " + pos);
+            int dropped = countDropped(helper, pos, seeds);
             helper.assertTrue(dropped >= 1 && dropped <= 4, "1 to 4 seeds at " + pos + ", got " + dropped);
             helper.assertBlockNotPresent(wild, pos);
             helper.assertBlockNotPresent(wild, pos.above());
@@ -96,11 +95,11 @@ final class GameTestCrops {
         breakWith(helper, ItemStack.EMPTY, mature);
         breakWith(helper, ItemStack.EMPTY, young);
 
-        helper.assertValueEqual(count(helper, mature, bundle), 1, "mature bundles");
-        int dropped = count(helper, mature, seeds);
+        helper.assertValueEqual(countDropped(helper, mature, bundle), 1, "mature bundles");
+        int dropped = countDropped(helper, mature, seeds);
         helper.assertTrue(dropped >= 1 && dropped <= 2, "1 to 2 seeds from a mature crop, got " + dropped);
-        helper.assertValueEqual(count(helper, young, bundle), 0, "seedling bundles");
-        helper.assertValueEqual(count(helper, young, seeds), 1, "seedling seeds");
+        helper.assertValueEqual(countDropped(helper, young, bundle), 0, "seedling bundles");
+        helper.assertValueEqual(countDropped(helper, young, seeds), 1, "seedling seeds");
     }
 
     /**
@@ -145,14 +144,6 @@ final class GameTestCrops {
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-harvest-mock").build();
         player.setItemInHand(InteractionHand.MAIN_HAND, tool);
         helper.assertTrue(player.gameMode.destroyBlock(helper.absolutePos(pos)), "the survival break lands");
-    }
-
-    private static int count(GameTestHelper helper, BlockPos pos, Item item) {
-        int total = 0;
-        for (ItemEntity drop : helper.getEntities(EntityType.ITEM, pos, 1.0)) {
-            if (drop.getItem().is(item)) total += drop.getItem().getCount();
-        }
-        return total;
     }
 
     private static int countGrowths(GameTestHelper helper, BlockPos pos, CropBlock crop, long seed) {

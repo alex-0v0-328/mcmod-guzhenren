@@ -21,7 +21,6 @@ import net.alex.guzhenren.gameplay.path.strength.BeastStrength;
 import net.alex.guzhenren.gameplay.path.strength.HumanStrength;
 import net.alex.guzhenren.gameplay.path.strength.PathStrengthService;
 import net.alex.guzhenren.gameplay.path.strength.StrengthService;
-import net.alex.guzhenren.item.gu.form.shared.EffectStamp;
 import net.alex.guzhenren.item.gu.row.GuRow;
 import net.alex.guzhenren.lifecycle.PlayerDataService;
 import net.alex.guzhenren.registry.effect.ModPathEffectTypes;
@@ -30,9 +29,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static net.alex.guzhenren.gametest.GameTestGu.stamp;
 import static net.alex.guzhenren.gametest.GameTestPlayers.command;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
@@ -307,9 +306,5 @@ public final class CarvingEffectGameTests {
 
     private static ServerPlayer survival(GameTestHelper helper) {
         return GameTestPlayers.survival(helper, "gzr-carving-effect-gametest").onGround();
-    }
-
-    private static EffectStamp stamp(Item gu) {
-        return assertNotNull(EffectStamp.of(gu), () -> gu + " declares no path effect");
     }
 }

@@ -20,7 +20,6 @@ import net.alex.guzhenren.gameplay.path.timed.TimedBuff;
 import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
 import net.alex.guzhenren.item.gu.form.CastContext;
 import net.alex.guzhenren.item.gu.form.InputProfile;
-import net.alex.guzhenren.item.gu.form.shared.EffectStamp;
 import net.alex.guzhenren.item.gu.form.shared.TimedEffects;
 import net.alex.guzhenren.item.gu.row.GuRow;
 import net.alex.guzhenren.item.gu.stack.AmplifyCharge;
@@ -57,6 +56,7 @@ import static net.alex.guzhenren.gametest.GameTestGu.inSlot;
 import static net.alex.guzhenren.gametest.GameTestGu.refined;
 import static net.alex.guzhenren.gametest.GameTestGu.row;
 import static net.alex.guzhenren.gametest.GameTestGu.spent;
+import static net.alex.guzhenren.gametest.GameTestGu.stamp;
 import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.GameTestPlayers.starved;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
@@ -686,10 +686,6 @@ public final class AmplifyFormGameTests {
     private static int durationOf(Item gu) {
         GuRow row = row(gu);
         return (int) row.getForm().getNumbers(row.getRank()).get(DURATION_TICKS);
-    }
-
-    private static EffectStamp stamp(Item gu) {
-        return assertNotNull(EffectStamp.of(gu), () -> gu + " declares no path effect");
     }
 
     private static @Nullable TranslatableContents chargeLine(ItemStack stack) {

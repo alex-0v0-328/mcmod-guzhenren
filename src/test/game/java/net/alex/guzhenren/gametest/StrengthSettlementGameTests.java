@@ -38,7 +38,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -51,16 +50,17 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 import yesman.epicfight.registry.entries.EpicFightItems;
 import static net.alex.guzhenren.gametest.GameTestApertures.awakenedMortal;
+import static net.alex.guzhenren.gametest.GameTestGu.checkForm;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.formOf;
 import static net.alex.guzhenren.gametest.GameTestGu.hunger;
 import static net.alex.guzhenren.gametest.GameTestGu.refined;
+import static net.alex.guzhenren.gametest.GameTestStrength.face;
 import static net.alex.guzhenren.gametest.GameTestStrength.fighter;
 import static net.alex.guzhenren.gametest.GameTestStrength.overload;
 import static net.alex.guzhenren.gametest.GameTestStrength.punch;
@@ -196,14 +196,15 @@ public final class StrengthSettlementGameTests {
         List<Item> gated = List.of(ModItems.ALL_OUT_EFFORT_GU_3.get(), ModItems.STORE_STRENGTH_GU_3.get(),
                 ModItems.HABITUAL_STRENGTH_GU_4.get());
         for (Item gu : gated) {
-            assertEquals(NEEDS_BRANCH, assertNotNull(check(player, gu), () -> gu + " took a body with no branch").key());
+            assertEquals(NEEDS_BRANCH,
+                    assertNotNull(checkForm(player, gu), () -> gu + " took a body with no branch").key());
         }
         assertSame(StrengthPathBranch.NORMAL, PathStrengthService.getHeldBranch(player));
 
         GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0, EFFECT_TICKS);
         assertSame(StrengthPathBranch.BEAST_STRENGTH_PHANTOM, PathStrengthService.getHeldBranch(player));
         assertEquals(0, StrengthService.getPermanentPoints(player), "the timed boar counted as permanent");
-        for (Item gu : gated) assertNull(check(player, gu));
+        for (Item gu : gated) assertNull(checkForm(player, gu));
         assertEquals(24, StrengthService.getCapacity(player), "the timed boar moved the capacity");
         GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
         assertEquals(1.0D, StrengthCrit.getChance(player), DELTA);
@@ -266,10 +267,10 @@ public final class StrengthSettlementGameTests {
                 GameTestPlayers.survival(helper, "gzr-human-admission-gametest").onGround(), Rank.ONE);
         assertTrue(PathStrengthService.setHumanStrength(player, HumanStrength.TEN_JIN, 2), "the ten jin was refused");
         assertTrue(PathStrengthService.setHumanStrength(player, HumanStrength.JIN, 3), "the jin was refused");
-        assertNull(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
-        assertHumanCapacity(check(player, ModItems.TENS_JIN_STRENGTH_GU_2.get()));
+        assertNull(checkForm(player, ModItems.JIN_STRENGTH_GU_1.get()));
+        assertHumanCapacity(checkForm(player, ModItems.TENS_JIN_STRENGTH_GU_2.get()));
         assertTrue(PathStrengthService.addHumanStrength(player, HumanStrength.JIN, 1), "the last jin was refused");
-        assertHumanCapacity(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
+        assertHumanCapacity(checkForm(player, ModItems.JIN_STRENGTH_GU_1.get()));
 
         ItemStack stack = refined(ModItems.JIN_STRENGTH_GU_1.get(), GU_HUNGER);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -282,12 +283,12 @@ public final class StrengthSettlementGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
         GameTestBuffs.allOut(player, RANK_FIVE_TIER, EFFECT_TICKS);
-        assertHumanCapacity(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
+        assertHumanCapacity(checkForm(player, ModItems.JIN_STRENGTH_GU_1.get()));
         GameTestBuffs.end(player, ModEffects.ALL_OUT_EFFORT_GU);
 
         BodyService.wearSkin(player, Skin.IRON_SKIN_3, 0);
-        assertNull(check(player, ModItems.JUN_STRENGTH_GU_3.get()));
-        assertHumanCapacity(check(player, ModItems.TENS_JUN_STRENGTH_GU_4.get()));
+        assertNull(checkForm(player, ModItems.JUN_STRENGTH_GU_3.get()));
+        assertHumanCapacity(checkForm(player, ModItems.TENS_JUN_STRENGTH_GU_4.get()));
         assertTrue(PathStrengthService.setHumanStrength(player, HumanStrength.TEN_JIN, 9),
                 "a command was held to the admission");
         assertEquals(94, StrengthService.getSettledPoints(player), "the layers past the capacity were cut");
@@ -300,8 +301,8 @@ public final class StrengthSettlementGameTests {
         BodyService.temperTendon(player, Tendon.STEEL_TENDON_4);
         BodyService.temperBone(player, Bone.IRON_BONE_4);
         assertEquals(872, StrengthService.getCapacity(player), "the largest mortal body is not 872");
-        assertNull(check(player, ModItems.TENS_JUN_STRENGTH_GU_4.get()));
-        assertHumanCapacity(check(player, ModItems.HUNDREDS_JUN_STRENGTH_GU_5.get()));
+        assertNull(checkForm(player, ModItems.TENS_JUN_STRENGTH_GU_4.get()));
+        assertHumanCapacity(checkForm(player, ModItems.HUNDREDS_JUN_STRENGTH_GU_5.get()));
         assertTrue(PathStrengthService.setHumanStrength(player, HumanStrength.HUNDRED_JUN, 1),
                 "a command was held to the admission");
         assertEquals(3094 - 872, overload(player));
@@ -567,7 +568,7 @@ public final class StrengthSettlementGameTests {
 
     private static @Nullable Refusal checkBeast(ServerPlayer player, Item item) {
         formOf(item, BeastStrengthCarving.class);
-        return check(player, item);
+        return checkForm(player, item);
     }
 
     private static void applyBeast(ServerPlayer player, Item item) {
@@ -585,23 +586,12 @@ public final class StrengthSettlementGameTests {
     }
 
     /** 只问 {@code item} 下属形态自己的门槛（不看真元、冷却与养蛊）。 */
-    private static @Nullable Refusal check(ServerPlayer player, Item item) {
-        return GameTestGu.checkForm(player, new ItemStack(item));
-    }
 
     private static void assertSpeed(ServerPlayer player, boolean sprinting, double speed) {
         player.setSprinting(sprinting);
         SprintSpeedService.refresh(player);
         assertEquals(speed, player.getAttributeValue(Attributes.MOVEMENT_SPEED), DELTA);
         player.setSprinting(false);
-    }
-
-    private static void face(Pig guard, ServerPlayer player) {
-        Vec3 toward = player.position().subtract(guard.position());
-        float yaw = (float) (Mth.atan2(toward.z, toward.x) * Mth.RAD_TO_DEG) - 90.0F;
-        guard.setYRot(yaw);
-        guard.setYHeadRot(yaw);
-        guard.setYBodyRot(yaw);
     }
 
     private static float shieldPoints(ServerPlayer player) {

@@ -25,6 +25,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -115,6 +116,26 @@ final class GameTestPlayers {
         } finally {
             server.setPvpAllowed(before);
         }
+    }
+
+    /** 在 {@code mobGriefing} 为 {@code allowed} 的服务器上同步跑 {@code body}，事后还原。 */
+    static void withMobGriefing(GameTestHelper helper, boolean allowed, Runnable body) {
+        MinecraftServer server = helper.getLevel().getServer();
+        GameRules.BooleanValue griefing = server.getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
+        boolean before = griefing.get();
+        griefing.set(allowed, server);
+        try {
+            body.run();
+        } finally {
+            griefing.set(before, server);
+        }
+    }
+
+    /** {@code sent} 里有没有一条发到动作栏、翻译键为 {@code key} 的系统消息。 */
+    static boolean saysOnTheActionBar(List<Object> sent, String key) {
+        return sent.stream().anyMatch(packet -> packet instanceof ClientboundSystemChatPacket(Component text,
+                boolean overlay) && overlay && text.getContents() instanceof TranslatableContents content
+                && content.getKey().equals(key));
     }
 
     static Mock survival(GameTestHelper helper, String profileName) {

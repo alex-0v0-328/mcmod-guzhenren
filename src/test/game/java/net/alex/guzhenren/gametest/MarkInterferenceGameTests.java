@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
+import static net.alex.guzhenren.gametest.GameTestGu.checkForm;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
 import static net.alex.guzhenren.gametest.GameTestGu.hunger;
 import static net.alex.guzhenren.gametest.GameTestGu.refined;
@@ -59,7 +60,7 @@ public final class MarkInterferenceGameTests {
         ServerPlayer player = awakened(helper);
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
 
-        for (Supplier<Item> item : HUMAN_GU) assertInterferes(check(player, item.get()));
+        for (Supplier<Item> item : HUMAN_GU) assertInterferes(checkForm(player, item.get()));
         assertFalse(PathStrengthService.addHumanStrength(player, HumanStrength.JIN, 1), "the service wrote a layer");
         assertEquals(0, PathStrengthService.getHumanStrength(player, HumanStrength.JIN));
 
@@ -79,8 +80,8 @@ public final class MarkInterferenceGameTests {
         ServerPlayer player = awakened(helper);
         PathStrengthService.addHumanStrength(player, HumanStrength.JIN, 1);
 
-        for (Supplier<Item> item : BEAST_GU) assertInterferes(check(player, item.get()));
-        for (Supplier<Item> item : BEAST_BUFF_GU) assertInterferes(check(player, item.get()));
+        for (Supplier<Item> item : BEAST_GU) assertInterferes(checkForm(player, item.get()));
+        for (Supplier<Item> item : BEAST_BUFF_GU) assertInterferes(checkForm(player, item.get()));
         assertFalse(PathStrengthService.grant(player, BeastStrength.BEAR), "the service granted a beast");
         assertTrue(PathStrengthService.get(player).beasts().isEmpty(), "a beast strength was stored");
         helper.succeed();
@@ -93,10 +94,10 @@ public final class MarkInterferenceGameTests {
 
         assertSame(StrengthPathBranch.BEAST_STRENGTH_PHANTOM,
                 PathStrengthService.getInterference(player, StrengthPathBranch.HUMAN_JUN_STRENGTH));
-        assertInterferes(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
+        assertInterferes(checkForm(player, ModItems.JIN_STRENGTH_GU_1.get()));
 
         PathEffectService.removeType(player, ModPathEffectTypes.BUFF);
-        assertNull(check(player, ModItems.JIN_STRENGTH_GU_1.get()));
+        assertNull(checkForm(player, ModItems.JIN_STRENGTH_GU_1.get()));
         assertTrue(PathStrengthService.addHumanStrength(player, HumanStrength.JIN, 1), "the ended buff still blocked");
         helper.succeed();
     }
@@ -129,25 +130,22 @@ public final class MarkInterferenceGameTests {
         ServerPlayer player = awakened(helper);
         BodyService.wearSkin(player, Skin.IRON_SKIN_4, 0);
         PathStrengthService.grant(player, BeastStrength.WHITE_BOAR);
-        assertNull(check(player, ModItems.BEAR_STRENGTH_GU_1.get()));
-        assertNull(check(player, ModItems.FLOWER_BOAR_GU_1.get()));
+        assertNull(checkForm(player, ModItems.BEAR_STRENGTH_GU_1.get()));
+        assertNull(checkForm(player, ModItems.FLOWER_BOAR_GU_1.get()));
         assertEquals("guzhenren.item.failed.beast_strength_held",
-                check(player, ModItems.WHITE_BOAR_GU_1.get()).key());
-        assertNull(check(player, ModItems.HORIZONTAL_CRASH_GU_3.get()));
+                checkForm(player, ModItems.WHITE_BOAR_GU_1.get()).key());
+        assertNull(checkForm(player, ModItems.HORIZONTAL_CRASH_GU_3.get()));
 
         PathStrengthService.clear(player);
         PathStrengthService.setHumanStrength(player, HumanStrength.JIN, HumanStrength.JIN.getMaxLayers());
-        assertNull(check(player, ModItems.TENS_JIN_STRENGTH_GU_2.get()));
+        assertNull(checkForm(player, ModItems.TENS_JIN_STRENGTH_GU_2.get()));
         assertEquals("guzhenren.item.failed.human_strength_full",
-                check(player, ModItems.JIN_STRENGTH_GU_1.get()).key());
-        assertNull(check(player, ModItems.HORIZONTAL_CRASH_GU_3.get()));
+                checkForm(player, ModItems.JIN_STRENGTH_GU_1.get()).key());
+        assertNull(checkForm(player, ModItems.HORIZONTAL_CRASH_GU_3.get()));
         helper.succeed();
     }
 
     /** 只问 {@code item} 下属形态自己的门槛（不看真元、冷却与养蛊）。 */
-    private static @Nullable Refusal check(ServerPlayer player, Item item) {
-        return GameTestGu.checkForm(player, new ItemStack(item));
-    }
 
     private static void assertInterferes(@Nullable Refusal refusal) {
         assertNotNull(refusal, () -> "an interfering Gu was allowed");

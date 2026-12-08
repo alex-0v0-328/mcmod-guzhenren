@@ -99,23 +99,23 @@ public final class BodyTemperingGameTests {
         Item iron3 = ModItems.IRON_SKIN_GU_3.get();
         Item jade = ModItems.JADE_SKIN_GU_1.get();
 
-        assertNull(payoutGate(bronze1, player));
+        assertNull(checkForm(player, bronze1));
         BodyService.wearSkin(player, Skin.BRONZE_SKIN_2, 0);
 
-        assertNotNull(payoutGate(bronze1, player), () -> "a lower bronze skin replaced a higher one");
-        assertNotNull(payoutGate(bronze2, player), () -> "the same bronze skin was worn twice");
-        assertNull(payoutGate(bronze4, player));
-        assertNull(payoutGate(iron3, player), "an iron skin of a higher rank goes over a bronze skin");
-        GuItem.Refusal lowerIron = payoutGate(iron1, player);
+        assertNotNull(checkForm(player, bronze1), () -> "a lower bronze skin replaced a higher one");
+        assertNotNull(checkForm(player, bronze2), () -> "the same bronze skin was worn twice");
+        assertNull(checkForm(player, bronze4));
+        assertNull(checkForm(player, iron3), "an iron skin of a higher rank goes over a bronze skin");
+        GuItem.Refusal lowerIron = checkForm(player, iron1);
         assertNotNull(lowerIron, () -> "a rank-one iron skin replaced a rank-two bronze skin");
         assertEquals("guzhenren.item.failed.tempering_taken", lowerIron.key());
-        assertNotNull(payoutGate(jade, player), () -> "a jade skin went over a bronze skin");
+        assertNotNull(checkForm(player, jade), () -> "a jade skin went over a bronze skin");
 
         BodyService.wearSkin(player, Skin.IRON_SKIN_1, 0);
-        assertNotNull(payoutGate(bronze4, player), () -> "a bronze skin replaced an iron skin");
+        assertNotNull(checkForm(player, bronze4), () -> "a bronze skin replaced an iron skin");
 
         BodyService.wearSkin(player, Skin.JADE_SKIN, 60 * Ticks.SECOND);
-        assertNotNull(payoutGate(iron3, player), () -> "a permanent skin went over a jade skin");
+        assertNotNull(checkForm(player, iron3), () -> "a permanent skin went over a jade skin");
         helper.succeed();
     }
 
@@ -126,38 +126,38 @@ public final class BodyTemperingGameTests {
         Item steel4 = ModItems.STEEL_TENDON_GU_4.get();
         int base = StrengthService.getCapacity(player);
 
-        assertNull(payoutGate(steel3, player));
+        assertNull(checkForm(player, steel3));
         BodyService.temperTendon(player, Tendon.STEEL_TENDON_3);
         assertEquals(base + Tendon.STEEL_TENDON_3.getCapacityBonus(), StrengthService.getCapacity(player),
                 "rank-three tendon capacity");
-        GuItem.Refusal again = payoutGate(steel3, player);
+        GuItem.Refusal again = checkForm(player, steel3);
         assertNotNull(again, () -> "the same steel tendons were tempered twice");
         assertEquals("guzhenren.item.failed.tempering_taken", again.key(), "the steel tendon refusal");
 
-        assertNull(payoutGate(steel4, player));
+        assertNull(checkForm(player, steel4));
         BodyService.temperTendon(player, Tendon.STEEL_TENDON_4);
         assertEquals(base + Tendon.STEEL_TENDON_4.getCapacityBonus(), StrengthService.getCapacity(player),
                 "rank-four tendon capacity");
-        assertNotNull(payoutGate(steel3, player), () -> "lower steel tendons replaced higher ones");
+        assertNotNull(checkForm(player, steel3), () -> "lower steel tendons replaced higher ones");
 
         Item iron3 = ModItems.IRON_BONE_GU_3.get();
         Item iron4 = ModItems.IRON_BONE_GU_4.get();
         double baseHealth = player.getMaxHealth();
         double baseKnockback = player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
 
-        assertNull(payoutGate(iron3, player));
+        assertNull(checkForm(player, iron3));
         BodyService.temperBone(player, Bone.IRON_BONE_3);
         assertEquals(baseHealth + 4.0D, player.getMaxHealth(), 0.001D);
         assertEquals(baseKnockback + 0.3D, player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.001D);
-        GuItem.Refusal boneAgain = payoutGate(iron3, player);
+        GuItem.Refusal boneAgain = checkForm(player, iron3);
         assertNotNull(boneAgain, () -> "the same iron bones were tempered twice");
         assertEquals("guzhenren.item.failed.tempering_taken", boneAgain.key(), "the iron bone refusal");
 
-        assertNull(payoutGate(iron4, player));
+        assertNull(checkForm(player, iron4));
         BodyService.temperBone(player, Bone.IRON_BONE_4);
         assertEquals(baseHealth + 10.0D, player.getMaxHealth(), 0.001D);
         assertEquals(baseKnockback + 0.6D, player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.001D);
-        assertNotNull(payoutGate(iron3, player), () -> "rank-three iron bones replaced rank-four ones");
+        assertNotNull(checkForm(player, iron3), () -> "rank-three iron bones replaced rank-four ones");
         helper.succeed();
     }
 
@@ -268,10 +268,6 @@ public final class BodyTemperingGameTests {
         assertTrue(new ItemStack(ModItems.STEEL_INGOT.get()).is(ModItemTags.STEEL_TENDON_FEED));
         assertFalse(new ItemStack(Items.IRON_INGOT).is(ModItemTags.STEEL_TENDON_FEED));
         helper.succeed();
-    }
-
-    private static GuItem.Refusal payoutGate(Item gu, ServerPlayer player) {
-        return checkForm(player, new ItemStack(gu));
     }
 
     private static void channelOneRound(GameTestHelper helper, ServerPlayer player, ItemStack gu, String refused) {

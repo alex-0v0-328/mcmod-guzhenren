@@ -28,7 +28,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -322,17 +321,12 @@ public final class AsBeforeGuGameTests {
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refusal spends no essence");
 
         ItemStack mountain = refined(player, ModItems.MOUNTAIN_AS_BEFORE_GU_5);
-        GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
-        boolean was = griefing.get();
-        try {
-            griefing.set(false, helper.getLevel().getServer());
+        GameTestPlayers.withMobGriefing(helper, false, () -> {
             mountain.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 
             assertFalse(player.isUsingItem(), "mobGriefing off refuses");
             assertEquals(PER_DAY, left(mountain), "a refusal spends nothing");
-        } finally {
-            griefing.set(was, helper.getLevel().getServer());
-        }
+        });
         helper.succeed();
     }
 

@@ -14,6 +14,7 @@ import net.alex.guzhenren.item.gu.form.CastContext;
 import net.alex.guzhenren.item.gu.form.PassiveContext;
 import net.alex.guzhenren.item.gu.form.SubForm;
 import net.alex.guzhenren.item.gu.form.resource.Storage;
+import net.alex.guzhenren.item.gu.form.shared.EffectStamp;
 import net.alex.guzhenren.item.gu.form.shared.TimedEffects;
 import net.alex.guzhenren.item.gu.row.GuRow;
 import net.alex.guzhenren.item.gu.row.GuRows;
@@ -272,6 +273,11 @@ final class GameTestGu {
         return CastFlow.createContext(player, stack, row(stack));
     }
 
+    /** {@code gu} 声明的道痕效果戳；没声明则测试失败。 */
+    static EffectStamp stamp(Item gu) {
+        return assertNotNull(EffectStamp.of(gu), () -> gu + " declares no path effect");
+    }
+
     /** {@code stack} 随身时的被动上下文；非凡蛊则测试失败。 */
     static PassiveContext passiveContext(ServerPlayer player, ItemStack stack) {
         GuRow row = row(stack);
@@ -282,6 +288,9 @@ final class GameTestGu {
     static @Nullable Refusal checkForm(ServerPlayer player, ItemStack stack) {
         return row(stack).getForm().check(context(player, stack));
     }
+
+    /** 同上，问一只新造的 {@code gu}。 */
+    static @Nullable Refusal checkForm(ServerPlayer player, Item gu) { return checkForm(player, new ItemStack(gu)); }
 
     /** 只让形态生效：不付真元、不记次、不扣增幅、不记冷却。 */
     static void applyForm(ServerPlayer player, ItemStack stack) {

@@ -16,9 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -35,6 +32,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER_POS;
+import static net.alex.guzhenren.gametest.GameTestWorld.countDropped;
 
 /**
  * 黑土耕地：腐泥冻土右键原版耕地或其上的作物掺成，保留湿润度和作物（不发形状更新，用一受更新即碎的枯灌木验证），
@@ -174,9 +172,9 @@ public final class BlackSoilFarmlandGameTests {
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SHOVEL));
         helper.assertTrue(player.gameMode.destroyBlock(helper.absolutePos(SOIL)), "the survival break lands");
-        helper.assertValueEqual(count(helper, SOIL, Items.DIRT), 1, "dirt drops");
-        helper.assertValueEqual(count(helper, SOIL, ModItems.BLACK_SOIL_FARMLAND.get()), 0, "black soil drops");
-        helper.assertValueEqual(count(helper, SOIL, ModItems.ROTTEN_FROZEN_MUD.get()), 0, "mud drops");
+        helper.assertValueEqual(countDropped(helper, SOIL, Items.DIRT), 1, "dirt drops");
+        helper.assertValueEqual(countDropped(helper, SOIL, ModItems.BLACK_SOIL_FARMLAND.get()), 0, "black soil drops");
+        helper.assertValueEqual(countDropped(helper, SOIL, ModItems.ROTTEN_FROZEN_MUD.get()), 0, "mud drops");
         helper.succeed();
     }
 
@@ -293,14 +291,6 @@ public final class BlackSoilFarmlandGameTests {
     private static void assertBlackSoil(GameTestHelper helper, BlockPos pos, int moisture) {
         helper.assertBlockState(pos, state -> state.is(ModBlocks.BLACK_SOIL_FARMLAND.get())
                 && state.getValue(FarmBlock.MOISTURE) == moisture, () -> "black soil with moisture " + moisture);
-    }
-
-    private static int count(GameTestHelper helper, BlockPos pos, Item item) {
-        int total = 0;
-        for (ItemEntity drop : helper.getEntities(EntityType.ITEM, pos, 1.0)) {
-            if (drop.getItem().is(item)) total += drop.getItem().getCount();
-        }
-        return total;
     }
 
     /** 恒掷 0 的随机源：每次生长判定都成功，并数出掷了几次。 */

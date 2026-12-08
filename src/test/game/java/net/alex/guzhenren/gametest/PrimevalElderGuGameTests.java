@@ -19,8 +19,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -31,6 +29,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.clearCooldown;
 import static net.alex.guzhenren.gametest.GameTestGu.cooldownLeft;
 import static net.alex.guzhenren.gametest.GameTestGu.elder;
+import static net.alex.guzhenren.gametest.GameTestPlayers.saysOnTheActionBar;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertEquals;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertFalse;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
@@ -341,12 +340,6 @@ public final class PrimevalElderGuGameTests {
         GameTestWorld.whileListening(GuUsedEvent.class, event -> {
             if (event.getPlayer() == player) posted.add(event);
         }, action);
-    }
-
-    private static boolean saysOnTheActionBar(List<Object> sent, String key) {
-        return sent.stream().anyMatch(packet -> packet instanceof ClientboundSystemChatPacket(Component text,
-                boolean overlay) && overlay && text.getContents() instanceof TranslatableContents content
-                && content.getKey().equals(key));
     }
 
     private static ItemStack stones(int count) { return new ItemStack(ModItems.PRIMEVAL_STONE.get(), count); }

@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -36,16 +35,10 @@ public final class TerrainGameTests {
     @GameTest(template = "empty9x9x9")
     public static void terrainChangesFollowMobGriefing(GameTestHelper helper) {
         ServerPlayer player = GameTestPlayers.survival(helper, "gzr-grief-gametest").unconnected().build();
-        GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
-        boolean was = griefing.get();
-        try {
-            griefing.set(true, helper.getLevel().getServer());
-            helper.assertTrue(ModEvents.canGrief(helper.getLevel(), player), "mobGriefing on refuses the crater");
-            griefing.set(false, helper.getLevel().getServer());
-            helper.assertTrue(!ModEvents.canGrief(helper.getLevel(), player), "mobGriefing off allows the crater");
-        } finally {
-            griefing.set(was, helper.getLevel().getServer());
-        }
+        GameTestPlayers.withMobGriefing(helper, true, () -> helper.assertTrue(
+                ModEvents.canGrief(helper.getLevel(), player), "mobGriefing on refuses the crater"));
+        GameTestPlayers.withMobGriefing(helper, false, () -> helper.assertTrue(
+                !ModEvents.canGrief(helper.getLevel(), player), "mobGriefing off allows the crater"));
         helper.succeed();
     }
 
