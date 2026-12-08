@@ -48,7 +48,7 @@ public final class RefinementRitualGameTests {
     private RefinementRitualGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void successfulRitualConsumesTheClaimAndDeliversTheProduct(GameTestHelper helper) {
+    public static void successfulRitualConsumesTheClaimAndDeliversTheProductBornRefined(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         RefinementRitualProbe ritual = new RefinementRitualProbe();
         ritual.input.setItem(0, new ItemStack(ModItems.SOUR_LIQUOR.get(), 2));
@@ -58,20 +58,8 @@ public final class RefinementRitualGameTests {
 
         assertFalse(ritual.isRunning(), "the ritual never settled");
         assertTrue(ritual.input.getItem(0).isEmpty(), "the claimed materials were not consumed");
-        assertTrue(ritual.output.getItem(0).is(ModItems.LIQUOR_WORM_1.get()), "the product was not delivered");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void ritualProductIsBornRefined(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        RefinementRitualProbe ritual = new RefinementRitualProbe();
-        ritual.input.setItem(0, new ItemStack(ModItems.SOUR_LIQUOR.get(), 2));
-        assertTrue(ritual.start(liquorRecipe(2, 0)), "the recipe did not claim the grid");
-
-        ritual.runToEnd(player);
-
         ItemStack made = ritual.output.getItem(0);
+        assertTrue(made.is(ModItems.LIQUOR_WORM_1.get()), "the product was not delivered");
         assertTrue(CastFlow.isReady(made), "the product was delivered unrefined");
         assertEquals(GameTestGu.full(made), GameTestGu.satiety(made), "the product was not born full");
         assertEquals(0, GameTestGu.cooldownLeft(player, made), "the product was born cooling");
@@ -80,7 +68,7 @@ public final class RefinementRitualGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void soleGuProductInheritsTheEatenVital(GameTestHelper helper) {
+    public static void aSoleGuProductInheritsTheEatenVitalButAConsumedOneNever(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack vital = boundVital(player);
         ApertureService.setPrimaryPath(player, ApertureData.PRIMARY, GuPath.WOOD);
@@ -88,100 +76,56 @@ public final class RefinementRitualGameTests {
         ritual.input.setItem(CORE_SLOT, vital);
         assertTrue(ritual.start(guRecipe(ModItems.WHITE_BOAR_GU_1.get(), ModItems.FLOWER_BOAR_GU_1.get())),
                 "the recipe did not claim the grid");
-
         ritual.runToEnd(player);
-
         ItemStack made = ritual.output.getItem(0);
         assertTrue(VitalGuState.isCurrentVital(made, player), "the product did not inherit the vital");
         assertTrue(ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath()
                 == ((GuItem) made.getItem()).getPath(), "the heir aperture did not take the product's path");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void consumedGuProductNeverInheritsTheEatenVital(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        ItemStack vital = boundVital(player);
-        int kind = ApertureService.get(player).getKindAt(ApertureData.PRIMARY);
-        long token = ApertureStorageService.getVitalToken(player, kind);
-        RefinementRitualProbe ritual = new RefinementRitualProbe();
-        ritual.input.setItem(CORE_SLOT, vital);
-        assertTrue(ritual.start(guRecipe(ModItems.WHITE_BOAR_GU_1.get(), ModItems.CASUAL_GU_1.get())),
+        ServerPlayer eater = holder(helper);
+        ItemStack eaten = boundVital(eater);
+        int kind = ApertureService.get(eater).getKindAt(ApertureData.PRIMARY);
+        long token = ApertureStorageService.getVitalToken(eater, kind);
+        RefinementRitualProbe consumed = new RefinementRitualProbe();
+        consumed.input.setItem(CORE_SLOT, eaten);
+        assertTrue(consumed.start(guRecipe(ModItems.WHITE_BOAR_GU_1.get(), ModItems.CASUAL_GU_1.get())),
                 "the recipe did not claim the grid");
-
-        ritual.runToEnd(player);
-
-        ItemStack made = ritual.output.getItem(0);
-        assertTrue(made.is(ModItems.CASUAL_GU_1.get()), "the product was not delivered");
-        assertFalse(VitalGuState.isVital(made), "a consumed Gu was bound as the vital");
-        assertEquals(token, ApertureStorageService.getVitalToken(player, kind), "the vital token changed");
-        assertTrue(ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath() == GuPath.STRENGTH,
+        consumed.runToEnd(eater);
+        ItemStack casual = consumed.output.getItem(0);
+        assertTrue(casual.is(ModItems.CASUAL_GU_1.get()), "the product was not delivered");
+        assertFalse(VitalGuState.isVital(casual), "a consumed Gu was bound as the vital");
+        assertEquals(token, ApertureStorageService.getVitalToken(eater, kind), "the vital token changed");
+        assertTrue(ApertureService.getAperture(eater, ApertureData.PRIMARY).primaryPath() == GuPath.STRENGTH,
                 "the main path was rewritten");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void failedRitualLosesTheOnlyMaterial(GameTestHelper helper) {
+    public static void aLostRollOrAFailureForStonesKeepsTheMortalGu(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
-        RefinementRitualProbe ritual = new RefinementRitualProbe();
-        ritual.input.setItem(0, new ItemStack(ModItems.SOUR_LIQUOR.get(), 1));
-        assertTrue(ritual.start(liquorRecipe(1, 1)), "the recipe did not claim the grid");
+        assertEquals(0, PathService.getAttainment(player, GuPath.REFINEMENT).getRefinementBonus(),
+                "a new player has a refinement bonus, the roll is not a sure loss");
+        RefinementRitualProbe rolled = new RefinementRitualProbe();
+        ItemStack rolledGu = guMaterial(rolled);
+        assertTrue(rolled.start(guMaterialRecipe(0, 0)), "the recipe did not claim the grid");
+        rolled.runToEnd(player);
+        assertFalse(rolled.isRunning(), "the ritual never settled");
+        assertTrue(rolled.output.getItem(0).isEmpty(), "a ritual at 0% success delivered a product");
+        assertEquals(1, rolled.input.getItem(0).getCount(), "the lost roll did not spoil half the material");
+        assertTrue(ItemStack.matches(rolledGu, rolled.input.getItem(CORE_SLOT)), "the lost roll took or harmed the Gu");
 
-        ritual.runToEnd(player);
-
-        assertFalse(ritual.isRunning(), "the ritual never ended");
-        assertTrue(ritual.input.getItem(0).isEmpty(), "one of one material was not lost");
-        assertTrue(ritual.output.getItem(0).isEmpty(), "a failed ritual delivered a product");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void failedRitualLosesHalfTheMaterialRoundedUp(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        RefinementRitualProbe ritual = new RefinementRitualProbe();
-        ritual.input.setItem(0, new ItemStack(ModItems.SOUR_LIQUOR.get(), 3));
-        assertTrue(ritual.start(liquorRecipe(3, 1)), "the recipe did not claim the grid");
-
-        ritual.runToEnd(player);
-
-        assertEquals(1, ritual.input.getItem(0).getCount(), "three claimed did not leave one");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void failedRitualKeepsTheMortalGu(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
         RefinementRitualProbe ritual = new RefinementRitualProbe();
         ItemStack gu = guMaterial(ritual);
         assertTrue(ritual.start(guMaterialRecipe(1, 100)), "the recipe did not claim the grid");
-
         ritual.runToEnd(player);
-
         assertEquals(1, ritual.input.getItem(0).getCount(), "the material did not lose half");
         assertTrue(ItemStack.matches(gu, ritual.input.getItem(CORE_SLOT)), "the failed ritual took or harmed the Gu");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aLostRollLeavesTheMortalGuUnharmed(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        assertEquals(0, PathService.getAttainment(player, GuPath.REFINEMENT).getRefinementBonus(),
-                "a new player has a refinement bonus, the roll is not a sure loss");
-        RefinementRitualProbe ritual = new RefinementRitualProbe();
-        ItemStack gu = guMaterial(ritual);
-        assertTrue(ritual.start(guMaterialRecipe(0, 0)), "the recipe did not claim the grid");
-
-        ritual.runToEnd(player);
-
-        assertFalse(ritual.isRunning(), "the ritual never settled");
-        assertTrue(ritual.output.getItem(0).isEmpty(), "a ritual at 0% success delivered a product");
-        assertEquals(1, ritual.input.getItem(0).getCount(), "the lost roll did not spoil half the material");
-        assertTrue(ItemStack.matches(gu, ritual.input.getItem(CORE_SLOT)), "the lost roll took or harmed the Gu");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void missingStonesFailTheRitualAtTheEndOfTheWindow(GameTestHelper helper) {
+    public static void missingStonesFailTheRitualAtTheEndOfTheWindowLosingHalfTheMaterialRoundedUp(
+            GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         RefinementRitualProbe ritual = new RefinementRitualProbe();
         ritual.input.setItem(0, new ItemStack(ModItems.SOUR_LIQUOR.get(), 2));
@@ -194,6 +138,20 @@ public final class RefinementRitualGameTests {
         assertFalse(ritual.isRunning(), "the ritual survived a window without stones");
         assertTrue(ritual.output.getItem(0).isEmpty(), "a stoneless ritual delivered a product");
         assertEquals(1, ritual.input.getItem(0).getCount(), "the stoneless failure did not spoil the material");
+
+        RefinementRitualProbe only = new RefinementRitualProbe();
+        only.input.setItem(0, new ItemStack(ModItems.SOUR_LIQUOR.get(), 1));
+        assertTrue(only.start(liquorRecipe(1, 1)), "the recipe did not claim the grid");
+        only.runToEnd(player);
+        assertFalse(only.isRunning(), "the ritual never ended");
+        assertTrue(only.input.getItem(0).isEmpty(), "one of one material was not lost");
+        assertTrue(only.output.getItem(0).isEmpty(), "a failed ritual delivered a product");
+
+        RefinementRitualProbe three = new RefinementRitualProbe();
+        three.input.setItem(0, new ItemStack(ModItems.SOUR_LIQUOR.get(), 3));
+        assertTrue(three.start(liquorRecipe(3, 1)), "the recipe did not claim the grid");
+        three.runToEnd(player);
+        assertEquals(1, three.input.getItem(0).getCount(), "three claimed did not leave one");
         helper.succeed();
     }
 

@@ -50,7 +50,7 @@ public final class RefinementMenuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void refinementClockAdvancesOncePerTick(GameTestHelper helper) {
+    public static void aRunningRitualAdvancesOncePerTickAndRefusesShiftClickMergeIntoTheGrid(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
         ApertureEssenceService.refill(player);
         List<Item> ingredients = List.of(ModItems.SOUR_LIQUOR.get(), ModItems.BITTER_LIQUOR.get(),
@@ -67,34 +67,15 @@ public final class RefinementMenuGameTests {
         menu.broadcastChanges();
         menu.broadcastChanges();
         menu.broadcastChanges();
-
         helper.assertTrue(before - menu.getPhaseLeft() <= 1, "three broadcasts in one tick advanced the ritual "
                 + (before - menu.getPhaseLeft()) + " ticks");
-        menu.removed(player);
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void runningRitualRefusesShiftClickMergeIntoTheGrid(GameTestHelper helper) {
-        ServerPlayer player = awakenedMortal(helper);
-        ApertureEssenceService.refill(player);
-        List<Item> ingredients = List.of(ModItems.SOUR_LIQUOR.get(), ModItems.BITTER_LIQUOR.get(),
-                ModItems.SPICY_LIQUOR.get(), ModItems.SWEET_LIQUOR.get(), ModItems.LIQUOR_WORM_1.get(),
-                ModItems.LIQUOR_WORM_1.get());
-        for (int i = 0; i < ingredients.size(); i++) player.getInventory().setItem(9 + i, new ItemStack(ingredients.get(i)));
-        GameTestRecipes.learnAll(player);
-        RefinementMenu menu = new RefinementMenu(1, player.getInventory());
-        menu.clickMenuButton(player, RefinementMenu.BUTTON_RECIPE_BASE + fourFlavorsIndex(helper));
-        menu.clickMenuButton(player, RefinementMenu.BUTTON_CRAFT);
-        helper.assertTrue(menu.isRunning(), "the ritual did not start");
-        int before = countInGrid(menu, ModItems.SOUR_LIQUOR.get());
+        int inGrid = countInGrid(menu, ModItems.SOUR_LIQUOR.get());
         player.getInventory().setItem(20, new ItemStack(ModItems.SOUR_LIQUOR.get(), 2));
-
         for (int i = RefinementMenu.INVENTORY_START; i < menu.slots.size(); i++) {
             if (menu.getSlot(i).getItem().is(ModItems.SOUR_LIQUOR.get())) menu.quickMoveStack(player, i);
         }
-
-        helper.assertValueEqual(countInGrid(menu, ModItems.SOUR_LIQUOR.get()), before,
+        helper.assertValueEqual(countInGrid(menu, ModItems.SOUR_LIQUOR.get()), inGrid,
                 "a shift-click merged material into the locked grid");
         menu.removed(player);
         helper.succeed();

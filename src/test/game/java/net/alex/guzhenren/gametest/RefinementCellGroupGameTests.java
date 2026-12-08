@@ -44,7 +44,8 @@ public final class RefinementCellGroupGameTests {
     private static final int CORE_TOP_LEFT = GuRecipe.getSlotAt(1, 1);
 
     @GameTest(template = "empty9x9x9")
-    public static void jadeSkinFitsEveryInnerCellButTheCenter(GameTestHelper helper) {
+    public static void jadeSkinFitsEveryInnerCellButTheCenterAndWhiteJadeRefusesAMisplacedOrSurplusInput(
+            GameTestHelper helper) {
         GuRecipe recipe = whiteJade(helper);
 
         for (int slot = GuRecipe.RING_SIZE; slot < GuRecipe.INPUT_SIZE; slot++) {
@@ -53,33 +54,27 @@ public final class RefinementCellGroupGameTests {
             int cell = slot;
             int[] taken = recipe.claim(grid(ModItems.JADE_SKIN_GU_1.get(), cell));
             assertNotNull(taken, () -> "jade skin refused in inner cell " + cell);
-            assertEquals(1, taken[cell]);
-            assertEquals(1, taken[CORE_CENTER]);
+            assertEquals(1, taken[cell], () -> "jade skin claimed other than once in inner cell " + cell);
+            assertEquals(1, taken[CORE_CENTER], () -> "white boar claimed other than once beside inner cell " + cell);
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void whiteJadeRefusesAMisplacedOrSurplusInput(GameTestHelper helper) {
-        GuRecipe recipe = whiteJade(helper);
 
         List<ItemStack> swapped = empty();
         swapped.set(CORE_CENTER, new ItemStack(ModItems.JADE_SKIN_GU_1.get()));
         swapped.set(CORE_TOP_LEFT, new ItemStack(ModItems.WHITE_BOAR_GU_1.get()));
-        assertNull(recipe.claim(new GuRecipeInput(swapped)));
+        assertNull(recipe.claim(new GuRecipeInput(swapped)), "a swapped grid was claimed");
 
         List<ItemStack> twoJade = cells(ModItems.JADE_SKIN_GU_1.get(), CORE_TOP_LEFT);
         twoJade.set(CORE_TOP_LEFT + 1, new ItemStack(ModItems.JADE_SKIN_GU_1.get()));
-        assertNull(recipe.claim(new GuRecipeInput(twoJade)));
+        assertNull(recipe.claim(new GuRecipeInput(twoJade)), "a second jade skin was claimed");
 
         List<ItemStack> ringJunk = cells(ModItems.JADE_SKIN_GU_1.get(), CORE_TOP_LEFT);
         ringJunk.set(0, new ItemStack(ModItems.PRIMEVAL_STONE.get()));
-        assertNull(recipe.claim(new GuRecipeInput(ringJunk)));
+        assertNull(recipe.claim(new GuRecipeInput(ringJunk)), "a grid with ring junk was claimed");
 
         List<ItemStack> noJade = empty();
         noJade.set(CORE_CENTER, new ItemStack(ModItems.WHITE_BOAR_GU_1.get()));
-        assertNull(recipe.claim(new GuRecipeInput(noJade)));
-        assertEquals(1, recipe.getShortfall(new GuRecipeInput(noJade))[jadeIndex(recipe)]);
+        assertNull(recipe.claim(new GuRecipeInput(noJade)), "a grid without jade skin was claimed");
+        assertEquals(1, recipe.getShortfall(new GuRecipeInput(noJade))[jadeIndex(recipe)], "the jade skin shortfall");
         helper.succeed();
     }
 

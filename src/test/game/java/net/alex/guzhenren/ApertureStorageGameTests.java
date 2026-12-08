@@ -21,39 +21,25 @@ public final class ApertureStorageGameTests {
     private ApertureStorageGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void storageCopiesCallerInput(GameTestHelper helper) {
+    public static void storageCopiesCallerInputAndItsReadersExposeNoState(GameTestHelper helper) {
         ItemStack source = new ItemStack(Items.DIRT, 3);
-        ApertureStorage storage = new ApertureStorage(List.of(List.of(source)), List.of(source), List.of());
-
+        ApertureStorage copied = new ApertureStorage(List.of(List.of(source)), List.of(source), List.of());
         source.setCount(7);
+        assertEquals(3, copied.get(0).getFirst().getCount(), "the constructor aliased the caller's stack");
+        assertEquals(3, copied.getVital(0).getCount(), "the constructor aliased the caller's vital stack");
 
-        assertEquals(3, storage.get(0).getFirst().getCount());
-        assertEquals(3, storage.getVital(0).getCount());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void storageReadersDoNotExposeState(GameTestHelper helper) {
-        ApertureStorage storage = new ApertureStorage(
+        ApertureStorage read = new ApertureStorage(
                 List.of(List.of(new ItemStack(Items.DIRT, 3))),
                 List.of(new ItemStack(Items.DIRT, 4)), List.of());
+        read.get(0).getFirst().setCount(7);
+        read.getVital(0).setCount(8);
+        assertEquals(3, read.get(0).getFirst().getCount(), "get exposed the stored stack");
+        assertEquals(4, read.getVital(0).getCount(), "getVital exposed the stored vital stack");
 
-        storage.get(0).getFirst().setCount(7);
-        storage.getVital(0).setCount(8);
-
-        assertEquals(3, storage.get(0).getFirst().getCount());
-        assertEquals(4, storage.getVital(0).getCount());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void withDoesNotAliasReplacement(GameTestHelper helper) {
         ItemStack replacement = new ItemStack(Items.DIRT, 3);
-        ApertureStorage storage = ApertureStorage.DEFAULT.with(0, List.of(replacement));
-
+        ApertureStorage written = ApertureStorage.DEFAULT.with(0, List.of(replacement));
         replacement.setCount(7);
-
-        assertEquals(3, storage.get(0).getFirst().getCount());
+        assertEquals(3, written.get(0).getFirst().getCount(), "with aliased the replacement");
         helper.succeed();
     }
 

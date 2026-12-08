@@ -34,10 +34,13 @@ public final class PureWaterGameTests {
     private PureWaterGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void pureWaterJoinsTheWaterTag(GameTestHelper helper) {
+    public static void pureWaterJoinsTheWaterTagAndDispensesLikeAWaterBucket(GameTestHelper helper) {
         helper.assertTrue(ModFluids.PURE_WATER.get().defaultFluidState().is(FluidTags.WATER), "source is water");
         helper.assertTrue(ModFluids.FLOWING_PURE_WATER.get().defaultFluidState().is(FluidTags.WATER),
                 "flowing arm is water");
+        helper.assertTrue(DispenserBlock.DISPENSER_REGISTRY.get(ModItems.PURE_WATER_BUCKET.get())
+                        == DispenserBlock.DISPENSER_REGISTRY.get(Items.WATER_BUCKET),
+                "the pure water bucket dispenses with the water bucket's behavior");
         helper.succeed();
     }
 
@@ -101,13 +104,5 @@ public final class PureWaterGameTests {
         helper.setBlock(CENTER, Blocks.LAVA);
         helper.setBlock(CENTER.east(), ModBlocks.PURE_WATER.get());
         helper.succeedWhen(() -> helper.assertBlockPresent(Blocks.OBSIDIAN, CENTER));
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void dispenserPoursPureWaterLikeAWaterBucket(GameTestHelper helper) {
-        helper.assertTrue(DispenserBlock.DISPENSER_REGISTRY.get(ModItems.PURE_WATER_BUCKET.get())
-                        == DispenserBlock.DISPENSER_REGISTRY.get(Items.WATER_BUCKET),
-                "the pure water bucket dispenses with the water bucket's behavior");
-        helper.succeed();
     }
 }

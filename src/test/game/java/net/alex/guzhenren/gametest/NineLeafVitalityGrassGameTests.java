@@ -78,7 +78,7 @@ public final class NineLeafVitalityGrassGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void leavesRegrowOnePerThreeMinutesOfGameTime(GameTestHelper helper) {
+    public static void leavesRegrowOnePerThreeMinutesOfGameTimeAndNeverOnThePassiveBeat(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack grass = hold(player, ModItems.NINE_LEAF_VITALITY_GRASS_3.get(), 0);
         long now = helper.getLevel().getGameTime();
@@ -87,6 +87,11 @@ public final class NineLeafVitalityGrassGameTests {
         helper.assertValueEqual(item(grass).getLeaves(grass, now), 2, "two periods regrow two leaves");
         helper.assertValueEqual(item(grass).getPickedStage(grass, now), LeafGrowth.PICKED_HALF,
                 "two leaves look half");
+        long before = ApertureEssenceService.getSpendable(player);
+        for (int second = 0; second < 20; second++) GuHeartbeat.tickPassive(player);
+        helper.assertValueEqual(ApertureEssenceService.getSpendable(player), before,
+                "twenty passive beats cost no essence");
+        helper.assertValueEqual(item(grass).getLeaves(grass, now), 2, "twenty passive beats grow no leaf");
         tap(helper, player, grass);
         helper.assertValueEqual(player.getInventory().countItem(ModItems.VITALITY_LEAF_GU_1.get()), 1,
                 "a regrown leaf can be picked");
@@ -95,7 +100,7 @@ public final class NineLeafVitalityGrassGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void holdGrowingPaysEightyEssencePerLeafAndStopsAtNine(GameTestHelper helper) {
+    public static void holdGrowingPaysEightyEssencePerLeafStopsAtNineAndAShortReleaseLandsNeither(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack grass = hold(player, ModItems.NINE_LEAF_VITALITY_GRASS_3.get(), 0);
         long now = helper.getLevel().getGameTime();
@@ -104,6 +109,17 @@ public final class NineLeafVitalityGrassGameTests {
         helper.assertValueEqual(grass.getUseDuration(player),
                 2 * Ticks.SECOND, "a two-second charge");
         long before = ApertureEssenceService.getSpendable(player);
+        grass.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isUsingItem(), "the press starts a charge");
+        grass.releaseUsing(helper.getLevel(), player, grass.getUseDuration(player) - GuItem.TAP_TICKS - 1);
+        player.stopUsingItem();
+        helper.assertValueEqual(item(grass).getLeaves(grass, now), 7, "a release short of the charge grew or picked");
+        helper.assertValueEqual(player.getInventory().countItem(ModItems.VITALITY_LEAF_GU_1.get()), 0,
+                "a release short of the charge picked a leaf");
+        helper.assertValueEqual(ApertureEssenceService.getSpendable(player), before,
+                "a release short of the charge paid essence");
+
+        clearCooldown(player, grass);
         charge(helper, player, grass);
         helper.assertValueEqual(item(grass).getLeaves(grass, now), 8, "one leaf grown");
         helper.assertValueEqual(before - ApertureEssenceService.getSpendable(player), ESSENCE_PER_LEAF,
@@ -132,26 +148,6 @@ public final class NineLeafVitalityGrassGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aReleasePastTheTapButShortOfTheChargeLandsNeither(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        ItemStack grass = hold(player, ModItems.NINE_LEAF_VITALITY_GRASS_3.get(), 0);
-        long now = helper.getLevel().getGameTime();
-        grass.set(ModDataComponents.LEAF_GROWTH, new LeafGrowth(7, now));
-        long before = ApertureEssenceService.getSpendable(player);
-
-        grass.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.isUsingItem(), "the press starts a charge");
-        grass.releaseUsing(helper.getLevel(), player, grass.getUseDuration(player) - GuItem.TAP_TICKS - 1);
-        player.stopUsingItem();
-
-        helper.assertValueEqual(item(grass).getLeaves(grass, now), 7, "neither picked nor grown");
-        helper.assertValueEqual(player.getInventory().countItem(ModItems.VITALITY_LEAF_GU_1.get()), 0,
-                "no leaf picked");
-        helper.assertValueEqual(ApertureEssenceService.getSpendable(player), before, "no essence paid");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void theFlowerDropsAWildFullGrass(GameTestHelper helper) {
         helper.setBlock(CENTER_POS.below(), Blocks.DIRT);
         helper.setBlock(CENTER_POS, ModBlocks.NINE_LEAF_VITALITY_GRASS_3.get());
@@ -166,21 +162,6 @@ public final class NineLeafVitalityGrassGameTests {
             helper.assertValueEqual(item(stack).getLeaves(stack, helper.getLevel().getGameTime()),
                     LeafGrowth.MAX_LEAVES, "the dropped grass is full");
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aHeldGrassPaysNothingEverySecond(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        ItemStack grass = hold(player, ModItems.NINE_LEAF_VITALITY_GRASS_3.get(), 0);
-        long now = helper.getLevel().getGameTime();
-        grass.set(ModDataComponents.LEAF_GROWTH, new LeafGrowth(4, now));
-        long before = ApertureEssenceService.getSpendable(player);
-
-        for (int second = 0; second < 20; second++) GuHeartbeat.tickPassive(player);
-        helper.assertValueEqual(ApertureEssenceService.getSpendable(player), before,
-                "twenty passive beats cost no essence");
-        helper.assertValueEqual(item(grass).getLeaves(grass, now), 4, "twenty passive beats grow no leaf");
         helper.succeed();
     }
 

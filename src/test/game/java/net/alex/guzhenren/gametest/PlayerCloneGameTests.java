@@ -31,25 +31,45 @@ public final class PlayerCloneGameTests {
     private PlayerCloneGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void maxHealthSurvivesANonDeathClone(GameTestHelper helper) {
+    public static void aNonDeathCloneKeepsHealthAndDataWhateverKeepInventorySays(GameTestHelper helper) {
         ServerPlayer from = rankThreePlayer(helper);
+        ApertureService.openSecond(from, Rank.THREE);
         from.setHealth(55.0F);
 
         ServerPlayer to = GameTestPlayers.respawn(helper, from, false, false);
 
         helper.assertValueEqual(to.getMaxHealth(), 60.0F, "max health after the clone");
         helper.assertValueEqual(to.getHealth(), 55.0F, "health carried across the End exit");
+        helper.assertValueEqual(ApertureService.get(to), ApertureService.get(from),
+                "dimension clone lost apertures");
+        helper.assertValueEqual(PlayerData.get(to).getMind(), PlayerData.get(from).getMind(),
+                "dimension clone lost mind");
+        helper.assertTrue(PlayerData.get(to).isBorn(), "dimension clone lost birth latch");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void maxHealthFillsOnAKeepInventoryRespawn(GameTestHelper helper) {
+    public static void aKeepInventoryDeathFillsHealthKeepsDataAndCopiesStorage(GameTestHelper helper) {
         ServerPlayer from = rankThreePlayer(helper);
+        BodyService.setExtremePhysique(from, ExtremePhysique.GREAT_STRENGTH_TRUE_MARTIAL);
+        BodyService.addPhysique(from, Physique.ZOMBIE);
+        ApertureStorageService.set(from, 0, List.of(new ItemStack(ModItems.SECOND_APERTURE_GU_1.get())));
         from.setHealth(5.0F);
 
         ServerPlayer to = GameTestPlayers.respawn(helper, from, true, true);
 
         helper.assertValueEqual(to.getHealth(), 60.0F, "a respawn starts at the rank's full health");
+        helper.assertValueEqual(ApertureService.get(to), ApertureService.get(from),
+                "death with keepInventory lost apertures");
+        helper.assertValueEqual(PlayerData.get(to).getMind().brilliance(),
+                PlayerData.get(from).getMind().brilliance(),
+                "retained death rerolled brilliance");
+        helper.assertTrue(PlayerData.get(to).isBorn(), "clone lost birth latch");
+        helper.assertTrue(BodyService.isExtreme(to) && !BodyService.isUndead(to),
+                "revival lost extreme or kept undead");
+        ApertureStorageService.getItems(to, 0).getFirst().shrink(1);
+        helper.assertValueEqual(ApertureStorageService.getItems(from, 0).getFirst().getCount(), 1,
+                "cloned storage shares mutable stacks with original");
         helper.succeed();
     }
 
@@ -66,27 +86,6 @@ public final class PlayerCloneGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void deathCloneKeepsDataAndCopiesStorage(GameTestHelper helper) {
-        ServerPlayer from = awakenedMortal(helper);
-        BodyService.setExtremePhysique(from, ExtremePhysique.GREAT_STRENGTH_TRUE_MARTIAL);
-        BodyService.addPhysique(from, Physique.ZOMBIE);
-        ApertureStorageService.set(from, 0, List.of(new ItemStack(ModItems.SECOND_APERTURE_GU_1.get())));
-        ServerPlayer to = GameTestPlayers.respawn(helper, from, true, true);
-        helper.assertValueEqual(ApertureService.get(to), ApertureService.get(from),
-                "death with keepInventory lost apertures");
-        helper.assertValueEqual(PlayerData.get(to).getMind().brilliance(),
-                PlayerData.get(from).getMind().brilliance(),
-                "retained death rerolled brilliance");
-        helper.assertTrue(PlayerData.get(to).isBorn(), "clone lost birth latch");
-        helper.assertTrue(BodyService.isExtreme(to) && !BodyService.isUndead(to),
-                "revival lost extreme or kept undead");
-        ApertureStorageService.getItems(to, 0).getFirst().shrink(1);
-        helper.assertValueEqual(ApertureStorageService.getItems(from, 0).getFirst().getCount(), 1,
-                "cloned storage shares mutable stacks with original");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void deathResetClearsExtremeAndNourishment(GameTestHelper helper) {
         ServerPlayer from = awakenedMortal(helper);
         BodyService.setExtremePhysique(from, ExtremePhysique.GREAT_STRENGTH_TRUE_MARTIAL);
@@ -96,19 +95,6 @@ public final class PlayerCloneGameTests {
         helper.assertTrue(!BodyService.isExtreme(to), "reset retained extreme physique");
         helper.assertTrue(!ApertureNourishService.isCultivating(to), "reset retained nourishment");
         helper.assertTrue(PlayerData.get(to).isBorn(), "reset did not initialize newborn");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void nonDeathCloneIgnoresKeepInventory(GameTestHelper helper) {
-        ServerPlayer from = awakenedMortal(helper);
-        ApertureService.openSecond(from, Rank.THREE);
-        ServerPlayer to = GameTestPlayers.respawn(helper, from, false, false);
-        helper.assertValueEqual(ApertureService.get(to), ApertureService.get(from),
-                "dimension clone lost apertures");
-        helper.assertValueEqual(PlayerData.get(to).getMind(), PlayerData.get(from).getMind(),
-                "dimension clone lost mind");
-        helper.assertTrue(PlayerData.get(to).isBorn(), "dimension clone lost birth latch");
         helper.succeed();
     }
 

@@ -46,22 +46,7 @@ public final class SpiritSpringGameTests {
     }
 
     @GameTest(template = "empty9x9x9", timeoutTicks = 600)
-    public static void spiritSpringProducesPrimevalStonesUpToTheCap(GameTestHelper helper) {
-        BlockPos spring = CENTER_POS;
-        helper.setBlock(spring.below(), Blocks.STONE);
-        helper.setBlock(spring, ModBlocks.SPIRIT_SPRING.get());
-        ServerPlayer player = mortal(helper);
-        BlockPos absoluteSpring = helper.absolutePos(spring);
-        player.setPos(absoluteSpring.getX() + 0.5, absoluteSpring.getY() + 1.0, absoluteSpring.getZ() + 0.5);
-        helper.succeedWhen(() -> {
-            int stones = SpiritSpringBlock.countNearbyStones(helper.getLevel(), helper.absolutePos(spring));
-            helper.assertTrue(stones >= SpiritSpringBlock.STONES_PER_PRODUCTION, "first batch of stones spawned");
-            helper.assertTrue(stones <= SpiritSpringBlock.NEARBY_STONES_CAP, "the cap pauses further batches");
-        });
-    }
-
-    @GameTest(template = "empty9x9x9", timeoutTicks = 600)
-    public static void spiritSpringProducesWhenOneOfSeveralPlayersIsNear(GameTestHelper helper) {
+    public static void spiritSpringProducesUpToTheCapWhenOneOfSeveralPlayersIsNear(GameTestHelper helper) {
         BlockPos spring = CENTER_POS;
         helper.setBlock(spring.below(), Blocks.STONE);
         helper.setBlock(spring, ModBlocks.SPIRIT_SPRING.get());
@@ -75,6 +60,7 @@ public final class SpiritSpringGameTests {
             int stones = SpiritSpringBlock.countNearbyStones(helper.getLevel(), absoluteSpring);
             helper.assertTrue(stones >= SpiritSpringBlock.STONES_PER_PRODUCTION,
                     "one near player keeps production alive even with another beyond the range");
+            helper.assertTrue(stones <= SpiritSpringBlock.NEARBY_STONES_CAP, "the cap pauses further batches");
         });
     }
 }

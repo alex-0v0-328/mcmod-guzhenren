@@ -35,7 +35,7 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  * <ul>
  *   <li>① 收尾招打中举盾目标：溢出量按扣除格挡后的护甲前伤害算，完全挡下记 0，不再记整拳。</li>
  *   <li>② 只有出拳伤害结算过载反噬：荆棘反伤与二段飞行冲撞（以 {@code player_attack} 撞人）都不扣血，随后的真出拳照扣
- *       （排除反噬对该玩家整体失效的假通过）。</li>
+ *       （排除反噬对该玩家整体失效的假通过；荆棘一例的随后出拳即 ④ 被吸收吃掉的拳）。</li>
  *   <li>③ 反噬扣血前后同时复原受击无敌帧与 {@code lastHurt}：先吃 5 点伤害，反噬后无敌帧内再吃 6 点只掉差额 1 点。</li>
  *   <li>④ 被伤害吸收完全吃掉的拳：没伤到生命也算打中，照扣过载反噬（Alex 定）。</li>
  *   <li>凡人持白豕 24 点（承受力 12，超出 12）：反噬为最大生命的 50%；五转人力 90 点（承受力 72，超出 18）用于 ③。</li>
@@ -85,7 +85,7 @@ public final class BodyOverloadGameTests {
 
     //region ② Source [伤害来源]
     @GameTest(template = "empty9x9x9")
-    public static void thornsPayNoOverloadButTheNextPunchDoes(GameTestHelper helper) {
+    public static void thornsPayNoOverloadButAPunchTheAbsorptionSwallowsDoes(GameTestHelper helper) {
         ServerPlayer player = boar(helper, "gzr-overload-legacy-thorns");
         float max = player.getMaxHealth();
         Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 1, 2));
@@ -94,9 +94,17 @@ public final class BodyOverloadGameTests {
         assertTrue(pig.hurt(player.damageSources().thorns(player), 1.0F), "the thorns did no damage");
         assertEquals(max, player.getHealth(), DELTA);
 
+        Pig absorbing = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 1, 2));
+        absorbing.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ABSORPTION_TICKS, ABSORPTION_LEVEL));
+        float absorption = absorbing.getAbsorptionAmount();
+        assertTrue(absorption > 1.0F, "the pig took no absorption");
+        float health = absorbing.getHealth();
+
         ComboRound.beginStrike(player, false);
-        Pig punched = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 1, 2));
-        assertTrue(Punches.land(player, punched, 1.0F), "the punch did no damage");
+        Punches.land(player, absorbing, 1.0F);
+
+        assertEquals(health, absorbing.getHealth(), DELTA);
+        assertEquals(absorption - 1.0F, absorbing.getAbsorptionAmount(), DELTA);
         assertEquals(max - recoil(max, 12, 12), player.getHealth(), DELTA);
         helper.succeed();
     }
@@ -163,27 +171,6 @@ public final class BodyOverloadGameTests {
         float before = player.getHealth();
         assertTrue(player.hurt(player.damageSources().generic(), SECOND_HIT), "the second hit did not land");
         assertEquals(before - (SECOND_HIT - FIRST_HIT), player.getHealth(), DELTA);
-        helper.succeed();
-    }
-    //endregion
-
-    //region ④ Absorption [伤害吸收]
-    @GameTest(template = "empty9x9x9")
-    public static void aPunchTheAbsorptionSwallowsStillPaysTheOverload(GameTestHelper helper) {
-        ServerPlayer player = boar(helper, "gzr-overload-legacy-absorption");
-        float max = player.getMaxHealth();
-        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 1, 2));
-        pig.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ABSORPTION_TICKS, ABSORPTION_LEVEL));
-        float absorption = pig.getAbsorptionAmount();
-        assertTrue(absorption > 1.0F, "the pig took no absorption");
-        float health = pig.getHealth();
-
-        ComboRound.beginStrike(player, false);
-        Punches.land(player, pig, 1.0F);
-
-        assertEquals(health, pig.getHealth(), DELTA);
-        assertEquals(absorption - 1.0F, pig.getAbsorptionAmount(), DELTA);
-        assertEquals(max - recoil(max, 12, 12), player.getHealth(), DELTA);
         helper.succeed();
     }
     //endregion

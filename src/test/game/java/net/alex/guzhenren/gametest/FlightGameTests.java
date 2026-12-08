@@ -56,7 +56,7 @@ public final class FlightGameTests {
     private FlightGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void creativeSprintFlightEntersTheSecondStage(GameTestHelper helper) {
+    public static void creativeSprintFlightEntersTheSecondStageAtTheEntryThrottle(GameTestHelper helper) {
         ServerPlayer player = sprintFlying(creative(helper, new boolean[] { true }));
 
         helper.assertTrue(FlightService.getGrant(player) == FlightGrant.SECOND_STAGE,
@@ -64,11 +64,20 @@ public final class FlightGameTests {
         helper.assertTrue(SecondStageService.start(player), "a sprint-flying creative player was refused");
         helper.assertTrue(SecondStageService.isActive(player), "second-stage mark missing after the entry");
         helper.assertTrue(!SecondStageService.start(player), "a second start entered twice");
+
+        double entry = PlayerData.get(player).getSecondStageThrottle();
+        helper.assertTrue(Math.abs(entry - SecondStageCruise.ENTRY_THROTTLE) < 1.0E-9D,
+                "an entry set the throttle to " + entry);
+        SecondStageService.tick(player);
+        double sprinted = PlayerData.get(player).getSecondStageThrottle();
+        helper.assertTrue(Math.abs(sprinted - entry - 1.0D / SecondStageCruise.RAMP_TICKS) < 1.0E-9D,
+                "a sprinting tick moved the throttle to " + sprinted);
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void enteringNeedsFlightAndSprint(GameTestHelper helper) {
+    public static void enteringNeedsFlightAndSprintAndNoMount(GameTestHelper helper) {
+        ground(helper);
         ServerPlayer player = creative(helper, new boolean[] { true });
 
         player.setSprinting(true);
@@ -78,40 +87,14 @@ public final class FlightGameTests {
         helper.assertTrue(!SecondStageService.start(player), "a hovering player entered the second stage");
         SecondStageService.toggle(player);
         helper.assertTrue(!SecondStageService.isActive(player), "a toggle entered without a sprint");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void survivalWithoutGuCannotEnter(GameTestHelper helper) {
-        ServerPlayer player = sprintFlying(survival(helper));
-
-        helper.assertTrue(FlightService.getGrant(player) == FlightGrant.NONE, "survival without a Gu got a grant");
-        helper.assertTrue(!SecondStageService.start(player), "survival without a Gu entered the second stage");
-        helper.assertTrue(!FlightAbility.canFly(player), "a survival player without a Gu may fly");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void spectatorCannotEnter(GameTestHelper helper) {
-        ServerPlayer player = sprintFlying(GameTestPlayers.survival(helper, "gzr-flight-gametest")
-                .creative(() -> true).spectator(() -> true).build());
-
-        helper.assertTrue(!SecondStageService.start(player), "a spectator entered the second stage");
-        helper.assertTrue(!SecondStageService.isActive(player), "a spectator carries the second-stage mark");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void riderCannotEnter(GameTestHelper helper) {
-        ground(helper);
-        ServerPlayer player = sprintFlying(creative(helper, new boolean[] { true }));
+        sprintFlying(player);
         Minecart cart = EntityType.MINECART.create(helper.getLevel());
         helper.assertTrue(cart != null, "minecart not created");
         Vec3 position = helper.absoluteVec(CENTER);
         cart.moveTo(position.x, position.y, position.z);
         helper.getLevel().addFreshEntity(cart);
         helper.assertTrue(player.startRiding(cart, true), "the player could not board the minecart");
-
         helper.assertTrue(!SecondStageService.start(player), "a rider entered the second stage");
         player.stopRiding();
         cart.discard();
@@ -119,7 +102,21 @@ public final class FlightGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void stoppingTheSprintCoastsThenEndsTheStage(GameTestHelper helper) {
+    public static void survivalWithoutGuAndSpectatorCannotEnter(GameTestHelper helper) {
+        ServerPlayer player = sprintFlying(survival(helper));
+        helper.assertTrue(FlightService.getGrant(player) == FlightGrant.NONE, "survival without a Gu got a grant");
+        helper.assertTrue(!SecondStageService.start(player), "survival without a Gu entered the second stage");
+        helper.assertTrue(!FlightAbility.canFly(player), "a survival player without a Gu may fly");
+
+        ServerPlayer spectator = sprintFlying(GameTestPlayers.survival(helper, "gzr-flight-gametest")
+                .creative(() -> true).spectator(() -> true).build());
+        helper.assertTrue(!SecondStageService.start(spectator), "a spectator entered the second stage");
+        helper.assertTrue(!SecondStageService.isActive(spectator), "a spectator carries the second-stage mark");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void stoppingTheSprintCoastsThenEndsTheStageAndAnotherEntryStartsAgain(GameTestHelper helper) {
         ServerPlayer player = sprintFlying(creative(helper, new boolean[] { true }));
         SecondStageService.start(player);
 
@@ -131,21 +128,10 @@ public final class FlightGameTests {
         helper.assertTrue(!SecondStageService.isActive(player), "the second stage outlived the drained throttle");
         helper.assertTrue(PlayerData.get(player).getSecondStageThrottle() == 0.0D, "the throttle outlived the stage");
         helper.assertTrue(player.getAbilities().flying, "leaving the second stage ended the flight");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void entryStartsTheThrottleAtSprintFlight(GameTestHelper helper) {
-        ServerPlayer player = sprintFlying(creative(helper, new boolean[] { true }));
-        SecondStageService.start(player);
-
-        double entry = PlayerData.get(player).getSecondStageThrottle();
-        helper.assertTrue(Math.abs(entry - SecondStageCruise.ENTRY_THROTTLE) < 1.0E-9D,
-                "an entry set the throttle to " + entry);
-        SecondStageService.tick(player);
-        double sprinted = PlayerData.get(player).getSecondStageThrottle();
-        helper.assertTrue(Math.abs(sprinted - entry - 1.0D / SecondStageCruise.RAMP_TICKS) < 1.0E-9D,
-                "a sprinting tick moved the throttle to " + sprinted);
+        player.setSprinting(true);
+        helper.assertTrue(SecondStageService.start(player), "a stopped player could not enter again");
+        helper.assertTrue(SecondStageService.isActive(player), "the second entry left no mark");
         helper.succeed();
     }
 
@@ -170,12 +156,9 @@ public final class FlightGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void wallCrashHurtsAndEndsTheStage(GameTestHelper helper) {
-        wall(helper, Blocks.STONE);
-        ServerPlayer player = facingEast(sprintFlying(GameTestPlayers.survival(helper, "gzr-flight-gametest")
-                .creative(() -> true).pastSpawnInvulnerability().build()));
-        place(player, helper, CENTER);
-        player.setYRot(-90.0F);
+    public static void wallCrashHurtsEndsTheStageAndCratersTheWall(GameTestHelper helper) {
+        wall(helper, Blocks.DIRT);
+        ServerPlayer player = facingEast(sprintFlying(hurtable(helper)));
         SecondStageService.start(player);
         cruiseAt(player, CRASH_SPEED);
 
@@ -187,18 +170,6 @@ public final class FlightGameTests {
         helper.assertTrue(!SecondStageService.isActive(player), "the crash did not end the stage");
         helper.assertTrue(player.getDeltaMovement().equals(Vec3.ZERO), "the crash did not stop the flier");
         helper.assertTrue(player.getAbilities().flying, "the crash ended the flight");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void crashCratersTheWall(GameTestHelper helper) {
-        wall(helper, Blocks.DIRT);
-        ServerPlayer player = facingEast(sprintFlying(creative(helper, new boolean[] { true })));
-        SecondStageService.start(player);
-        cruiseAt(player, CRASH_SPEED);
-
-        SecondStageService.travel(player);
-
         helper.assertTrue(helper.getBlockState(STRUCK).isAir(), "the crash left the wall whole");
         helper.succeed();
     }
@@ -206,20 +177,11 @@ public final class FlightGameTests {
     @GameTest(template = "empty9x9x9")
     public static void griefingOffKeepsTheWallButStillHurts(GameTestHelper helper) {
         wall(helper, Blocks.DIRT);
-        ServerPlayer player = facingEast(sprintFlying(GameTestPlayers.survival(helper, "gzr-flight-gametest")
-                .creative(() -> true).pastSpawnInvulnerability().build()));
-        place(player, helper, CENTER);
-        player.setYRot(-90.0F);
+        ServerPlayer player = facingEast(sprintFlying(hurtable(helper)));
         SecondStageService.start(player);
         cruiseAt(player, CRASH_SPEED);
-        GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
-        boolean was = griefing.get();
-        try {
-            griefing.set(false, helper.getLevel().getServer());
-            SecondStageService.travel(player);
-        } finally {
-            griefing.set(was, helper.getLevel().getServer());
-        }
+
+        withoutGriefing(helper, () -> SecondStageService.travel(player));
 
         helper.assertTrue(helper.getBlockState(STRUCK).is(Blocks.DIRT), "mobGriefing off still cratered the wall");
         helper.assertTrue(player.getHealth() < player.getMaxHealth(), "mobGriefing off spared the wall damage");
@@ -263,14 +225,19 @@ public final class FlightGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void fastFlightShattersGlassAndKeepsTheStage(GameTestHelper helper) {
+    public static void onlyFastFlightShattersGlassAndNeitherSpeedEndsTheStage(GameTestHelper helper) {
         wall(helper, Blocks.GLASS);
         ServerPlayer player = facingEast(sprintFlying(hurtable(helper)));
         SecondStageService.start(player);
-        cruiseAt(player, CRASH_SPEED);
 
+        cruiseAt(player, SecondStageCruise.BARRIER_SPEED - 0.1D);
         SecondStageService.travel(player);
+        helper.assertTrue(helper.getBlockState(STRUCK).is(Blocks.GLASS), "a flight below the barrier broke glass");
+        helper.assertTrue(player.getHealth() == player.getMaxHealth(), "stopping against glass hurt the flier");
+        helper.assertTrue(SecondStageService.isActive(player), "stopping against glass ended the stage");
 
+        cruiseAt(player, CRASH_SPEED);
+        SecondStageService.travel(player);
         helper.assertTrue(helper.getBlockState(STRUCK).isAir(), "the glass in the path stayed whole");
         helper.assertTrue(helper.getBlockState(STRUCK_ASIDE).is(Blocks.GLASS), "glass off the path broke");
         helper.assertTrue(player.getHealth() == player.getMaxHealth(), "the glass hurt the flier");
@@ -280,34 +247,13 @@ public final class FlightGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void slowFlightShattersNothing(GameTestHelper helper) {
-        wall(helper, Blocks.GLASS);
-        ServerPlayer player = facingEast(sprintFlying(hurtable(helper)));
-        SecondStageService.start(player);
-        cruiseAt(player, SecondStageCruise.BARRIER_SPEED - 0.1D);
-
-        SecondStageService.travel(player);
-
-        helper.assertTrue(helper.getBlockState(STRUCK).is(Blocks.GLASS), "a flight below the barrier broke glass");
-        helper.assertTrue(player.getHealth() == player.getMaxHealth(), "stopping against glass hurt the flier");
-        helper.assertTrue(SecondStageService.isActive(player), "stopping against glass ended the stage");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void griefingOffKeepsTheGlassAndSparesTheFlier(GameTestHelper helper) {
         wall(helper, Blocks.GLASS);
         ServerPlayer player = facingEast(sprintFlying(hurtable(helper)));
         SecondStageService.start(player);
         cruiseAt(player, CRASH_SPEED);
-        GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
-        boolean was = griefing.get();
-        try {
-            griefing.set(false, helper.getLevel().getServer());
-            SecondStageService.travel(player);
-        } finally {
-            griefing.set(was, helper.getLevel().getServer());
-        }
+
+        withoutGriefing(helper, () -> SecondStageService.travel(player));
 
         helper.assertTrue(helper.getBlockState(STRUCK).is(Blocks.GLASS), "mobGriefing off still shattered the glass");
         helper.assertTrue(player.getHealth() == player.getMaxHealth(), "stopping against glass hurt the flier");
@@ -318,16 +264,21 @@ public final class FlightGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void ramHurtsAndShovesOncePerSecond(GameTestHelper helper) {
+    public static void ramHurtsAndShovesOncePerSecondAboveTheBarrierOnly(GameTestHelper helper) {
         ServerPlayer player = facingEast(sprintFlying(creative(helper, new boolean[] { true })));
-        place(player, helper, WEST);
-        player.setYRot(-90.0F);
         Pig pig = idlePig(helper);
         SecondStageService.start(player);
-        cruiseAt(player, CRASH_SPEED);
 
-        SecondStageService.travel(player);
+        ramFromTheWest(helper, player, SecondStageCruise.BARRIER_SPEED - 0.1D);
+        helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "a flight below the barrier rammed");
 
+        pig.setInvulnerable(true);
+        ramFromTheWest(helper, player, CRASH_SPEED);
+        helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "an invulnerable body took the ram");
+        helper.assertTrue(pig.getDeltaMovement().lengthSqr() < 1.0E-6D, "a refused ram still shoved the body");
+
+        pig.setInvulnerable(false);
+        ramFromTheWest(helper, player, CRASH_SPEED);
         float expected = pig.getMaxHealth() - SecondStageCruise.getRamDamage(CRASH_SPEED);
         helper.assertTrue(Math.abs(pig.getHealth() - expected) < 1.0E-3F,
                 "the ram left " + pig.getHealth() + " health, expected " + expected);
@@ -337,10 +288,7 @@ public final class FlightGameTests {
         helper.assertTrue(Math.abs(player.getDeltaMovement().x - CRASH_SPEED) < 1.0E-6D, "the ram slowed the flier");
 
         pig.invulnerableTime = 0;
-        place(player, helper, WEST);
-        player.setYRot(-90.0F);
-        cruiseAt(player, CRASH_SPEED);
-        SecondStageService.travel(player);
+        ramFromTheWest(helper, player, CRASH_SPEED);
         helper.assertTrue(Math.abs(pig.getHealth() - expected) < 1.0E-3F, "the same body was rammed twice");
         pig.discard();
         helper.succeed();
@@ -366,89 +314,46 @@ public final class FlightGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void refusedRamLeavesTheBodyInPlace(GameTestHelper helper) {
-        ServerPlayer player = facingEast(sprintFlying(creative(helper, new boolean[] { true })));
-        place(player, helper, WEST);
-        player.setYRot(-90.0F);
-        Pig pig = idlePig(helper);
-        pig.setInvulnerable(true);
-        SecondStageService.start(player);
-        cruiseAt(player, CRASH_SPEED);
-
-        SecondStageService.travel(player);
-
-        helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "an invulnerable body took the ram");
-        helper.assertTrue(pig.getDeltaMovement().lengthSqr() < 1.0E-6D, "a refused ram still shoved the body");
-        pig.discard();
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void slowFlightRamsNothing(GameTestHelper helper) {
-        ServerPlayer player = facingEast(sprintFlying(creative(helper, new boolean[] { true })));
-        place(player, helper, WEST);
-        player.setYRot(-90.0F);
-        Pig pig = idlePig(helper);
-        SecondStageService.start(player);
-        cruiseAt(player, SecondStageCruise.BARRIER_SPEED - 0.1D);
-
-        SecondStageService.travel(player);
-
-        helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "a flight below the barrier rammed");
-        pig.discard();
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void landingEndsTheStage(GameTestHelper helper) {
-        ServerPlayer player = sprintFlying(creative(helper, new boolean[] { true }));
-        SecondStageService.start(player);
-
-        player.getAbilities().flying = false;
-        SecondStageService.tick(player);
-
-        helper.assertTrue(!SecondStageService.isActive(player), "the second stage outlived the flight");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void secondToggleReturnsToSprintFlight(GameTestHelper helper) {
-        ServerPlayer player = sprintFlying(creative(helper, new boolean[] { true }));
+    public static void aToggleLandingOrLostGrantEachEndTheStage(GameTestHelper helper) {
+        boolean[] creative = { true };
+        ServerPlayer player = sprintFlying(creative(helper, creative));
 
         SecondStageService.toggle(player);
         helper.assertTrue(SecondStageService.isActive(player), "the first toggle did not enter");
         SecondStageService.toggle(player);
         SecondStageService.tick(player);
-
         helper.assertTrue(!SecondStageService.isActive(player), "the second toggle did not leave");
         helper.assertTrue(player.getAbilities().flying && player.isSprinting(), "leaving dropped the sprint flight");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void everyEntryStartsAgainAfterAStop(GameTestHelper helper) {
-        ServerPlayer player = sprintFlying(creative(helper, new boolean[] { true }));
-        SecondStageService.start(player);
-        player.setSprinting(false);
-        for (int tick = 0; tick < ENTRY_COAST_TICKS; tick++) SecondStageService.tick(player);
+        helper.assertTrue(SecondStageService.start(player), "the flier could not enter after the toggle");
+        player.getAbilities().flying = false;
+        SecondStageService.tick(player);
+        helper.assertTrue(!SecondStageService.isActive(player), "the second stage outlived the flight");
 
-        player.setSprinting(true);
-        helper.assertTrue(SecondStageService.start(player), "a stopped player could not enter again");
-        helper.assertTrue(SecondStageService.isActive(player), "the second entry left no mark");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void losingTheGrantEndsTheStage(GameTestHelper helper) {
-        boolean[] creative = { true };
-        ServerPlayer player = sprintFlying(creative(helper, creative));
-        SecondStageService.start(player);
-
+        player.getAbilities().flying = true;
+        helper.assertTrue(SecondStageService.start(player), "the flier could not enter after the landing");
         creative[0] = false;
         SecondStageService.tick(player);
-
         helper.assertTrue(!SecondStageService.isActive(player), "the second stage outlived its grant");
         helper.succeed();
+    }
+
+    private static void ramFromTheWest(GameTestHelper helper, ServerPlayer player, double speed) {
+        place(player, helper, WEST);
+        player.setYRot(-90.0F);
+        cruiseAt(player, speed);
+        SecondStageService.travel(player);
+    }
+
+    private static void withoutGriefing(GameTestHelper helper, Runnable body) {
+        GameRules.BooleanValue griefing = helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
+        boolean was = griefing.get();
+        try {
+            griefing.set(false, helper.getLevel().getServer());
+            body.run();
+        } finally {
+            griefing.set(was, helper.getLevel().getServer());
+        }
     }
 
     private static ServerPlayer facingEast(ServerPlayer player) {

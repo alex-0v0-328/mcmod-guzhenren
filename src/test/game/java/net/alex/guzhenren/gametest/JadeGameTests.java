@@ -31,13 +31,8 @@ public final class JadeGameTests {
     private JadeGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void roughJadeSmeltsIntoJadeInAFurnaceAndABlastFurnace(GameTestHelper helper) {
+    public static void roughJadeAndJadeiteSmeltIntoTheirCutStoneInAFurnaceAndABlastFurnace(GameTestHelper helper) {
         assertCooks(helper, ModItems.ROUGH_JADE.get(), ModItems.JADE.get());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void roughJadeiteSmeltsIntoJadeiteInAFurnaceAndABlastFurnace(GameTestHelper helper) {
         assertCooks(helper, ModItems.ROUGH_JADEITE.get(), ModItems.JADEITE.get());
         helper.succeed();
     }
@@ -62,8 +57,8 @@ public final class JadeGameTests {
         AbstractCookingRecipe smelting = cook(helper, RecipeType.SMELTING, raw, cut);
         AbstractCookingRecipe blasting = cook(helper, RecipeType.BLASTING, raw, cut);
 
-        assertEquals(10 * Ticks.SECOND, smelting.getCookingTime(), "furnace ticks");
-        assertEquals(5 * Ticks.SECOND, blasting.getCookingTime(), "blast furnace ticks");
+        assertEquals(10 * Ticks.SECOND, smelting.getCookingTime(), raw + " furnace ticks");
+        assertEquals(5 * Ticks.SECOND, blasting.getCookingTime(), raw + " blast furnace ticks");
         assertEquals(0.7, smelting.getExperience(), 1e-6);
         assertEquals(0.7, blasting.getExperience(), 1e-6);
     }

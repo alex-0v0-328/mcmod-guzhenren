@@ -146,7 +146,7 @@ public final class AwakeningRitualGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void dimensionChangeAndLoginFinishAtOnce(GameTestHelper helper) {
+    public static void dimensionChangeLoginAndDeathFinishAtOnceButResetClears(GameTestHelper helper) {
         ServerPlayer traveler = holder(helper);
         AwakeningRitualService.start(traveler, SECOND_GRADE_BASE);
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(traveler, Level.OVERWORLD, Level.NETHER));
@@ -158,11 +158,7 @@ public final class AwakeningRitualGameTests {
         ServerPlayer returning = GameTestPlayers.rejoinAfterCrash(helper, crashed);
         assertFalse(AwakeningRitualService.isInRitual(returning), "a login left a crashed ritual running");
         assertTrue(ApertureService.isAwakened(returning), "a login did not awaken a crashed ritual");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void deathFinishesAndResetClears(GameTestHelper helper) {
         ServerPlayer dying = holder(helper);
         AwakeningRitualService.start(dying, SECOND_GRADE_BASE);
         AwakeningRitualEvents.onDeath(new LivingDeathEvent(dying, dying.damageSources().generic()));
@@ -179,7 +175,7 @@ public final class AwakeningRitualGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void hopeGuRefusesTheAwakenedAndTheRitual(GameTestHelper helper) {
+    public static void hopeGuRefusesTheAwakenedTheRitualAndDanger(GameTestHelper helper) {
         ServerPlayer awakened = holder(helper);
         ApertureService.awaken(awakened);
         ItemStack kept = awakened.getMainHandItem();
@@ -194,11 +190,7 @@ public final class AwakeningRitualGameTests {
         second.use(helper.getLevel(), inRitual, InteractionHand.MAIN_HAND);
         assertEquals(first, AwakeningRitualService.get(inRitual), "a second Hope Gu restarted the ritual");
         assertEquals(1, second.getCount(), "a second Hope Gu was taken mid-ritual");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void hopeGuRefusesInDanger(GameTestHelper helper) {
         ServerPlayer hit = holder(helper);
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, STAND.add(0.0D, 0.0D, 3.0D));
         assertTrue(AwakeningRitualService.isInDanger(hit), "a monster 3 blocks away is no danger");
@@ -212,10 +204,10 @@ public final class AwakeningRitualGameTests {
         Zombie attacker = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, STAND.add(0.0D, 0.0D, 3.0D));
         hit.setLastHurtByMob(attacker);
         attacker.discard();
-        ItemStack kept = hit.getMainHandItem();
-        kept.use(helper.getLevel(), hit, InteractionHand.MAIN_HAND);
+        ItemStack guarded = hit.getMainHandItem();
+        guarded.use(helper.getLevel(), hit, InteractionHand.MAIN_HAND);
         assertFalse(AwakeningRitualService.isInRitual(hit), "a player a mob just hit started a ritual");
-        assertEquals(1, kept.getCount(), "the danger refusal took the Hope Gu");
+        assertEquals(1, guarded.getCount(), "the danger refusal took the Hope Gu");
 
         ServerPlayer creative = GameTestPlayers.survival(helper, "gzr-awakening-gametest").creative(() -> true)
                 .at(STAND);

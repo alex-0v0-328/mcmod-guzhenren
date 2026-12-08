@@ -60,42 +60,31 @@ public final class ApertureStorageMenuGameTests {
     private ApertureStorageMenuGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void storageMousePlacementStopsAtTheLoad(GameTestHelper helper) {
-        ServerPlayer player = awakenedMortal(helper);
-        PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY,
-                fifthRank(FIFTH_RANK_FULL - 1)));
-        ApertureStorageMenu menu = new ApertureStorageMenu(1, player.getInventory(), ApertureData.PRIMARY, 0);
-
+    public static void storageMousePlacementAndShiftMoveStopAtTheLoad(GameTestHelper helper) {
+        ServerPlayer mouse = awakenedMortal(helper);
+        ApertureStorageMenu menu = oneShortOfTheLoad(mouse);
         menu.setCarried(new ItemStack(ModItems.SECOND_APERTURE_GU_5.get()));
-        menu.clicked(FIFTH_RANK_FULL - 1, 0, ClickType.PICKUP, player);
-        helper.assertValueEqual(storedCount(player, ApertureData.PRIMARY), FIFTH_RANK_FULL,
+        menu.clicked(FIFTH_RANK_FULL - 1, 0, ClickType.PICKUP, mouse);
+        helper.assertValueEqual(storedCount(mouse, ApertureData.PRIMARY), FIFTH_RANK_FULL,
                 "mouse placement under the load");
         helper.assertTrue(menu.getCarried().isEmpty(), "mouse placement under the load left the gu on the cursor");
 
         menu.setCarried(new ItemStack(ModItems.SECOND_APERTURE_GU_5.get()));
-        menu.clicked(FIFTH_RANK_FULL, 0, ClickType.PICKUP, player);
-        helper.assertValueEqual(storedCount(player, ApertureData.PRIMARY), FIFTH_RANK_FULL,
+        menu.clicked(FIFTH_RANK_FULL, 0, ClickType.PICKUP, mouse);
+        helper.assertValueEqual(storedCount(mouse, ApertureData.PRIMARY), FIFTH_RANK_FULL,
                 "mouse placement over the load");
         helper.assertValueEqual(menu.getCarried().getCount(), 1, "mouse placement over the load took the gu");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void storageShiftMoveStopsAtTheLoad(GameTestHelper helper) {
-        ServerPlayer player = awakenedMortal(helper);
-        PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY,
-                fifthRank(FIFTH_RANK_FULL - 1)));
-        player.getInventory().setItem(0, new ItemStack(ModItems.SECOND_APERTURE_GU_5.get()));
-        player.getInventory().setItem(1, new ItemStack(ModItems.SECOND_APERTURE_GU_5.get()));
-        ApertureStorageMenu menu = new ApertureStorageMenu(1, player.getInventory(), ApertureData.PRIMARY, 0);
-
-        menu.clicked(ApertureStorageMenu.PAGE_SIZE + 27, 0, ClickType.QUICK_MOVE, player);
-        menu.clicked(ApertureStorageMenu.PAGE_SIZE + 28, 0, ClickType.QUICK_MOVE, player);
-
-        helper.assertValueEqual(storedCount(player, ApertureData.PRIMARY), FIFTH_RANK_FULL,
+        ServerPlayer shift = awakenedMortal(helper);
+        shift.getInventory().setItem(0, new ItemStack(ModItems.SECOND_APERTURE_GU_5.get()));
+        shift.getInventory().setItem(1, new ItemStack(ModItems.SECOND_APERTURE_GU_5.get()));
+        ApertureStorageMenu shiftMenu = oneShortOfTheLoad(shift);
+        shiftMenu.clicked(ApertureStorageMenu.PAGE_SIZE + 27, 0, ClickType.QUICK_MOVE, shift);
+        shiftMenu.clicked(ApertureStorageMenu.PAGE_SIZE + 28, 0, ClickType.QUICK_MOVE, shift);
+        helper.assertValueEqual(storedCount(shift, ApertureData.PRIMARY), FIFTH_RANK_FULL,
                 "shift move accepted count");
-        helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "shift move under the load left the gu behind");
-        helper.assertValueEqual(player.getInventory().getItem(1).getCount(), 1,
+        helper.assertTrue(shift.getInventory().getItem(0).isEmpty(), "shift move under the load left the gu behind");
+        helper.assertValueEqual(shift.getInventory().getItem(1).getCount(), 1,
                 "shift move over the load took the gu");
         helper.succeed();
     }
@@ -135,44 +124,32 @@ public final class ApertureStorageMenuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void vitalMouseSwapOverLoadKeepsBothGu(GameTestHelper helper) {
+    public static void vitalSwapsOverTheLoadKeepBothGuButAnEmptyHandTakesTheVitalOut(GameTestHelper helper) {
         ItemStack vital = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 3);
         ServerPlayer player = fullVitalPlayer(helper, vital);
         ItemStack heavier = GameTestGu.refined(ModItems.FOUR_FLAVORS_LIQUOR_WORM_2.get(), 3);
         VitalGuMenu menu = openVital(player);
+
         menu.setCarried(heavier.copy());
-
         menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
-
         assertVitalKept(helper, player, menu, vital);
         helper.assertTrue(ItemStack.matches(menu.getCarried(), heavier), "over-load mouse swap took the heavier gu");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void vitalKeySwapOverLoadKeepsBothGu(GameTestHelper helper) {
-        ItemStack vital = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 3);
-        ServerPlayer player = fullVitalPlayer(helper, vital);
-        ItemStack heavier = GameTestGu.refined(ModItems.FOUR_FLAVORS_LIQUOR_WORM_2.get(), 3);
+        menu.setCarried(ItemStack.EMPTY);
         player.getInventory().setItem(0, heavier.copy());
-        VitalGuMenu menu = openVital(player);
-
         menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.SWAP, player);
-
         assertVitalKept(helper, player, menu, vital);
         helper.assertTrue(ItemStack.matches(player.getInventory().getItem(0), heavier),
                 "over-load key swap took the heavier gu");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void vitalSlotTakesNoElderGu(GameTestHelper helper) {
-        Slot slot = openVital(awakenedMortal(helper)).getSlot(VitalGuMenu.VITAL_SLOT);
-
-        helper.assertFalse(slot.mayPlace(GameTestGu.refined(ModItems.PRIMEVAL_ELDER_GU_1.get(), 3)),
-                "the vital slot took a Primeval Elder Gu");
-        helper.assertTrue(slot.mayPlace(GameTestGu.refined(ModItems.LITTLE_LIGHT_GU_1.get(), 2)),
-                "the vital slot refused a plain Little Light Gu");
+        menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
+        helper.assertTrue(ApertureStorageService.getVital(player, ApertureData.PRIMARY).isEmpty(),
+                "an empty-hand click left the vital gu in the slot");
+        helper.assertTrue(menu.getCarried().is(ModItems.LIQUOR_WORM_1.get()), "the taken vital gu is not on the cursor");
+        helper.assertTrue(ApertureStorageService.load(player, ApertureData.PRIMARY) < ApertureStorageService.MAX_LOAD,
+                "taking the vital gu out kept its load");
+        helper.assertValueEqual(menu.getLoad(), ApertureStorageService.load(player, ApertureData.PRIMARY),
+                "the synced load after taking the vital gu out");
         helper.succeed();
     }
 
@@ -196,28 +173,20 @@ public final class ApertureStorageMenuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void vitalEmptyHandTakesTheVitalOut(GameTestHelper helper) {
-        ItemStack vital = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 3);
-        ServerPlayer player = fullVitalPlayer(helper, vital);
-        VitalGuMenu menu = openVital(player);
-
-        menu.clicked(VitalGuMenu.VITAL_SLOT, 0, ClickType.PICKUP, player);
-
-        helper.assertTrue(ApertureStorageService.getVital(player, ApertureData.PRIMARY).isEmpty(),
-                "an empty-hand click left the vital gu in the slot");
-        helper.assertTrue(menu.getCarried().is(ModItems.LIQUOR_WORM_1.get()), "the taken vital gu is not on the cursor");
-        helper.assertTrue(ApertureStorageService.load(player, ApertureData.PRIMARY) < ApertureStorageService.MAX_LOAD,
-                "taking the vital gu out kept its load");
-        helper.assertValueEqual(menu.getLoad(), ApertureStorageService.load(player, ApertureData.PRIMARY),
-                "the synced load after taking the vital gu out");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void vitalShiftMoveBindsTheGu(GameTestHelper helper) {
+    public static void vitalSlotsSitInsideTheFrameTakeNoElderGuAndBindAShiftMovedGu(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
         player.getInventory().setItem(0, GameTestGu.refined(ModItems.FLOWER_BOAR_GU_1.get(), 3));
         VitalGuMenu menu = openVital(player);
+
+        for (Slot slot : menu.slots) {
+            helper.assertTrue(slot.x >= 0 && slot.y >= 0 && slot.x + ITEM_SIZE <= VitalGuMenu.WIDTH
+                    && slot.y + ITEM_SIZE <= VitalGuMenu.HEIGHT, "slot " + slot.index + " sits outside the frame");
+        }
+        Slot slot = menu.getSlot(VitalGuMenu.VITAL_SLOT);
+        helper.assertFalse(slot.mayPlace(GameTestGu.refined(ModItems.PRIMEVAL_ELDER_GU_1.get(), 3)),
+                "the vital slot took a Primeval Elder Gu");
+        helper.assertTrue(slot.mayPlace(GameTestGu.refined(ModItems.LITTLE_LIGHT_GU_1.get(), 2)),
+                "the vital slot refused a plain Little Light Gu");
 
         menu.clicked(FIRST_HOTBAR_SLOT, 0, ClickType.QUICK_MOVE, player);
 
@@ -243,17 +212,6 @@ public final class ApertureStorageMenuGameTests {
         helper.assertTrue(menu.getSlot(VitalGuMenu.VITAL_SLOT).getItem().isEmpty(),
                 "the open vital view kept a gu the store no longer holds");
         player.containerMenu = player.inventoryMenu;
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void vitalSlotsSitInsideTheFrame(GameTestHelper helper) {
-        VitalGuMenu menu = openVital(awakenedMortal(helper));
-
-        for (Slot slot : menu.slots) {
-            helper.assertTrue(slot.x >= 0 && slot.y >= 0 && slot.x + ITEM_SIZE <= VitalGuMenu.WIDTH
-                    && slot.y + ITEM_SIZE <= VitalGuMenu.HEIGHT, "slot " + slot.index + " sits outside the frame");
-        }
         helper.succeed();
     }
 
@@ -335,15 +293,19 @@ public final class ApertureStorageMenuGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aVitalGuEatsAtTheRolloverAndKeepsItsBinding(GameTestHelper helper) {
+    public static void aVitalGuEatsAtTheRolloverAndKeepsItsBindingButAWildStoredGuSettlesNothing(
+            GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
         ItemStack vital = GameTestGu.refined(ModItems.LIQUOR_WORM_1.get(), 1);
         VitalGuState.bind(vital, player, ApertureData.PRIMARY);
-        PlayerData.get(player).setApertureStorage(
-                ApertureStorage.DEFAULT.withVital(ApertureData.PRIMARY, vital.copy()));
+        ItemStack wild = new ItemStack(ModItems.WHITE_BOAR_GU_1.get());
+        PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY, List.of(wild))
+                .withVital(ApertureData.PRIMARY, vital.copy()));
         ApertureStorageService.adoptVital(player, ApertureData.PRIMARY, vital);
         ItemStack liquor = new ItemStack(ModItems.LIQUOR.get(), 16);
         player.getInventory().setItem(9, liquor);
+        ItemStack pork = new ItemStack(Items.PORKCHOP, 5);
+        player.getInventory().setItem(10, pork);
         int kind = ApertureService.get(player).getKindAt(ApertureData.PRIMARY);
         long token = ApertureStorageService.getVitalToken(player, kind);
         GuPath path = ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath();
@@ -358,23 +320,16 @@ public final class ApertureStorageMenuGameTests {
                 "the upkeep write changed the vital token");
         helper.assertTrue(ApertureService.getAperture(player, ApertureData.PRIMARY).primaryPath() == path,
                 "the upkeep write changed the primary path");
+        ItemStack wildAfter = ApertureStorageService.getItems(player, ApertureData.PRIMARY).getFirst();
+        helper.assertTrue(ItemStack.matches(wild, wildAfter), "a wild stored gu was changed by the rollover");
+        helper.assertValueEqual(pork.getCount(), 5, "a wild stored gu ate");
         helper.succeed();
     }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aWildStoredGuEatsAndSettlesNothing(GameTestHelper helper) {
-        ServerPlayer player = awakenedMortal(helper);
-        ItemStack wild = new ItemStack(ModItems.WHITE_BOAR_GU_1.get());
-        PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY, List.of(wild)));
-        ItemStack pork = new ItemStack(Items.PORKCHOP, 5);
-        player.getInventory().setItem(9, pork);
-
-        GuHeartbeat.tickUpkeep(player, 1L, false);
-
-        ItemStack after = ApertureStorageService.getItems(player, ApertureData.PRIMARY).getFirst();
-        helper.assertTrue(ItemStack.matches(wild, after), "a wild stored gu was changed by the rollover");
-        helper.assertValueEqual(pork.getCount(), 5, "a wild stored gu ate");
-        helper.succeed();
+    private static ApertureStorageMenu oneShortOfTheLoad(ServerPlayer player) {
+        PlayerData.get(player).setApertureStorage(ApertureStorage.DEFAULT.with(ApertureData.PRIMARY,
+                fifthRank(FIFTH_RANK_FULL - 1)));
+        return new ApertureStorageMenu(1, player.getInventory(), ApertureData.PRIMARY, 0);
     }
 
     private static ServerPlayer fullVitalPlayer(GameTestHelper helper, ItemStack vital) {

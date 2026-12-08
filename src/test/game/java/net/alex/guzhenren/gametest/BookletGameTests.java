@@ -52,21 +52,31 @@ public final class BookletGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void guAtlasHopeIsOneBookletOfItsText(GameTestHelper helper) {
+    public static void guAtlasHopeIsOneBookletOfItsTextAndEveryFigureMatchesItsGu(GameTestHelper helper) {
         Item item = ModItems.GU_ATLAS_HOPE.get();
         assertTrue(item instanceof BookletItem booklet && booklet.getText() == Booklet.GU_ATLAS_HOPE,
                 "Gu Atlas: Hope carries another text");
         assertFalse(item instanceof GuItem, "a booklet took on Gu properties");
         assertEquals(1, new ItemStack(item).getMaxStackSize());
         assertSame(ModItems.HOPE_GU.get(), Booklet.GU_ATLAS_HOPE.getFigure().orElseThrow().getItem());
+        for (Booklet booklet : Booklet.values()) {
+            booklet.getFigure().ifPresent(figure -> {
+                Item shown = figure.getItem();
+                assertTrue(shown instanceof MortalGuItem, booklet + " shows " + figure.id() + ", no mortal Gu");
+                MortalGuItem gu = (MortalGuItem) shown;
+                assertSame(figure.rank(), gu.getRank());
+                assertSame(figure.path(), gu.getPath());
+            });
+        }
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void humanAncestorLegendShelvesItsSectionsInOrder(GameTestHelper helper) {
+    public static void bookTabListsRecipesThenBookletsWithTheHumanAncestorLegendInOrder(GameTestHelper helper) {
         List<Chronicle> sections = Chronicle.sections(Chronicle.Book.HUMAN_ANCESTOR_LEGEND);
         assertEquals(sections.size(), ModItems.HUMAN_ANCESTOR_LEGEND.size());
-        List<Item> shelf = getShown(helper, ModCreativeTabs.BOOKS.get());
+        CreativeModeTab tab = ModCreativeTabs.BOOKS.get();
+        List<Item> shelf = getShown(helper, tab);
         for (int at = 0; at < sections.size(); at++) {
             Item item = ModItems.HUMAN_ANCESTOR_LEGEND.get(at).get();
             assertEquals(Guzhenren.id("human_ancestor_legend_" + (at + 1)),
@@ -81,29 +91,8 @@ public final class BookletGameTests {
             assertEquals("困境和希望", sections.getFirst().title(traditional), "the mod loader hides the section texts");
             assertTrue(sections.getLast().read(traditional).size() > 10, "the last section reads short");
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void figuresMatchTheGuTheyShow(GameTestHelper helper) {
-        for (Booklet booklet : Booklet.values()) {
-            booklet.getFigure().ifPresent(figure -> {
-                Item item = figure.getItem();
-                assertTrue(item instanceof MortalGuItem, booklet + " shows " + figure.id() + ", no mortal Gu");
-                MortalGuItem gu = (MortalGuItem) item;
-                assertSame(figure.rank(), gu.getRank());
-                assertSame(figure.path(), gu.getPath());
-            });
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void bookTabListsRecipesThenBooklets(GameTestHelper helper) {
         Item booklet = ModItems.GU_ATLAS_HOPE.get();
-        CreativeModeTab tab = ModCreativeTabs.BOOKS.get();
         assertSame(ModItems.GU_RECIPE.get(), tab.getIconItem().getItem());
-        List<Item> shelf = getShown(helper, tab);
         assertTrue(shelf.contains(booklet), "Gu Atlas: Hope missing from the book tab");
         List<Class<?>> rounds = List.of(GuRecipeItem.class, BookletItem.class);
         int last = 0;

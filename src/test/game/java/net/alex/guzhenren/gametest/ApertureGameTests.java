@@ -42,10 +42,13 @@ public final class ApertureGameTests {
     private ApertureGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void secondOnlyThenFirstApertureFlow(GameTestHelper helper) {
+    public static void secondOnlyThenFirstApertureFlowAndHealthFollowsTheFirstOnly(GameTestHelper helper) {
         ServerPlayer player = mortal(helper);
 
+        helper.assertValueEqual(player.getMaxHealth(), 20.0F, "mortal max health");
         ApertureService.openSecond(player, Rank.THREE);
+        helper.assertValueEqual(player.getMaxHealth(), 20.0F,
+                "lone second aperture keeps mortal health");
         helper.assertValueEqual(ApertureService.get(player).count(), 1, "second-only aperture count");
         helper.assertTrue(ApertureService.getAperture(player, 0).second(), "lone aperture must be flagged second");
         helper.assertTrue(!ApertureService.isAwakened(player), "second-only holder must not read awakened");
@@ -71,31 +74,18 @@ public final class ApertureGameTests {
                 "store followed the slide");
         helper.assertTrue(ApertureNourishService.isCultivating(player)
                 && ApertureNourishService.getTargetIndex(player) == 1, "nourish target followed the slide");
+        helper.assertValueEqual(player.getMaxHealth(), 20.0F, "rank one first aperture keeps 20");
+        ApertureService.setRank(player, ApertureData.PRIMARY, Rank.THREE);
+        helper.assertValueEqual(player.getMaxHealth(), 60.0F, "first aperture rank three lifts to 60");
 
         ApertureService.openSecond(player, Rank.FIVE);
+        helper.assertValueEqual(player.getMaxHealth(), 60.0F, "second aperture never touches health");
         ApertureData upgraded = ApertureService.get(player);
         helper.assertValueEqual(upgraded.count(), 2, "upgrade keeps two apertures");
         helper.assertValueEqual(upgraded.getSecondIndex(), 1, "upgrade overwrites in place");
         helper.assertValueEqual(upgraded.get(1).rank(), Rank.FIVE, "upgrade lands the gu rank");
         helper.assertValueEqual(upgraded.get(1).primaryPath(), GuPath.STRENGTH,
                 "upgrade keeps the bound path");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void healthFollowsFirstApertureOnly(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
-
-        helper.assertValueEqual(player.getMaxHealth(), 20.0F, "mortal max health");
-        ApertureService.openSecond(player, Rank.THREE);
-        helper.assertValueEqual(player.getMaxHealth(), 20.0F,
-                "lone second aperture keeps mortal health");
-        ApertureService.awaken(player, 80);
-        helper.assertValueEqual(player.getMaxHealth(), 20.0F, "rank one first aperture keeps 20");
-        ApertureService.setRank(player, ApertureData.PRIMARY, Rank.THREE);
-        helper.assertValueEqual(player.getMaxHealth(), 60.0F, "first aperture rank three lifts to 60");
-        ApertureService.openSecond(player, Rank.FIVE);
-        helper.assertValueEqual(player.getMaxHealth(), 60.0F, "second aperture never touches health");
         helper.succeed();
     }
 
@@ -146,18 +136,14 @@ public final class ApertureGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void emptyApertureCancelsStaleNourishing(GameTestHelper helper) {
-        ServerPlayer player = mortal(helper);
-        PlayerData.get(player).setNourish(ApertureNourishData.DEFAULT.withCultivating(true));
-        helper.assertValueEqual(ApertureNourishService.getTargetIndex(player), ApertureData.PRIMARY,
+    public static void nourishmentCancelsStaleSessionsAndRejectsInvalidAndRepeatedStarts(GameTestHelper helper) {
+        ServerPlayer empty = mortal(helper);
+        PlayerData.get(empty).setNourish(ApertureNourishData.DEFAULT.withCultivating(true));
+        helper.assertValueEqual(ApertureNourishService.getTargetIndex(empty), ApertureData.PRIMARY,
                 "empty aperture has a safe UI target");
-        ApertureNourishService.tickNourish(player, new Beat(0L, TimeFlow.NORMAL_RATE, player.getRandom()));
-        helper.assertTrue(!ApertureNourishService.isCultivating(player), "stale session canceled without apertures");
-        helper.succeed();
-    }
+        ApertureNourishService.tickNourish(empty, new Beat(0L, TimeFlow.NORMAL_RATE, empty.getRandom()));
+        helper.assertTrue(!ApertureNourishService.isCultivating(empty), "stale session canceled without apertures");
 
-    @GameTest(template = "empty9x9x9")
-    public static void nourishmentRejectsInvalidAndRepeatedStarts(GameTestHelper helper) {
         ServerPlayer player = awakenedMortal(helper);
         for (int index : new int[] { -1, Integer.MIN_VALUE, 1, Integer.MAX_VALUE }) {
             helper.assertTrue(!ApertureNourishService.canNourish(player, index), "invalid target must be rejected");

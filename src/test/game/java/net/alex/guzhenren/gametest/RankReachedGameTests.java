@@ -33,7 +33,7 @@ public final class RankReachedGameTests {
     private RankReachedGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void conditionsRoundtripWithTheFirstStageOmitted(GameTestHelper helper) {
+    public static void conditionsRoundtripWithTheFirstStageOmittedAndCompareRankFirst(GameTestHelper helper) {
         RankReachedTrigger.Instance peak = new RankReachedTrigger.Instance(Optional.empty(), Rank.THREE, Stage.PEAK);
         RankReachedTrigger.Instance two = new RankReachedTrigger.Instance(Optional.empty(), Rank.TWO, Stage.LOWEST);
         JsonElement peakJson = RankReachedTrigger.Instance.CODEC.encodeStart(JsonOps.INSTANCE, peak).getOrThrow();
@@ -45,12 +45,7 @@ public final class RankReachedGameTests {
                 RankReachedTrigger.Instance.CODEC.parse(JsonOps.INSTANCE, peakJson).getOrThrow(), peak, "peak back");
         helper.assertValueEqual(
                 RankReachedTrigger.Instance.CODEC.parse(JsonOps.INSTANCE, twoJson).getOrThrow(), two, "rank back");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void conditionsCompareRankFirst(GameTestHelper helper) {
-        RankReachedTrigger.Instance peak = new RankReachedTrigger.Instance(Optional.empty(), Rank.THREE, Stage.PEAK);
         helper.assertTrue(peak.matches(Rank.THREE, Stage.PEAK), "the peak itself failed");
         helper.assertTrue(peak.matches(Rank.FOUR, Stage.INITIAL), "a higher rank failed at its first stage");
         helper.assertTrue(!peak.matches(Rank.THREE, Stage.UPPER), "one stage short passed");

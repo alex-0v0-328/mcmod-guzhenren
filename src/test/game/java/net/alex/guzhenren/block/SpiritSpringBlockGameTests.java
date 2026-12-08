@@ -20,26 +20,13 @@ public final class SpiritSpringBlockGameTests {
     private SpiritSpringBlockGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void noPlayerNoProduction(GameTestHelper helper) {
-        assertFalse(SpiritSpringBlock.shouldProduce(false, 0));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void playerNearProduces(GameTestHelper helper) {
-        assertTrue(SpiritSpringBlock.shouldProduce(true, 0));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void capPausesProduction(GameTestHelper helper) {
-        assertFalse(SpiritSpringBlock.shouldProduce(true, SpiritSpringBlock.NEARBY_STONES_CAP));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void belowCapProduces(GameTestHelper helper) {
-        assertTrue(SpiritSpringBlock.shouldProduce(true, SpiritSpringBlock.NEARBY_STONES_CAP - 1));
+    public static void onlyANearPlayerBelowTheCapProduces(GameTestHelper helper) {
+        assertFalse(SpiritSpringBlock.shouldProduce(false, 0), "no player still produced");
+        assertTrue(SpiritSpringBlock.shouldProduce(true, 0), "a near player did not produce");
+        assertFalse(SpiritSpringBlock.shouldProduce(true, SpiritSpringBlock.NEARBY_STONES_CAP),
+                "the cap did not pause production");
+        assertTrue(SpiritSpringBlock.shouldProduce(true, SpiritSpringBlock.NEARBY_STONES_CAP - 1),
+                "one below the cap did not produce");
         helper.succeed();
     }
 }

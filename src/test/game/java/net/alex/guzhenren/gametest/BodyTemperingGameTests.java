@@ -61,19 +61,31 @@ public final class BodyTemperingGameTests {
     private static final int BAG_SLOT = 9;
 
     @GameTest(template = "empty9x9x9")
-    public static void aPermanentSkinHasNoTimerAndProjectsNoEffect(GameTestHelper helper) {
+    public static void aPermanentSkinHasNoTimerProjectsNoEffectAndOutlivesARespawnWithTheTemperedParts(
+            GameTestHelper helper) {
         ServerPlayer player = survival(helper);
 
         BodyService.wearSkin(player, Skin.IRON_SKIN_2, 0);
         SkinService.tickSkin(player);
 
-        assertEquals(Skin.IRON_SKIN_2, BodyService.getSkin(player));
-        assertEquals(BodyData.UNTRACKED, BodyService.get(player).skinEndTick());
-        assertFalse(BodyService.hasSkinRunOut(player));
-        assertEquals(0L, BodyService.getSkinTicksLeft(player));
-        assertFalse(player.hasEffect(ModEffects.JADE_SKIN_GU));
-        assertFalse(player.hasEffect(ModEffects.WHITE_JADE_GU));
-        assertEquals(6.0F, SkinService.reduceDamage(player, player.damageSources().generic(), 10.0F));
+        assertEquals(Skin.IRON_SKIN_2, BodyService.getSkin(player), "the worn skin");
+        assertEquals(BodyData.UNTRACKED, BodyService.get(player).skinEndTick(), "a permanent skin has an end tick");
+        assertFalse(BodyService.hasSkinRunOut(player), "a permanent skin ran out");
+        assertEquals(0L, BodyService.getSkinTicksLeft(player), "a permanent skin counts down");
+        assertFalse(player.hasEffect(ModEffects.JADE_SKIN_GU), "a permanent skin projects the jade skin effect");
+        assertFalse(player.hasEffect(ModEffects.WHITE_JADE_GU), "a permanent skin projects the white jade effect");
+        assertEquals(6.0F, SkinService.reduceDamage(player, player.damageSources().generic(), 10.0F),
+                "the rank-two iron skin reduction");
+
+        BodyService.wearSkin(player, Skin.IRON_SKIN_4, 0);
+        BodyService.temperTendon(player, Tendon.STEEL_TENDON_3);
+        BodyService.temperBone(player, Bone.IRON_BONE_3);
+        BodyService.revive(player);
+        SkinService.tickSkin(player);
+
+        assertEquals(Skin.IRON_SKIN_4, BodyService.getSkin(player), "the respawn lost the permanent skin");
+        assertEquals(Tendon.STEEL_TENDON_3, BodyService.getTendon(player), "the respawn lost the tendons");
+        assertEquals(Bone.IRON_BONE_3, BodyService.getBone(player), "the respawn lost the bones");
         helper.succeed();
     }
 
@@ -108,23 +120,7 @@ public final class BodyTemperingGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void respawnKeepsAPermanentSkinAndTheTemperedParts(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-        BodyService.wearSkin(player, Skin.IRON_SKIN_4, 0);
-        BodyService.temperTendon(player, Tendon.STEEL_TENDON_3);
-        BodyService.temperBone(player, Bone.IRON_BONE_3);
-
-        BodyService.revive(player);
-        SkinService.tickSkin(player);
-
-        assertEquals(Skin.IRON_SKIN_4, BodyService.getSkin(player));
-        assertEquals(Tendon.STEEL_TENDON_3, BodyService.getTendon(player));
-        assertEquals(Bone.IRON_BONE_3, BodyService.getBone(player));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void steelTendonsRaiseTheCapacityAndClimbByRank(GameTestHelper helper) {
+    public static void steelTendonsAndIronBonesTakeHoldAtOnceAndClimbByRank(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         Item steel3 = ModItems.STEEL_TENDON_GU_3.get();
         Item steel4 = ModItems.STEEL_TENDON_GU_4.get();
@@ -132,21 +128,18 @@ public final class BodyTemperingGameTests {
 
         assertNull(payoutGate(steel3, player));
         BodyService.temperTendon(player, Tendon.STEEL_TENDON_3);
-        assertEquals(base + Tendon.STEEL_TENDON_3.getCapacityBonus(), StrengthService.getCapacity(player));
+        assertEquals(base + Tendon.STEEL_TENDON_3.getCapacityBonus(), StrengthService.getCapacity(player),
+                "rank-three tendon capacity");
         GuItem.Refusal again = payoutGate(steel3, player);
         assertNotNull(again, () -> "the same steel tendons were tempered twice");
-        assertEquals("guzhenren.item.failed.tempering_taken", again.key());
+        assertEquals("guzhenren.item.failed.tempering_taken", again.key(), "the steel tendon refusal");
 
         assertNull(payoutGate(steel4, player));
         BodyService.temperTendon(player, Tendon.STEEL_TENDON_4);
-        assertEquals(base + Tendon.STEEL_TENDON_4.getCapacityBonus(), StrengthService.getCapacity(player));
+        assertEquals(base + Tendon.STEEL_TENDON_4.getCapacityBonus(), StrengthService.getCapacity(player),
+                "rank-four tendon capacity");
         assertNotNull(payoutGate(steel3, player), () -> "lower steel tendons replaced higher ones");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void ironBonesMoveMaxHealthAndKnockbackResistanceAtOnce(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
         Item iron3 = ModItems.IRON_BONE_GU_3.get();
         Item iron4 = ModItems.IRON_BONE_GU_4.get();
         double baseHealth = player.getMaxHealth();
@@ -156,9 +149,9 @@ public final class BodyTemperingGameTests {
         BodyService.temperBone(player, Bone.IRON_BONE_3);
         assertEquals(baseHealth + 4.0D, player.getMaxHealth(), 0.001D);
         assertEquals(baseKnockback + 0.3D, player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.001D);
-        GuItem.Refusal again = payoutGate(iron3, player);
-        assertNotNull(again, () -> "the same iron bones were tempered twice");
-        assertEquals("guzhenren.item.failed.tempering_taken", again.key());
+        GuItem.Refusal boneAgain = payoutGate(iron3, player);
+        assertNotNull(boneAgain, () -> "the same iron bones were tempered twice");
+        assertEquals("guzhenren.item.failed.tempering_taken", boneAgain.key(), "the iron bone refusal");
 
         assertNull(payoutGate(iron4, player));
         BodyService.temperBone(player, Bone.IRON_BONE_4);
@@ -169,21 +162,7 @@ public final class BodyTemperingGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void eachTemperingGuNamesItsGrade(GameTestHelper helper) {
-        assertEquals(Skin.BRONZE_SKIN_3, formOf(ModItems.BRONZE_SKIN_GU_3.get(), SkinEnhancement.class).getGrade());
-        assertEquals(Skin.BRONZE_SKIN_4,
-                formOf(ModItems.ANCIENT_BRONZE_SKIN_GU_4.get(), SkinEnhancement.class).getGrade());
-        assertEquals(Skin.IRON_SKIN_1, formOf(ModItems.IRON_SKIN_GU_1.get(), SkinEnhancement.class).getGrade());
-        assertEquals(Skin.IRON_SKIN_4,
-                formOf(ModItems.ESSENCE_IRON_SKIN_GU_4.get(), SkinEnhancement.class).getGrade());
-        assertEquals(Tendon.STEEL_TENDON_4,
-                formOf(ModItems.STEEL_TENDON_GU_4.get(), TendonEnhancement.class).getGrade());
-        assertEquals(Bone.IRON_BONE_4, formOf(ModItems.IRON_BONE_GU_4.get(), BoneEnhancement.class).getGrade());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theBodyCommandSetsEachPartByFamilyAndRank(GameTestHelper helper) {
+    public static void theBodyCommandSetsPartsByFamilyAndRankAndWritesInjuriesAndAppendages(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
 
         command(player, "gzr body skin set bronze_skin 3");
@@ -214,12 +193,6 @@ public final class BodyTemperingGameTests {
         command(player, "gzr body bone set native");
         assertEquals(Bone.NATIVE, BodyService.getBone(player));
         assertEquals(Flesh.NATIVE, BodyService.get(player).flesh());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theBodyCommandSetsInjuriesAndAppendages(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
 
         command(player, "gzr body injury limb left_arm severe");
         command(player, "gzr body injury organ eyes crippled");
@@ -244,11 +217,7 @@ public final class BodyTemperingGameTests {
         player.getInventory().setItem(BAG_SLOT, new ItemStack(Items.COPPER_INGOT, 8));
         assertEquals(4, hunger(gu), "a rank-one carving Gu holds 4 shares");
 
-        gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        assertTrue(player.isUsingItem(), "the channel did not start");
-        for (int remaining = player.getUseItemRemainingTicks(); remaining >= 1 && player.isUsingItem(); remaining--) {
-            gu.onUseTick(helper.getLevel(), player, remaining);
-        }
+        channelOneRound(helper, player, gu, "the channel did not start");
 
         assertEquals(Skin.BRONZE_SKIN_1, BodyService.getSkin(player));
         assertFalse(player.isUsingItem(), "the channel went on past a tempered skin");
@@ -260,45 +229,32 @@ public final class BodyTemperingGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aCreativeChannelOnAnEmptyBarWithNoCopperStillTempers(GameTestHelper helper) {
-        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-tempering-gametest").creative(() -> true)
-                .onGround();
-        player.getAbilities().instabuild = true;
-        GameTestGu.awakened(player, Rank.FIVE);
-        ItemStack gu = hold(player, ModItems.BRONZE_SKIN_GU_1.get(), 0);
+    public static void aCreativeChannelWithNoCopperTempersOnAnEmptyBarAndDrainsAFullOne(GameTestHelper helper) {
+        ServerPlayer empty = creative(helper);
+        ItemStack bare = hold(empty, ModItems.BRONZE_SKIN_GU_1.get(), 0);
+        channelOneRound(helper, empty, bare, "creative was refused on an empty bar");
+        assertEquals(Skin.BRONZE_SKIN_1, BodyService.getSkin(empty), "the empty-bar channel did not temper");
 
-        gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        assertTrue(player.isUsingItem(), "creative was refused on an empty bar");
-        for (int remaining = player.getUseItemRemainingTicks(); remaining >= 1 && player.isUsingItem(); remaining--) {
-            gu.onUseTick(helper.getLevel(), player, remaining);
-        }
-
-        assertEquals(Skin.BRONZE_SKIN_1, BodyService.getSkin(player));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aCreativeChannelStillDrainsTheBarToEmptyWithNoCopperToEat(GameTestHelper helper) {
-        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-tempering-gametest").creative(() -> true)
-                .onGround();
-        player.getAbilities().instabuild = true;
-        GameTestGu.awakened(player, Rank.FIVE);
-        ItemStack gu = hold(player, ModItems.BRONZE_SKIN_GU_1.get(), 4);
+        ServerPlayer full = creative(helper);
+        ItemStack gu = hold(full, ModItems.BRONZE_SKIN_GU_1.get(), 4);
         assertEquals(4, hunger(gu), "a rank-one carving Gu holds 4 shares");
-
-        gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        assertTrue(player.isUsingItem(), "creative was refused with a full bar and no copper");
-        for (int remaining = player.getUseItemRemainingTicks(); remaining >= 1 && player.isUsingItem(); remaining--) {
-            gu.onUseTick(helper.getLevel(), player, remaining);
-        }
-
-        assertEquals(Skin.BRONZE_SKIN_1, BodyService.getSkin(player));
+        channelOneRound(helper, full, gu, "creative was refused with a full bar and no copper");
+        assertEquals(Skin.BRONZE_SKIN_1, BodyService.getSkin(full), "the full-bar channel did not temper");
         assertEquals(0, hunger(gu), "creative still bills the shares of the round and empties the bar");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void thePermanentGuChannelOnIngotsAndTheJadeOnesStayInstant(GameTestHelper helper) {
+    public static void eachTemperingGuNamesItsGradeAndChannelsOnIngotsButJadeStaysInstant(GameTestHelper helper) {
+        assertEquals(Skin.BRONZE_SKIN_3, formOf(ModItems.BRONZE_SKIN_GU_3.get(), SkinEnhancement.class).getGrade());
+        assertEquals(Skin.BRONZE_SKIN_4,
+                formOf(ModItems.ANCIENT_BRONZE_SKIN_GU_4.get(), SkinEnhancement.class).getGrade());
+        assertEquals(Skin.IRON_SKIN_1, formOf(ModItems.IRON_SKIN_GU_1.get(), SkinEnhancement.class).getGrade());
+        assertEquals(Skin.IRON_SKIN_4,
+                formOf(ModItems.ESSENCE_IRON_SKIN_GU_4.get(), SkinEnhancement.class).getGrade());
+        assertEquals(Tendon.STEEL_TENDON_4,
+                formOf(ModItems.STEEL_TENDON_GU_4.get(), TendonEnhancement.class).getGrade());
+        assertEquals(Bone.IRON_BONE_4, formOf(ModItems.IRON_BONE_GU_4.get(), BoneEnhancement.class).getGrade());
         for (var gu : List.of(ModItems.BRONZE_SKIN_GU_1, ModItems.ANCIENT_BRONZE_SKIN_GU_4,
                 ModItems.ESSENCE_IRON_SKIN_GU_4, ModItems.STEEL_TENDON_GU_3, ModItems.IRON_BONE_GU_4)) {
             assertTrue(row(gu.get()).has(GuUse.INFUSE), () -> gu.getId() + " is not channeled");
@@ -316,6 +272,21 @@ public final class BodyTemperingGameTests {
 
     private static GuItem.Refusal payoutGate(Item gu, ServerPlayer player) {
         return checkForm(player, new ItemStack(gu));
+    }
+
+    private static void channelOneRound(GameTestHelper helper, ServerPlayer player, ItemStack gu, String refused) {
+        gu.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        assertTrue(player.isUsingItem(), refused);
+        for (int remaining = player.getUseItemRemainingTicks(); remaining >= 1 && player.isUsingItem(); remaining--) {
+            gu.onUseTick(helper.getLevel(), player, remaining);
+        }
+    }
+
+    private static ServerPlayer creative(GameTestHelper helper) {
+        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-tempering-gametest").creative(() -> true)
+                .onGround();
+        player.getAbilities().instabuild = true;
+        return GameTestGu.awakened(player, Rank.FIVE);
     }
 
     private static ServerPlayer survival(GameTestHelper helper) {
