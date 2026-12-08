@@ -6,20 +6,27 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.ToLongFunction;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.alex.guzhenren.Guzhenren;
 import net.alex.guzhenren.core.Ticks;
+import net.alex.guzhenren.gameplay.aperture.Rank;
 import net.alex.guzhenren.item.gu.engine.cast.CastFlow;
 import net.alex.guzhenren.item.gu.form.EffectNumbers;
 import net.alex.guzhenren.item.gu.form.carving.HumanStrengthCarving;
@@ -35,6 +42,7 @@ import net.alex.guzhenren.registry.item.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -44,24 +52,18 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertNotNull;
 import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 
 /**
- * 玩家 wiki 设定库物品表与已启动物品注册的对照测试。
+ * 玩家 wiki 蛊虫三页、总表与已启动物品注册的对照测试；仅当 GameTest 服务端收到 {@code -PwikiDir} 时校验，否则直接
+ * 通过；{@link #run} 把解析器的 {@link AssertionError} 转为 GameTest 失败。
  * <ul>
- *   <li>每个注册物品恰属一个已记录分组；每只蛊的转数、道[Path]、分类、养蛊、真元[Essence]消耗、饱食度参数、时长与冷却；
- *       仅当 GameTest 服务端收到 {@code -PwikiDir} 时校验，否则直接通过；{@link #run} 把解析器的
- *       {@link AssertionError} 转为 GameTest 失败。</li>
- *   <li>玩家大表按 {@link GuCategory} 分节（八类加六种专属形态，节名即分类名），节内按养蛊分表，表前引导句写养蛊方式
- *       （按天计、按用计、无需喂养 · 每日限次、无需喂养、一次性）：{@link Table} 的列名即分组必须读到的字段，每张表对应
- *       一种 {@link GuRaise}（按天计三档共用「按天计」引导句，档位由次数与透支列体现）；覆盖检查拒绝缺失或重复的蛊/转
- *       条目，机制页的“分类”列须与大表一致；喂养表与总表按养蛊的简体中文名逐行核对；单件蛊粮补 1 份是全页规则，所有蛊
- *       同值。</li>
- *   <li>单元格按页面原文比较：{@link #lines} 按 {@code <br>} 拆行，去掉行首的 {@code 标签：}；{@link #timeCell}
- *       写时长与冷却，0 为 N/A；冷却取下属形态的冷却（只被动且叠加或各自结算的行不记冷却，写 N/A），一次性蛊只有输入
- *       保护、没有冷却，写 N/A；时长取形态具名数值 {@code duration_ticks}，没有为 N/A；{@link #categoryNames} 为分类的
- *       中文名；{@link #pathCell} 为道名去掉末尾“道”。</li>
- *   <li>按天计三档的透支规则（可透支次数与每饿满几天扣 1 次）、每日限次的次数、透支与罚期写在喂养表的养蛊行里，由
- *       {@link #checkRanksCostsSatiety} 逐档核对。</li>
- *   <li>律道玩家页「功倍次数」表（功倍标记 × 目标蛊的养蛊）逐行对 {@code AmplifyCharge.getUses}：增幅伤害列出按天计三档，
- *       增幅护盾与时长列出已注册蛊实际带的养蛊；功倍蛊机制行写自己的倍率。</li>
+ *   <li>《蛊真人Mod-蛊虫》标签总览：每只已注册凡蛊恰占标签表一行（蛊名前的「三转」「四至五转」按转数展开），该行各格
+ *       写出的 {@code #标签} 恰为 {@code GuTagSet#getTagPaths}，食物格非空当且仅当养蛊要喂；所在节为分类名，六种专属形态
+ *       同在「其他形态」；养蛊各段的天数、次数、透支、罚期与真元公式对 {@link GuRaise}。</li>
+ *   <li>《单蛊数据》：每只蛊一行，表上方的 {@code #type/…} 行是它的下属形态标签；冷却取下属形态的冷却（不记冷却的行与
+ *       一次性蛊写「—」），真元为催动价（道痕蚀刻类为一轮真元；一格写几个数时取最后一个，即九叶生机草的催生价），时长取
+ *       形态具名数值 {@code duration_ticks}（可带「每层」「窗口」前缀，没有该数值的格不写时长）；人力蛊写自己的层数上限，
+ *       功倍蛊以自己的倍率开头。</li>
+ *   <li>《效用挂载》：功倍倍数与增幅伤害的次数对 {@link AmplifyCharge}，增幅护盾与时长都只管下一次。</li>
+ *   <li>总表：每个注册物品恰属一个已记录分组，物品、分支与各养蛊的数量逐行核对。</li>
  * </ul>
  */
 
@@ -69,17 +71,26 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
 @PrefixGameTestTemplate(false)
 public final class WikiItemsGameTests {
 
-    private static final String ITEMS_PAGE = "玩家向/1.0.0/蛊真人Mod-蛊虫.md";
-    private static final String MECHANISM_DIR = "玩家向/1.0.0/蛊虫机制";
-    private static final String MECHANISM_SUFFIX = "道蛊虫.md";
+    private static final String TAG_PAGE = "玩家向/1.0.0/蛊真人Mod-蛊虫.md";
+    private static final String MOUNT_PAGE = "玩家向/1.0.0/蛊虫机制/效用挂载.md";
+    private static final String DATA_PAGE = "玩家向/1.0.0/蛊虫机制/单蛊数据.md";
     private static final String TIME_PAGE = "开发向-guzhenren/玩家资料维护.md";
     private static final String TOTAL_PAGE = "玩家向/1.0.0/蛊真人Mod-总表.md";
-    private static final String RULE_PAGE = "玩家向/1.0.0/蛊虫机制/律道蛊虫.md";
     private static final String DURATION = "duration_ticks";
-    private static final List<String> AMPLIFY_HEADERS = List.of("功倍标记", "目标蛊的养蛊", "次数");
+    private static final String RANKS = "一二三四五";
+    private static final String OTHER_FORMS = "其他形态";
+    private static final List<String> TAG_HEADERS = List.of("蛊虫", "流派", "分类", "用蛊", "养蛊", "食物", "作用对象",
+            "特殊标记");
+    private static final List<String> MATERIAL_HEADERS = List.of("分组", "数量", "内容");
     private static final List<String> RAISE_HEADERS = List.of("养蛊", "数量");
     private static final List<String> BRANCH_ROWS = List.of("一次性蛊", "道痕蚀刻类", "催动类");
-    private static final List<Group> GROUPS = groups();
+    private static final Set<GuCategory> EXCLUSIVE_FORMS = EnumSet.range(GuCategory.HOPE, GuCategory.STONE_APERTURE);
+    private static final Pattern RANKED_GU = Pattern.compile("([一二三四五])(?:至([一二三四五]))?转 (.+)");
+    private static final Pattern TAG = Pattern.compile("`#([a-z_/]+)`");
+    private static final Pattern TYPE_LINE = Pattern.compile("`#(type/[a-z_/]+)` ：.*");
+    private static final Pattern TIME = Pattern.compile("([0-9]+(?:\\.[0-9]+)?) (秒|分钟|游戏日)");
+    private static final Pattern NUMBER = Pattern.compile("[0-9][0-9,]*");
+    private static final List<Group> MATERIALS = materials();
     private static final Map<String, String> ZH_CN = loadZhCn();
 
     private WikiItemsGameTests() {}
@@ -90,17 +101,17 @@ public final class WikiItemsGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void guRanksCostsSatietyAndCategoriesMatchRegistrations(GameTestHelper helper) {
-        run(helper, WikiItemsGameTests::checkRanksCostsSatiety);
+    public static void guTagsAndRaisingRulesMatchRegistrations(GameTestHelper helper) {
+        run(helper, WikiItemsGameTests::checkTagsAndRaising);
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void cooldownAndSelectedDurationsMatchCode(GameTestHelper helper) {
-        run(helper, WikiItemsGameTests::checkCooldownsAndDurations);
+    public static void cooldownEssenceAndDurationMatchCode(GameTestHelper helper) {
+        run(helper, WikiItemsGameTests::checkData);
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void amplifyChargeTableMatchesTheCharges(GameTestHelper helper) {
+    public static void amplifyFactorsAndChargesMatchTheCharges(GameTestHelper helper) {
         run(helper, WikiItemsGameTests::checkAmplifyCharges);
     }
 
@@ -121,33 +132,16 @@ public final class WikiItemsGameTests {
 
     private static void checkItemGroups(Path wiki) throws IOException {
         List<String> registered = ModItems.ITEMS.getEntries().stream().map(h -> h.getId().getPath()).toList();
-        WikiTable.requireCoverage(GROUPS.stream().flatMap(g -> g.ids().stream()).toList(), registered);
-        assertEquals(categoryNames(List.of(GuCategory.values())), WikiTable.CATEGORY_HEADINGS,
-                "the item page's section names are the categories in their declared order");
-        WikiTable page = page(wiki, ITEMS_PAGE);
-        List<String> expectedEntries = GROUPS.stream().filter(g -> g.table() != Table.MATERIAL)
-                .flatMap(g -> IntStream.range(0, g.ids().size()).mapToObj(i -> entryKey(g, i))).toList();
-        List<String> documentedEntries = page.guRows().stream()
-                .map(r -> documentedKey(r.cell("蛊虫"), r.cell("转"))).toList();
-        WikiTable.requireCoverage(documentedEntries, expectedEntries);
-        Map<String, WikiTable.Row> effects = mechanisms(wiki);
-        WikiTable.requireCoverage(List.copyOf(effects.keySet()), expectedEntries);
-        for (WikiTable.Row row : page.guRows()) {
-            WikiTable.Row effect = effects.get(documentedKey(row.cell("蛊虫"), row.cell("转")));
-            assertEquals(row.cell("分类"), effect.cell("分类"), effect.location() + " category");
-            String file = Path.of(effect.location().substring(0, effect.location().lastIndexOf(':')))
-                    .getFileName().toString();
-            assertEquals(row.cell("道") + MECHANISM_SUFFIX, file, effect.location() + " path page");
-        }
+        List<String> grouped = new ArrayList<>(MATERIALS.stream().flatMap(g -> g.ids().stream()).toList());
+        ModItems.ITEMS.getEntries().stream().filter(h -> h.get() instanceof GuRow.Holder)
+                .forEach(h -> grouped.add(h.getId().getPath()));
+        WikiTable.requireCoverage(grouped, registered);
         WikiTable total = page(wiki, TOTAL_PAGE);
-        total.requireExactRows(Table.MATERIAL.headers, GROUPS.stream().filter(g -> g.table() == Table.MATERIAL)
-                .map(Group::label).toList());
-        for (Group group : GROUPS) {
-            if (group.table() == Table.MATERIAL) {
-                total.row(Table.MATERIAL.headers, group.label()).expect("数量", List.of((long) group.ids().size()));
-            }
+        total.requireExactRows(MATERIAL_HEADERS, MATERIALS.stream().map(Group::label).toList());
+        for (Group group : MATERIALS) {
+            total.row(MATERIAL_HEADERS, group.label()).expect("数量", List.of((long) group.ids().size()));
         }
-        List<GuRow> rows = guRows();
+        List<GuRow> rows = List.copyOf(registeredGu().values());
         long gu = rows.size();
         long material = ModItems.ITEMS.getEntries().stream().filter(h -> h.get() instanceof GuMaterialItem).count();
         total.row("注册", "全部物品").expect("数量", List.of((long) registered.size()));
@@ -166,156 +160,126 @@ public final class WikiItemsGameTests {
         }
         total.expectMatch("需照顾蛊 = 道痕蚀刻类 \\+ 催动类：(\\d+) 只", List.of(tended));
         total.expectMatch("用后消失：(\\d+) 只", List.of(once));
-        List<Table> raised = Arrays.stream(Table.values()).filter(t -> t.raise != null).toList();
-        total.requireExactRows(RAISE_HEADERS, raised.stream().map(Table::title).toList());
-        for (Table table : raised) {
-            long count = rows.stream().filter(r -> r.getRaise() == table.raise).count();
-            assertEquals(count(table), count, table + " groups every Gu of its raise");
-            total.row(RAISE_HEADERS, table.title()).expect("数量", List.of(count));
+        total.requireExactRows(RAISE_HEADERS, Arrays.stream(GuRaise.values())
+                .map(raise -> zhName(raise.getTranslationKey())).toList());
+        for (GuRaise raise : GuRaise.values()) {
+            long count = rows.stream().filter(r -> r.getRaise() == raise).count();
+            total.row(RAISE_HEADERS, zhName(raise.getTranslationKey())).expect("数量", List.of(count));
         }
     }
 
-    private static void checkRanksCostsSatiety(Path wiki) throws IOException {
-        WikiTable page = page(wiki, ITEMS_PAGE);
-        Map<String, WikiTable.Row> mechanisms = mechanisms(wiki);
-        page.requireExactRows(List.of("养蛊", "日常变化", "耗尽之后"), Arrays.stream(Table.values())
-                .filter(t -> t.raise != null).map(Table::title).toList());
-        for (Group group : GROUPS) {
-            Table table = group.table();
-            if (table == Table.MATERIAL) continue;
-            List<GuRow> items = group.ids().stream().map(WikiItemsGameTests::row).toList();
-            WikiTable.Row row = groupRow(page, group);
-            row.expect("转", values(items, r -> MortalRank.getNumber(r.getRank())));
-            assertEquals(pathCell(items), row.cell("道"), row.location() + " path");
-            assertEquals(categoryNames(items.stream().map(r -> r.getType().getCategory()).toList()),
-                    Arrays.asList(row.cell("分类").split("<br>")), row.location() + " category");
-            assertEquals(table.lead, row.cell("养蛊"), row.location() + " lead sentence");
-            assertTrue(items.stream().allMatch(r -> r.getRaise() == table.raise),
-                    row.location() + " is not raised " + table.raise);
-            if (table == Table.ONCE) {
-                checkOneShot(items, row);
-                continue;
-            }
-            assertTrue(items.stream().allMatch(r -> r.has(GuUse.INFUSE) == (table == Table.CARVING)),
-                    row.location() + " infuses exactly when raised by usage");
-            row.expect("炼化真元", values(items, GuRow::getRefineEssence));
-            row.expect("使用真元", values(items, WikiItemsGameTests::useEssence));
-            GuRow first = items.getFirst();
-            GuRaise raise = table.raise;
-            WikiTable.Row rule = page.row("养蛊", table.title());
-            switch (table) {
-                case CARVING -> {
-                    assertTrue(items.stream().allMatch(r -> r.getType().getCategory() == GuCategory.CARVING_MARKS),
-                            row.location());
-                    row.expect("每轮份数", values(items, r -> raise.getRoundShares(r.getRank())));
-                    row.expect("满条份数", values(items, r -> raise.getSatietyCap(r.getRank())));
-                    requireRuleText(rule, "耗尽之后", "剩 " + raise.getStopShares() + " 份即停灌");
-                    if (first.getForm() instanceof HumanStrengthCarving) {
-                        long layers = (long) first.getForm().getNumbers(first.getRank())
-                                .get(HumanStrengthCarving.MAX_LAYERS);
-                        String cap = "最高叠加 " + layers + " 层";
-                        assertTrue(Arrays.asList(mechanisms.get(entryKey(group, 0)).cell("效果").split("<br>"))
-                                .contains(cap), row.location() + " layer cap");
-                    }
+    private static void checkTagsAndRaising(Path wiki) throws IOException {
+        WikiTable page = page(wiki, TAG_PAGE);
+        Map<String, GuRow> registered = registeredGu();
+        List<String> documented = new ArrayList<>();
+        for (WikiTable.Row row : page.rows(TAG_HEADERS)) {
+            for (String key : keys(row)) {
+                documented.add(key);
+                GuRow gu = assertNotNull(registered.get(key), () -> row.location() + " lists an unregistered Gu " + key);
+                Set<String> written = new TreeSet<>();
+                for (String column : TAG_HEADERS.subList(1, TAG_HEADERS.size())) {
+                    TAG.matcher(row.cell(column)).results().forEach(tag -> written.add(tag.group(1)));
                 }
-                case HIGH, MID, LOW -> {
-                    row.expect("维持天数", values(items, r -> raise.getSatietyCap(r.getRank())));
-                    row.expect("每日最多次数", List.of((long) raise.getUsesPerDay()));
-                    row.expect("最多透支次数", List.of((long) raise.getOverdraft()));
-                    requireRuleText(rule, "日常变化", "当天可用 " + raise.getUsesPerDay() + " 次");
-                    requireRuleText(rule, "耗尽之后", "可透支 " + raise.getOverdraft() + " 次");
-                    requireRuleText(rule, "耗尽之后", "每饿满 " + raise.getHungryDaysPerOverdraft() + " 天扣 1 次透支");
-                }
-                case DAILY -> {
-                    row.expect("每日最多次数", List.of((long) raise.getUsesPerDay()));
-                    row.expect("最多透支次数", List.of((long) raise.getOverdraft()));
-                    requireRuleText(rule, "日常变化", "每日结算时回满");
-                    requireRuleText(rule, "日常变化", "当天可用 " + raise.getUsesPerDay() + " 次");
-                    requireRuleText(rule, "日常变化", "罚 " + raise.getPenaltyDays() + " 天");
-                    requireRuleText(rule, "耗尽之后", "可透支 " + raise.getOverdraft() + " 次");
-                }
-                case PLAIN -> assertTrue(items.stream().noneMatch(r -> r.getRaise().isTracked()), row.location());
-                default -> throw new AssertionError("Unchecked table " + table);
+                assertEquals(new TreeSet<>(gu.getTags().getTagPaths()), written, row.location() + " tags of " + key);
+                assertEquals(gu.getFood() != null, !row.cell("食物").isEmpty(), row.location() + " food of " + key);
+                GuCategory category = gu.getType().getCategory();
+                String section = EXCLUSIVE_FORMS.contains(category) ? OTHER_FORMS : zhName(category.getTranslationKey());
+                assertEquals("## " + section, row.section(), row.location() + " section of " + key);
             }
         }
-        page.expectMatch("一件蛊粮固定补 \\*\\*(\\d+)\\*\\* 份蛊虫饱食度", List.of(1L));
-        List<Long> stacks = collapse(ModItems.ITEMS.getEntries().stream().map(DeferredHolder::get)
+        WikiTable.requireCoverage(documented, List.copyOf(registered.keySet()));
+        checkRaising(page, List.copyOf(registered.values()));
+        List<Long> stacks = ModItems.ITEMS.getEntries().stream().map(DeferredHolder::get)
                 .filter(item -> item instanceof GuRow.Holder).map(item -> (long) new ItemStack(item).getMaxStackSize())
-                .toList());
+                .distinct().toList();
         assertEquals(List.of(1L), stacks, "Gu stack limits");
         page.expectMatch("所有蛊虫堆叠上限 (\\d+)", stacks);
-        // Every Gu poured by the round is a carving Gu; the page names the category once above the channeling rules.
-        assertTrue(guRows().stream().allMatch(r -> r.has(GuUse.INFUSE)
-                        == (r.getType().getCategory() == GuCategory.CARVING_MARKS)),
-                "the infused Gu are exactly the carving Gu");
-        String line = "灌注的蛊都属：" + zhName(GuCategory.CARVING_MARKS.getTranslationKey());
-        assertTrue(Files.readString(wiki.resolve(ITEMS_PAGE)).lines().anyMatch(line::equals),
-                ITEMS_PAGE + " missing line " + line);
     }
 
-    private static void checkOneShot(List<GuRow> items, WikiTable.Row row) {
-        assertTrue(items.stream().allMatch(r -> r.has(GuUse.CONSUMABLE)), row.location());
-        assertTrue(items.stream().noneMatch(r -> r.getRaise().isTracked()), row.location());
-        assertEquals(List.of(0L), values(items, GuRow::getRefineEssence), row.location() + " refine cost");
-        assertEquals(List.of(0L), values(items, CastFlow::getUseEssence), row.location() + " use cost");
+    // The raising paragraphs write each rule once for all ranks; a formula's base and growth are read off ranks one
+    // and two, and every registered Gu then has to follow the refining formula.
+    private static void checkRaising(WikiTable page, List<GuRow> rows) {
+        List<GuRaise> daily = List.of(GuRaise.DAILY_HIGH, GuRaise.DAILY_MID, GuRaise.DAILY_LOW);
+        List<Long> days = Arrays.stream(Rank.getSettable()).map(r -> (long) GuRaise.DAILY_HIGH.getSatietyCap(r)).toList();
+        for (GuRaise raise : daily) {
+            assertEquals(days, Arrays.stream(Rank.getSettable()).map(r -> (long) raise.getSatietyCap(r)).toList(),
+                    raise + " keeps the same days as the other daily tiers");
+        }
+        List<Long> tiers = new ArrayList<>(days);
+        daily.forEach(raise -> tiers.add((long) raise.getUsesPerDay()));
+        daily.forEach(raise -> tiers.add((long) raise.getOverdraft()));
+        page.expectMatch("天数 = (\\d+) / (\\d+) / (\\d+) / (\\d+) / (\\d+)，每日最高 (\\d+) / (\\d+) / (\\d+) 次使用，"
+                + "最多透支 (\\d+) / (\\d+) / (\\d+) 次", tiers);
+        page.expectMatch("每饿满 (\\d+) / (\\d+) / (\\d+) 天扣 1 次透支",
+                daily.stream().map(raise -> (long) raise.getHungryDaysPerOverdraft()).toList());
+        List<Long> dailyEssence = new ArrayList<>(daily.stream().map(raise -> raise.getUseEssence(Rank.ONE)).toList());
+        dailyEssence.add(growth(GuRaise.DAILY_HIGH.getUseEssence(Rank.ONE), GuRaise.DAILY_HIGH.getUseEssence(Rank.TWO)));
+        page.expectMatch("使用消耗真元 = `(\\d+) / (\\d+) / (\\d+) \\* (\\d+)\\^\\(R - 1\\)`", dailyEssence);
+
+        GuRaise usage = GuRaise.BY_USAGE;
+        long capStep = usage.getSatietyCap(Rank.TWO) - usage.getSatietyCap(Rank.ONE);
+        long roundStep = usage.getRoundShares(Rank.TWO) - usage.getRoundShares(Rank.ONE);
+        page.expectMatch("饱食度 = `(\\d+) \\* R \\+ (\\d+)`，一轮消耗 `(\\d+) \\* R \\+ (\\d+)`", List.of(capStep,
+                usage.getSatietyCap(Rank.ONE) - capStep, roundStep, usage.getRoundShares(Rank.ONE) - roundStep));
+        page.expectMatch("使用消耗真元（一轮）= `(\\d+) \\* (\\d+)\\^\\(R - 1\\)`", List.of(usage.getRoundEssence(Rank.ONE),
+                growth(usage.getRoundEssence(Rank.ONE), usage.getRoundEssence(Rank.TWO))));
+        page.expectMatch("存粮不灌到 (\\d+) 格以下", List.of((long) usage.getStopShares()));
+
+        GuRaise capped = GuRaise.NO_NEED_DAILY;
+        page.expectMatch("每日使用次数 = (\\d+) 次；最多透支 (\\d+) 次，透支次日起罚 (\\d+) 天",
+                List.of((long) capped.getUsesPerDay(), (long) capped.getOverdraft(), (long) capped.getPenaltyDays()));
+        page.expectMatch("使用消耗真元 = `(\\d+) \\* (\\d+)\\^\\(R - 1\\)`", List.of(capped.getUseEssence(Rank.ONE),
+                growth(capped.getUseEssence(Rank.ONE), capped.getUseEssence(Rank.TWO))));
+
+        long refineBase = GuRaise.DAILY_MID.getRefineEssence(Rank.ONE);
+        long refineGrowth = growth(refineBase, GuRaise.DAILY_MID.getRefineEssence(Rank.TWO));
+        page.expectMatch("炼化消耗真元 = `(\\d+) \\* (\\d+)\\^\\(R - 1\\)`", List.of(refineBase, refineGrowth));
+        for (GuRow row : rows) {
+            long expected = row.getRaise() == GuRaise.SINGLE_USE ? 0L
+                    : refineBase * (long) Math.pow(refineGrowth, MortalRank.getNumber(row.getRank()) - 1);
+            assertEquals(expected, row.getRefineEssence(), row.getType() + " at " + row.getRank() + " refine essence");
+        }
+        page.expectMatch("系统级输入保护 `0\\.25 sec`（(\\d+) tick）", List.of((long) CastFlow.INPUT_GUARD_TICKS));
     }
 
-    private static void requireRuleText(WikiTable.Row rule, String column, String text) {
-        assertTrue(rule.cell(column).contains(text), rule.location() + " [" + column + "] lacks " + text);
+    private static long growth(long rankOne, long rankTwo) {
+        assertTrue(rankOne > 0 && rankTwo % rankOne == 0, () -> rankTwo + " is no whole multiple of " + rankOne);
+        return rankTwo / rankOne;
     }
 
-    private static String entryKey(Group group, int index) {
-        String[] names = group.label().split("<br>");
-        String name = names.length == group.ids().size() ? names[index] : group.label();
-        int rank = MortalRank.getNumber(row(group.ids().get(index)).getRank());
-        return documentedKey(name, String.valueOf("一二三四五".charAt(rank - 1)));
-    }
-
-    private static String documentedKey(String name, String rank) {
-        return (name.endsWith("蛊") ? name.substring(0, name.length() - 1) : name) + "/" + rank;
-    }
-
-    // Rebuild a series' value lists from its documented per-rank rows; no values come from registrations.
-    private static WikiTable.Row groupRow(WikiTable page, Group group) {
-        List<WikiTable.Row> entries = page.guRows();
-        List<WikiTable.Row> selected = IntStream.range(0, group.ids().size()).mapToObj(i -> {
-            String key = entryKey(group, i);
-            List<WikiTable.Row> found = entries.stream()
-                    .filter(r -> documentedKey(r.cell("蛊虫"), r.cell("转")).equals(key)).toList();
-            assertEquals(1, found.size(), ITEMS_PAGE + " missing or duplicate entry " + key);
-            return found.getFirst();
-        }).toList();
-        List<String> headers = new ArrayList<>(group.table().headers);
-        List<String> cells = headers.stream().map(field -> field.equals("蛊虫") ? group.label()
-                : String.join("<br>", collapse(selected.stream().map(r -> r.cell(field)).toList()))).toList();
-        WikiTable.Row first = selected.getFirst();
-        return new WikiTable.Row(first.location(), first.headerLocation(), first.section(), headers, cells);
-    }
-
-    // A drive pays the raise's use price (the nine-leaf grass its own); a carving Gu pays by the round.
-    private static long useEssence(GuRow row) {
-        return row.has(GuUse.INFUSE) ? row.getRoundEssence() : CastFlow.getUseEssence(row);
-    }
-
-    private static List<String> lines(String cell) {
-        return Arrays.stream(cell.split("<br>")).map(line -> line.substring(line.indexOf('：') + 1).trim()).toList();
-    }
-
-    private static void checkCooldownsAndDurations(Path wiki) throws IOException {
-        WikiTable page = page(wiki, ITEMS_PAGE);
-        for (Group group : GROUPS) {
-            if (group.table() == Table.MATERIAL) continue;
-            WikiTable.Row row = groupRow(page, group);
-            List<GuRow> items = group.ids().stream().map(WikiItemsGameTests::row).toList();
-            if (group.table().headers.contains("冷却")) {
-                assertEquals(collapse(items.stream().map(r -> timeCell(cooldownTicks(r))).toList()),
-                        lines(row.cell("冷却")), row.location() + " cooldown");
+    private static void checkData(Path wiki) throws IOException {
+        Path path = wiki.resolve(DATA_PAGE);
+        assertTrue(Files.isRegularFile(path), () -> "Missing mapped wiki page: " + path);
+        String text = Files.readString(path);
+        String[] lines = text.split("\\R", -1);
+        WikiTable page = WikiTable.parse(path.toString(), text);
+        Map<String, GuRow> registered = registeredGu();
+        List<String> documented = new ArrayList<>();
+        for (WikiTable.Row row : page.rowsUnder("蛊虫")) {
+            List<String> keys = keys(row);
+            assertEquals(1, keys.size(), row.location() + " writes one rank per row");
+            String key = keys.getFirst();
+            documented.add(key);
+            GuRow gu = assertNotNull(registered.get(key), () -> row.location() + " lists an unregistered Gu " + key);
+            assertEquals(gu.getType().getTagPath(), typeAbove(lines, row), row.location() + " sub-form of " + key);
+            int cooldown = cooldownTicks(gu);
+            assertEquals(cooldown == 0, row.cell("冷却").equals("—"), row.location() + " cooldown dash of " + key);
+            assertEquals(cooldown, ticks(row.cell("冷却").replaceFirst("（.*）$", "")), row.location() + " cooldown");
+            boolean infuses = gu.has(GuUse.INFUSE);
+            assertEquals(infuses ? gu.getRoundEssence() : CastFlow.getUseEssence(gu),
+                    lastNumber(row, infuses ? "一轮真元" : "催动真元"), row.location() + " essence of " + key);
+            assertEquals(durationTicks(gu), ticks(row.cell("时长").replaceFirst("^(每层|窗口) ", "")),
+                    row.location() + " duration of " + key);
+            if (gu.getForm() instanceof HumanStrengthCarving) {
+                long layers = (long) gu.getForm().getNumbers(gu.getRank()).get(HumanStrengthCarving.MAX_LAYERS);
+                assertTrue(row.cell("数值").endsWith("最多 " + layers + " 层"), row.location() + " layer cap of " + key);
             }
-            if (group.table().headers.contains("时长")) {
-                assertEquals(collapse(items.stream().map(r -> timeCell(durationTicks(r))).toList()),
-                        lines(row.cell("时长")), row.location() + " duration");
+            if (gu.getType().getCategory() == GuCategory.AMPLIFY) {
+                assertTrue(row.cell("数值").startsWith("×" + AmplifyCharge.getFactor(gu.getRank()) + "，"),
+                        row.location() + " factor of " + key);
             }
         }
+        WikiTable.requireCoverage(documented, List.copyOf(registered.keySet()));
         WikiTable time = page(wiki, TIME_PAGE);
         time.expectMatch("`HALF_SECOND (\\d+) · SECOND (\\d+) · HALF_MINUTE (\\d+)"
                         + " · MINUTE (\\d+) · DAY (\\d+) · HALF_DAY (\\d+)`",
@@ -323,51 +287,86 @@ public final class WikiItemsGameTests {
                         (long) Ticks.MINUTE, (long) Ticks.DAY, (long) Ticks.HALF_DAY));
         time.row("什么", "花豕 / 蛮力天牛").expectValue("duration seconds",
                 time.row("什么", "花豕 / 蛮力天牛").cell("时长").split("；")[0].replace("s", ""),
-                List.of((long) durationTicks(row("flower_boar_gu_1")) / Ticks.SECOND,
-                        (long) durationTicks(row("brute_force_longhorn_beetle_gu_1")) / Ticks.SECOND));
+                List.of((long) durationTicks(registered.get("一转花豕蛊")) / Ticks.SECOND,
+                        (long) durationTicks(registered.get("一转蛮力天牛蛊")) / Ticks.SECOND));
     }
 
-    // One row per amplify mark and target raise: an attack mark on each of the three daily tiers it may sit on, a
-    // shield or duration mark on the raises its registered Gu carry; each count is the charge the target receives.
+    // The amplify factor is the amplifier's rank; an attack mark lasts a count by the target's daily tier, a shield
+    // or duration mark only the next drive.
     private static void checkAmplifyCharges(Path wiki) throws IOException {
-        WikiTable page = page(wiki, RULE_PAGE);
-        List<GuRow> rows = guRows();
-        List<List<String>> expected = new ArrayList<>();
-        for (GuAmplify kind : GuAmplify.values()) {
-            if (!kind.isMarked()) continue;
-            for (GuRaise raise : GuRaise.values()) {
-                boolean listed = kind == GuAmplify.ATTACK ? AmplifyCharge.getUses(kind, raise) > 0
-                        : rows.stream().anyMatch(r -> r.getAmplify() == kind && r.getRaise() == raise);
-                if (!listed) continue;
-                expected.add(List.of(zhName(Objects.requireNonNull(kind.getTranslationKey())),
-                        zhName(raise.getTranslationKey()), String.valueOf(AmplifyCharge.getUses(kind, raise))));
-            }
+        WikiTable page = page(wiki, MOUNT_PAGE);
+        List<GuRow> rows = List.copyOf(registeredGu().values());
+        page.expectMatch("倍数等于功倍蛊转数（(\\d+) / (\\d+) / (\\d+) / (\\d+) 倍）",
+                rows.stream().filter(r -> r.getType().getCategory() == GuCategory.AMPLIFY)
+                        .map(r -> (long) AmplifyCharge.getFactor(r.getRank())).sorted().toList());
+        page.expectMatch("次数依目标频率为高 (\\d+) / 中 (\\d+) / 低 (\\d+)",
+                List.of((long) AmplifyCharge.getUses(GuAmplify.ATTACK, GuRaise.DAILY_HIGH),
+                        (long) AmplifyCharge.getUses(GuAmplify.ATTACK, GuRaise.DAILY_MID),
+                        (long) AmplifyCharge.getUses(GuAmplify.ATTACK, GuRaise.DAILY_LOW)));
+        String text = Files.readString(wiki.resolve(MOUNT_PAGE));
+        for (String line : List.of("- `#amplify/shield`：增幅下一次护盾的强度。",
+                "- `#amplify/duration`：延长下一次效果的持续时间（目标蛊虫原持续时间 × 倍数）。")) {
+            assertTrue(text.lines().anyMatch(line::equals), () -> MOUNT_PAGE + " missing line " + line);
         }
-        List<List<String>> documented = page.rows(AMPLIFY_HEADERS).stream().map(WikiTable.Row::cells).toList();
-        assertEquals(expected, documented, RULE_PAGE + " amplify charge table");
-        Map<String, WikiTable.Row> mechanisms = mechanisms(wiki);
         for (GuRow row : rows) {
-            if (row.getType().getCategory() != GuCategory.AMPLIFY) continue;
-            int rank = MortalRank.getNumber(row.getRank());
-            String key = documentedKey("功倍蛊", String.valueOf("一二三四五".charAt(rank - 1)));
-            WikiTable.Row effect = assertNotNull(mechanisms.get(key), () -> RULE_PAGE + " lacks the mechanism row " + key);
-            String factor = "倍率 ×" + AmplifyCharge.getFactor(row.getRank());
-            assertTrue(Arrays.asList(effect.cell("效果").split("<br>")).contains(factor),
-                    effect.location() + " lacks " + factor);
+            GuAmplify kind = row.getAmplify();
+            if (kind != GuAmplify.SHIELD && kind != GuAmplify.DURATION) continue;
+
+            assertEquals(1, AmplifyCharge.getUses(kind, row.getRaise()), row.getType() + " is amplified for one drive");
         }
     }
 
-    private static Map<String, WikiTable.Row> mechanisms(Path wiki) throws IOException {
-        Map<String, WikiTable.Row> rows = new java.util.LinkedHashMap<>();
-        try (var files = Files.list(wiki.resolve(MECHANISM_DIR))) {
-            for (Path file : files.filter(f -> f.getFileName().toString().endsWith(MECHANISM_SUFFIX)).sorted().toList()) {
-                for (WikiTable.Row row : WikiTable.parse(file.toString(), Files.readString(file)).guRows()) {
-                    String key = documentedKey(row.cell("蛊虫"), row.cell("转"));
-                    assertTrue(rows.put(key, row) == null, row.location() + " duplicate mechanism row " + key);
-                }
-            }
+    /** 标签表与数据表的行键：转数加「转」加蛊名；「四至五转 横冲直撞蛊」展开成各转一键。 */
+    private static List<String> keys(WikiTable.Row row) {
+        Matcher ranked = RANKED_GU.matcher(row.cell("蛊虫"));
+        assertTrue(ranked.matches(), () -> row.location() + " names no ranked Gu: " + row.cell("蛊虫"));
+        int from = RANKS.indexOf(ranked.group(1));
+        int to = ranked.group(2) == null ? from : RANKS.indexOf(ranked.group(2));
+        assertTrue(from <= to, () -> row.location() + " rank range runs backwards");
+        return IntStream.rangeClosed(from, to).mapToObj(i -> RANKS.charAt(i) + "转" + ranked.group(3)).toList();
+    }
+
+    /** 全部已注册凡蛊的行声明，按物品注册顺序；键同 {@link #keys}，蛊名取简体中文物品名（去掉名前的转数）。 */
+    private static Map<String, GuRow> registeredGu() {
+        Map<String, GuRow> gu = new LinkedHashMap<>();
+        for (DeferredHolder<Item, ? extends Item> entry : ModItems.ITEMS.getEntries()) {
+            if (!(entry.get() instanceof GuRow.Holder holder)) continue;
+
+            GuRow row = holder.getRow();
+            String name = zhName(entry.get().getDescriptionId()).replaceFirst("^[一二三四五]转", "");
+            String key = RANKS.charAt(MortalRank.getNumber(row.getRank()) - 1) + "转" + name;
+            assertTrue(gu.put(key, row) == null, () -> "two registered Gu read " + key);
         }
-        return rows;
+        return gu;
+    }
+
+    /** 数据表上方最近的下属形态标签行（「{@code `#type/…` ：蛊名}」）写的标签路径。 */
+    private static String typeAbove(String[] lines, WikiTable.Row row) {
+        int line = Integer.parseInt(row.location().substring(row.location().lastIndexOf(':') + 1));
+        for (int i = line - 1; i >= 0; i--) {
+            Matcher type = TYPE_LINE.matcher(lines[i].strip());
+            if (type.matches()) return type.group(1);
+        }
+        throw new AssertionError(row.location() + " has no sub-form tag line above");
+    }
+
+    /** 「60 秒」「2 分钟」「1 游戏日」换成 tick；整格不是一个时间（「—」「永久」等）为 0。 */
+    private static int ticks(String cell) {
+        Matcher time = TIME.matcher(cell);
+        if (!time.matches()) return 0;
+
+        int unit = switch (time.group(2)) {
+            case "秒" -> Ticks.SECOND;
+            case "分钟" -> Ticks.MINUTE;
+            default -> Ticks.DAY;
+        };
+        return new BigDecimal(time.group(1)).multiply(BigDecimal.valueOf(unit)).intValueExact();
+    }
+
+    private static long lastNumber(WikiTable.Row row, String column) {
+        List<String> numbers = NUMBER.matcher(row.cell(column)).results().map(m -> m.group()).toList();
+        assertTrue(!numbers.isEmpty(), () -> row.location() + " [" + column + "] writes no number");
+        return Long.parseLong(numbers.getLast().replace(",", ""));
     }
 
     private static WikiTable page(Path wiki, String relative) throws IOException {
@@ -383,31 +382,6 @@ public final class WikiItemsGameTests {
     private static int durationTicks(GuRow row) {
         EffectNumbers numbers = row.getForm().getNumbers(row.getRank());
         return numbers.has(DURATION) ? (int) numbers.get(DURATION) : 0;
-    }
-
-    /** 0 写 N/A；整游戏日写游戏日，不足两分钟的整分钟与零头写秒（如月刃的 10 tick 冷却写 0.5 秒），其余整分钟写分钟。 */
-    private static String timeCell(int ticks) {
-        if (ticks == 0) return "N/A";
-        if (ticks % Ticks.DAY == 0) return ticks / Ticks.DAY + " 游戏日";
-        if (ticks >= 2 * Ticks.MINUTE && ticks % Ticks.MINUTE == 0) return ticks / Ticks.MINUTE + " 分钟";
-        return seconds(ticks) + " 秒";
-    }
-
-    /** 整秒写整数，否则保留小数。 */
-    private static String seconds(int ticks) {
-        if (ticks % Ticks.SECOND == 0) return String.valueOf(ticks / Ticks.SECOND);
-        return new java.math.BigDecimal(ticks).divide(new java.math.BigDecimal(Ticks.SECOND),
-                java.math.MathContext.DECIMAL64).stripTrailingZeros().toPlainString();
-    }
-
-    private static List<String> categoryNames(List<GuCategory> categories) {
-        return collapse(categories.stream().map(category -> zhName(category.getTranslationKey())).toList());
-    }
-
-    private static String pathCell(List<GuRow> items) {
-        List<String> names = items.stream().map(r -> zhName(r.getPath().getTranslationKey()))
-                .map(name -> name.endsWith("道") ? name.substring(0, name.length() - 1) : name).toList();
-        return String.join(" / ", names.stream().distinct().count() == 1 ? names.subList(0, 1) : names);
     }
 
     private static String zhName(String key) {
@@ -426,155 +400,36 @@ public final class WikiItemsGameTests {
         }
     }
 
-    /** 全部已注册凡蛊的行声明，按物品注册顺序。 */
-    private static List<GuRow> guRows() {
-        return ModItems.ITEMS.getEntries().stream().map(DeferredHolder::get).filter(GuRow.Holder.class::isInstance)
-                .map(item -> ((GuRow.Holder) item).getRow()).toList();
-    }
-
-    private static GuRow row(String id) {
-        Object item = ModItems.ITEMS.getEntries().stream().filter(h -> h.getId().getPath().equals(id))
-                .findFirst().orElseThrow(() -> new AssertionError(ITEMS_PAGE + " maps an unregistered item " + id))
-                .get();
-        assertTrue(item instanceof GuRow.Holder, () -> ITEMS_PAGE + " maps " + id + ", which is no mortal Gu");
-        return ((GuRow.Holder) item).getRow();
-    }
-
-    private static List<Long> values(List<GuRow> items, ToLongFunction<GuRow> getter) {
-        return collapse(items.stream().mapToLong(getter).boxed().toList());
-    }
-
-    // A multi-rank cell writes one value when every rank shares it, else one line per rank.
-    private static <T> List<T> collapse(List<T> values) {
-        return values.stream().distinct().count() == 1 ? List.of(values.getFirst()) : List.copyOf(values);
-    }
-
-    private static long count(Table table) {
-        return GROUPS.stream().filter(g -> g.table() == table).mapToLong(g -> g.ids().size()).sum();
-    }
-
     private static String ladder(String prefix, int first, int last) {
         return IntStream.rangeClosed(first, last).mapToObj(i -> prefix + i).collect(Collectors.joining(" "));
     }
 
-    private static Group group(Table table, String label, String ids) {
-        return new Group(table, label, Arrays.asList(ids.split(" ")));
+    private static Group group(String label, String ids) {
+        return new Group(label, Arrays.asList(ids.split(" ")));
     }
 
-    private static List<Group> groups() {
+    /** 总表「其他物品统计」的分组：凡蛊之外的每个注册物品恰属一组。 */
+    private static List<Group> materials() {
         return List.of(
-                group(Table.ONCE, "希望蛊", "hope_gu"),
-                group(Table.ONCE, "生机叶蛊", "vitality_leaf_gu_1"),
-                group(Table.ONCE, "寿蛊<br>十年寿蛊<br>百年寿蛊<br>千年寿蛊",
-                        "lifespan_gu tens_lifespan_gu hundreds_lifespan_gu thousands_lifespan_gu"),
-                group(Table.ONCE, "青铜舍利蛊<br>赤铁舍利蛊<br>白银舍利蛊<br>黄金舍利蛊<br>紫晶舍利蛊",
-                        "copper_relics_gu steel_relics_gu silver_relics_gu gold_relics_gu crystal_relics_gu"),
-                group(Table.ONCE, "胆识蛊", "guts_gu_1"),
-                group(Table.ONCE, "第二空窍蛊", ladder("second_aperture_gu_", 1, 5)),
-                group(Table.ONCE, "石窍蛊", ladder("stone_aperture_gu_", 3, 5)),
-                group(Table.ONCE, "随意蛊", ladder("casual_gu_", 1, 2)),
-                group(Table.ONCE, "恶念蛊", ladder("malicious_thought_gu_", 2, 5)),
-                group(Table.ONCE, "两更蛊<br>三更蛊", "second_watch_gu_4 third_watch_gu_5"),
-                group(Table.CARVING, "白豕蛊", "white_boar_gu_1"),
-                group(Table.CARVING, "黑豕蛊", "black_boar_gu_1"),
-                group(Table.CARVING, "熊力蛊", "bear_strength_gu_1"),
-                group(Table.CARVING, "虎力蛊", "tiger_strength_gu_2"),
-                group(Table.CARVING, "石龟负力蛊", "stone_turtle_strength_gu_3"),
-                group(Table.CARVING, "驰马骏力蛊", "galloping_horse_strength_gu_3"),
-                group(Table.CARVING, "青牛劳力蛊", "green_bull_labor_gu_3"),
-                group(Table.CARVING, "棕熊本力蛊", "brown_bear_innate_strength_gu_3"),
-                group(Table.CARVING, "斤力蛊", "jin_strength_gu_1"),
-                group(Table.CARVING, "十斤力蛊", "tens_jin_strength_gu_2"),
-                group(Table.CARVING, "钧力蛊", "jun_strength_gu_3"),
-                group(Table.CARVING, "十钧力蛊", "tens_jun_strength_gu_4"),
-                group(Table.CARVING, "百钧之力蛊", "hundreds_jun_strength_gu_5"),
-                group(Table.CARVING, "铜皮蛊", ladder("bronze_skin_gu_", 1, 3)),
-                group(Table.CARVING, "古铜皮蛊", "ancient_bronze_skin_gu_4"),
-                group(Table.CARVING, "铁皮蛊", ladder("iron_skin_gu_", 1, 3)),
-                group(Table.CARVING, "精铁皮蛊", "essence_iron_skin_gu_4"),
-                group(Table.CARVING, "钢筋蛊", ladder("steel_tendon_gu_", 3, 4)),
-                group(Table.CARVING, "铁骨蛊", ladder("iron_bone_gu_", 3, 4)),
-                group(Table.MID, "花豕", "flower_boar_gu_1"),
-                group(Table.MID, "蛮力天牛", "brute_force_longhorn_beetle_gu_1"),
-                group(Table.MID, "横冲<br>直撞", "horizontal_crash_gu_3 vertical_crash_gu_3"),
-                group(Table.MID, "横冲直撞", ladder("charging_crash_gu_", 4, 5)),
-                group(Table.MID, "自力更生", ladder("self_reliance_gu_", 2, 4)),
-                group(Table.MID, "苦力蛊", "hardship_strength_gu_4"),
-                group(Table.MID, "全力以赴", ladder("all_out_effort_gu_", 3, 5)),
-                group(Table.MID, "蓄力蛊", "store_strength_gu_3"),
-                group(Table.MID, "惯力蛊", "habitual_strength_gu_4"),
-                group(Table.MID, "大力蛊", "big_strength_gu_2"),
-                group(Table.MID, "天蓬蛊", "heavenly_mugwort_gu_3"),
-                group(Table.MID, "力气蛊", "strength_qi_gu_3"),
-                group(Table.MID, "玉皮蛊", "jade_skin_gu_1"),
-                group(Table.MID, "白玉蛊", "white_jade_gu_2"),
-                group(Table.MID, "功倍蛊", ladder("amplify_effect_gu_", 2, 5)),
-                group(Table.HIGH, "月光蛊<br>月芒蛊", "moonlight_gu_1 moonglow_gu_2"),
-                group(Table.HIGH, "血月蛊", "blood_moon_gu_3"),
-                group(Table.MID, "小光蛊", "little_light_gu_1"),
-                group(Table.MID, "酒虫<br>四味酒虫<br>七香酒虫<br>九眼酒虫",
-                        "liquor_worm_1 four_flavors_liquor_worm_2 seven_fragrances_liquor_worm_3 nine_eyes_liquor_worm_4"),
-                group(Table.LOW, "游僵蛊<br>毛僵蛊<br>跳僵蛊", "roaming_zombie_gu_2 hairy_zombie_gu_3 hopping_zombie_gu_4"),
-                group(Table.LOW, "天魔尸蛊<br>梦魇尸蛊<br>修罗尸蛊<br>地魁尸蛊<br>病瘟尸蛊<br>血鬼尸蛊", "heavenly_demon_zombie_gu_5 "
-                        + "nightmare_zombie_gu_5 asura_zombie_gu_5 earth_chief_zombie_gu_5 plague_zombie_gu_5 blood_wight_gu_5"),
-                group(Table.DAILY, "人如故", "man_as_before_gu_5"),
-                group(Table.DAILY, "山如故", "mountain_as_before_gu_5"),
-                group(Table.DAILY, "江如故", "river_as_before_gu_5"),
-                group(Table.PLAIN, "元老蛊", ladder("primeval_elder_gu_", 1, 5)),
-                group(Table.PLAIN, "天元宝莲<br>天元宝君莲<br>天元宝王莲", "heavenly_essence_treasure_lotus_gu_3 "
-                        + "heavenly_essence_treasure_monarch_lotus_gu_4 heavenly_essence_treasure_king_lotus_gu_5"),
-                group(Table.PLAIN, "九叶生机草", "nine_leaf_vitality_grass_3"),
-                group(Table.MATERIAL, "元石", "primeval_stone"),
-                group(Table.MATERIAL, "酒", "liquor sour_liquor sweet_liquor bitter_liquor spicy_liquor"),
-                group(Table.MATERIAL, "人窍", ladder("human_aperture_", 1, 5)),
-                group(Table.MATERIAL, "草木蛊材", "intimate_grass_bundle blue_degree_grass_bundle moon_orchid_petals"),
-                group(Table.MATERIAL, "蛊植种子", "intimate_grass_seeds blue_degree_grass_seeds"),
-                group(Table.MATERIAL, "土道蛊材", "rotten_frozen_mud jade rough_jade jadeite rough_jadeite"),
-                group(Table.MATERIAL, "血道蛊材", "blood_bottle"),
-                group(Table.MATERIAL, "金属", "steel_ingot steel_block"),
-                group(Table.MATERIAL, "耕地", "black_soil_farmland"),
-                group(Table.MATERIAL, "元泉", "spirit_spring"),
-                group(Table.MATERIAL, "纯水", "pure_water_bucket"),
-                group(Table.MATERIAL, "书册", "gu_atlas_hope " + ladder("human_ancestor_legend_", 1, 38)),
-                group(Table.MATERIAL, "蛊方", "gu_recipe"),
-                group(Table.MATERIAL, "进度图标", "advancement_icon"),
-                group(Table.MATERIAL, "服饰",
+                group("元石", "primeval_stone"),
+                group("酒", "liquor sour_liquor sweet_liquor bitter_liquor spicy_liquor"),
+                group("人窍", ladder("human_aperture_", 1, 5)),
+                group("草木蛊材", "intimate_grass_bundle blue_degree_grass_bundle moon_orchid_petals"),
+                group("蛊植种子", "intimate_grass_seeds blue_degree_grass_seeds"),
+                group("土道蛊材", "rotten_frozen_mud jade rough_jade jadeite rough_jadeite"),
+                group("血道蛊材", "blood_bottle"),
+                group("金属", "steel_ingot steel_block"),
+                group("耕地", "black_soil_farmland"),
+                group("元泉", "spirit_spring"),
+                group("纯水", "pure_water_bucket"),
+                group("书册", "gu_atlas_hope " + ladder("human_ancestor_legend_", 1, 38)),
+                group("蛊方", "gu_recipe"),
+                group("进度图标", "advancement_icon"),
+                group("服饰",
                         "school_uniform_chestplate school_uniform_leggings school_uniform_boots duanda dachang"));
     }
 
-    /**
-     * 一张 wiki 表：所对应的养蛊方式（材料表为 {@code null}）、表前引导句的词及其确切列名；按天计三档共用一句「按天计」，
-     * 喂养表与总表的行名是养蛊方式的简体中文名（{@link #title}）。
-     */
-    private enum Table {
-        ONCE(GuRaise.SINGLE_USE, "一次性", "蛊虫", "转", "道", "分类", "养蛊", "时长", "冷却"),
-        CARVING(GuRaise.BY_USAGE, "按用计", "蛊虫", "转", "道", "分类", "养蛊", "炼化真元", "使用真元", "满条份数",
-                "每轮份数", "冷却"),
-        HIGH(GuRaise.DAILY_HIGH, "按天计", "蛊虫", "转", "道", "分类", "养蛊", "炼化真元", "使用真元", "维持天数",
-                "每日最多次数", "最多透支次数", "时长", "冷却"),
-        MID(GuRaise.DAILY_MID, "按天计", "蛊虫", "转", "道", "分类", "养蛊", "炼化真元", "使用真元", "维持天数",
-                "每日最多次数", "最多透支次数", "时长", "冷却"),
-        LOW(GuRaise.DAILY_LOW, "按天计", "蛊虫", "转", "道", "分类", "养蛊", "炼化真元", "使用真元", "维持天数",
-                "每日最多次数", "最多透支次数", "时长", "冷却"),
-        DAILY(GuRaise.NO_NEED_DAILY, "无需喂养 · 每日限次", "蛊虫", "转", "道", "分类", "养蛊", "炼化真元", "使用真元",
-                "每日最多次数", "最多透支次数", "冷却"),
-        PLAIN(GuRaise.NO_NEED, "无需喂养", "蛊虫", "转", "道", "分类", "养蛊", "炼化真元", "使用真元", "冷却"),
-        MATERIAL(null, null, "分组", "数量", "内容");
-
-        private final GuRaise raise;
-        private final String lead;
-        private final List<String> headers;
-
-        Table(GuRaise raise, String lead, String... headers) {
-            this.raise = raise;
-            this.lead = lead;
-            this.headers = List.of(headers);
-        }
-
-        String title() { return zhName(raise.getTranslationKey()); }
-    }
-
-    private record Group(Table table, String label, List<String> ids) {}
+    private record Group(String label, List<String> ids) {}
 
     @FunctionalInterface
     private interface WikiCheck {
