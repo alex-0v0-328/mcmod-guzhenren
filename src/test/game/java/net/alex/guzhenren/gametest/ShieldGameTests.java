@@ -44,24 +44,6 @@ public final class ShieldGameTests {
     private ShieldGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void theLayersSpendNewestFirst(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        long endTick = player.level().getGameTime() + 30L * Ticks.SECOND;
-        PlayerData.get(player).setShield(new ShieldData(List.of(
-                new ShieldLayer(ShieldType.HEAVENLY_MUGWORT, 5.0F, 5.0F, endTick),
-                new ShieldLayer(ShieldType.HEAVENLY_MUGWORT, 20.0F, 20.0F, endTick))));
-        float health = player.getHealth();
-
-        player.hurt(player.damageSources().generic(), 8.0F);
-        assertEquals(health, player.getHealth());
-        List<ShieldLayer> layers = ShieldService.get(player).layers();
-        assertEquals(1L, layers.size());
-        assertEquals(17.0D, layers.getFirst().points());
-        assertEquals(20.0D, layers.getFirst().max());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void eachRaiseAddsALayerThatDrainsNewestFirstAndTheMarkerFollows(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         long now = player.level().getGameTime();

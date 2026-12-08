@@ -14,8 +14,6 @@ import net.alex.guzhenren.gameplay.body.Skin;
 import net.alex.guzhenren.gameplay.body.SkinService;
 import net.alex.guzhenren.gameplay.body.Tendon;
 import net.alex.guzhenren.item.GuItem;
-import net.alex.guzhenren.item.gu.form.defense.SkinHardening;
-import net.alex.guzhenren.item.gu.stack.AmplifyCharge;
 import net.alex.guzhenren.item.gu.tag.GuType;
 import net.alex.guzhenren.lifecycle.Heartbeat;
 import net.alex.guzhenren.registry.effect.ModEffects;
@@ -32,7 +30,6 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import static net.alex.guzhenren.gametest.GameTestGu.checkForm;
 import static net.alex.guzhenren.gametest.GameTestGu.click;
-import static net.alex.guzhenren.gametest.GameTestGu.formOf;
 import static net.alex.guzhenren.gametest.GameTestGu.hold;
 import static net.alex.guzhenren.gametest.GameTestGu.used;
 import static net.alex.guzhenren.gametest.GameTestPlayers.CENTER;
@@ -56,7 +53,7 @@ public final class JadeSkinGameTests {
     private JadeSkinGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void wearingWritesTheSkinAndProjectsItsEffect(GameTestHelper helper) {
+    public static void wearingWritesTheSkinAndProjectsItsEffectWhichMilkCannotStrand(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
 
         BodyService.wearSkin(player, Skin.JADE_SKIN, 60 * Ticks.SECOND);
@@ -67,38 +64,39 @@ public final class JadeSkinGameTests {
         MobEffectInstance effect = player.getEffect(ModEffects.JADE_SKIN_GU);
         assertNotNull(effect, () -> "jade skin effect not projected");
         assertEquals(60 * Ticks.SECOND, effect.getDuration());
-        assertFalse(player.hasEffect(ModEffects.WHITE_JADE_GU));
+        assertFalse(player.hasEffect(ModEffects.WHITE_JADE_GU), "the jade skin projected the white jade effect");
+
+        player.removeAllEffects();
+        assertFalse(player.hasEffect(ModEffects.JADE_SKIN_GU), "milk spared the effect");
+        SkinService.tickSkin(player);
+
+        assertEquals(Skin.JADE_SKIN, BodyService.getSkin(player), "milk took the skin");
+        assertTrue(player.hasEffect(ModEffects.JADE_SKIN_GU), "the skin tick did not put the effect back");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aSkinThatRanOutIsShedAndItsEffectRemoved(GameTestHelper helper) {
+    public static void aSkinThatRanOutIsShedWithItsEffectOnTheSkinTickAndTheHeartbeat(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         BodyService.wearSkin(player, Skin.WHITE_JADE_SKIN, 60 * Ticks.SECOND);
         SkinService.tickSkin(player);
-        assertTrue(player.hasEffect(ModEffects.WHITE_JADE_GU));
+        assertTrue(player.hasEffect(ModEffects.WHITE_JADE_GU), "the white jade effect was not projected");
 
         BodyService.wearSkin(player, Skin.WHITE_JADE_SKIN, 0);
         SkinService.tickSkin(player);
 
-        assertEquals(Skin.NATIVE, BodyService.getSkin(player));
+        assertEquals(Skin.NATIVE, BodyService.getSkin(player), "the skin tick kept a run-out skin");
         assertEquals(BodyData.UNTRACKED, BodyService.get(player).skinEndTick());
-        assertFalse(player.hasEffect(ModEffects.WHITE_JADE_GU));
-        helper.succeed();
-    }
+        assertFalse(player.hasEffect(ModEffects.WHITE_JADE_GU), "the skin tick kept a run-out skin's effect");
 
-    @GameTest(template = "empty9x9x9")
-    public static void milkCannotStrandTheSkinTheHeartbeatReappliesIt(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-        BodyService.wearSkin(player, Skin.JADE_SKIN, 30 * Ticks.SECOND);
+        BodyService.wearSkin(player, Skin.JADE_SKIN, 0);
         SkinService.tickSkin(player);
+        player.tickCount = Heartbeat.HEARTBEAT_TICKS;
 
-        player.removeAllEffects();
-        assertFalse(player.hasEffect(ModEffects.JADE_SKIN_GU));
-        SkinService.tickSkin(player);
+        Heartbeat.beat(player);
 
-        assertEquals(Skin.JADE_SKIN, BodyService.getSkin(player));
-        assertTrue(player.hasEffect(ModEffects.JADE_SKIN_GU));
+        assertEquals(Skin.NATIVE, BodyService.getSkin(player), "the heartbeat kept a run-out skin");
+        assertFalse(player.hasEffect(ModEffects.JADE_SKIN_GU), "the heartbeat kept a run-out skin's effect");
         helper.succeed();
     }
 
@@ -115,19 +113,9 @@ public final class JadeSkinGameTests {
         assertEquals(0.0F, SkinService.reduceDamage(player, generic, 3.0F));
         assertEquals(10.0F, SkinService.reduceDamage(player, kill, 10.0F));
         assertEquals(10.0F, SkinService.reduceDamage(player, starve, 10.0F));
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aRealHitOnAWhiteJadeSkinCostsFourLess(GameTestHelper helper) {
-        ServerPlayer player = GameTestPlayers.survival(helper, "gzr-jade-skin-gametest")
-                .pastSpawnInvulnerability().at(CENTER);
-        float before = player.getHealth();
-        BodyService.wearSkin(player, Skin.WHITE_JADE_SKIN, 60 * Ticks.SECOND);
-
-        assertTrue(player.hurt(player.damageSources().generic(), 8.0F), "the hit was refused");
-
-        assertEquals(before - 4.0F, player.getHealth(), 0.001D);
+        BodyService.wearSkin(player, Skin.WHITE_JADE_SKIN, 0);
+        assertEquals(10.0F, SkinService.reduceDamage(player, generic, 10.0F), "a run-out skin still turned a hit");
         helper.succeed();
     }
 
@@ -164,18 +152,6 @@ public final class JadeSkinGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theTwoGuWearTheirOwnSkinForTheirOwnTime(GameTestHelper helper) {
-        SkinHardening jade = formOf(ModItems.JADE_SKIN_GU_1.get(), SkinHardening.class);
-        SkinHardening white = formOf(ModItems.WHITE_JADE_GU_2.get(), SkinHardening.class);
-
-        assertEquals(Skin.JADE_SKIN, jade.getSkin());
-        assertEquals(60 * Ticks.SECOND, jade.getDurationTicks());
-        assertEquals(Skin.WHITE_JADE_SKIN, white.getSkin());
-        assertEquals(90 * Ticks.SECOND, white.getDurationTicks());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void aWhiteJadeGuWearsItsOwnTimeAndCoolsThirtyTimesRankPlusOneSeconds(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         GameTestGu.awakened(player, Rank.TWO);
@@ -208,43 +184,6 @@ public final class JadeSkinGameTests {
         assertEquals(0, used(white), "a refused white jade use still ate");
         assertEquals(60 * Ticks.SECOND, GameTestGu.cooldownLeft(player, GuType.SKIN_HARDENING),
                 "the shared cooldown is not the jade skin Gu's 60 seconds");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void anAmplifiedJadeSkinGuMultipliesItsTime(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-        GameTestGu.awakened(player, Rank.THREE);
-        ItemStack stack = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
-                ModItems.JADE_SKIN_GU_1.get());
-
-        click(helper, player, stack);
-
-        assertEquals(3L * 60L * Ticks.SECOND, BodyService.getSkinTicksLeft(player));
-        assertNull(AmplifyCharge.get(stack), "the one charge stayed on the jade skin Gu after its use");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theHeartbeatShedsARunOutJadeSkin(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-        BodyService.wearSkin(player, Skin.JADE_SKIN, 0);
-        SkinService.tickSkin(player);
-        player.tickCount = Heartbeat.HEARTBEAT_TICKS;
-
-        Heartbeat.beat(player);
-
-        assertEquals(Skin.NATIVE, BodyService.getSkin(player));
-        assertFalse(player.hasEffect(ModEffects.JADE_SKIN_GU));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aRunOutSkinTurnsNothingBeforeTheHeartbeatShedsIt(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-        BodyService.wearSkin(player, Skin.WHITE_JADE_SKIN, 0);
-
-        assertEquals(10.0F, SkinService.reduceDamage(player, player.damageSources().generic(), 10.0F));
         helper.succeed();
     }
 

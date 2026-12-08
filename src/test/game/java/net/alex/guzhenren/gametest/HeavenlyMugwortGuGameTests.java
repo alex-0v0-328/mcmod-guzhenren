@@ -49,10 +49,11 @@ public final class HeavenlyMugwortGuGameTests {
     private HeavenlyMugwortGuGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void oneUseRaisesAOneHundredEightyPointShield(GameTestHelper helper) {
+    public static void oneUseRaisesAThreeHundredSixtyPointShieldAndThreeLayThreeFullLayers(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         ItemStack gu = hold(player, ModItems.HEAVENLY_MUGWORT_GU_3.get(), 50);
         long essence = ApertureEssenceService.getSpendable(player);
+        long end = player.level().getGameTime() + 120L * Ticks.SECOND;
 
         click(helper, player, gu);
 
@@ -67,6 +68,20 @@ public final class HeavenlyMugwortGuGameTests {
         assertEquals(essence - 2_560L, ApertureEssenceService.getSpendable(player));
         assertEquals(1, used(gu));
         assertEquals(60 * Ticks.SECOND, cooldownLeft(player, GuType.SHIELD), "not 15 × (R + 1) seconds");
+
+        applyForm(player, gu);
+        applyForm(player, gu);
+
+        List<ShieldLayer> layers = ShieldService.get(player).layers();
+        assertEquals(3L, layers.size(), "a cast replaced a layer instead of adding one");
+        for (ShieldLayer layer : layers) {
+            assertEquals(new ShieldLayer(ShieldType.HEAVENLY_MUGWORT, 360.0F, 360.0F, end), layer);
+        }
+        assertEquals(1_080.0D, ShieldService.get(player).getPoints(player.level().getGameTime()));
+        MobEffectInstance three = assertNotNull(player.getEffect(ModEffects.HEAVENLY_MUGWORT_GU),
+                () -> "shield effect missing after three casts");
+        assertEquals(2L, three.getAmplifier(), "the marker does not count the layers");
+        assertEquals(120 * Ticks.SECOND, three.getDuration());
         helper.succeed();
     }
 
@@ -91,47 +106,6 @@ public final class HeavenlyMugwortGuGameTests {
         assertEquals(360.0F, layers.getFirst().max(), "the spent charge still amplified the next shield");
         assertEquals(1_080.0F, layers.getLast().points(), "the next cast changed the amplified layer");
         assertEquals(1_080.0F, layers.getLast().max(), "the next cast changed the amplified layer");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void threeCastsLayThreeFullLayers(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        ItemStack gu = hold(player, ModItems.HEAVENLY_MUGWORT_GU_3.get(), 50);
-        long end = player.level().getGameTime() + 120L * Ticks.SECOND;
-
-        click(helper, player, gu);
-        applyForm(player, gu);
-        applyForm(player, gu);
-
-        List<ShieldLayer> layers = ShieldService.get(player).layers();
-        assertEquals(3L, layers.size(), "a cast replaced a layer instead of adding one");
-        for (ShieldLayer layer : layers) {
-            assertEquals(new ShieldLayer(ShieldType.HEAVENLY_MUGWORT, 360.0F, 360.0F, end), layer);
-        }
-        assertEquals(1_080.0D, ShieldService.get(player).getPoints(player.level().getGameTime()));
-        MobEffectInstance effect = assertNotNull(player.getEffect(ModEffects.HEAVENLY_MUGWORT_GU),
-                () -> "shield effect missing");
-        assertEquals(2L, effect.getAmplifier(), "the marker does not count the layers");
-        assertEquals(120 * Ticks.SECOND, effect.getDuration());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theShieldHoldsAHitThenBreaksAndPassesTheRest(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        ShieldService.raise(player, ShieldType.HEAVENLY_MUGWORT, 16.0F, 30 * Ticks.SECOND);
-        float health = player.getHealth();
-
-        player.hurt(player.damageSources().generic(), 10.0F);
-        assertEquals(health, player.getHealth());
-        assertEquals(6.0D, points(player));
-
-        player.invulnerableTime = 0;
-        player.hurt(player.damageSources().generic(), 10.0F);
-        assertEquals(health - 4.0F, player.getHealth(), 0.001D);
-        assertFalse(ShieldService.isUp(player));
-        assertFalse(player.hasEffect(ModEffects.HEAVENLY_MUGWORT_GU));
         helper.succeed();
     }
 

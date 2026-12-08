@@ -66,8 +66,8 @@ import static net.alex.guzhenren.gametest.UnitAsserts.assertTrue;
  *   <li>时长与冷却按蛊虫行声明逐行核对：限时类时长为阶梯 {@code 15 × (r+1)} 秒（天蓬、玉皮、白玉 ×2，自动类 ÷3），
  *       小光、僵尸类、酒虫、更蛊、念头蛊、生机叶不进阶梯；限时类冷却等于时长，自力更生蛊与苦力蛊冷却 60 秒，小光、酒虫
  *       与僵尸类 1 秒，一次性蛊输入保护 5 刻。</li>
- *   <li>功倍蛊[Amplify Effect Gu]修饰按目标的功倍标记分流：限时类与生机叶乘时长而不乘点数或每跳治疗量，天蓬乘护盾点
- *       而不乘时长；其律道点只并入效果一次。</li>
+ *   <li>功倍蛊[Amplify Effect Gu]修饰按目标的功倍标记分流：限时类乘时长而不乘点数，其律道点只并入效果一次；生机叶与
+ *       天蓬的增幅见 {@code AmplifyFormGameTests}、{@code HeavenlyMugwortGuGameTests}。</li>
  *   <li>天蓬护盾每层独立，流派效果只一条：任一层在即留、到期跟最晚一层、末层没了才移除，水道道痕每层各一份。更蛊同种
  *       至多 2 层（两更 ×2 / ×4，三更 ×3 / ×9），满层再催只取较晚到期；另一种在身时拒绝且不扣蛊，到期后放行；倍率从不
  *       相加。</li>
@@ -82,7 +82,7 @@ public final class TimedEffectGameTests {
     private static final int ALL_OUT_TIER = 4;
 
     @GameTest(template = "empty9x9x9")
-    public static void aBuffGuLaysItsPointsAndProjectsItsIcon(GameTestHelper helper) {
+    public static void aBuffGuLaysItsPointsProjectsItsIconAndTakesItsDurationAsItsCooldown(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         ItemStack boar = hold(player, InteractionHand.MAIN_HAND, ModItems.FLOWER_BOAR_GU_1.get(), 12);
 
@@ -94,6 +94,9 @@ public final class TimedEffectGameTests {
         assertEquals(30L * Ticks.SECOND, effect.getTicksLeft(player.level().getGameTime()));
         assertEquals(PathMarks.ofPoints(48L), PathService.getMarks(player, GuPath.STRENGTH));
         assertTrue(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "the icon was not projected");
+        assertEquals(30 * Ticks.SECOND, GameTestGu.cooldownLeft(player, boar), "the cooldown is not the duration");
+        assertTrue(player.getCooldowns().isOnCooldown(boar.getItem()), "no item cooldown after the use");
+        assertEquals(1, GameTestGu.used(boar));
         helper.succeed();
     }
 
@@ -145,17 +148,26 @@ public final class TimedEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void whenABuffRunsOutItsEffectAndPointsGoTogether(GameTestHelper helper) {
+    public static void whenABuffRunsOutOrIsRemovedItsEffectMarksAndIconGoTogether(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
-        GameTestGu.grantBuff(player, ModItems.FLOWER_BOAR_GU_1.get(), ModEffects.FLOWER_BOAR_GU, 0, 20L);
+        Item boar = ModItems.FLOWER_BOAR_GU_1.get();
+        GameTestGu.grantBuff(player, boar, ModEffects.FLOWER_BOAR_GU, 0, 20L);
         PathEffectService.update(player, ModPathEffectTypes.BUFF, Guzhenren.id("flower_boar_gu_1"),
                 effect -> effect.withEndTick(player.level().getGameTime()));
 
         PathEffectService.tick(player);
 
-        assertNull(PathEffectService.find(player, ModPathEffectTypes.BUFF));
+        assertNull(PathEffectService.find(player, ModPathEffectTypes.BUFF), "a run-out buff stayed");
         assertEquals(PathMarks.NONE, PathService.getMarks(player, GuPath.STRENGTH));
         assertFalse(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "the icon outlived the effect");
+
+        GameTestGu.grantBuff(player, boar, ModEffects.FLOWER_BOAR_GU, 0, 600L);
+        assertEquals(PathMarks.ofPoints(48L), PathService.getMarks(player, GuPath.STRENGTH));
+
+        PathEffectService.removeType(player, ModPathEffectTypes.BUFF);
+        assertNull(PathEffectService.find(player, ModPathEffectTypes.BUFF), "a removed buff stayed");
+        assertTrue(PathService.getMarks(player, GuPath.STRENGTH).isEmpty(), "the marks outlived the removal");
+        assertFalse(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "the icon outlived the removal");
         helper.succeed();
     }
 
@@ -177,21 +189,6 @@ public final class TimedEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void usingABuffAgainLengthensItAndAddsNoPoints(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        Item boar = ModItems.FLOWER_BOAR_GU_1.get();
-        GameTestGu.grantBuff(player, boar, ModEffects.FLOWER_BOAR_GU, 0, 200L);
-        GameTestGu.grantBuff(player, boar, ModEffects.FLOWER_BOAR_GU, 0, 900L);
-
-        PathEffect<TimedBuff> effect = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.BUFF,
-                Guzhenren.id("flower_boar_gu_1")), () -> "no buff effect");
-        assertEquals(900L, effect.getTicksLeft(player.level().getGameTime()));
-        assertEquals(PathMarks.ofPoints(48L), effect.getMarks(GuPath.STRENGTH));
-        assertEquals(1L, PathEffectService.getEffects(player).size());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void aHigherCrashGuTakesTheLowerOnesEffectAndPoints(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         GameTestGu.grantBuff(player, ModItems.CHARGING_CRASH_GU_4.get(),
@@ -207,24 +204,6 @@ public final class TimedEffectGameTests {
         assertEquals(Guzhenren.id("charging_crash_gu_5"), effect.source());
         assertEquals(PathMarks.ofPoints(3_072L), PathService.getMarks(player, GuPath.STRENGTH));
         assertEquals(4L, player.getEffect(ModEffects.CHARGING_CRASH_GU).getAmplifier());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aWatchFormStacksOneLayerOfPointsPerUseUpToItsLimit(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        ItemStack watch = new ItemStack(ModItems.SECOND_WATCH_GU_4.get());
-
-        for (int use = 1; use <= 3; use++) {
-            TimedEffects.grantWatch(GameTestGu.context(player, watch), ModEffects.SECOND_WATCH_GU, 600L);
-            long layers = Math.min(use, 2);
-            PathEffect<?> effect = PathEffectService.getEffects(player).getFirst();
-            assertEquals(layers, effect.layers());
-            assertEquals(PathMarks.ofPoints(768L * layers), PathService.getMarks(player, GuPath.TIME));
-            assertEquals(layers - 1L, player.getEffect(ModEffects.SECOND_WATCH_GU).getAmplifier());
-            assertEquals(layers == 1L ? 2L : 4L, TimeFlow.getSelfRate(player),
-                    "use " + use + " runs at the wrong rate");
-        }
         helper.succeed();
     }
 
@@ -292,7 +271,8 @@ public final class TimedEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aJadeSkinCarriesEarthPointsAndWhiteJadeReplacesThem(GameTestHelper helper) {
+    public static void aJadeSkinCarriesEarthPointsWhiteJadeReplacesThemAndTheEffectEndsWithTheSkin(
+            GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         ItemStack jade = hold(player, InteractionHand.MAIN_HAND, ModItems.JADE_SKIN_GU_1.get(), 12);
 
@@ -309,22 +289,15 @@ public final class TimedEffectGameTests {
         assertEquals(Guzhenren.id("white_jade_gu_2"),
                 PathEffectService.find(player, ModPathEffectTypes.TIMED_SKIN).source());
         assertEquals(PathMarks.ofPoints(48L), PathService.getMarks(player, GuPath.EARTH));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aSkinThatIsShedTakesItsEffectAndTheOtherWayAround(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        BodyService.wearSkin(player, Skin.JADE_SKIN, 600);
-        assertNotNull(PathEffectService.find(player, ModPathEffectTypes.TIMED_SKIN), () -> "no skin effect");
 
         BodyService.shedSkin(player);
-        assertNull(PathEffectService.find(player, ModPathEffectTypes.TIMED_SKIN));
+        assertNull(PathEffectService.find(player, ModPathEffectTypes.TIMED_SKIN), "a shed skin kept its effect");
         assertEquals(PathMarks.NONE, PathService.getMarks(player, GuPath.EARTH));
 
         BodyService.wearSkin(player, Skin.JADE_SKIN, 600);
+        assertNotNull(PathEffectService.find(player, ModPathEffectTypes.TIMED_SKIN), () -> "no skin effect");
         PathEffectService.removeType(player, ModPathEffectTypes.TIMED_SKIN);
-        assertEquals(Skin.NATIVE, BodyService.getSkin(player));
+        assertEquals(Skin.NATIVE, BodyService.getSkin(player), "a removed skin effect left the skin on");
         helper.succeed();
     }
 
@@ -417,19 +390,6 @@ public final class TimedEffectGameTests {
 
     //region the clicks [催动]
     @GameTest(template = "empty9x9x9")
-    public static void aTimedGuTakesItsDurationAsItsItemCooldown(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        ItemStack boar = hold(player, InteractionHand.MAIN_HAND, ModItems.FLOWER_BOAR_GU_1.get());
-
-        click(helper, player, boar);
-
-        assertEquals(30 * Ticks.SECOND, GameTestGu.cooldownLeft(player, boar), "the cooldown is not the duration");
-        assertTrue(player.getCooldowns().isOnCooldown(boar.getItem()), "no item cooldown after the use");
-        assertEquals(1, GameTestGu.used(boar));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void aRecastTakesTheLaterEndAndNeverStacks(GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         Item gu = ModItems.FLOWER_BOAR_GU_1.get();
@@ -489,17 +449,28 @@ public final class TimedEffectGameTests {
                 () -> "no watch effect");
         assertEquals(1, one.layers());
         assertEquals(layer, one.getMarks(GuPath.TIME));
+        assertEquals(PathMarks.ofPoints(768L), PathService.getMarks(player, GuPath.TIME), "one layer's time points");
+        assertEquals(0L, player.getEffect(ModEffects.SECOND_WATCH_GU).getAmplifier(), "one layer's icon level");
+        assertEquals(2L, TimeFlow.getSelfRate(player), "one layer runs at the wrong rate");
 
         TimedEffects.grantWatch(GameTestGu.context(player, second), ModEffects.SECOND_WATCH_GU, 10L * Ticks.MINUTE);
         PathEffect<?> two = PathEffectService.find(player, ModPathEffectTypes.WATCH_RATE);
         assertEquals(2, two.layers(), "the second use did not add a layer");
         assertEquals(layer.add(layer), two.getMarks(GuPath.TIME));
         assertEquals(now + 10L * Ticks.MINUTE, two.endTick(), "a stacked use kept the earlier end");
+        assertEquals(PathMarks.ofPoints(2L * 768L), PathService.getMarks(player, GuPath.TIME),
+                "two layers' time points");
+        assertEquals(1L, player.getEffect(ModEffects.SECOND_WATCH_GU).getAmplifier(), "two layers' icon level");
+        assertEquals(4L, TimeFlow.getSelfRate(player), "two layers run at the wrong rate");
 
         TimedEffects.grantWatch(GameTestGu.context(player, second), ModEffects.SECOND_WATCH_GU, Ticks.MINUTE);
         PathEffect<?> capped = PathEffectService.find(player, ModPathEffectTypes.WATCH_RATE);
         assertEquals(2, capped.layers(), "the second watch stacked past its two layers");
         assertEquals(layer.add(layer), capped.getMarks(GuPath.TIME), "a capped use added marks");
+        assertEquals(PathMarks.ofPoints(2L * 768L), PathService.getMarks(player, GuPath.TIME),
+                "a capped use's time points");
+        assertEquals(1L, player.getEffect(ModEffects.SECOND_WATCH_GU).getAmplifier(), "a capped use's icon level");
+        assertEquals(4L, TimeFlow.getSelfRate(player), "a capped use runs at the wrong rate");
         assertEquals(now + 10L * Ticks.MINUTE, capped.endTick(), "a shorter use cut the running watch short");
         assertEquals(1L, PathEffectService.getEffects(player).size(), "a stacked watch laid a second effect");
 
@@ -582,7 +553,8 @@ public final class TimedEffectGameTests {
 
     //region the amplifier [功倍]
     @GameTest(template = "empty9x9x9")
-    public static void anAmplifiedTimedGuMultipliesItsDurationAndNeverItsPoints(GameTestHelper helper) {
+    public static void anAmplifiedTimedGuMultipliesItsDurationNeverItsPointsAndAddsTheRulePointsOnce(
+            GameTestHelper helper) {
         ServerPlayer player = awakened(helper);
         ItemStack boar = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
                 ModItems.FLOWER_BOAR_GU_1.get());
@@ -591,53 +563,11 @@ public final class TimedEffectGameTests {
 
         PathEffect<TimedBuff> effect = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.BUFF,
                 Guzhenren.id("flower_boar_gu_1")), () -> "no buff effect");
-        assertEquals(3L * 30L * Ticks.SECOND, effect.getTicksLeft(player.level().getGameTime()));
-        assertEquals(PathMarks.ofPoints(48L), effect.getMarks(GuPath.STRENGTH));
+        assertEquals(3L * 30L * Ticks.SECOND, effect.getTicksLeft(player.level().getGameTime()),
+                "the buff does not last rank times its base");
+        assertEquals(PathMarks.ofPoints(48L), effect.getMarks(GuPath.STRENGTH), "the amplifier multiplied the points");
+        assertEquals(PathMarks.ofPoints(192L), effect.getMarks(GuPath.RULE), "the amplifier's rule points");
         assertNull(AmplifyCharge.get(boar), "the one use was not spent");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void anAmplifiedMugwortMultipliesItsShieldPointsAndNeverItsDuration(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        ItemStack mugwort = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
-                ModItems.HEAVENLY_MUGWORT_GU_3.get());
-
-        click(helper, player, mugwort);
-
-        ShieldLayer shield = assertNotNull(ShieldService.find(player, ShieldType.HEAVENLY_MUGWORT),
-                () -> "no shield");
-        assertEquals(3 * 360.0D, shield.points());
-        assertEquals(120L * Ticks.SECOND, ShieldService.getTicksLeft(player, ShieldType.HEAVENLY_MUGWORT));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void anAmplifiedVitalityLeafMultipliesItsDurationAndNeverEachPulse(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        ItemStack leaf = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
-                ModItems.VITALITY_LEAF_GU_1.get());
-
-        click(helper, player, leaf);
-
-        PathEffect<?> effect = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.VITALITY_LEAF),
-                () -> "no leaf effect");
-        assertEquals(1.0D, getHeal(effect));
-        assertEquals(3L * 32L * Ticks.SECOND, effect.getTicksLeft(player.level().getGameTime()));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void anAmplifierAddsItsRulePointsToTheEffectOnce(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        ItemStack boar = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
-                ModItems.FLOWER_BOAR_GU_1.get());
-
-        click(helper, player, boar);
-
-        PathEffect<?> effect = PathEffectService.find(player, ModPathEffectTypes.BUFF);
-        assertEquals(PathMarks.ofPoints(48L), effect.getMarks(GuPath.STRENGTH));
-        assertEquals(PathMarks.ofPoints(192L), effect.getMarks(GuPath.RULE));
 
         assertNotNull(GameTestBuffs.attach(GameTestGu.refined(ModItems.AMPLIFY_EFFECT_GU_3.get()), boar),
                 () -> "the second boost was refused");
@@ -737,21 +667,6 @@ public final class TimedEffectGameTests {
         helper.succeed();
     }
     //endregion
-
-    @GameTest(template = "empty9x9x9")
-    public static void removingABuffEndsItWithItsMarksAndIcon(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper);
-        Item boar = ModItems.FLOWER_BOAR_GU_1.get();
-        GameTestGu.grantBuff(player, boar, ModEffects.FLOWER_BOAR_GU, 0, 600L);
-
-        assertEquals(PathMarks.ofPoints(48L), PathService.getMarks(player, GuPath.STRENGTH));
-
-        PathEffectService.removeType(player, ModPathEffectTypes.BUFF);
-        assertNull(PathEffectService.find(player, ModPathEffectTypes.BUFF));
-        assertTrue(PathService.getMarks(player, GuPath.STRENGTH).isEmpty(), "the marks outlived the effect");
-        assertFalse(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "the icon outlived the effect");
-        helper.succeed();
-    }
 
     private static ServerPlayer awakened(GameTestHelper helper) {
         return GameTestGu.awakened(GameTestPlayers.survival(helper, "gzr-timed-effect-gametest").onGround(), Rank.FIVE);

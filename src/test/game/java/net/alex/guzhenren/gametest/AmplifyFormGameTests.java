@@ -169,25 +169,6 @@ public final class AmplifyFormGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aZombieGuTakesNoCharge(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        List<Lend> lends = List.of(
-                new Lend(ModItems.AMPLIFY_EFFECT_GU_4.get(), ModItems.ROAMING_ZOMBIE_GU_2.get()),
-                new Lend(ModItems.AMPLIFY_EFFECT_GU_3.get(), ModItems.HAIRY_ZOMBIE_GU_3.get()),
-                new Lend(ModItems.AMPLIFY_EFFECT_GU_5.get(), ModItems.HOPPING_ZOMBIE_GU_4.get()));
-
-        for (Lend lend : lends) {
-            String label = lend.amplifier() + " on " + lend.target();
-            assertSame(GuAmplify.NONE, row(lend.target()).getAmplify());
-            long essence = refillTo(player);
-
-            assertNull(lend(player, lend.amplifier(), lend.target()), label + " put a charge");
-            assertEquals(essence, ApertureEssenceService.getSpendable(player), label + " took essence");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void theAmplifiersDeclareTheSpecTagsCostsAndSatiety(GameTestHelper helper) {
         Item[] amplifiers = {ModItems.AMPLIFY_EFFECT_GU_2.get(), ModItems.AMPLIFY_EFFECT_GU_3.get(),
                 ModItems.AMPLIFY_EFFECT_GU_4.get(), ModItems.AMPLIFY_EFFECT_GU_5.get()};
@@ -219,20 +200,21 @@ public final class AmplifyFormGameTests {
 
     //region casting it [催动]
     @GameTest(template = "empty9x9x9")
-    public static void castingPaysEssenceAndOneMealOnceAndOnlyChargesTheTarget(GameTestHelper helper) {
+    public static void aWheelPickPaysEssenceAndOneMealOnceAndOnlyChargesTheChosenHotbarGu(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
-        ItemStack amplifier = refined(ModItems.AMPLIFY_EFFECT_GU_3.get());
-        ItemStack boar = refined(ModItems.FLOWER_BOAR_GU_1.get());
+        ItemStack amplifier = hold(player, InteractionHand.MAIN_HAND, ModItems.AMPLIFY_EFFECT_GU_3.get());
+        ItemStack boar = inSlot(player, 2, ModItems.FLOWER_BOAR_GU_1.get());
+        ItemStack leaf = new ItemStack(ModItems.VITALITY_LEAF_GU_1.get());
+        player.getInventory().setItem(4, leaf);
         long essence = ApertureEssenceService.getSpendable(player);
         int meals = hunger(amplifier);
 
-        AmplifyCharge charge = assertNotNull(GameTestBuffs.amplify(player, amplifier, boar),
-                () -> "the pick was refused");
+        ClientIntents.amplifyPick(player, 2);
 
+        AmplifyCharge charge = assertNotNull(AmplifyCharge.get(boar), () -> "the pick put no charge");
         assertEquals(essence - MID_ESSENCE_RANK_THREE, ApertureEssenceService.getSpendable(player));
         assertEquals(1, used(amplifier));
         assertEquals(meals - 1, hunger(amplifier), "one meal, not more");
-        assertEquals(charge, AmplifyCharge.get(boar), "the charge is not on the target stack");
         assertEquals(3, charge.factor());
         assertEquals(1, charge.usesLeft());
         assertEquals(Guzhenren.id("amplify_effect_gu_3"), charge.amplifier());
@@ -241,11 +223,19 @@ public final class AmplifyFormGameTests {
         assertFalse(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "the pick cast the target itself");
         assertEquals(Ticks.SECOND, cooldownLeft(player, GuType.AMPLIFY), "the amplifier took no one-second cooldown");
         assertTrue(player.getCooldowns().isOnCooldown(amplifier.getItem()), "the amplifier took no vanilla mirror");
+
+        clearCooldown(player, GuType.AMPLIFY);
+        ClientIntents.amplifyPick(player, 4);
+
+        assertNotNull(AmplifyCharge.get(leaf), () -> "no charge on a one-shot Gu");
+        assertFalse(leaf.isEmpty(), "the pick spent the one-shot Gu");
+        assertFalse(player.hasEffect(ModEffects.VITALITY_LEAF_GU), "the pick cast the one-shot Gu");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aBoostedBuffRunsRankTimesAsLongAndCarriesTheAmplifiersRulePoints(GameTestHelper helper) {
+    public static void aBoostedBuffRunsRankTimesAsLongWithRulePointsAndItsLastUseLeavesTheNextCastPlain(
+            GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
         Item amplifier = ModItems.AMPLIFY_EFFECT_GU_3.get();
         ItemStack boar = GameTestBuffs.amplified(player, amplifier, ModItems.FLOWER_BOAR_GU_1.get());
@@ -253,60 +243,58 @@ public final class AmplifyFormGameTests {
 
         click(helper, player, boar);
 
-        assertEquals(3L * base, TimedEffects.getBuffTicksLeft(player, ModEffects.FLOWER_BOAR_GU));
-        PathEffect<TimedBuff> buff = assertNotNull(
-                PathEffectService.find(player, ModPathEffectTypes.BUFF, stamp(boar.getItem()).source()),
-                () -> "no buff effect");
-        assertEquals(stamp(amplifier).paths().get(GuPath.RULE), buff.getMarks(GuPath.RULE));
-        assertNull(AmplifyCharge.get(boar), "the one use was not spent");
-        helper.succeed();
-    }
+        assertEquals(3L * base, TimedEffects.getBuffTicksLeft(player, ModEffects.FLOWER_BOAR_GU),
+                "the boosted buff does not last rank times its base");
+        assertEquals(stamp(amplifier).paths().get(GuPath.RULE), boarBuff(player, boar).getMarks(GuPath.RULE),
+                "the boosted buff carries not the amplifier's rule points");
+        assertNull(AmplifyCharge.get(boar), "the single use was not spent");
+        assertEquals(base, GameTestGu.context(player, boar).scaleDuration(base), "a spent charge still scales");
 
-    @GameTest(template = "empty9x9x9")
-    public static void anUnboostedBuffCarriesNoRulePoints(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        ItemStack boar = hold(player, ModItems.FLOWER_BOAR_GU_1.get());
-
+        PathEffectService.removeType(player, ModPathEffectTypes.BUFF);
+        clearCooldown(player, boar);
+        ApertureEssenceService.refill(player);
         click(helper, player, boar);
 
-        assertEquals(durationOf(boar.getItem()), TimedEffects.getBuffTicksLeft(player, ModEffects.FLOWER_BOAR_GU));
-        PathEffect<TimedBuff> buff = assertNotNull(
-                PathEffectService.find(player, ModPathEffectTypes.BUFF, stamp(boar.getItem()).source()),
-                () -> "no buff effect");
-        assertEquals(PathMarks.NONE, buff.getMarks(GuPath.RULE), "a plain cast took rule points");
+        assertEquals(base, TimedEffects.getBuffTicksLeft(player, ModEffects.FLOWER_BOAR_GU),
+                "the spent charge still multiplied");
+        assertEquals(PathMarks.NONE, boarBuff(player, boar).getMarks(GuPath.RULE), "a plain cast took rule points");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aTimedSkinRunsRankTimesAsLong(GameTestHelper helper) {
+    public static void aBoostedSkinAllOutEffortAndMaliciousThoughtRunRankTimesAsLong(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
         ItemStack skin = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_2.get(),
                 ModItems.JADE_SKIN_GU_1.get());
-        int base = durationOf(skin.getItem());
+        int skinBase = durationOf(skin.getItem());
 
         click(helper, player, skin);
 
         assertEquals(Skin.JADE_SKIN, BodyService.getSkin(player));
-        assertEquals(2L * base, BodyService.getSkinTicksLeft(player));
-        assertEquals(60L * Ticks.SECOND, base, "the jade skin base is 60 seconds");
-        assertNull(AmplifyCharge.get(skin), "the one use was not spent");
-        helper.succeed();
-    }
+        assertEquals(2L * skinBase, BodyService.getSkinTicksLeft(player), "the skin does not last rank times its base");
+        assertEquals(60L * Ticks.SECOND, skinBase, "the jade skin base is 60 seconds");
+        assertNull(AmplifyCharge.get(skin), "the skin's one use was not spent");
 
-    @GameTest(template = "empty9x9x9")
-    public static void aBoostedAllOutEffortRunsRankTimesAsLong(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
         assertTrue(PathStrengthService.setHumanStrength(player, HumanStrength.JIN, 1), "the jin was refused");
         assertEquals(0, PathStrengthService.getDurationBonus(player), "a human body lent a duration bonus");
         Item allOut = ModItems.ALL_OUT_EFFORT_GU_3.get();
         ItemStack gu = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(), allOut);
-        int base = durationOf(allOut);
 
         click(helper, player, gu);
 
-        assertEquals(3L * base, TimedEffects.getBuffTicksLeft(player, ModEffects.ALL_OUT_EFFORT_GU),
+        assertEquals(3L * durationOf(allOut), TimedEffects.getBuffTicksLeft(player, ModEffects.ALL_OUT_EFFORT_GU),
                 "the buff does not last rank times its base");
-        assertNull(AmplifyCharge.get(gu), "the one use was not spent");
+        assertNull(AmplifyCharge.get(gu), "the all-out effort's one use was not spent");
+
+        Item malicious = ModItems.MALICIOUS_THOUGHT_GU_2.get();
+        ItemStack thoughtGu = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(), malicious);
+
+        click(helper, player, thoughtGu);
+
+        PathEffect<TimedBuff> thought = assertNotNull(
+                PathEffectService.find(player, ModPathEffectTypes.MALICIOUS_THOUGHT), () -> "no malicious thought");
+        assertEquals(3L * durationOf(malicious), thought.getTicksLeft(player.level().getGameTime()),
+                "the malicious thought does not last rank times its base");
         helper.succeed();
     }
 
@@ -327,7 +315,8 @@ public final class AmplifyFormGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aVitalityLeafMultipliesItsDurationAndNotItsHealPerPulse(GameTestHelper helper) {
+    public static void aVitalityLeafMultipliesItsDurationAndNotItsHealPerPulseAndTheNextLeafLandsPlain(
+            GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
         Item leafGu = ModItems.VITALITY_LEAF_GU_1.get();
         double perPulse = row(leafGu).getForm().getNumbers(row(leafGu).getRank()).get("heal_per_pulse");
@@ -349,22 +338,16 @@ public final class AmplifyFormGameTests {
                     () -> amplifier + " did not multiply the 32 s");
             assertTrue(leaf.isEmpty(), "the one-shot Gu stayed in the hand");
         }
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aMaliciousThoughtRunsRankTimesAsLong(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        Item malicious = ModItems.MALICIOUS_THOUGHT_GU_2.get();
-        int base = durationOf(malicious);
-        ItemStack gu = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(), malicious);
+        PathEffectService.removeType(player, ModPathEffectTypes.VITALITY_LEAF);
+        ItemStack next = new ItemStack(leafGu);
+        player.setItemInHand(InteractionHand.MAIN_HAND, next);
+        click(helper, player, next);
 
-        click(helper, player, gu);
-
-        PathEffect<TimedBuff> thought = assertNotNull(
-                PathEffectService.find(player, ModPathEffectTypes.MALICIOUS_THOUGHT), () -> "no malicious thought");
-        assertEquals(3L * base, thought.getTicksLeft(player.level().getGameTime()),
-                "the malicious thought does not last rank times its base");
+        PathEffect<Float> plain = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.VITALITY_LEAF),
+                () -> "the next leaf did not land");
+        assertEquals(durationOf(leafGu), plain.getTicksLeft(player.level().getGameTime()),
+                "the next leaf inherited the spent stack's charge");
         helper.succeed();
     }
 
@@ -393,81 +376,30 @@ public final class AmplifyFormGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theLastUseEndsTheChargeAndTheNextCastLandsPlain(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        ItemStack boar = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_2.get(),
-                ModItems.FLOWER_BOAR_GU_1.get());
-        int base = durationOf(boar.getItem());
-
-        click(helper, player, boar);
-
-        assertNull(AmplifyCharge.get(boar), "the single use was not spent");
-        assertEquals(base, GameTestGu.context(player, boar).scaleDuration(base), "a spent charge still scales");
-
-        PathEffectService.removeType(player, ModPathEffectTypes.BUFF);
-        clearCooldown(player, boar);
-        ApertureEssenceService.refill(player);
-        click(helper, player, boar);
-
-        assertEquals(base, TimedEffects.getBuffTicksLeft(player, ModEffects.FLOWER_BOAR_GU),
-                "the spent charge still doubled");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aChargeOnlyTouchesTheGuItWasPickedFor(GameTestHelper helper) {
+    public static void aChargeOnlyTouchesTheStackItWasPickedForNotAnotherGuNorASecondStack(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
         ItemStack moonlight = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(),
                 ModItems.MOONLIGHT_GU_1.get());
         ItemStack moonglow = inSlot(player, 4, ModItems.MOONGLOW_GU_2.get());
+        ItemStack second = inSlot(player, 5, ModItems.MOONLIGHT_GU_1.get());
 
         assertEquals(18.0D, GameTestGu.context(player, moonlight).scaleAttack(6.0F), 0.0);
         assertEquals(10.0D, GameTestGu.context(player, moonglow).scaleAttack(10.0F), 0.0);
-        assertNull(AmplifyCharge.get(moonglow));
-        player.getInventory().selected = 4;
-
-        click(helper, player, moonglow);
-
-        assertEquals(1, used(moonglow));
-        assertEquals(HIGH_ATTACK_USES, chargeOn(moonlight).usesLeft(), "another Gu's cast spent the charge");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aSecondStackOfTheSameGuDrawsNothingFromTheCharge(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        ItemStack first = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_2.get(),
-                ModItems.MOONLIGHT_GU_1.get());
-        ItemStack second = inSlot(player, 5, ModItems.MOONLIGHT_GU_1.get());
+        assertNull(AmplifyCharge.get(moonglow), "the charge spread to another Gu");
         assertNull(AmplifyCharge.get(second), "the charge spread to a second stack");
 
+        player.getInventory().selected = 4;
+        click(helper, player, moonglow);
+        assertEquals(1, used(moonglow));
+        assertEquals(HIGH_ATTACK_USES, chargeOn(moonlight).usesLeft(), "another Gu's cast spent the charge");
+
         player.getInventory().selected = 5;
+        clearCooldown(player, second);
         click(helper, player, second);
-
         assertEquals(1, used(second));
-        assertEquals(HIGH_ATTACK_USES, chargeOn(first).usesLeft(), "the second stack drew on the first's charge");
+        assertEquals(HIGH_ATTACK_USES, chargeOn(moonlight).usesLeft(), "the second stack drew on the first's charge");
         assertEquals(6.0D, GameTestGu.context(player, second).scaleAttack(6.0F), 0.0);
-        assertEquals(12.0D, GameTestGu.context(player, first).scaleAttack(6.0F), 0.0);
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aChargedTargetRefusesASecondChargeAndBillsNothing(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        ItemStack moonlight = refined(ModItems.MOONLIGHT_GU_1.get());
-        AmplifyCharge first = assertNotNull(GameTestBuffs.amplify(player,
-                refined(ModItems.AMPLIFY_EFFECT_GU_3.get()), moonlight), () -> "no first charge");
-        clearCooldown(player, GuType.AMPLIFY);
-        ItemStack second = refined(ModItems.AMPLIFY_EFFECT_GU_4.get());
-        long essence = refillTo(player);
-
-        assertNull(GameTestBuffs.amplify(player, second, moonlight), "a second charge went over an unspent one");
-
-        assertEquals(first, AmplifyCharge.get(moonlight), "the unspent charge was changed");
-        assertEquals(3, first.factor());
-        assertEquals(essence, ApertureEssenceService.getSpendable(player), "the refused amplifier paid essence");
-        assertEquals(0, used(second), "the refused amplifier took a meal");
-        assertEquals(0, cooldownLeft(player, GuType.AMPLIFY), "the refused amplifier started its cooldown");
+        assertEquals(18.0D, GameTestGu.context(player, moonlight).scaleAttack(6.0F), 0.0);
         helper.succeed();
     }
 
@@ -491,39 +423,30 @@ public final class AmplifyFormGameTests {
 
     //region the exits [催动出口]
     @GameTest(template = "empty9x9x9")
-    public static void theAttackExitMultipliesOnlyAnAttackMarkedChargedGu(GameTestHelper helper) {
+    public static void eachExitMultipliesOnlyAChargedGuMarkedForIt(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
         ItemStack moonlight = refined(ModItems.MOONLIGHT_GU_1.get());
         assertEquals(6.0D, GameTestGu.context(player, moonlight).scaleAttack(6.0F), 0.0);
 
         assertNotNull(GameTestBuffs.attach(refined(ModItems.AMPLIFY_EFFECT_GU_5.get()), moonlight),
-                () -> "no charge");
+                () -> "no charge on the attack Gu");
 
-        CastContext context = GameTestGu.context(player, moonlight);
-        assertEquals(30.0D, context.scaleAttack(6.0F), 0.0);
-        assertEquals(7.0D, context.scaleShield(7.0F), 0.0);
-        assertEquals(600, context.scaleDuration(600), "an attack Gu read the duration exit");
-        helper.succeed();
-    }
+        CastContext attack = GameTestGu.context(player, moonlight);
+        assertEquals(30.0D, attack.scaleAttack(6.0F), 0.0);
+        assertEquals(7.0D, attack.scaleShield(7.0F), 0.0);
+        assertEquals(600, attack.scaleDuration(600), "an attack Gu read the duration exit");
 
-    @GameTest(template = "empty9x9x9")
-    public static void theShieldExitMultipliesOnlyAShieldMarkedChargedGu(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
         ItemStack mugwort = refined(ModItems.HEAVENLY_MUGWORT_GU_3.get());
         assertSame(GuAmplify.SHIELD, row(mugwort).getAmplify());
 
-        assertNotNull(GameTestBuffs.attach(refined(ModItems.AMPLIFY_EFFECT_GU_3.get()), mugwort), () -> "no charge");
+        assertNotNull(GameTestBuffs.attach(refined(ModItems.AMPLIFY_EFFECT_GU_3.get()), mugwort),
+                () -> "no charge on the shield Gu");
 
-        CastContext context = GameTestGu.context(player, mugwort);
-        assertEquals(540.0D, context.scaleShield(180.0F), 0.0);
-        assertEquals(7.0D, context.scaleAttack(7.0F), 0.0);
-        assertEquals(600, context.scaleDuration(600), "a shield Gu read the duration exit");
-        helper.succeed();
-    }
+        CastContext shield = GameTestGu.context(player, mugwort);
+        assertEquals(540.0D, shield.scaleShield(180.0F), 0.0);
+        assertEquals(7.0D, shield.scaleAttack(7.0F), 0.0);
+        assertEquals(600, shield.scaleDuration(600), "a shield Gu read the duration exit");
 
-    @GameTest(template = "empty9x9x9")
-    public static void theDurationExitMultipliesOnlyADurationMarkedChargedGu(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
         ItemStack boar = refined(ModItems.FLOWER_BOAR_GU_1.get());
         ItemStack light = refined(ModItems.LITTLE_LIGHT_GU_1.get());
         assertSame(GuAmplify.DURATION, row(boar).getAmplify());
@@ -544,7 +467,7 @@ public final class AmplifyFormGameTests {
 
     //region the refusals [拒绝]
     @GameTest(template = "empty9x9x9")
-    public static void aHigherRankUnrefinedUnmarkedOrChargedTargetIsRefusedAndNothingIsBilled(
+    public static void aHigherRankUnrefinedUnmarkedZombieOrChargedTargetIsRefusedAndNothingIsBilled(
             GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
         ItemStack charged = refined(ModItems.FLOWER_BOAR_GU_1.get());
@@ -560,6 +483,11 @@ public final class AmplifyFormGameTests {
         assertNull(GameTestBuffs.amplify(player, high, refined(ModItems.PRIMEVAL_ELDER_GU_1.get())));
         assertNull(GameTestBuffs.amplify(player, high, refined(ModItems.BRONZE_SKIN_GU_1.get())));
         assertNull(GameTestBuffs.amplify(player, high, charged), "a target with an unspent charge was charged again");
+        for (Item zombie : List.of(ModItems.ROAMING_ZOMBIE_GU_2.get(), ModItems.HAIRY_ZOMBIE_GU_3.get(),
+                ModItems.HOPPING_ZOMBIE_GU_4.get())) {
+            assertSame(GuAmplify.NONE, row(zombie).getAmplify());
+            assertNull(GameTestBuffs.amplify(player, high, refined(zombie)), zombie + " took a charge");
+        }
 
         assertEquals(essence, ApertureEssenceService.getSpendable(player), "a refused pick paid essence");
         assertEquals(0, used(low));
@@ -593,38 +521,6 @@ public final class AmplifyFormGameTests {
 
     //region the pick [选目标]
     @GameTest(template = "empty9x9x9")
-    public static void aWheelPickChargesTheChosenHotbarGuAndLandsNothingYet(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        ItemStack amplifier = hold(player, InteractionHand.MAIN_HAND, ModItems.AMPLIFY_EFFECT_GU_3.get());
-        ItemStack boar = inSlot(player, 2, ModItems.FLOWER_BOAR_GU_1.get());
-        long essence = ApertureEssenceService.getSpendable(player);
-
-        ClientIntents.amplifyPick(player, 2);
-
-        assertNotNull(AmplifyCharge.get(boar), () -> "the pick put no charge");
-        assertEquals(essence - MID_ESSENCE_RANK_THREE, ApertureEssenceService.getSpendable(player));
-        assertEquals(1, used(amplifier));
-        assertEquals(0, used(boar));
-        assertFalse(player.hasEffect(ModEffects.FLOWER_BOAR_GU), "the pick cast the target");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aWheelPickChargesAOneShotGuWithoutSpendingIt(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        hold(player, InteractionHand.MAIN_HAND, ModItems.AMPLIFY_EFFECT_GU_2.get());
-        ItemStack leaf = new ItemStack(ModItems.VITALITY_LEAF_GU_1.get());
-        player.getInventory().setItem(4, leaf);
-
-        ClientIntents.amplifyPick(player, 4);
-
-        assertNotNull(AmplifyCharge.get(leaf), () -> "no charge on a one-shot Gu");
-        assertFalse(leaf.isEmpty(), "the pick spent the one-shot Gu");
-        assertFalse(player.hasEffect(ModEffects.VITALITY_LEAF_GU), "the pick cast the one-shot Gu");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void aWheelPickOfNoGoodSlotOrWithoutAnAmplifierInHandLandsNothing(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
         ItemStack low = hold(player, InteractionHand.MAIN_HAND, ModItems.AMPLIFY_EFFECT_GU_2.get());
@@ -652,7 +548,7 @@ public final class AmplifyFormGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aSurvivalPickOnAnEmptyPoolLandsNothing(GameTestHelper helper) {
+    public static void aSurvivalPickOnAnEmptyPoolLandsNothingUntilCarriedStonesPayForIt(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
         ItemStack amplifier = hold(player, InteractionHand.MAIN_HAND, ModItems.AMPLIFY_EFFECT_GU_3.get());
         ItemStack boar = inSlot(player, 2, ModItems.FLOWER_BOAR_GU_1.get());
@@ -663,54 +559,34 @@ public final class AmplifyFormGameTests {
         assertNull(AmplifyCharge.get(boar), "charged without any essence");
         assertEquals(0, used(amplifier));
         assertEquals(0L, ApertureEssenceService.getSpendable(player));
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aCreativePickOnAnEmptyPoolStillChargesAndTakesNone(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        player.getAbilities().instabuild = true;
-        hold(player, InteractionHand.MAIN_HAND, ModItems.AMPLIFY_EFFECT_GU_3.get());
-        ItemStack boar = inSlot(player, 2, ModItems.FLOWER_BOAR_GU_1.get());
-        ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player));
-
-        ClientIntents.amplifyPick(player, 2);
-
-        assertNotNull(AmplifyCharge.get(boar), () -> "creative was refused");
-        assertEquals(0L, ApertureEssenceService.getSpendable(player), "a creative pick took essence");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aCreativePickChargesAOneShotGuWithNoEssence(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        player.getAbilities().instabuild = true;
-        hold(player, InteractionHand.MAIN_HAND, ModItems.AMPLIFY_EFFECT_GU_2.get());
-        ItemStack leaf = new ItemStack(ModItems.VITALITY_LEAF_GU_1.get());
-        player.getInventory().setItem(4, leaf);
-        ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player));
-
-        ClientIntents.amplifyPick(player, 4);
-
-        assertNotNull(AmplifyCharge.get(leaf), () -> "creative was refused");
-        assertEquals(0L, ApertureEssenceService.getSpendable(player), "a creative pick took essence");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aPickOnAnEmptyPoolPaysFromCarriedStones(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        hold(player, InteractionHand.MAIN_HAND, ModItems.AMPLIFY_EFFECT_GU_3.get());
-        ItemStack boar = inSlot(player, 2, ModItems.FLOWER_BOAR_GU_1.get());
         ItemStack stones = new ItemStack(ModItems.PRIMEVAL_STONE.get(), 200);
         player.getInventory().setItem(9, stones);
-        ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player));
-
         ClientIntents.amplifyPick(player, 2);
 
         assertNotNull(AmplifyCharge.get(boar), () -> "the stones were not enough");
         assertTrue(stones.isEmpty(), "the top-up did not pour every stone into the pool");
         assertEquals(200L * 100L - MID_ESSENCE_RANK_THREE, ApertureEssenceService.getSpendable(player));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty9x9x9")
+    public static void aCreativePickOnAnEmptyPoolStillChargesAGuOrAOneShotGuAndTakesNone(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper, null);
+        player.getAbilities().instabuild = true;
+        hold(player, InteractionHand.MAIN_HAND, ModItems.AMPLIFY_EFFECT_GU_3.get());
+        ItemStack boar = inSlot(player, 2, ModItems.FLOWER_BOAR_GU_1.get());
+        ItemStack leaf = new ItemStack(ModItems.VITALITY_LEAF_GU_1.get());
+        player.getInventory().setItem(4, leaf);
+        ApertureEssenceService.consume(player, ApertureEssenceService.getSpendable(player));
+
+        ClientIntents.amplifyPick(player, 2);
+        assertNotNull(AmplifyCharge.get(boar), () -> "creative was refused on the boar");
+        clearCooldown(player, GuType.AMPLIFY);
+        ClientIntents.amplifyPick(player, 4);
+        assertNotNull(AmplifyCharge.get(leaf), () -> "creative was refused on the one-shot Gu");
+
+        assertEquals(0L, ApertureEssenceService.getSpendable(player), "a creative pick took essence");
         helper.succeed();
     }
     //endregion
@@ -740,28 +616,6 @@ public final class AmplifyFormGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aConsumableTargetLosesItsChargeWithTheStack(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, null);
-        Item leafGu = ModItems.VITALITY_LEAF_GU_1.get();
-        int base = durationOf(leafGu);
-        ItemStack leaf = GameTestBuffs.amplified(player, ModItems.AMPLIFY_EFFECT_GU_3.get(), leafGu);
-
-        click(helper, player, leaf);
-
-        assertTrue(leaf.isEmpty(), "the one-shot Gu stayed in the hand");
-        PathEffectService.removeType(player, ModPathEffectTypes.VITALITY_LEAF);
-        ItemStack next = new ItemStack(leafGu);
-        player.setItemInHand(InteractionHand.MAIN_HAND, next);
-        click(helper, player, next);
-
-        PathEffect<Float> effect = assertNotNull(PathEffectService.find(player, ModPathEffectTypes.VITALITY_LEAF),
-                () -> "the next leaf did not land");
-        assertEquals(base, effect.getTicksLeft(player.level().getGameTime()),
-                "the next leaf inherited the spent stack's charge");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void smoothStoneInTheBagFeedsAnAmplifierAtTheDayTurnOneDayAPiece(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, null);
         ItemStack amplifier = hold(player, InteractionHand.MAIN_HAND, ModItems.AMPLIFY_EFFECT_GU_3.get(), 6);
@@ -778,22 +632,18 @@ public final class AmplifyFormGameTests {
 
     //region the tooltip [提示框]
     @GameTest(template = "empty9x9x9")
-    public static void theTooltipNamesTheFactor(GameTestHelper helper) {
+    public static void theAmplifiersAndAChargedTargetsTooltipsNameTheFactor(GameTestHelper helper) {
         Item item = ModItems.AMPLIFY_EFFECT_GU_4.get();
         List<Component> tooltip = new ArrayList<>();
 
         item.appendHoverText(refined(item), Item.TooltipContext.EMPTY, tooltip, GameTestTooltips.SHIFT);
 
         TranslatableContents last = (TranslatableContents) tooltip.getLast().getContents();
-        assertEquals("guzhenren.item.gu.amplify_factor", last.getKey());
-        assertEquals(4, last.getArgs()[0]);
+        assertEquals("guzhenren.item.gu.amplify_factor", last.getKey(), "the amplifier's last line names no factor");
+        assertEquals(4, last.getArgs()[0], "the amplifier's factor line");
         assertFalse(tooltip.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents contents
                 && contents.getKey().equals("guzhenren.item.gu.amplifies")), "the offhand line is gone");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void aChargedTargetsTooltipNamesTheFactorAndTheUsesLeft(GameTestHelper helper) {
         ItemStack moonlight = refined(ModItems.MOONLIGHT_GU_1.get());
         assertFalse(chargeLine(moonlight) != null, "an uncharged Gu showed a charge line");
         assertNotNull(GameTestBuffs.attach(refined(ModItems.AMPLIFY_EFFECT_GU_4.get()), moonlight),
@@ -822,6 +672,11 @@ public final class AmplifyFormGameTests {
         ApertureEssenceService.refill(player);
         clearCooldown(player, GuType.AMPLIFY);
         return GameTestBuffs.amplify(player, refined(amplifier), refined(target));
+    }
+
+    private static PathEffect<TimedBuff> boarBuff(ServerPlayer player, ItemStack boar) {
+        return assertNotNull(PathEffectService.find(player, ModPathEffectTypes.BUFF, stamp(boar.getItem()).source()),
+                () -> "no buff effect");
     }
 
     private static AmplifyCharge chargeOn(ItemStack stack) {

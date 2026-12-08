@@ -92,8 +92,18 @@ public final class StateEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aTemporaryZombieRunningOutOrRecoveringTakesTheEffectWithIt(GameTestHelper helper) {
+    public static void aTemporaryZombieOutlivesMilkAndRunningOutRecoveringOrCuttingTakesItsEffect(
+            GameTestHelper helper) {
         ServerPlayer player = survival(helper);
+        BodyService.enterTemporaryZombie(player, 0, 1_200);
+        player.removeAllEffects();
+        assertNotNull(PathEffectService.find(player, ModPathEffectTypes.ZOMBIE), () -> "milk took the zombie effect");
+        assertTrue(BodyService.isTemporaryZombie(player), "milk ended the form");
+
+        PathEffectService.removeType(player, ModPathEffectTypes.ZOMBIE);
+        assertFalse(BodyService.isTemporaryZombie(player), "a removed effect left the form");
+        assertNull(PathEffectService.find(player, ModPathEffectTypes.ZOMBIE), "the removed effect stayed");
+
         BodyService.enterTemporaryZombie(player, 0, 1);
         BodyService.removePhysique(player, Physique.TEMPORARY_ZOMBIE);
         assertNull(PathEffectService.find(player, ModPathEffectTypes.ZOMBIE));
@@ -149,20 +159,6 @@ public final class StateEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void milkCostsTheTemporaryZombieNothingAndCuttingItsPointsEndsTheForm(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-        BodyService.enterTemporaryZombie(player, 0, 1_200);
-        player.removeAllEffects();
-        assertNotNull(PathEffectService.find(player, ModPathEffectTypes.ZOMBIE), () -> "milk took the zombie effect");
-        assertTrue(BodyService.isTemporaryZombie(player));
-
-        PathEffectService.removeType(player, ModPathEffectTypes.ZOMBIE);
-        assertFalse(BodyService.isTemporaryZombie(player), "a removed effect left the form");
-        assertNull(PathEffectService.find(player, ModPathEffectTypes.ZOMBIE));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void loginLaysTheEffectOfATemporaryZombieSavedWithoutOne(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         long now = player.level().getGameTime();
@@ -196,7 +192,7 @@ public final class StateEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void distillingIsABodyEffectOfADayThatMilkCannotEnd(GameTestHelper helper) {
+    public static void distillingIsABodyEffectOfADayThatMilkCannotEndAndItEndsWithItsEffect(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         long now = player.level().getGameTime();
 
@@ -215,41 +211,21 @@ public final class StateEffectGameTests {
         assertTrue(ApertureEssenceService.isDistilling(player), "milk ended the distilling");
         PathEffectService.tick(player);
         assertTrue(player.hasEffect(ModEffects.LIQUOR_WORM), "the heartbeat did not put the icon back");
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void distillingEndsWithItsEffectAndTheEssenceComesBack(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-        ApertureEssenceService.beginDistilling(player);
-        StateEffects.grantDistilling(cast(player, ModItems.LIQUOR_WORM_1.get()), 0, 0L);
-
+        PathEffectService.update(player, ModPathEffectTypes.LIQUOR_DISTILLING, distilling.source(),
+                effect -> effect.withEndTick(player.level().getGameTime()));
         player.tickCount = Heartbeat.HEARTBEAT_TICKS;
         Heartbeat.beat(player);
 
-        assertNull(PathEffectService.find(player, ModPathEffectTypes.LIQUOR_DISTILLING));
-        assertFalse(ApertureEssenceService.isDistilling(player));
+        assertNull(PathEffectService.find(player, ModPathEffectTypes.LIQUOR_DISTILLING), "a run-out distilling stayed");
+        assertFalse(ApertureEssenceService.isDistilling(player), "a run-out distilling still distils");
         assertTrue(PathService.getMarks(player, GuPath.FOOD).isEmpty(), "a run-out distilling kept its points");
         assertFalse(ApertureService.getAperture(player).distilling(), "the aperture kept distilling");
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void distillingSpentDryStillEndsWithItsEffect(GameTestHelper helper) {
-        ServerPlayer player = GameTestGu.awakened(survival(helper), Rank.ONE);
-        ApertureEssenceService.beginDistilling(player);
-        assertTrue(ApertureService.getAperture(player).distilling(), "distilling flagged no aperture");
-        assertEquals(0L, ApertureEssenceService.getDistilledEssence(player));
-
-        ApertureEssenceService.closeDistilling(player);
-
-        assertFalse(ApertureService.getAperture(player).distilling(), "a dry distilling kept its aperture flagged");
-        assertTrue(ApertureEssenceService.canDistill(player), "a dry distilling refused the next Liquor Worm");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aPeakApertureCannotBeDistilled(GameTestHelper helper) {
+    public static void aPeakApertureCannotBeDistilledAndADryDistillingStillCloses(GameTestHelper helper) {
         ServerPlayer player = GameTestGu.awakened(survival(helper), Rank.ONE);
         ApertureService.setStage(player, Stage.PEAK);
 
@@ -261,6 +237,15 @@ public final class StateEffectGameTests {
 
         ApertureService.setStage(player, Stage.UPPER);
         assertTrue(ApertureEssenceService.canDistill(player), "an upper-stage aperture refused the Liquor Worm");
+
+        ApertureEssenceService.beginDistilling(player);
+        assertTrue(ApertureService.getAperture(player).distilling(), "distilling flagged no aperture");
+        assertEquals(0L, ApertureEssenceService.getDistilledEssence(player));
+
+        ApertureEssenceService.closeDistilling(player);
+
+        assertFalse(ApertureService.getAperture(player).distilling(), "a dry distilling kept its aperture flagged");
+        assertTrue(ApertureEssenceService.canDistill(player), "a dry distilling refused the next Liquor Worm");
         helper.succeed();
     }
 
@@ -342,6 +327,8 @@ public final class StateEffectGameTests {
         assertEquals(1L, PathEffectService.getEffects(player).size());
 
         List<InfoModel.Entry> rows = InfoModel.buildPathRows(player).stream().map(InfoModel.Row::entry).toList();
+        assertFalse(rows.contains(new InfoModel.EffectCategoryHeader(PathEffectCategory.BENEFICIAL)),
+                "a lone harmful effect opened a path buff section");
         int header = rows.indexOf(new InfoModel.EffectCategoryHeader(PathEffectCategory.HARMFUL));
         assertTrue(header >= 0, () -> "no path debuff section: " + rows);
         assertEquals(new InfoModel.EffectCarrierRow(EffectCarrier.MIND), rows.get(header + 1));

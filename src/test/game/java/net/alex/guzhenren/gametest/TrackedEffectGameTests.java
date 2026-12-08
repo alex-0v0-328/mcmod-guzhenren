@@ -50,7 +50,7 @@ public final class TrackedEffectGameTests {
     private TrackedEffectGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void aTrackerGetsTheLightWhenItIsLitAndWhenItEnds(GameTestHelper helper) {
+    public static void aTrackerGetsTheLightWhenItIsLitKeepsItThroughMilkAndLosesItWhenItEnds(GameTestHelper helper) {
         ServerPlayer lit = caster(helper);
         List<Object> sent = watch(helper, lit);
 
@@ -61,6 +61,11 @@ public final class TrackedEffectGameTests {
         assertTrue(updates.getFirst().getEffect().is(ModEffects.LITTLE_LIGHT_GU.getKey()), "the packet is no light");
 
         sent.clear();
+        lit.removeEffectsCuredBy(EffectCures.MILK);
+
+        assertTrue(lit.hasEffect(ModEffects.LITTLE_LIGHT_GU), "milk cured the light");
+        assertTrue(removals(sent, lit).isEmpty(), "the tracker lost a light that is still on");
+
         PathEffectService.removeType(lit, ModPathEffectTypes.LITTLE_LIGHT);
 
         assertFalse(lit.hasEffect(ModEffects.LITTLE_LIGHT_GU), "the light icon outlived the light");
@@ -83,35 +88,7 @@ public final class TrackedEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void anExpiredLightIsTakenFromTheTracker(GameTestHelper helper) {
-        ServerPlayer lit = caster(helper);
-        List<Object> sent = watch(helper, lit);
-        lit.addEffect(new MobEffectInstance(ModEffects.LITTLE_LIGHT_GU, 1));
-        sent.clear();
-
-        GameTestPlayers.serverTicks(lit, 1);
-
-        assertFalse(lit.hasEffect(ModEffects.LITTLE_LIGHT_GU), "a one-tick light did not expire");
-        assertEquals(1, removals(sent, lit).size(), "the tracker was not told the light expired");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void milkLeavesTheLightOnAndTellsNoOne(GameTestHelper helper) {
-        ServerPlayer lit = caster(helper);
-        List<Object> sent = watch(helper, lit);
-        click(helper, lit, hold(lit, ModItems.LITTLE_LIGHT_GU_1.get()));
-        sent.clear();
-
-        lit.removeEffectsCuredBy(EffectCures.MILK);
-
-        assertTrue(lit.hasEffect(ModEffects.LITTLE_LIGHT_GU), "milk cured the light");
-        assertTrue(removals(sent, lit).isEmpty(), "the tracker lost a light that is still on");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void otherEffectsStayPrivate(GameTestHelper helper) {
+    public static void otherEffectsStayPrivateAndAnExpiredLightIsTakenFromTheTracker(GameTestHelper helper) {
         ServerPlayer lit = caster(helper);
         List<Object> sent = watch(helper, lit);
 
@@ -120,6 +97,14 @@ public final class TrackedEffectGameTests {
 
         assertTrue(updates(sent, lit).isEmpty(), "a vanilla effect leaked to the tracker");
         assertTrue(removals(sent, lit).isEmpty(), "a vanilla effect removal leaked to the tracker");
+
+        lit.addEffect(new MobEffectInstance(ModEffects.LITTLE_LIGHT_GU, 1));
+        sent.clear();
+
+        GameTestPlayers.serverTicks(lit, 1);
+
+        assertFalse(lit.hasEffect(ModEffects.LITTLE_LIGHT_GU), "a one-tick light did not expire");
+        assertEquals(1, removals(sent, lit).size(), "the tracker was not told the light expired");
         helper.succeed();
     }
 

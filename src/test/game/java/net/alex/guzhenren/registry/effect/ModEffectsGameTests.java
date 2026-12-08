@@ -36,34 +36,25 @@ public final class ModEffectsGameTests {
                 () -> assertEquals(0xFFFFFF, ModEffects.SECOND_WATCH_GU.get().getColor()),
                 () -> assertEquals(0xFFFFFF, ModEffects.THIRD_WATCH_GU.get().getColor()),
                 () -> assertEquals(0xFFFFFF, ModEffects.MALICIOUS_THOUGHT_GU.get().getColor()),
-                () -> assertEquals(0xFFFFFF, ModEffects.CASUAL_GU.get().getColor()));
+                () -> assertEquals(0xFFFFFF, ModEffects.CASUAL_GU.get().getColor()),
+                () -> assertEquals(0xFFFFFF, ModEffects.TEMPORARY_ZOMBIE.get().getColor()));
         helper.succeed();
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void temporaryZombieUsesWhiteParticles(GameTestHelper helper) {
-        assertEquals(0xFFFFFF, ModEffects.TEMPORARY_ZOMBIE.get().getColor());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void singleArgBuildsParticlesOffIconOn(GameTestHelper helper) {
+    public static void bothBuildsKeepParticlesOffAndTheIconOn(GameTestHelper helper) {
         MobEffectInstance i = ModEffects.instance(ModEffects.TEMPORARY_ZOMBIE, 100);
         assertFalse(i.isAmbient());
         assertFalse(i.isVisible());
         assertTrue(i.showIcon());
         assertEquals(0, i.getAmplifier());
         assertEquals(100, i.getDuration());
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty9x9x9")
-    public static void amplifiedBuildKeepsParticlesOffIconOn(GameTestHelper helper) {
-        MobEffectInstance i = ModEffects.instance(ModEffects.TEMPORARY_ZOMBIE, 40, 2);
-        assertFalse(i.isVisible());
-        assertTrue(i.showIcon());
-        assertEquals(2, i.getAmplifier());
-        assertEquals(40, i.getDuration());
+        MobEffectInstance amplified = ModEffects.instance(ModEffects.TEMPORARY_ZOMBIE, 40, 2);
+        assertFalse(amplified.isVisible(), "the amplified build shows particles");
+        assertTrue(amplified.showIcon(), "the amplified build hides the icon");
+        assertEquals(2, amplified.getAmplifier(), "the amplified build's amplifier");
+        assertEquals(40, amplified.getDuration(), "the amplified build's duration");
         helper.succeed();
     }
 }

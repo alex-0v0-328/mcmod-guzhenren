@@ -83,23 +83,19 @@ public final class SpecialFormGameTests {
 
     //region Second Aperture Gu [第二空窍蛊]
     @GameTest(template = "empty9x9x9")
-    public static void secondApertureGuOpensOneWhenThereIsNone(GameTestHelper helper) {
-        ServerPlayer player = awakened(helper, "gzr-special-second-open-mock", Rank.ONE);
-        ItemStack gu = hold(player, ModItems.SECOND_APERTURE_GU_2.get());
-
-        GameTestGu.click(helper, player, gu);
-        int index = ApertureService.get(player).getSecondIndex();
-        assertTrue(index >= 0, "the Gu opened no second aperture");
-        assertSame(Rank.TWO, ApertureService.getAperture(player, index).rank());
-        assertTrue(gu.isEmpty(), "the use did not take the Gu");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void secondApertureGuRefusesTheSameOrLowerRankAndRaisesAHigherOne(GameTestHelper helper) {
+    public static void secondApertureGuOpensOneRefusesTheSameOrLowerRankAndRaisesAHigherOne(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, "gzr-special-second-mock", Rank.ONE);
-        ApertureService.openSecond(player, Rank.THREE);
+        ItemStack opener = hold(player, ModItems.SECOND_APERTURE_GU_2.get());
+
+        GameTestGu.click(helper, player, opener);
+        int opened = ApertureService.get(player).getSecondIndex();
+        assertTrue(opened >= 0, "the Gu opened no second aperture");
+        assertSame(Rank.TWO, ApertureService.getAperture(player, opened).rank());
+        assertTrue(opener.isEmpty(), "the use did not take the Gu");
+
+        GameTestGu.clickAgain(helper, player, hold(player, ModItems.SECOND_APERTURE_GU_3.get()));
         int index = ApertureService.get(player).getSecondIndex();
+        assertSame(Rank.THREE, ApertureService.getAperture(player, index).rank());
         ApertureService.setPrimaryPath(player, index, GuPath.EARTH);
 
         for (Item item : List.of(ModItems.SECOND_APERTURE_GU_3.get(), ModItems.SECOND_APERTURE_GU_2.get())) {

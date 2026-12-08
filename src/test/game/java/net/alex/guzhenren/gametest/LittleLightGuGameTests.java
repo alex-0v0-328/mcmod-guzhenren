@@ -64,9 +64,10 @@ public final class LittleLightGuGameTests {
     private LittleLightGuGameTests() {}
 
     @GameTest(template = "empty9x9x9")
-    public static void aClickPaysFortyEssenceAndLightsThePlayerForTwoMinutes(GameTestHelper helper) {
+    public static void aClickPaysFortyEssenceAndLightsThePlayerForTwoMinutesNotTheStack(GameTestHelper helper) {
         ServerPlayer player = holder(helper);
         ItemStack gu = hold(player, ModItems.LITTLE_LIGHT_GU_1.get());
+        Set<DataComponentType<?>> before = new HashSet<>(gu.getComponents().keySet());
         long essence = ApertureEssenceService.getSpendable(player);
         long now = helper.getLevel().getGameTime();
 
@@ -82,16 +83,6 @@ public final class LittleLightGuGameTests {
         assertEquals(COOLDOWN_TICKS, GameTestGu.row(gu).getCooldownTicks(),
                 "the row does not declare a 20 tick cooldown");
         assertEquals(COOLDOWN_TICKS, cooldownLeft(player, gu), "the light cooldown is not 20 ticks");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void theStackCarriesNoLightState(GameTestHelper helper) {
-        ServerPlayer player = holder(helper);
-        ItemStack gu = hold(player, ModItems.LITTLE_LIGHT_GU_1.get());
-        Set<DataComponentType<?>> before = new HashSet<>(gu.getComponents().keySet());
-
-        click(helper, player, gu);
 
         Set<DataComponentType<?>> after = new HashSet<>(gu.getComponents().keySet());
         Set<DataComponentType<?>> added = new HashSet<>(after);

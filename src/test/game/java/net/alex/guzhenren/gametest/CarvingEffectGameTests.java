@@ -129,19 +129,6 @@ public final class CarvingEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aJadeSkinSetOverABronzeOneDropsOnlyTheBronzeEffect(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-        BodyService.temperBone(player, Bone.IRON_BONE_3);
-        BodyService.wearSkin(player, Skin.BRONZE_SKIN_2, 0);
-
-        BodyService.wearSkin(player, Skin.JADE_SKIN, 600);
-
-        assertNull(PathEffectService.find(player, ModPathEffectTypes.BODY_SKIN));
-        assertNotNull(PathEffectService.find(player, ModPathEffectTypes.BODY_BONE), () -> "the bone effect went");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void aWipingDeathClearsTheEffectsAndAKeptRespawnKeepsThem(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         BodyService.wearSkin(player, Skin.IRON_SKIN_3, 0);
@@ -187,20 +174,6 @@ public final class CarvingEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void theTigerStrengthIsARankTwoBeastWithItsOwnFamily(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-
-        PathStrengthService.grant(player, BeastStrength.TIGER);
-        PathEffect<BeastStrength> tiger = PathEffectService.find(player, ModPathEffectTypes.BEAST_STRENGTH,
-                Guzhenren.id("strength/tiger"));
-        assertNotNull(tiger, () -> "the tiger strength laid no effect");
-        assertSame(BeastStrength.TIGER, tiger.payload());
-        assertEquals(PathMarks.ofPoints(128L), PathService.getMarks(player, GuPath.STRENGTH));
-        assertEquals(64, StrengthService.getStrengthPoints(player));
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
     public static void theTurtleAndHorseStrengthsAreRankThreeBeastsWithTheirOwnFamilies(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
 
@@ -223,10 +196,15 @@ public final class CarvingEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aRemovedStrengthEffectTakesTheStrengthAndItsPointsWithIt(GameTestHelper helper) {
+    public static void theTigerIsARankTwoBeastAndItsRemovedEffectTakesTheStrengthAndItsPoints(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
 
         PathStrengthService.grant(player, BeastStrength.TIGER);
+        PathEffect<BeastStrength> tiger = PathEffectService.find(player, ModPathEffectTypes.BEAST_STRENGTH,
+                Guzhenren.id("strength/tiger"));
+        assertNotNull(tiger, () -> "the tiger strength laid no effect");
+        assertSame(BeastStrength.TIGER, tiger.payload());
+        assertEquals(PathMarks.ofPoints(128L), PathService.getMarks(player, GuPath.STRENGTH));
         assertEquals(64, StrengthService.getStrengthPoints(player));
         PathEffectService.removeType(player, ModPathEffectTypes.BEAST_STRENGTH);
         assertTrue(!PathStrengthService.has(player, BeastStrength.TIGER), "the beast strength outlived its marks");
@@ -241,7 +219,7 @@ public final class CarvingEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aRemovedTemperingEffectDropsThePartToItsNativeGrade(GameTestHelper helper) {
+    public static void aRemovedTemperingEffectDropsThePartToItsNativeGradeAndAJadeSkinDropsOnlyTheBronze(GameTestHelper helper) {
         ServerPlayer player = survival(helper);
 
         BodyService.wearSkin(player, Skin.IRON_SKIN_3, 0);
@@ -254,9 +232,12 @@ public final class CarvingEffectGameTests {
         assertSame(Tendon.NATIVE, BodyService.getTendon(player));
         assertSame(Bone.NATIVE, BodyService.getBone(player));
 
+        BodyService.temperBone(player, Bone.IRON_BONE_3);
         BodyService.wearSkin(player, Skin.BRONZE_SKIN_2, 0);
         BodyService.wearSkin(player, Skin.JADE_SKIN, 600);
         assertSame(Skin.JADE_SKIN, BodyService.getSkin(player));
+        assertNull(PathEffectService.find(player, ModPathEffectTypes.BODY_SKIN), "the jade skin kept the bronze effect");
+        assertNotNull(PathEffectService.find(player, ModPathEffectTypes.BODY_BONE), () -> "the bone effect went");
         helper.succeed();
     }
 

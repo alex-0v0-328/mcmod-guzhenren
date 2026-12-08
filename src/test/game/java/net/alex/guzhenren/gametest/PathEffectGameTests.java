@@ -65,9 +65,6 @@ public final class PathEffectGameTests {
     private static final PathEffectType<Unit> ICONED = new PathEffectType<>(Guzhenren.id("test_iconed"),
             MapCodec.unit(Unit.INSTANCE), StreamCodec.unit(Unit.INSTANCE), PathEffectCategory.BENEFICIAL, false,
             () -> ModEffects.ALL_OUT_EFFORT_GU, effect -> Component.literal("test"));
-    private static final PathEffectType<Unit> HARMFUL = new PathEffectType<>(Guzhenren.id("test_harmful"),
-            MapCodec.unit(Unit.INSTANCE), StreamCodec.unit(Unit.INSTANCE), PathEffectCategory.HARMFUL, false, null,
-            effect -> Component.literal("harm"));
     private static final ResourceLocation SOURCE = Guzhenren.id("all_out_effort_gu_3");
 
     @GameTest(template = "empty9x9x9")
@@ -94,7 +91,8 @@ public final class PathEffectGameTests {
     }
 
     @GameTest(template = "empty9x9x9")
-    public static void aRemovedEffectTakesItsMarksAndIconOnEveryPath(GameTestHelper helper) {
+    public static void milkCostsTheIconForABeatAndARemovedEffectTakesItsMarksAndIconOnEveryPath(
+            GameTestHelper helper) {
         ServerPlayer player = survival(helper);
         PathEffectService.apply(player, iconed(Map.of(GuPath.STRENGTH, new PathMarks(1L, 48L),
                 GuPath.RULE, PathMarks.ofPoints(3L)), PathEffect.PERMANENT));
@@ -102,32 +100,21 @@ public final class PathEffectGameTests {
         PathEffect<Unit> worn = PathEffectService.find(player, ICONED, SOURCE);
         assertNotNull(worn, () -> "the effect was not put on");
         assertEquals(new PathMarks(1L, 48L), PathService.getMarks(player, GuPath.STRENGTH));
-        assertTrue(player.hasEffect(ModEffects.ALL_OUT_EFFORT_GU), "the effect projected no icon");
-
-        PathEffectService.removeType(player, ICONED);
-        assertNull(PathEffectService.find(player, ICONED));
-        assertTrue(PathService.getMarks(player, GuPath.STRENGTH).isEmpty(), "a removed effect kept its marks");
-        assertTrue(PathService.getMarks(player, GuPath.RULE).isEmpty(), "a removed effect kept its marks");
-        assertFalse(player.hasEffect(ModEffects.ALL_OUT_EFFORT_GU), "a removed effect kept its icon");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void milkCostsTheIconForABeatAndNeverTheEffect(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-        PathEffectService.apply(player, iconed(Map.of(GuPath.STRENGTH, PathMarks.ofPoints(48L)), PathEffect.PERMANENT));
         assertTrue(player.hasEffect(ModEffects.ALL_OUT_EFFORT_GU), "applying did not project the icon at once");
 
         player.removeAllEffects();
-        assertFalse(player.hasEffect(ModEffects.ALL_OUT_EFFORT_GU));
+        assertFalse(player.hasEffect(ModEffects.ALL_OUT_EFFORT_GU), "milk left the icon");
         assertNotNull(PathEffectService.find(player, ICONED), () -> "milk took the path effect");
-        assertEquals(PathMarks.ofPoints(48L), PathService.getMarks(player, GuPath.STRENGTH));
+        assertEquals(new PathMarks(1L, 48L), PathService.getMarks(player, GuPath.STRENGTH), "milk took the marks");
 
         PathEffectService.tick(player);
         assertTrue(player.hasEffect(ModEffects.ALL_OUT_EFFORT_GU), "the heartbeat did not put the icon back");
-        assertTrue(player.getEffect(ModEffects.ALL_OUT_EFFORT_GU).isInfiniteDuration());
+        assertTrue(player.getEffect(ModEffects.ALL_OUT_EFFORT_GU).isInfiniteDuration(), "the icon is not endless");
 
         assertEquals(1L, PathEffectService.removeType(player, ICONED));
+        assertNull(PathEffectService.find(player, ICONED), "the removed effect stayed");
+        assertTrue(PathService.getMarks(player, GuPath.STRENGTH).isEmpty(), "a removed effect kept its marks");
+        assertTrue(PathService.getMarks(player, GuPath.RULE).isEmpty(), "a removed effect kept its marks");
         assertFalse(player.hasEffect(ModEffects.ALL_OUT_EFFORT_GU), "a removed effect kept its icon");
         helper.succeed();
     }
@@ -289,21 +276,6 @@ public final class PathEffectGameTests {
         assertFalse(rows.contains(absent), "the other branch was listed: " + absent);
         assertTrue(rows.stream().noneMatch(InfoModel.PathEffectRow.class::isInstance),
                 () -> "a strength also listed as a path buff: " + rows);
-    }
-
-    @GameTest(template = "empty9x9x9")
-    public static void aHarmfulEffectListsUnderPathDebuffs(GameTestHelper helper) {
-        ServerPlayer player = survival(helper);
-        PathEffectService.apply(player, PathEffect.of(HARMFUL, EffectCarrier.MIND, SOURCE,
-                Map.of(GuPath.WISDOM, PathMarks.ofPoints(3L)), PathEffect.PERMANENT, Unit.INSTANCE));
-
-        List<InfoModel.Entry> rows = InfoModel.buildPathRows(player).stream().map(InfoModel.Row::entry).toList();
-
-        assertFalse(rows.contains(new InfoModel.EffectCategoryHeader(PathEffectCategory.BENEFICIAL)));
-        int header = rows.indexOf(new InfoModel.EffectCategoryHeader(PathEffectCategory.HARMFUL));
-        assertTrue(header >= 0, () -> "no path debuff section: " + rows);
-        assertEquals(new InfoModel.EffectCarrierRow(EffectCarrier.MIND), rows.get(header + 1));
-        helper.succeed();
     }
 
     private static PathEffect<Unit> iconed(Map<GuPath, PathMarks> paths, long endTick) {
