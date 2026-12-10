@@ -13,11 +13,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * {@code ModParticleDescriptionProvider} 生成，{@code textures/particle/} 贴图为手绘终稿，客户端渲染见
  * {@link net.alex.guzhenren.client.particle.RingParticle}）。
  * <ul>
- *   <li>{@link #SHOCKWAVE_RING}：冲刺尾迹环，在冲刺路径各落点由小到大原地绽开（冲刺者第一人称视角不可见）。</li>
+ *   <li>{@link #SHOCKWAVE_RING}：冲撞起点环，在起冲点由小到大原地绽开（冲刺者第一人称视角不可见）。</li>
  *   <li>{@link #SONIC_BOOM_RING}：音爆环，进入二段飞行[Second-Stage Flight]或高速撞面时生成，绽开至约 4 格并在停留期淡
  *       出。</li>
  *   <li>{@link #BARRIER_RING}：音障环，高速飞行期间在前方不断成形，淡出阶段扩大至最大帧尺寸的四倍。</li>
- *   <li>{@link #AREA_DAMAGE_RING}：范围伤害环，每次触发范围伤害生成一枚，自锥尖行进至锥底后如音障环般扩散淡出。</li>
+ *   <li>{@link #AREA_DAMAGE_RING}：范围伤害环，每次触发范围伤害生成一枚（冲撞终点打击不放），自锥尖行进至锥底后如音障环般扩散淡出。</li>
  * </ul>
  */
 

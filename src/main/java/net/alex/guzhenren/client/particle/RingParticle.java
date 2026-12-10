@@ -31,13 +31,13 @@ import org.joml.Vector3f;
  * <ul>
  *   <li>{@link #FRAME_COUNT} 帧贴图按 sprite 列表逐帧播放，每枚在生成点由小到大绽放；环面垂直于生成速度方向
  *       （{@link #spawnDirection}），并在侧对镜头时自动偏转至少 {@link RingGeometry#MIN_OPENING_DEGREES}。</li>
- *   <li>{@code RingConeEmitter} 释放冲刺拖尾 {@code shockwave_ring} 与范围伤害 {@code area_damage_ring}；
+ *   <li>{@code RingConeEmitter} 释放冲撞起点环 {@code shockwave_ring} 与范围伤害 {@code area_damage_ring}；
  *       {@code SecondStageRingEmitter} 释放 {@code sonic_boom_ring}（音爆环）与 {@code barrier_ring}（音障环）。</li>
  *   <li>各帧世界尺寸由画布宽与对应类型最大跨度算出（{@link RingGeometry#scaleForWidth(int, float)}），每 tick 向下一帧
  *       插值（{@link #nextQuadSize}），使绽放过程平滑不跳格。</li>
  *   <li>新增环类型时只需在 {@code ModParticles} 注册并在数据生成 provider 列出帧图，再映射至 {@code create*}
  *       工厂之一。</li>
- *   <li>冲刺拖尾环在冲刺者本人第一人称下跳过渲染：{@link #noteLocalDash(int)} 开启 {@link #DASH_SELF_HIDE_TICKS} 隐藏
+ *   <li>冲撞起点环在冲刺者本人第一人称下跳过渲染：{@link #noteLocalDash(int)} 开启 {@link #DASH_SELF_HIDE_TICKS} 隐藏
  *       窗口，{@code isOwnDashHiddenNow} 同时校验窗口上下界以防切换世界重置客户端 {@code tickCount}。</li>
  *   <li>⚠ 环由服务端广播、不带冲刺者，客户端只能按生成点认领：离本地玩家 {@link #OWN_DASH_RADIUS} 格内生成的冲刺环
  *       才算自己的（{@link #ownDash}）。</li>
